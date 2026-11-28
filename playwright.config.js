@@ -176,8 +176,16 @@ const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
 if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '57:85:92:123';
 
+// Main on 2ee7093 then cancelled e2e 4/4 at 35 min twice (93 and 91 of 123 done, none failed for good). #533 measured the
+// "third worker buys nothing" note above in CI, on main's cut: with 3 workers 1/4, 2/4 and 4/4 were cancelled at 35 min
+// and 3/4 took 29 min, with 19 / 14 / 2 / 33 failed attempts (tests timing out at ≈ 1.1 min under the CPU contention) and
+// ≈ 99 / 101 / 84 / 100 worker-minutes a shard against ≈ 60-70 on two. Software GL already fills the 4 CPUs at 2 workers:
+// a third worker costs, it does not buy. Keep Playwright's default (2). E2E_WORKERS overrides it for a hand-run.
+const workers = Number(process.env.E2E_WORKERS) || undefined;
+
 export default defineConfig({
   testDir: 'tests/e2e',
+  workers,
   // CI's runners vary (unit tests alone have run 1.8× slower on some): 90 s there, 60 s locally.
   timeout: process.env.CI ? 90_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
