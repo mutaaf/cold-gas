@@ -176,8 +176,17 @@ const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
 if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '57:85:92:123';
 
+// Main on 2ee7093 then cancelled e2e 4/4 at 35 min twice (93 and 91 of 123 done; one ✘, start-pending:115, passed on
+// retry), and #531's re-cuts cancelled a shard on each of its three runs: twenty-one cuts have only moved the overflow.
+// Each job ran "using 2 workers" (Playwright's default, half the runner's 4 CPUs). The note above that a third worker
+// "buys nothing" was never measured in a CI log. Three workers in CI is that measurement: the suite is ≈ 232 worker-
+// minutes at speed 1 against ≈ 280 that four 35-minute jobs hold on two, so any real gain from the idle CPU is headroom
+// no cut can give. E2E_WORKERS overrides it (a hand-run or a revert needs no edit).
+const workers = Number(process.env.E2E_WORKERS) || (process.env.CI ? 3 : undefined);
+
 export default defineConfig({
   testDir: 'tests/e2e',
+  workers,
   // CI's runners vary (unit tests alone have run 1.8× slower on some): 90 s there, 60 s locally.
   timeout: process.env.CI ? 90_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
