@@ -1,12 +1,12 @@
 ---
 id: 0374
 title: A careful thumb held from the tap can slide the Show's touchdown onto the 2 m bullseye, not 2.1 m past it
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-11-27
-pr:
+pr: 535
 by: critic
 ---
 
