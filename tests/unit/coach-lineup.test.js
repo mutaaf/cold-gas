@@ -16,6 +16,8 @@ const r1 = (x) => Math.round(x * 10) / 10;
 const TRY_PRO = /Try Pro|try Pro/;
 const KEYS = { device: 'key', scheme: 'classic', tier: 'assist', course: 'lineup' };
 // 0369: the car met the row under 1.5 m and not yet falling (coach.js INTO_ROW_H).
+// The crashes the row and no-lift findings lead.
+const rowOrLift = ({ c }) => c.items[0].id === 'row' || c.items[0].id === 'no-lift';
 const intoRow = (run, c) => run.t.contact && c.flight.contactH >= 0 && c.flight.contactH < 1.5 && c.flight.contactVy >= 0;
 
 describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', () => {
@@ -32,9 +34,10 @@ describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', ()
 
   it('no crash is coached clean or told to try Pro (it was 64 of 87)', () => {
     // 0362: Assist's lift-off is one burn to the kickflip's height however long Space is held (src/lift-off.js): 87 of
-    // the 200 crashed before it, 42 do now (every one into the row: ↑ floored to the line, or Space pressed late).
-    expect(crashes.length).toBeGreaterThan(30);
-    expect(crashes.length).toBeLessThanOrEqual(50);
+    // the 200 crashed before it, 42 after it (every one into the row: ↑ floored to the line, or Space pressed late).
+    // 0363: with the run-up eased to the kickflip's speed, 17 do (every one a press more than 1.25 m late).
+    expect(crashes.length).toBeGreaterThan(10);
+    expect(crashes.length).toBeLessThanOrEqual(25);
     for (const { c, card } of crashes) {
       expect(c.items.map((x) => x.id), card.verdict).not.toContain('clean');
       for (const x of c.items) expect(`${x.detail} ${x.fix}`).not.toMatch(TRY_PRO);
@@ -55,11 +58,13 @@ describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', ()
     // 0362: every "row" crash here was a 0.35–0.4 s hold that peaked under the kickflip and came down on the roofs. The
     // press is now a command that burns to the kickflip's height, so none is left; the crashes are all into the row.
     expect(seen.row).toBe(0);
-    expect(seen['no-lift']).toBeGreaterThan(30);
+    expect(seen['no-lift']).toBeGreaterThan(10);   // 17 since 0363 (42 before it)
   });
 
   it("its numbers are the run's: the speed at the line, the LIFT hold, the peak", () => {
-    for (const { run, c } of crashes) {
+    // The row and no-lift findings' words (0363: with Assist's run-up limit some keys crashes clear the row and lead with
+    // the landing's finding instead; the landing's own tests cover those).
+    for (const { run, c } of crashes.filter(rowOrLift)) {
       const f = c.flight, top = c.items[0];
       // The speed at the line, measured independently: the input log's own replay crosses LINEUP_LINE once.
       expect(f.lineSpeed).toBeGreaterThan(0);
@@ -91,7 +96,7 @@ describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', ()
 
   it('the pointer (NEXT RUN): the speed and the band when it was off, then a late press, the hold when it was short, never the same again', () => {
     const seen = new Set();
-    for (const { c, card } of crashes) {
+    for (const { c, card } of crashes.filter(rowOrLift)) {
       const p = pickPointer(c.items, KEYS, { card, flight: c.flight, crashed: true }), f = c.flight;
       const kmh = Math.round(f.lineSpeed * 3.6);
       expect(p.text).not.toMatch(TRY_PRO);
@@ -100,9 +105,10 @@ describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', ()
       else { seen.add('crash'); expect(p.text).toBe('Run it again and follow the cues: each one calls its step as you reach it'); }
       expect(p.text).not.toMatch(/the same run-up|about 0\.5 s/);
     }
-    // Every in-band crash of this population pressed late (0370), so none reads the crash line here; 0362: and no hold
-    // was short, since the press burns to the kickflip's height.
-    expect([...seen].sort()).toEqual(['late', 'speed']);
+    // 0363: Assist's run-up limit holds every keys run-up of this population inside the band, so none is told its speed
+    // (the ease-off line is Pro's now: lineup-runup.test.js). Every in-band crash pressed late (0370), so none reads the
+    // crash line here; 0362: and no hold was short, since the press burns to the kickflip's height.
+    expect([...seen].sort()).toEqual(['late']);
   });
 
   it('a tap of LIFT on the run-up is not the hold: the press at the line is', () => {

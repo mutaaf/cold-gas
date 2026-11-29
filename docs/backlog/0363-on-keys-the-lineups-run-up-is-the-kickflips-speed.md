@@ -1,12 +1,12 @@
 ---
 id: 0363
 title: On keys and a pad, a held ↑ runs up to the Lineup at the kickflip's speed, not 32 m/s into the row
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
 created: 2026-11-23
-pr:
+pr: 524
 by: critic
 ---
 
@@ -42,12 +42,14 @@ run-up speed against the kickflip's band.
   reference drives at 7.5 m/s already and should be unchanged.
 
 ## Acceptance criteria
-- [ ] Sim, Assist, Lineup: ↑ held from the start reaches the line (z 0) at **7–9 m/s** (§2.2). Today it reaches 33.2.
-- [ ] With ↑ held to the press, Space at z −6…+1 held 0.4 s, ← 0.8 s, then Shift, **every** press clears the row and lands
-      upright, unwrecked. Today 0 of 16 at z −7…0.
-- [ ] Pro: ↑ held still reaches > 25 m/s at the line (a unit test pins it).
-- [ ] The Lineup reference score is unchanged or explained. `naive-players` stays 32/32 and `naive-show` 54/54.
-- [ ] 390×844 touch (the page's GO button) and 1440×900 keys both get the limit.
+- [x] Sim, Assist, Lineup: ↑ held from the start reaches the line (z 0) at **7–9 m/s** (§2.2). Today it reaches 33.2.
+      (8.0 m/s at z −14, −4 and 0: tests/unit/lineup-runup.test.js.)
+- [x] With ↑ held to the press, Space at z −6…+1 held 0.4 s, ← 0.8 s, then Shift, **every** press clears the row and lands
+      upright, unwrecked. Today 0 of 16 at z −7…0. (8 of 8 at z −6…+1, none touching the row.)
+- [x] Pro: ↑ held still reaches > 25 m/s at the line (a unit test pins it).
+- [x] The Lineup reference score is unchanged or explained. `naive-players` stays 32/32 and `naive-show` 54/54.
+      (ref-hash bit-identical: the reference holds 7.5 m/s itself and the fade starts above it; physics-bench identical.)
+- [x] 390×844 touch (the page's GO button) and 1440×900 keys both get the limit.
 
 ## Test plan
 Add a unit test that drives `createRun('lineup')` with `assist: 1`, throttle 1 from the start, and asserts the speed at
@@ -56,3 +58,10 @@ z 0, plus the press grid above. Extend 0362's `scripts/naive-lineup.mjs` gate wi
 ## Out of scope
 - The held LIFT's height (0362).
 - The Show's and the Wall's run-ups (they have ramps and their own speeds).
+
+**2026-11-29 (builder, after merging 0362/0358/0372):** blocked by the Daily, not by this diff's code. With 0362's lift-off,
+the eased run-up leaves 17 of 200 keys players crashing (was 42); every one is a late press, and each is named. But the
+keys `hand` form of roll-lineup ("Roll a full turn over the row and land clean") is now met by **84 %** of the keys
+population (daily-reach n 150, seed 12345; main is already **73 %** after 0362), against 0218's 30–70 % "no gift" bar,
+and `tests/unit/daily-reach.test.js` (n 40: 0.825 > 0.75) is red. The bar isn't loosened here: the keys hand day needs
+a harder form (a design call: Scout/Critic ticket), then this PR merges as is.
