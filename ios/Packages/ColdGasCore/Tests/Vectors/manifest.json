@@ -10,13 +10,13 @@
   },
   {
    "path": "client.json",
-   "sha256": "a380358061693e224fa03f8e0653ffc60429dee6f91e4f9e290c4492584c283c",
-   "bytes": 821141
+   "sha256": "904054651090df33e3dc261240342887b80b28a0ebff542a7876c5824679ba82",
+   "bytes": 850465
   },
   {
    "path": "coach.json",
-   "sha256": "b3a198ba8f3e58a398a128565393277d4224a25d681e83ed9b94e258a78c0be9",
-   "bytes": 454229
+   "sha256": "337aea756608d8b1ce544f89e5347505abcd873acbf4de13984bacdf841b7a37",
+   "bytes": 467174
   },
   {
    "path": "dmath.json",
@@ -120,8 +120,8 @@
   },
   {
    "path": "input/touch-lineup-easy-fast.json",
-   "sha256": "4532dbbd17f8ab3027f130a5c12a591d69f7126b7a59d8f03589fd6763168951",
-   "bytes": 28730
+   "sha256": "dd6050652648eec0732ce418443bc4d088389b0b3ec3e2c5fa4163ad491cfd01",
+   "bytes": 28191
   },
   {
    "path": "input/touch-lineup-pro.json",
@@ -157,6 +157,11 @@
    "path": "input/touch-wall-pro.json",
    "sha256": "92e7d22690fa887ee82ce2b73c6bc1faae65d8a83fc701fd68c78b56eead4ca2",
    "bytes": 138426
+  },
+  {
+   "path": "runs/crash-lineup-late-lift.json",
+   "sha256": "93dfbd83e4423cb9c95a81d64bc8bb2b5f70c5c5c68059fddf955b3ac2666514",
+   "bytes": 20483
   },
   {
    "path": "runs/crash-lineup-rolls2.json",
