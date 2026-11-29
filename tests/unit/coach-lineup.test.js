@@ -69,8 +69,10 @@ describe('0367: the Lineup keys population (flyKeysLineup × 200, seed 777)', ()
       expect(top.detail).not.toMatch(/held LIFT/);
       expect(f.liftHeld).toBeGreaterThanOrEqual(0.34);
       const apexH = r1(Math.max(0, run.t.apex - SPEC.comHeight));
+      // A car that hit the row before it was ever airborne names no peak (0361: a wreck's shut valves no longer throw it up).
+      if (run.t.airStartTick < 0) expect(top.detail).toMatch(/^You never got off the ground: /);
       // 0369: into the row on the way up names where it hit (the apex is the bounce); else the peak.
-      if (intoRow(run, c)) expect(top.detail).toContain(`at ${Math.round(f.contactSpeed * 3.6)} km/h, before it rose over the roofs`);
+      else if (intoRow(run, c)) expect(top.detail).toContain(`at ${Math.round(f.contactSpeed * 3.6)} km/h, before it rose over the roofs`);
       else expect(top.detail).toMatch(new RegExp(`${String(apexH).replace('.', '\\.')} m`));
       // The fix: never what the player already did (self-review, 0367). A run-up in 22–34 km/h with a hold of
       // ≥ 0.45 s was right (those players clear the row 83 times in 90): fly it the same. Else the half second of LIFT,

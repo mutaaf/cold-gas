@@ -147,7 +147,13 @@ describe('0362: the lift-off burn (Assist, the Lineup, keys)', () => {
   it('through src/input.js: Space held on the run-up reads as let go once the burn ends; freshRun() starts over', () => {
     freshRun();
     const run = createRun('lineup'), inp = newInput();
-    while (run.car.pos.z < -4) { keyDown('ArrowUp'); stepRun(run, sample(run.phase, 'assist', inp, false, run.car)); }
+    // ↑ held to the kickflip's speed (≈ 8 m/s), then a coast to the line. 0361: a run-up held all the way (32 m/s) wrecks
+    // on the first car 0.27 s after the press, its valves shut and it never reaches the burn's apex (below); before
+    // 0361 its dead jets kept firing and threw it there.
+    while (run.car.pos.z < -4) {
+      if (run.car.vel.z < 8) keyDown('ArrowUp'); else keyUp('ArrowUp');
+      stepRun(run, sample(run.phase, 'assist', inp, false, run.car));
+    }
     keyUp('ArrowUp'); keyDown('Space');
     let on = 0, off = 0;
     for (let i = 0; i < 240 * 2 && run.phase !== 'done'; i++) {
@@ -159,6 +165,24 @@ describe('0362: the lift-off burn (Assist, the Lineup, keys)', () => {
     expect(on / 240).toBeLessThan(0.6);
     expect(off).toBeGreaterThan(0);
     expect(run.t.apex).toBeLessThan(9.5);
+    expect(run.car.valvesShut).toBe(false);
+    keyUp('Space');
+    freshRun();
+  });
+
+  it('0361: a run-up held to the line at full speed wrecks on the first car, and its shut valves burn no gas after', () => {
+    freshRun();
+    const run = createRun('lineup'), inp = newInput();
+    while (run.car.pos.z < -4) { keyDown('ArrowUp'); stepRun(run, sample(run.phase, 'assist', inp, false, run.car)); }
+    keyUp('ArrowUp'); keyDown('Space');
+    let air = -1;
+    for (let i = 0; i < 240 * 2 && run.phase !== 'done'; i++) {
+      stepRun(run, sample(run.phase, 'assist', inp, run.phase === 'air', run.car));
+      if (run.car.valvesShut && air < 0) air = run.car.air;
+      else if (air >= 0) expect(run.car.air).toBe(air);
+    }
+    expect(air).toBeGreaterThan(0);
+    expect(run.t.apex).toBeLessThan(LIFT_OFF_APEX);
     keyUp('Space');
     freshRun();
   });

@@ -116,7 +116,7 @@ public func crewWords(_ card: ScoreCard, wreck: CrewWreck? = nil, units: Units =
     }
     // 0369: on the Lineup a car that ended on the row before its wheels came down hit the row: never "never left the ground".
     // The Lineup card carries no `course` (so the Lineup is neither the Wall nor the Show). A row hit's verdict is Contact
-    // or Wrecked (judge.js rowHit); a car driven into the row on its wheels stays No jump.
+    // or Wrecked (judge.js rowHit); a car driven into the row on its wheels is Wrecked when it wrecked (0361), else No jump.
     let lineup = course != "wall" && course != "show"
     let rowHit = lineup && !f.b("jumped") && f.b("contact") && card.verdict != "No jump"
     if !f.b("jumped") && !rowHit {

@@ -194,7 +194,8 @@ func scoreLineup(_ t: Telemetry) -> Card {
     let verdict: String
     if splash { verdict = "Splash" }
     // 0369 (judge.js rowHit): a car that left the ground and ended on the row jumped and hit it. The verdict only.
-    else if wrecked && (jumped || rowHit) { verdict = "Wrecked" }
+    // 0361 (judge.js): a wreck that hit the row is Wrecked whether or not it left the ground.
+    else if wrecked && (jumped || rowHit || t.contact) { verdict = "Wrecked" }
     else if !jumped && !rowHit { verdict = "No jump" }
     else if t.contact { verdict = "Contact" }
     else if t.flipped { verdict = "Rolled over" }

@@ -60,6 +60,20 @@ describe('0369: the populations (flyKeysLineup and flyTouch lineup × 200, seed 
         if (!run.t.contact) continue;
         const c = coach(run.inputLog, 'lineup', card), f = c.flight, top = c.items[0];
         expect(f.contactH).toBeGreaterThanOrEqual(0);
+        // 0361: a car that drove into the row without ever leaving the ground stays on it (its dead jets no longer throw
+        // it up after the hit), so it is told just that, never that it went in "on the way up".
+        if (run.t.airStartTick < 0) {
+          // A wreck is judged one on the sheet as on the HUD, never "No jump" (self-review); one that didn't wreck is No jump.
+          if (card.facts.damagePct >= 60) {
+            expect(card.verdict).toBe('Wrecked');
+            expect(crashNote(card.facts, card.verdict)).toBe('Wrecked · not a mark yet');
+            const w = localWords(card);
+            expect(`${w.headline} ${w.engineer} ${w.coordinator} ${w.designer}`).not.toMatch(NEVER);
+          } else expect(card.verdict).toBe('No jump');
+          expect(top.title).toBe('Never got over the roofs');
+          expect(top.detail).toMatch(/^You never got off the ground: /);
+          continue;
+        }
         if (f.contactH < 1 && f.contactVy >= 0) {
           into++;
           expect(top.id).toBe('no-lift');   // never over the roofs: the funnel's wreck-lift
