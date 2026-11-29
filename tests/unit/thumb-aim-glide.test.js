@@ -91,7 +91,9 @@ describe('the sight glides its along-the-run dot onto the target (0174)', () => 
     const { ys, openAt } = targetSeries();
     expect(openAt, 'canA opens in the sight').toBeGreaterThan(0);
     const jump = ys[openAt] - ys[openAt - 1];
-    expect(Math.abs(jump), 'the jump the critic measured (0 → 13.9 px)').toBeGreaterThan(GLIDE_JUMP * 3);
+    // The critic measured 0 → 13.9 px when canA opened 4.5 m up. 0374 opens it 8.3 m up, where the miss is smaller: 8.0 px,
+    // still well past a glide's step, so the glide below is still tested on a real jump.
+    expect(Math.abs(jump), 'the jump when the along-run sight opens (8.0 px since 0374; 13.9 before)').toBeGreaterThan(GLIDE_JUMP * 2);
     const shown = drawn(ys);
     expectGlides(ys, shown, 'held');
     expect(settle(ys, shown, openAt)).toBeLessThanOrEqual(0.25);

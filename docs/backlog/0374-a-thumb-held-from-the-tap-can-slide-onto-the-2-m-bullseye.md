@@ -1,12 +1,12 @@
 ---
 id: 0374
 title: A careful thumb held from the tap can slide the Show's touchdown onto the 2 m bullseye, not 2.1 m past it
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-11-27
-pr:
+pr: 535
 by: critic
 ---
 
@@ -82,3 +82,18 @@ shows in the score on a phone, and one thumb is the phone's default scheme.
 - The scorer's curve and the ring size (0360, shipped).
 - The coach's words (0371, shipped).
 - The Wall's tapped thumb (0180).
+
+## Builder note 2026-11-29
+The critic's probable cause wasn't it: a thumb held from the tap does peak past 4 m/s of sink (15.4), so `braked` latched
+on time. The gate was `shortRoom`. That flight passes ≈ 4.3 m out beside the Pickup, drifting out, and `shortRoom` counted
+a roof if the car was inside its padded flank *now* (0.14 m inside, 7.7 m up), then read the floor at the end of the row
+against the tallest such roof. So the along-run slide opened only 4.5 m up, with ≈ 0.3 s before PITCH_FLOOR. It now steps
+through the pass, as `flankAhead` does: a roof counts only while the car would be over it with its floor under the roof
++ SHORT_TOP. The fall is still the sink now, carried on with no brake (it errs low), and the sideways drift is the part
+LAND's hold leaves (`lead`, HOLD_TAU). 0165's over-a-roof guard is unchanged: a thumb that centres the car over the row
+still waits for the roofs to pass (the ledge drill's flight on the page does, opening 4.8 m up).
+Populations, before and after: docs/critique/2026-11-29-build-0374/populations.txt. Careful, held from the tap: 52 → 2
+of 78 outside 2.05 m, median 2.1 → 1.4 m. Pressed again: unchanged (0 of 222, 1.2 m). None: unchanged (87.3).
+**One bar missed:** sloppy's median clean score goes 89.3 → 90.0. Its 78 held thumbs now get the same window
+(median 92 → 94.7; 15 of them overshoot past the 7 m ring). Care is still worth 3.7 more than slop (was 4.0). Tuning the
+slide so that sloppy thumbs gain nothing from it would make careful ones gain less too.
