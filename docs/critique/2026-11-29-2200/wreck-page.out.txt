@@ -1,0 +1,34 @@
+{"mode":"live","phase":"air","tick":2952,"hits":4,"dmg":66,"air":289.1,"up":-0.99,"y":2.37,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0}
+{"mode":"live","phase":"air","tick":2976,"hits":7,"dmg":66,"air":289.1,"up":-0.95,"y":2.24,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0.1}
+{"mode":"live","phase":"air","tick":3000,"hits":9,"dmg":66,"air":289.1,"up":-0.93,"y":2.33,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0.2}
+{"mode":"live","phase":"air","tick":3024,"hits":9,"dmg":66,"air":289.1,"up":-0.9,"y":2.32,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0.3}
+{"mode":"live","phase":"air","tick":3048,"hits":9,"dmg":66,"air":289.1,"up":-0.87,"y":2.22,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0.4}
+{"mode":"live","phase":"air","tick":3072,"hits":9,"dmg":66,"air":289.1,"up":-0.83,"y":2.01,"jets":0,"max":0,"mist":0,"after":true,"afterDone":false,"dt":0.5}
+{"mode":"live","phase":"landed","tick":3096,"hits":14,"dmg":70,"air":289.1,"up":-0.79,"y":1.75,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":0.6}
+{"mode":"live","phase":"landed","tick":3120,"hits":16,"dmg":70,"air":289.1,"up":-0.77,"y":1.77,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":0.7}
+{"mode":"live","phase":"landed","tick":3144,"hits":19,"dmg":70,"air":289.1,"up":-0.79,"y":1.77,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":0.8}
+{"mode":"live","phase":"landed","tick":3168,"hits":19,"dmg":70,"air":289.1,"up":-0.82,"y":1.71,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":0.9}
+{"mode":"live","phase":"landed","tick":3192,"hits":21,"dmg":70,"air":289.1,"up":-0.86,"y":1.61,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1}
+{"mode":"live","phase":"landed","tick":3216,"hits":21,"dmg":70,"air":289.1,"up":-0.9,"y":1.49,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.1}
+{"mode":"live","phase":"landed","tick":3240,"hits":21,"dmg":70,"air":289.1,"up":-0.94,"y":1.27,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.2}
+{"mode":"live","phase":"landed","tick":3264,"hits":24,"dmg":70,"air":289.1,"up":-0.97,"y":0.97,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.3}
+{"mode":"live","phase":"landed","tick":3288,"hits":26,"dmg":70,"air":289.1,"up":-0.99,"y":0.73,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.4}
+{"mode":"live","phase":"landed","tick":3312,"hits":26,"dmg":70,"air":289.1,"up":-0.98,"y":0.76,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.5}
+{"mode":"live","phase":"landed","tick":3336,"hits":26,"dmg":70,"air":289.1,"up":-0.93,"y":0.8,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.6}
+{"mode":"live","phase":"landed","tick":3360,"hits":26,"dmg":70,"air":289.1,"up":-0.89,"y":0.83,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.7}
+{"mode":"live","phase":"done","tick":3384,"hits":27,"dmg":70,"air":289.1,"up":-0.87,"y":0.82,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.8}
+{"mode":"live","phase":"done","tick":3408,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.79,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":1.9}
+{"mode":"live","phase":"done","tick":3432,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":2}
+{"mode":"live","phase":"done","tick":3456,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":2.1}
+{"mode":"live","phase":"done","tick":3480,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":2.2}
+{"mode":"live","phase":"done","tick":3504,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":2.3}
+{"mode":"live","phase":"done","tick":3528,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":84,"after":true,"afterDone":false,"dt":2.4}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+{"mode":"live","phase":"done","tick":3534,"hits":27,"dmg":70,"air":289.1,"up":-0.89,"y":0.78,"jets":0,"max":0,"mist":0,"after":true,"afterDone":true,"dt":2.425}
+wrecked (damage>=60) at 0 phase air air then 289.1 | frames with a nozzle >5% from then 0 peak 0 last undefined | air at done 289.1 at end 289.1
+first done at 1.754 last jet > 5% at undefined phase undefined jet frames after the first hit 0 of 191

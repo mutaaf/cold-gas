@@ -1,0 +1,36 @@
+
+> cold-gas@0.10.0 test
+> vitest run
+
+
+ RUN  v4.1.11 /home/user/cold-gas
+
+(node:743) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/unit/roads.test.js (20 tests | 1 failed) 181554ms
+     × bigsur: drives back on from the verge at 4 m and 8 m, both sides, all along it 68196ms
+(node:1253) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/roads.test.js > back on the road from the grass > bigsur: drives back on from the verge at 4 m and 8 m, both sides, all along it
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/roads.test.js:219:5
+    217|   }
+    218|   for (const id of ['stelvio', 'transfagarasan', 'bigsur', 'atlantic']…
+    219|     it(`${id}: drives back on from the verge at 4 m and 8 m, both side…
+       |     ^
+    220|       const road = roads[id], res = { 4: [0, 0], 8: [0, 0] };
+    221|       for (let s = 180; s < road.length - 180; s += 577) for (const si…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 118 passed (119)
+      Tests  1 failed | 1237 passed (1238)
+   Start at  21:37:41
+   Duration  714.56s (transform 6.22s, setup 16.74s, import 39.01s, tests 1962.05s, environment 25ms)
+
+EXIT 1

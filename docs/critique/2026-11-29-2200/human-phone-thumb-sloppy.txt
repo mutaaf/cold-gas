@@ -1,0 +1,7 @@
+Phone 390x844 · thumb · skill sloppy · after: 300/300 landed clean (100%), 285 inside the 7 m ring; median clean score 90 · mis-taps 0/522
+  clean scores: min 79.3 · p10 84.7 · median 90 · p90 94.7 · max 95.7
+  failures: {}
+  one burn (0169), clean landings: 0/300 with the down-jets out ≥ 0.08 s mid-brake (< 0.5 g sinking > 1 m/s, from the peak sink) · 229/300 with the sink rising > 0.5 m/s above 1.2 m
+  by what the thumb did (0173): held from the tap · slid: n 78 · median miss 1.5 m · 32 outside 2.05 m (0374) · median score 94.7 · 63 clean inside the 7 m ring · 0 jets-out gaps
+  by what the thumb did (0173): lifted, pressed again · slid: n 222 · median miss 2.4 m · 138 outside 2.05 m (0374) · median score 89.3 · 222 clean inside the 7 m ring · 0 jets-out gaps
+  sloppy · no slide though a dot ≥ 2 px was read held in the air: 0
