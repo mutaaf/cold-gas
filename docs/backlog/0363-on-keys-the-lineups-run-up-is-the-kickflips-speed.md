@@ -58,3 +58,10 @@ z 0, plus the press grid above. Extend 0362's `scripts/naive-lineup.mjs` gate wi
 ## Out of scope
 - The held LIFT's height (0362).
 - The Show's and the Wall's run-ups (they have ramps and their own speeds).
+
+**2026-11-29 (builder, after merging 0362/0358/0372):** blocked by the Daily, not by this diff's code. With 0362's lift-off,
+the eased run-up leaves 17 of 200 keys players crashing (was 42); every one is a late press, and each is named. But the
+keys `hand` form of roll-lineup ("Roll a full turn over the row and land clean") is now met by **84 %** of the keys
+population (daily-reach n 150, seed 12345; main is already **73 %** after 0362), against 0218's 30–70 % "no gift" bar,
+and `tests/unit/daily-reach.test.js` (n 40: 0.825 > 0.75) is red. The bar isn't loosened here: the keys hand day needs
+a harder form (a design call: Scout/Critic ticket), then this PR merges as is.

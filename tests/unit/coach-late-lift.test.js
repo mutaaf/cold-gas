@@ -48,7 +48,10 @@ describe('0370: the keys population (flyKeysLineup × 200, seed 777)', () => {
       const p = pickPointer(c.items, KEYS, { card, flight: c.flight, crashed: true });
       expect(p.text).not.toMatch(/the same run-up/);
     }
-    expect(crashes).toBeGreaterThan(50);
+    // 0362: 87 crashed before Assist's lift-off became one burn to the kickflip's height (src/lift-off.js); 42 after it.
+    // 0363: 17 with the run-up eased to the kickflip's speed.
+    expect(crashes).toBeGreaterThan(10);
+    expect(crashes).toBeLessThanOrEqual(25);
   });
 
   it("today's 9 lead with the late press and its metres past the line", () => {
@@ -78,7 +81,7 @@ describe('0370: the keys population (flyKeysLineup × 200, seed 777)', () => {
       // A speed off the band is still named first.
       if (late && Math.round(f.lineSpeed * 3.6) > 34) expect(top.fix.indexOf('Ease off')).toBe(0);
     }
-    expect(named).toBeGreaterThanOrEqual(20);   // 20 since 0363 (32 before, with the floored run-ups)
+    expect(named).toBeGreaterThanOrEqual(15);   // 17 with 0362 + 0363: every crash of the population (32 with the floored run-ups)
   });
 
   it('a landed card never reads the late-press or the crash line', () => {
