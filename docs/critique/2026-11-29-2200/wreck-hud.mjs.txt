@@ -1,0 +1,38 @@
+// Production, the critic's wreck (Show reference to the first air tick, then Pro with nothing held), stepped at 1/60 s with
+// the director stepped beside the sim (11-22 lesson). From the tick the damage reads WRECKED (Math.round(total) >= 60, as
+// the HUD), every frame: the phase, whether the landing panel ([data-descent]) is shown, its state word ([data-d-state]),
+// the roll cue ([data-roll-cue]), the live cue ([data-cue].on), the BRAKE label, and the nozzles. Screenshots at +0.1/+0.3 s.
+// argv: OUT VP(phone|desk) URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT = 'shots', VP = 'phone', URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await browser.newContext(VP === 'phone' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+await c.route('**/boxoffice/**', (r) => r.fulfill({ status: 200, body: '' }));
+await c.route('**/api/scores', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await c.route('**/api/obs', (r) => r.fulfill({ status: 204 }));
+await c.route(/googlesyndication|doubleclick|googleads|adservice|google\.com\/(pagead|recaptcha)/, (r) => r.abort());
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(URL + '?course=show'); await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.evaluate(() => { const g = window.__coldgas; g.setTier('pro', { persist: false }); g.startRun('jump'); });
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot('show'); g.skipCountdown(); S.holdLive = true;
+  const orig = g.director.update; g.director.update = () => {};
+  window.__step = () => { if (S.mode === 'live') g.liveStep(1 / 60); orig(1 / 60, S.time, { carPos: g.carRoot.position, carVel: S.mode === 'live' ? S.run.car.vel : { x: 0, y: 0, z: 0 }, phase: S.run.phase, mode: S.mode === 'live' ? 'live' : 'replay', course: 'show', subject: g.hero.group }); };
+  let i = 0; while (S.run.phase !== 'air' && i++ < 20000) window.__step(); S.autopilot = null; });
+const rows = []; let w = null; const shots = new Set();
+for (let i = 0; i < 600; i++) {
+  const s = await p.evaluate(() => { const g = window.__coldgas, S = g.S; window.__step(); const r = S.run, c = r.car; let mx = 0; for (const v of c.throttles) mx = Math.max(mx, v);
+    const d = document.querySelector('[data-descent]'); const txt = (q) => (document.querySelector(q)?.textContent || '').trim();
+    return { mode: S.mode, phase: r.phase, tick: r.tick, dmg: Math.round(r.damage.total), y: +c.pos.y.toFixed(2), max: +mx.toFixed(2),
+      panel: !!d && !d.hidden && d.offsetParent !== null, state: txt('[data-d-state]'), roll: txt('[data-roll-cue]'), cue: txt('[data-cue].on'), brake: txt('[data-d-brake-lbl]'), sink: txt('[data-d-sink]'), pad: txt('[data-thumb-verb]') + '|' + txt('[data-thumb-act]') }; });
+  if (w === null && s.dmg >= 60) w = s.tick;
+  if (w === null) continue;
+  s.dt = +((s.tick - w) / 240).toFixed(3); rows.push(s);
+  for (const t of [0.1, 0.3]) if (s.dt >= t && !shots.has(t)) { shots.add(t); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await p.screenshot({ path: `${OUT}/${VP}-wreck-hud-dt${t}.png` }); }
+  if (s.mode !== 'live' || s.dt > 3) break;
+}
+const shown = rows.filter((r) => r.panel);
+const words = {}; for (const r of shown) { const k = `${r.state} / ${r.roll} / ${r.cue} / ${r.brake}`; words[k] = (words[k] || 0) + 1; }
+console.log(rows.filter((_, i) => i % 4 === 0).map((r) => JSON.stringify(r)).join('\n'));
+console.log(JSON.stringify({ VP, wreckedAtTick: w, framesAfterWreck: rows.length, panelFrames: shown.length, panelLast_s: shown.at(-1)?.dt ?? null, jetFrames: rows.filter((r) => r.max > 0.05).length, words, errs }));
+await browser.close();

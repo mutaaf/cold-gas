@@ -1,0 +1,15 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const course of ['show', 'wall', 'lineup']) {
+  const run = createRun(course); const ap = createAutopilot(course);
+  let airT = null, landT = null, peakG = 0, apex = 0;
+  while (run.phase !== 'done') { const ph = run.phase; stepRun(run, ap(run));
+    if (ph !== 'air' && run.phase === 'air' && airT == null) airT = run.tick;
+    if (ph === 'air' && run.phase !== 'air' && landT == null) landT = run.tick;
+    apex = Math.max(apex, run.car.pos.y); }
+  const c = scoreRun(run.t, { assist: true }); const f = c.facts;
+  console.log(course, JSON.stringify({ total: c.total, verdict: c.verdict, airS: ((landT - airT) / 240).toFixed(2), apexY: apex.toFixed(1), keys: Object.fromEntries(Object.entries(f).filter(([k, v]) => typeof v !== 'object')) }));
+}
