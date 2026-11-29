@@ -1,0 +1,120 @@
+// 0376: a Lineup sheet never headlines "the Show". The brief gives the Lineup no `Event:` line (src/worker/ai/prompt.js,
+// frozen; 0195 carries that half), so the edge model names the first event it knows: 7 of 9 Lineup headlines on
+// production 2ee7093 said the Show. The client half: a remark that names an event the card isn't is unfaithful, and the
+// sheet shows the game's own line (as 0282 and 0372).
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { checkWords, faithfulWords, liveFaithful, replacedLine, namesOtherEvent } from '../../src/check-words.js';
+import { localWords } from '../../src/panel.js';
+import { userPrompt } from '../../src/worker/ai/prompt.js';
+import { createRun, stepRun } from '../../src/sim/run.js';
+import { createAutopilot } from '../../src/sim/autopilot.js';
+import { scoreRun } from '../../src/sim/judge.js';
+
+// The reference runs (autopilot, Assist), scored as production scores them.
+const fly = (id) => {
+  const run = createRun(id), ap = createAutopilot(id);
+  while (run.phase !== 'done') stepRun(run, ap(run));
+  return scoreRun(run.t, { assist: true });
+};
+const CARDS = { lineup: fly('lineup'), show: fly('show'), wall: fly('wall') };
+
+// The edge model's headlines, verbatim (docs/critique/2026-11-29-1537/headline-probe.out.txt).
+const PROBE = readFileSync(new URL('../../docs/critique/2026-11-29-1537/headline-probe.out.txt', import.meta.url), 'utf8')
+  .trim().split('\n').map((l) => JSON.parse(l));
+const byCourse = {};
+for (let i = 0, c = null; i < PROBE.length; i++) {
+  if (PROBE[i].course) { c = PROBE[i].course; byCourse[c] = []; } else byCourse[c].push(PROBE[i].headline);
+}
+const words = (headline, o = {}) => ({ headline, engineer: 'Clean.', coordinator: 'Brave.', designer: 'Bold.', source: 'ai', ...o });
+
+describe('0376: the three reference cards', () => {
+  it('the Lineup card names no course; the Show and the Wall carry theirs', () => {
+    expect(CARDS.lineup.course ?? CARDS.lineup.facts.course).toBeUndefined();
+    expect(CARDS.show.facts.course).toBe('show');
+    expect(CARDS.wall.facts.course).toBe('wall');
+  });
+  it('the game\'s own words never name another event', () => {
+    for (const [id, card] of Object.entries(CARDS)) expect(checkWords(localWords(card), card, userPrompt(card)), id).toEqual([]);
+  });
+  it('nor do its lines for a crash, a row hit, a flip, a fall or a no-jump on any course', () => {
+    const variants = [{ contact: true }, { contact: true, jumped: false }, { jumped: false }, { flipped: true, crashed: true },
+      { fellOff: true }, { landedOnRamp: true }, { crossedRow: false }, { damagePct: 72, integrity: 28, crashed: true }];
+    for (const [id, card] of Object.entries(CARDS)) for (const v of variants) {
+      const c = { ...card, facts: { ...card.facts, ...v } };
+      for (const k of ['headline', 'engineer', 'coordinator', 'designer']) expect(namesOtherEvent(localWords(c)[k], c), `${id} ${JSON.stringify(v)} ${k}`).toBe(false);
+    }
+  });
+});
+
+describe('0376: the production probe, verbatim', () => {
+  it('nine Lineup headlines: the seven that name the Show are rejected, the other two kept', () => {
+    expect(byCourse.lineup).toHaveLength(9);
+    const bad = byCourse.lineup.filter((h) => checkWords(words(h), CARDS.lineup).includes('headline'));
+    expect(bad).toEqual(byCourse.lineup.filter((h) => /show/i.test(h)));
+    expect(bad).toHaveLength(7);
+  });
+  it('the Lineup\'s own name and its other headlines are kept', () => {
+    for (const h of ['Perfect Landing on The Lineup', 'Perfection on the Down-Jets', 'Perfection on the landing'])
+      expect(checkWords(words(h), CARDS.lineup), h).toEqual([]);
+  });
+  it('the 11-28 wreck headline is rejected on a wrecked Lineup card', () => {
+    const wreck = { ...CARDS.lineup, verdict: 'Wrecked', total: 4, facts: { ...CARDS.lineup.facts, crashed: true, damagePct: 66, integrity: 34 } };
+    expect(checkWords(words('TOTAL DESTRUCTION DURING THE SHOW'), wreck)).toEqual(['headline']);
+  });
+  it('no false positive: every Show and Wall headline is kept on its own card', () => {
+    expect(byCourse.show.length + byCourse.wall.length).toBe(6);
+    for (const id of ['show', 'wall']) for (const h of byCourse[id]) expect(checkWords(words(h), CARDS[id]), `${id}: ${h}`).toEqual([]);
+  });
+});
+
+describe('0376: which names are wrong where', () => {
+  it('on the Lineup: the Show and the Wall', () => {
+    for (const s of ['PERFECT LANDING IN THE SHOW', 'A clean pass over the Wall', 'the show stuck it']) expect(namesOtherEvent(s, CARDS.lineup), s).toBe(true);
+  });
+  it('on the Wall: the Show and the Lineup', () => {
+    for (const s of ['A flawless Show', 'THE SHOW STUCK IT', 'Better than the Lineup', 'the line-up never looked so good']) expect(namesOtherEvent(s, CARDS.wall), s).toBe(true);
+    expect(namesOtherEvent('PERFECT TEN ON THE WALL', CARDS.wall)).toBe(false);
+  });
+  it('on the Show: the Lineup is wrong, but the wall it climbs is a thing it may name', () => {
+    expect(namesOtherEvent('A Lineup-grade kickflip', CARDS.show)).toBe(true);
+    expect(namesOtherEvent('Perfect Landing on The Lineup', CARDS.show)).toBe(true);
+    for (const s of ['a clean climb up the wall', 'PERFECT TEN FOR THE SHOW', 'Off the wall and onto the pad']) expect(namesOtherEvent(s, CARDS.show), s).toBe(false);
+  });
+  it('an idiom or a plain word is not an event: "stole the show", "the line", "showed"', () => {
+    for (const s of ['That roll stole the show.', 'Stealing the show at the apex', 'It showed real nerve at the line.', 'A wall of noise from the crowd'])
+      expect(namesOtherEvent(s, CARDS.lineup), s).toBe(false);
+  });
+  it('a card of another course (the Sandbox, the Daily\'s own) is never checked', () => {
+    const other = { ...CARDS.show, course: 'custom', facts: { ...CARDS.show.facts, course: 'custom' } };
+    expect(namesOtherEvent('THE SHOW STUCK IT', other)).toBe(false);
+    expect(namesOtherEvent('THE SHOW STUCK IT', null)).toBe(false);
+  });
+});
+
+describe('0376: the swap, the live strip and the receipt', () => {
+  it('a wrong headline becomes the local headline, with the reason "event"', () => {
+    const card = CARDS.lineup, w = words('Perfect Landing on THE SHOW', { coordinator: 'A Show-stopping roll over the Semi... on the Show.' });
+    const out = faithfulWords(w, card, localWords, userPrompt(card));
+    expect(out.replaced).toEqual(['headline', 'coordinator']);
+    expect(out.reasons).toEqual(['event', 'event']);
+    expect(out.words.headline).toBe(localWords(card).headline);
+    expect(out.words.coordinator).toBe(localWords(card).coordinator);
+    expect(out.words.engineer).toBe('Clean.');
+  });
+  it('the live strip stops before the wrong name', () => {
+    const card = CARDS.lineup;
+    expect(liveFaithful(words('Perfect Landing on THE SHOW'), card, '', true).headline).toBe('Perfect Landing on');
+    expect(liveFaithful(words('Perfect Landing on The Lineup'), card, '', true).headline).toBe('Perfect Landing on The Lineup');
+  });
+  it('a wrong number before a wrong name is still a number; the first wrong thing decides', () => {
+    const card = CARDS.lineup;
+    const out = faithfulWords(words('A 90 m apex on the Show'), card, localWords, userPrompt(card));
+    expect(out.reasons).toEqual(['number']);
+  });
+  it('the receipt says it named the wrong event', () => {
+    expect(replacedLine(1, ['event'])).toBe('1 remark replaced with the game’s own line: it named the wrong event');
+    expect(replacedLine(2, ['event', 'event'])).toBe('2 remarks replaced with the game’s own lines: they named the wrong event');
+    expect(replacedLine(2, ['event', 'number'])).toBe('2 remarks replaced with the game’s own lines: they said what the run didn’t do');
+  });
+});

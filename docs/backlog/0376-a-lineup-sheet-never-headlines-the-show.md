@@ -60,21 +60,21 @@ card carries.
   they cover `check-words`).
 
 ## Acceptance criteria
-- [ ] **The nine production headlines**, verbatim from `docs/critique/2026-11-29-1537/headline-probe.out.txt`, on a
+- [x] **The nine production headlines**, verbatim from `docs/critique/2026-11-29-1537/headline-probe.out.txt`, on a
       Lineup card:
   - The seven that name the Show are rejected.
   - "Perfect Landing on The Lineup", "Perfection on the Down-Jets" and "Perfection on the landing" are kept.
   - "TOTAL DESTRUCTION DURING THE SHOW" (11-28) is rejected on a wrecked Lineup card.
   - This is a unit test in `tests/unit/check-words-event.test.js`.
-- [ ] **No false positive on the Show or the Wall.** All six Show and Wall headlines in the same file are kept on their
+- [x] **No false positive on the Show or the Wall.** All six Show and Wall headlines in the same file are kept on their
       own course's card. So is a Show remark that mentions the wall as a thing, for example "a clean climb up the wall".
-- [ ] **On the page**, a Lineup run whose stubbed judge stream returns "PERFECT LANDING ON THE SHOW":
+- [x] **On the page**, a Lineup run whose stubbed judge stream returns "PERFECT LANDING ON THE SHOW":
   - The sheet's headline reads the local one, not the stubbed one, and the receipt says why.
   - Shown at 390×844 touch and 1280×720 keys (screenshots in the PR, as 0372's
     `docs/critique/2026-11-27-build-0372/stubbed-late-remark.mjs.txt` did).
 - [ ] **Production after deploy, at 390×844,** three Lineup runs on the edge model: no headline names the Show or the
       Wall.
-- [ ] **No sim, scorer or card change.** `ref-hash` stays bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup
+- [x] **No sim, scorer or card change.** `ref-hash` stays bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup
       `4fc4af6b`) and `npm test` is green.
 
 ## Test plan
@@ -86,3 +86,15 @@ card carries.
 - `src/worker/ai/prompt.js`, which is frozen. 0195 carries the brief's `Event: THE LINEUP` line for the operator, and
   when it lands this guard just stops firing.
 - Model choice and prompt wording.
+
+## Builder notes (2026-11-29)
+- `src/check-words.js`: `eventAt` / `namesOtherEvent`, a third reason `'event'` beside `'number'` and `'touchdown'`; the first
+  wrong thing in a remark decides its reason, and the live strip stops before it. Course read as `noTouchdown` reads it.
+- Names: "the <event>" in any case, or the event's own word capitalised ("A flawless Show", "SHOW"). Not names: "stole the
+  show", "Show-stopping", "showed", "a wall of noise", "the lineup of parked EVs". On the Show, "the wall" is allowed.
+  A card of any other course (the Sandbox) is never checked.
+- No Swift mirror: `check-words` has none (the app judges on the device or shows the authored lines, 0219/0236).
+- Page probe (local build, judge stream stubbed with "PERFECT LANDING ON THE SHOW", Lineup on keys at 18 mph, Assist) at
+  1280×720 and 390×844: headline "Stuck it" (the game's own), receipt "1 remark replaced with the game's own line: it named
+  the wrong event". `docs/critique/2026-11-29-build-0376/`. The production check (three Lineup runs on the edge model) is
+  for the Critic's re-review after deploy.
