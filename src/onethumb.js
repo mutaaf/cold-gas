@@ -138,9 +138,10 @@ function shortRoom(c, h) {
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (b.minZ - hl >= c.pos.z) continue;   // passed
-    for (let t = 0; t <= ROOM_T; t += ROOM_DT) {
+    for (let t = 0; ; t += ROOM_DT) {
       const z = c.pos.z + vz * t;
       if (z <= b.minZ - hl) break;   // past it
+      if (t > ROOM_T) return false;   // too slow to pass it inside the horizon: no room (review)
       if (z >= b.maxZ + hl) continue;   // not over it yet
       const x = c.pos.x + c.vel.x * (t / (1 + t / (2 * HOLD_TAU)));
       if (Math.abs(x) < b.maxX + hw && h + sink * t <= b.maxY + SHORT_TOP) return false;

@@ -63,9 +63,10 @@ func shortRoom(_ c: Vehicle, _ h: Double) -> Bool {
     for b in SHOW.boxes {
         if b.minZ - hl >= c.pos.z { continue }
         var t = 0.0
-        while t <= ROOM_T {
+        while true {
             let z = c.pos.z + vz * t
             if z <= b.minZ - hl { break }
+            if t > ROOM_T { return false }   // too slow to pass it inside the horizon: no room (review)
             if z < b.maxZ + hl {
                 let x = c.pos.x + c.vel.x * (t / (1 + t / (2 * HOLD_TAU)))
                 if abs(x) < b.maxX + hw && h + sink * t <= b.maxY + SHORT_TOP { return false }
