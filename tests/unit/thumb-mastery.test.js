@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createRun, stepRun, simulate } from '../../src/sim/run.js';
 import { newInput } from '../../src/sim/vehicle.js';
-import { scoreRun } from '../../src/sim/judge.js';
+import { scoreRun, SHOW_MARK_RING } from '../../src/sim/judge.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
 import { SPEC } from '../../src/sim/spec.js';
 import { createOneThumb, thumbStage, markOffset, THUMB, AIM_PX_PER_M } from '../../src/onethumb.js';
@@ -17,7 +17,7 @@ import { MEDALS, MEDAL_KEY, thresholds, medalFor, nextMedal, nextTargetText, get
 // (the drive-off and the push-off), then press and hold in the air; `slide(run, th)` moves the thumb.
 // `again` (s, 0165; LESSONS 2026-11-06: the tapped thumb is most phone players): lifted 20 ticks after the tap and
 // pressed again that long after it (gtrace.test.js's thumbBurn).
-function flyThumb({ slide = null, holdAt = 'tap', course = 'show', again = -1 } = {}) {
+function flyThumb({ slide = null, holdAt = 'tap', course = 'show', again = -1, wait = 120 } = {}) {
   const run = createRun(course), th = createOneThumb();
   let released = false, ledgeT = -1, tapT = -1;
   th.down();
@@ -25,7 +25,7 @@ function flyThumb({ slide = null, holdAt = 'tap', course = 'show', again = -1 } 
     const c = run.car, inp = newInput();
     if (tapT < 0 && thumbStage(run, released) === 'ledge' && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) {
       if (ledgeT < 0) { ledgeT = run.tick; th.up(); }
-      if (run.tick === ledgeT + 120) { th.down(); tapT = run.tick; }
+      if (run.tick === ledgeT + wait) { th.down(); tapT = run.tick; }
     }
     if (tapT > 0 && run.tick === tapT + 24 && holdAt !== 'tap') th.up();
     if (again >= 0 && tapT > 0) {
@@ -440,6 +440,32 @@ describe('on the Show, sliding up or down moves the touchdown along the run, as 
       safe(card, label);
       // 0190: held ≤ 2 → ≤ 2.2 m (2.1 at 48–60 ticks late; every τ from 1.3 to 1.5 s read 2.0–2.1). Still a full precision mark.
       expect(card.facts.padMiss, label).toBeLessThanOrEqual(again < 0 ? 2.2 : 2.5);
+    }
+  }, 300000);
+
+  // 0374: a thumb held from the tap brakes from the release and passes 4.3 m out beside the Pickup. shortRoom read the
+  // Pickup's padded flank (0.14 m inside it, 7.7 m up and drifting out) as a roof in the way, so the along-run slide
+  // opened only 4.5 m up and the careful thumb landed 2.1 m past the mark (52 of 78 in human-phone.mjs, outside the ring).
+  it('held from the tap, a careful thumb on the dot: the along-run slide opens ≥ 6 m up and lands inside the 2 m ring', () => {
+    for (const wait of [48, 192, 480]) for (const late of [48, 60, 70]) {   // late < the 72-tick re-read, or a read is replaced before it is due
+      const pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
+      let next = 0, pend = null, at = 0, want = null, openH = NaN;
+      const run = flyThumb({ wait, slide: (r, th) => {
+        const h = r.car.pos.y - SPEC.comHeight;
+        if (th.canA && openH !== openH) openH = h;
+        if (r.tick >= next) {
+          predict(r.car, Math.max(0, h), pr);
+          markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA);
+          pend = { x: off.x, y: -off.y }; at = r.tick + late; next = r.tick + 72;
+        }
+        if (pend && r.tick >= at) { want = pend; pend = null; }
+        if (want) th.move(want.x, want.y);
+      } });
+      const card = scoreRun(run.t), label = `wait ${wait} ticks, ${late} ticks late`;
+      safe(card, label);
+      expect(openH, label).toBeGreaterThanOrEqual(6);   // main: 4.5–5.1 m; now 8.3
+      expect(card.facts.padMiss, label).toBeLessThanOrEqual(SHOW_MARK_RING);   // now 1.0–1.2 m
+      expect(card.categories.precision, label).toBe(10);
     }
   }, 300000);
 

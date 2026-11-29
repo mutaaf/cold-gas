@@ -125,21 +125,28 @@ const bx = { x: 0, y: 0, z: 0 }, X1 = { x: 1, y: 0, z: 0 };
 // earlier, with no way back, left sloppy thumbs 6 m long.
 const PITCH_ACC = 5.5, SHORT_TOP = 1, PITCH_FLOOR = 2.5;
 const SHOW_END = COURSES.show.rowFar - CAR.halfL - ROW_MARGIN;   // the nearest a shorter place may be (z)
-// The Show's roofs the car hasn't passed yet and is over, or will be over sideways when it passes them: is its floor still
-// clear of them (+ SHORT_TOP) when its back is past the last? (The no-slide flight passes beside the row's last two cars.)
+// The Show's roofs the car hasn't passed yet: is its floor still clear of each one (+ SHORT_TOP) whenever it is over it?
+// 0374: stepped through the pass (ROOM_DT s), as flankAhead is. The fall is the sink now carried on (LAND only slows it,
+// so this errs low) and the drift sideways is what LAND's hold leaves of it (`lead`, HOLD_TAU). Before, a roof counted if
+// the car was within its padded flank now or at the row's end, and its floor was read at the end of the row: a thumb held
+// from the tap passes 4.3 m out beside the Pickup, 0.14 m inside its pad while still 7.7 m up and drifting out, and the
+// slide opened only 4.5 m up, too late to move the touchdown (52 of 78 careful held thumbs landed outside the 2 m ring).
+const ROOM_DT = 0.0625, ROOM_T = 4;
 function shortRoom(c, h) {
   const boxes = COURSES.show.boxes, hw = CAR.halfW + FLANK_PAD, hl = CAR.halfL + FLANK_PAD;
-  let roof = -Infinity, end = Infinity;
-  const tAll = Math.max(0, (c.pos.z - (COURSES.show.rowFar - hl)) / Math.max(0.5, -c.vel.z)), xEnd = c.pos.x + c.vel.x * tAll;
+  const vz = Math.min(-0.5, c.vel.z), sink = Math.min(0, c.vel.y);
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (b.minZ - hl >= c.pos.z) continue;   // passed
-    if (Math.min(Math.abs(c.pos.x), Math.abs(xEnd)) >= b.maxX + hw && Math.sign(c.pos.x) === Math.sign(xEnd)) continue;   // beside it
-    roof = Math.max(roof, b.maxY); end = Math.min(end, b.minZ - hl);
+    for (let t = 0; t <= ROOM_T; t += ROOM_DT) {
+      const z = c.pos.z + vz * t;
+      if (z <= b.minZ - hl) break;   // past it
+      if (z >= b.maxZ + hl) continue;   // not over it yet
+      const x = c.pos.x + c.vel.x * (t / (1 + t / (2 * HOLD_TAU)));
+      if (Math.abs(x) < b.maxX + hw && h + sink * t <= b.maxY + SHORT_TOP) return false;
+    }
   }
-  if (roof === -Infinity) return true;
-  const tPass = (c.pos.z - end) / Math.max(0.5, -c.vel.z);
-  return h + Math.min(0, c.vel.y) * tPass > roof + SHORT_TOP;
+  return true;
 }
 // 0165: is the car's footprint over a parked roof now? (LAND holds it over one, ROOF_HOLD, so predict's touchdown, which
 // knows only the ground, reads short there.)
