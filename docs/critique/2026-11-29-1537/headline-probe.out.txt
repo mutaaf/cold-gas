@@ -1,0 +1,18 @@
+{"course":"lineup","total":91.7,"verdict":"Stuck it"}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK IT"}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on THE SHOW"}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on THE SHOW"}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show"}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection on the Down-Jets"}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection on the landing"}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show"}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection in The Show"}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show"}
+{"course":"show","total":97.3,"verdict":"Perfect 10"}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN FOR THE SHOW"}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A PERFECT TEN PERFORMANCE"}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A FLAWLESS PERFORMANCE OF THE SHOW"}
+{"course":"wall","total":94.3,"verdict":"Perfect 10"}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL"}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless Vertical Ascent"}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL"}
