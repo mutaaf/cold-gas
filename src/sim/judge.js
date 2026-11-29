@@ -303,7 +303,9 @@ function scoreLineup(t, opts = {}) {
       contact: t.contact, flipped: t.flipped, crashed, jumped, endReason: t.endReason, ...damageFactsOf(t),
       ...surfaceFactsOf(t),
     },
-    verdict: splash ? 'Splash' : wrecked && (jumped || rowHit(t)) ? 'Wrecked' : verdictOf(total, crashed, jumped, t),
+    // 0361: a wreck that hit the row is Wrecked whether or not it left the ground (the HUD said WRECKED): since its dead
+    // jets no longer throw it up, a car driven into the row at speed stays on its wheels, and it is no "No jump".
+    verdict: splash ? 'Splash' : wrecked && (jumped || rowHit(t) || t.contact) ? 'Wrecked' : verdictOf(total, crashed, jumped, t),
   };
 }
 
