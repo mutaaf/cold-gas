@@ -309,8 +309,8 @@ for (let n = 0; n < N; n++) {
   let gapped = false;
   if (!why) { const b = gp.read(run); if (b.gap >= 0.08) { gaps++; gapped = true; } if (b.rise > 0.5) rises++; }
   if (choice && skill !== 'none') {
-    const b = (byChoice[choice] ||= { n: 0, miss: [], score: [], ring: 0, gaps: 0, read: 0 });
-    b.n++; b.miss.push(s.facts.padMiss); b.score.push(s.total);
+    const b = (byChoice[choice] ||= { n: 0, miss: [], score: [], ring: 0, gaps: 0, read: 0, bull: 0 });
+    b.n++; if (s.facts.padMiss > 2.05) b.bull++; b.miss.push(s.facts.padMiss); b.score.push(s.total);
     if (!why && s.facts.padMiss < 7) b.ring++;
     if (gapped) b.gaps++;
     if (readBig) b.read++;
@@ -342,7 +342,7 @@ console.log(`  one burn (0169), clean landings: ${gaps}/${ok} with the down-jets
 if (Object.keys(byChoice).length) {
   const med = (a) => { a.sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : '–'; };
   for (const [k, b] of Object.entries(byChoice).sort()) {
-    console.log(`  by what the thumb did (0173): ${k}: n ${b.n} · median miss ${med(b.miss)} m · median score ${med(b.score)} · ${b.ring} clean inside the 7 m ring · ${b.gaps} jets-out gaps${k.endsWith('no slide') ? ` · ${b.read} read a dot ≥ 2 px` : ''}`);
+    console.log(`  by what the thumb did (0173): ${k}: n ${b.n} · median miss ${med(b.miss)} m · ${b.bull} outside 2.05 m (0374) · median score ${med(b.score)} · ${b.ring} clean inside the 7 m ring · ${b.gaps} jets-out gaps${k.endsWith('no slide') ? ` · ${b.read} read a dot ≥ 2 px` : ''}`);
   }
   const ns = Object.entries(byChoice).filter(([k]) => k.endsWith('no slide')).reduce((a, [, b]) => a + b.read, 0);
   console.log(`  ${skill} · no slide though a dot ≥ 2 px was read held in the air: ${ns}`);

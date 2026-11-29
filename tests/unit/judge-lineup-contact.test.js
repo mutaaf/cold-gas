@@ -60,6 +60,20 @@ describe('0369: the populations (flyKeysLineup and flyTouch lineup × 200, seed 
         if (!run.t.contact) continue;
         const c = coach(run.inputLog, 'lineup', card), f = c.flight, top = c.items[0];
         expect(f.contactH).toBeGreaterThanOrEqual(0);
+        // 0361: a car that drove into the row without ever leaving the ground stays on it (its dead jets no longer throw
+        // it up after the hit), so it is told just that, never that it went in "on the way up".
+        if (run.t.airStartTick < 0) {
+          // A wreck is judged one on the sheet as on the HUD, never "No jump" (self-review); one that didn't wreck is No jump.
+          if (card.facts.damagePct >= 60) {
+            expect(card.verdict).toBe('Wrecked');
+            expect(crashNote(card.facts, card.verdict)).toBe('Wrecked · not a mark yet');
+            const w = localWords(card);
+            expect(`${w.headline} ${w.engineer} ${w.coordinator} ${w.designer}`).not.toMatch(NEVER);
+          } else expect(card.verdict).toBe('No jump');
+          expect(top.title).toBe('Never got over the roofs');
+          expect(top.detail).toMatch(/^You never got off the ground: /);
+          continue;
+        }
         if (f.contactH < 1 && f.contactVy >= 0) {
           into++;
           expect(top.id).toBe('no-lift');   // never over the roofs: the funnel's wreck-lift
@@ -128,4 +142,25 @@ describe('0369: what stays', () => {
     expect(crashNote({ jumped: false, contact: true, damagePct: 20 }, 'No jump')).toBe('No jump · not a mark yet');
     expect(crashNote({ jumped: true, crashed: true, damagePct: 10 })).toBe('Crashed · not a mark yet');
   });
+});
+
+// 0372: over the same populations, every card with no touchdown rejects a remark that praises its sink rate, and no
+// landed card does. Its own local lines never praise one.
+import { checkWords as checkWords0372, noTouchdown as noTouchdown0372 } from '../../src/check-words.js';
+describe('0372: no judge praises a touchdown that never happened (seed 777 × 200)', () => {
+  for (const name of Object.keys(POPS)) {
+    it(`${name}: every no-touchdown card rejects "perfect sink rate"; no landed card does`, () => {
+      const w = { headline: 'Into the row', engineer: 'Despite the perfect sink rate and attitude, the impact with the vehicle caused catastrophic structural failure.', coordinator: '', designer: '' };
+      let none = 0;
+      for (const { run, card } of pops[name]) {
+        const bad = checkWords0372(w, card).includes('engineer');
+        if (run.t.contact && run.t.touchTick < 0 && run.t.airStartTick >= 0) { none++; expect(noTouchdown0372(card)).toBe(true); }
+        if (noTouchdown0372(card)) {
+          expect(bad).toBe(true);
+          expect(checkWords0372(localWords(card), card)).toEqual([]);
+        } else if (card.facts.jumped) expect(bad).toBe(false);
+      }
+      expect(none).toBeGreaterThan(10);   // 13 keys, 21 touch on main
+    }, 240000);
+  }
 });

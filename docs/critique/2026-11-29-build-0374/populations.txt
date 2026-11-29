@@ -1,0 +1,39 @@
+0374 · node scripts/human-phone.mjs 300 --scheme=thumb --skill=<k> (the byChoice line now counts 'outside 2.05 m')
+
+== careful · main d0eb5da
+Phone 390x844 · thumb · skill careful · after: 300/300 landed clean (100%), 300 inside the 7 m ring; median clean score 93.3 · mis-taps 0/522
+  clean scores: min 92 · p10 92 · median 93.3 · p90 94.7 · max 95.3
+  failures: {}
+  by what the thumb did (0173): held from the tap · slid: n 78 · median miss 2.1 m · 52 outside 2.05 m (0374) · median score 93.7 · 78 clean inside the 7 m ring · 0 jets-out gaps
+  by what the thumb did (0173): lifted, pressed again · slid: n 222 · median miss 1.2 m · 0 outside 2.05 m (0374) · median score 93.3 · 222 clean inside the 7 m ring · 0 jets-out gaps
+== careful · this PR
+Phone 390x844 · thumb · skill careful · after: 300/300 landed clean (100%), 300 inside the 7 m ring; median clean score 93.7 · mis-taps 0/522
+  clean scores: min 92.7 · p10 93.3 · median 93.7 · p90 94.7 · max 95.3
+  failures: {}
+  by what the thumb did (0173): held from the tap · slid: n 78 · median miss 1.4 m · 2 outside 2.05 m (0374) · median score 94.7 · 78 clean inside the 7 m ring · 0 jets-out gaps
+  by what the thumb did (0173): lifted, pressed again · slid: n 222 · median miss 1.2 m · 0 outside 2.05 m (0374) · median score 93.3 · 222 clean inside the 7 m ring · 0 jets-out gaps
+
+== sloppy · main d0eb5da
+Phone 390x844 · thumb · skill sloppy · after: 300/300 landed clean (100%), 300 inside the 7 m ring; median clean score 89.3 · mis-taps 0/522
+  clean scores: min 83.3 · p10 84.7 · median 89.3 · p90 94.7 · max 95.7
+  failures: {}
+  by what the thumb did (0173): held from the tap · slid: n 78 · median miss 2.3 m · 45 outside 2.05 m (0374) · median score 92 · 78 clean inside the 7 m ring · 0 jets-out gaps
+  by what the thumb did (0173): lifted, pressed again · slid: n 222 · median miss 2.6 m · 133 outside 2.05 m (0374) · median score 89.3 · 222 clean inside the 7 m ring · 0 jets-out gaps
+== sloppy · this PR
+Phone 390x844 · thumb · skill sloppy · after: 300/300 landed clean (100%), 285 inside the 7 m ring; median clean score 90 · mis-taps 0/522
+  clean scores: min 79.3 · p10 84.7 · median 90 · p90 94.7 · max 95.7
+  failures: {}
+  by what the thumb did (0173): held from the tap · slid: n 78 · median miss 1.5 m · 32 outside 2.05 m (0374) · median score 94.7 · 63 clean inside the 7 m ring · 0 jets-out gaps
+  by what the thumb did (0173): lifted, pressed again · slid: n 222 · median miss 2.4 m · 138 outside 2.05 m (0374) · median score 89.3 · 222 clean inside the 7 m ring · 0 jets-out gaps
+
+== none · main d0eb5da
+Phone 390x844 · thumb · skill none · after: 300/300 landed clean (100%), 300 inside the 7 m ring; median clean score 87.3 · mis-taps 0/522
+  clean scores: min 85.7 · p10 86.3 · median 87.3 · p90 88 · max 88.3
+  failures: {}
+== none · this PR
+Phone 390x844 · thumb · skill none · after: 300/300 landed clean (100%), 300 inside the 7 m ring; median clean score 87.3 · mis-taps 0/522
+  clean scores: min 85.7 · p10 86.3 · median 87.3 · p90 88 · max 88.3
+  failures: {}
+
+Page (local build, a full Show run on one thumb, held from the tap, the finger put on the amber dot every frame):
+  canA opened 7.1 m up · Perfect 10 · 94.7 · 1.2 m from the mark · Precision 10, at 390x844 and 1280x720.

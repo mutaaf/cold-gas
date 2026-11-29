@@ -64,7 +64,7 @@ after a failure; `toast` (src/toast.js) and `aiLabel` (src/ai/config.js) stay in
 from the entry's graph again. The wait state shipped in 0154 (#411, "Starting…" until the run begins). Open for the next
 Builder: tapToRun in perf.mjs, and the first title frame's long task (box 5, a render/GPU cost, not bytes).
 
-**Builder, 2026-11-27 (#PR): perf.mjs reports tapToRun; the engine's "31 s after the bytes" was the probe, not the game.**
+**Builder, 2026-11-27 (#527): perf.mjs reports tapToRun; the engine's "31 s after the bytes" was the probe, not the game.**
 `node scripts/perf.mjs <url>` now prints `tapToRun`, `engineAt` and `wasmEnd` for the phone profile (raw CDP touch at
 usable, returning player). On main `9d11f53`, local gzip-served build, phone 4× CPU Slow 4G, 6 cold loads: **tapToRun
 7.8–11.0 s (median ≈ 8.3 s) after usable**, the engine up at 14.2–18.1 s, the WASM's last byte at 11.4 s. What the
