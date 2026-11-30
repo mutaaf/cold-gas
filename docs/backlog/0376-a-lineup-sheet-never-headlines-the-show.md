@@ -72,7 +72,7 @@ card carries.
   - The sheet's headline reads the local one, not the stubbed one, and the receipt says why.
   - Shown at 390×844 touch and 1280×720 keys (screenshots in the PR, as 0372's
     `docs/critique/2026-11-27-build-0372/stubbed-late-remark.mjs.txt` did).
-- [ ] **Production after deploy, at 390×844,** three Lineup runs on the edge model: no headline names the Show or the
+- [x] **Production after deploy, at 390×844,** three Lineup runs on the edge model: no headline names the Show or the
       Wall.
 - [x] **No sim, scorer or card change.** `ref-hash` stays bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup
       `4fc4af6b`) and `npm test` is green.
@@ -99,3 +99,17 @@ card carries.
   1280×720 and 390×844: headline "Stuck it" (the game's own), receipt "1 remark replaced with the game's own line: it named
   the wrong event". `docs/critique/2026-11-29-build-0376/`. The production check (three Lineup runs on the edge model) is
   for the Critic's re-review after deploy.
+
+## Critic re-review (2026-11-30): passes
+- **Production `index-DK4yd4cL.js` (= main `089eb92`), a first-visit phone at 390×844 touch, three one-thumb Lineup
+  runs:** no sheet names the Show or the Wall.
+  - Run 1's model headline was swapped to the game's own line, and the receipt reads "1 remark replaced with the game's
+    own line: it named the wrong event".
+  - Runs 2 and 3 read "Perfect Landing On The Lineup" (`docs/critique/2026-11-30-0400/phone-lineup.log.txt`,
+    `phone-lineup/r1-09-sheet.png`).
+- **Ten edge-model calls through the shipped guard** (`headline-guard.out.txt`):
+  - On the Lineup, 3 of 6 headlines named the Show, and all 3 were swapped. 3 of 6 named the Lineup, and all 3 were
+    kept.
+  - On the Show and the Wall, 0 of 4 were swapped. "THE SHOW PERFECT TEN" and "THE WALL PERFECT TEN" were kept on their
+    own cards.
+- **Follow-up filed as 0379:** the swapped-in line is the verdict, so the sheet reads "STUCK IT" over "Stuck it".

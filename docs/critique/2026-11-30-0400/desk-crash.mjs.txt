@@ -1,0 +1,39 @@
+// Production, desktop 1440x900 keys, returning player: the title, then the Show with ↑ held and Space never pressed (the
+// deliberate crash: no lift on the ledge), in real time. Shots every 1.5 s of the run, the sheet, then Replay.
+// Logs the phase, the HUD's state word and live cue each 250 ms, the card, and the sheet.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT = 'shots', URL = 'https://mutaafaziz.com/coldgas/?course=show'] = process.argv;
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await c.route('**/boxoffice/**', (r) => r.fulfill({ status: 200, body: '' }));
+await c.route('**/api/scores', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await c.route('**/api/obs', (r) => r.fulfill({ status: 204 }));
+await c.route(/googlesyndication|doubleclick|googleads|adservice|google\.com\/(pagead|recaptcha)/, (r) => r.abort());
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const T0 = Date.now(); const log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
+await p.goto(URL); await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/01-title.png` });
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 }); log('live');
+await p.keyboard.down('ArrowUp');
+let n = 0, last = 0, seen = new Set();
+const t0 = Date.now();
+while (Date.now() - t0 < 240000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const txt = (q) => (document.querySelector(q)?.textContent || '').trim();
+    return { mode: S.mode, phase: r?.phase, t: r ? +(r.tick / 240).toFixed(2) : null, y: r ? +r.car.pos.y.toFixed(1) : null, dmg: r ? Math.round(r.damage.total) : null, state: txt('[data-d-state]'), cue: txt('[data-cue].on'), stage: txt('.stage.on, [data-stage].on') }; });
+  const k = `${s.phase}|${s.state}|${s.cue}`; if (!seen.has(k)) { seen.add(k); log(JSON.stringify(s)); }
+  if (s.mode !== 'live') break;
+  if (s.t - last >= 1.5) { last = s.t; await p.screenshot({ path: `${OUT}/02-run-${String(++n).padStart(2, '0')}-t${s.t}.png` }); }
+  await p.waitForTimeout(150);
+}
+await p.keyboard.up('ArrowUp');
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 }).catch(() => log('no results'));
+await p.waitForTimeout(20000); await p.screenshot({ path: `${OUT}/03-sheet.png` });
+const card = await p.evaluate(() => { const S = window.__coldgas.S, c = S.card; const sc = document.querySelector('[data-screen="results"]');
+  return c && { total: c.total, verdict: c.verdict, facts: c.facts, headline: document.querySelector('[data-r-headline]')?.textContent, sheet: sc ? sc.innerText.replace(/\s+/g, ' ').slice(0, 1500) : null }; });
+log('card', JSON.stringify(card));
+const rb = p.locator('[data-replay]:visible').first();
+if (await rb.count()) { await rb.click(); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/04-replay-a.png` }); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/04-replay-b.png` }); log('replay mode', await p.evaluate(() => window.__coldgas.S.mode)); }
+else log('no replay button');
+console.log(JSON.stringify({ errs }));
+await browser.close();
