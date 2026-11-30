@@ -1,0 +1,24 @@
+import { chromium, devices } from 'playwright';
+const out = process.argv[2], base = process.argv[3];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const ctx = await b.newContext({ ...devices['iPhone 13'] });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.route('**/coldgas/api/scores**', (r) => r.abort());
+await page.route('**/coldgas/api/obs**', (r) => r.abort());
+await page.goto(`${base}?course=show`);
+await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120_000 });
+await page.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true);
+  S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+  for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null;
+  for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); S.holdLive = false; });
+await page.waitForTimeout(3000);
+await page.locator('[data-screen="results"] [data-replay]').tap();
+for (let k = 0; k < 8; k++) {
+  await page.waitForTimeout(2000);
+  const st = await page.evaluate(() => ({ mode: window.__coldgas.S.mode, t: +window.__coldgas.S.time.toFixed(1), body: document.body.dataset.mode, sheet: !!document.querySelector('[data-screen="results"]:not([hidden])') && getComputedStyle(document.querySelector('[data-screen="results"]')).display !== 'none' }));
+  console.log(k, JSON.stringify(st));
+  if (k === 1 || k === 4) await page.screenshot({ path: `${out}/phone-replay-${k}.png` });
+}
+console.log('errors', errs);
+await b.close();

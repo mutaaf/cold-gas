@@ -1,0 +1,3 @@
+lineup-390x844 {"course":"lineup","total":91.7,"verdict":"Stuck it"} | drawn: ["COLD GAS","THE LINEUP","The Lineup · 360 · over five · on the mark","STUCK IT  ·  PERSONAL BEST"] | text: Beat my 91.7 on The Lineup · 360 · over five | errors: 0
+show-390x844 {"course":"show","total":97.3,"verdict":"Perfect 10"} | drawn: ["COLD GAS","THE SHOW","The Show · over the row · on the mark","PERFECT 10  ·  PERSONAL BEST"] | text: Beat my 97.3 on The Show · over the row | errors: 0
+lineup-1280x720 {"course":"lineup","total":91.7,"verdict":"Stuck it"} | drawn: ["COLD GAS","THE LINEUP","The Lineup · 360 · over five · on the mark","STUCK IT  ·  PERSONAL BEST"] | text: Beat my 91.7 on The Lineup · 360 · over five | errors: 0
