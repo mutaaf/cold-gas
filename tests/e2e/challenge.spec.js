@@ -164,11 +164,13 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 15_000 });
   expect(await page.evaluate(() => window.__coldgas.S.run.course)).toBe('show');
   expect((await play())['daily-start']).toBe(1);   // 0136: the tap is counted, once
-  await fly(page, true);
-  await expect(page.locator('[data-daily-line]')).toHaveText('Daily: no clean landing yet — try again');
-  // 0136: a missed Daily is a daily-miss (and still daily-run for one release), never a daily-done.
-  expect(await play()).toMatchObject({ 'daily-start': 1, 'daily-miss': 1, 'daily-run': 1 });
-  expect((await play())['daily-done'] ?? 0).toBe(0);
+  const flown = await fly(page, true);
+  // 0294: that run (nothing but the throttle, into the row) is a wreck, and a wreck is not a missed Daily: no Daily line on
+  // its sheet, and the funnel counts daily-wreck, never daily-miss, daily-run or daily-done. A landed miss is the gas day's below.
+  expect(await page.evaluate(() => window.__coldgas.S.card?.facts?.crashed || window.__coldgas.S.card?.verdict === 'Wrecked'), JSON.stringify(flown)).toBe(true);
+  await expect(page.locator('[data-daily-line]')).toHaveCount(0);
+  expect(await play()).toMatchObject({ 'daily-start': 1, 'daily-wreck': 1 });
+  expect(Object.keys(await play()).filter((k) => /^daily-(miss|run|done)$/.test(k))).toEqual([]);
 
   // 0139: a gas day (2026-11-15) on one thumb, the phone's default. The card carries the hint in the streak's row (no new row:
   // the card stays whole, not packed to one line),
@@ -206,6 +208,9 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   });
   const line = p2.locator('[data-daily-line]');
   await expect(line).toHaveText('Daily: 24 % gas left, need 26 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+  // 0136: a missed Daily (landed) is a daily-miss, and still daily-run for one release, never a daily-done.
+  expect(await p2.evaluate(() => window.__coldgas.obs.payload().play)).toMatchObject({ 'daily-start': 1, 'daily-miss': 1, 'daily-run': 1 });
+  expect((await p2.evaluate(() => window.__coldgas.obs.payload().play))['daily-done'] ?? 0).toBe(0);
   const lb = await line.boundingBox();
   expect(lb.y).toBeGreaterThanOrEqual(0); expect(lb.y + lb.height).toBeLessThanOrEqual(844);   // in view as the sheet opens
   expect(await line.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(11);

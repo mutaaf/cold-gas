@@ -9,7 +9,8 @@ import { decodeChallenge, encodeChallenge, vsFromHash, challengeUrl, compare, ra
 import { stuntName, dareText, landedCard } from './stunt-name.js';
 import { getMedals } from './medals.js';
 import { obs } from './obs/index.js';
-import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf } from './daily.js';
+import { isCrash } from './rookie.js';
+import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf, tomorrowLine } from './daily.js';
 import { packFrames } from './ghost.js';
 import { freeWorld } from './sim/world.js';
 import { onUnits } from './units.js';
@@ -269,19 +270,28 @@ export function createComeback(o) {
       lines.push(`<div class="xr xr-vs" data-state="${state}"><p class="xr-line"><span data-vs-line>${vs.text}</span><span class="xr-best" data-vs-best>Your best ${best.toFixed(1)}</span></p><button type="button" class="btn ${vs.won ? 'primary' : 'ghost'} xr-send" data-vs-send>Send it back</button></div>`);
     }
     const obj = objectiveFor(now()), how = o.how?.(run.course, card.tier, true);   // how it was flown (0139)
-    const r = evaluate(obj, card, run.course, how);   // 0218: judged in the form that way of flying was shown
+    // 0294: a wreck is not a missed Daily. On the Daily's course it counts daily-wreck once and draws no line: the player who
+    // has just crashed isn't handed a second "you failed" about a mode they didn't choose, and done / miss stay landed runs.
+    const wreck = obj.course === run.course && isCrash(card);
+    if (wreck) obs.play('daily-wreck');
+    const r = wreck ? null : evaluate(obj, card, run.course, how);   // 0218: judged in the form that way of flying was shown
     if (r) {
       // 0136: a finished Daily on its course is met (daily-done) or missed (daily-miss). daily-run meant a miss
       // before daily-miss existed; it is still counted on a miss for one release so the digest's history reads on.
       if (r.ok) obs.play('daily-done');
       else { obs.play('daily-miss'); obs.play('daily-run'); }
-      let text;
+      let text, next = '';
       if (r.ok) {
-        const s = complete(loadStreak(), now());
+        const before = loadStreak(), s = complete(before, now());
         saveStreak(s);
         text = `Daily ✓ complete · streak ${s.streak}`;
+        // 0137: the run that meets today's names tomorrow's (UTC), once: a Play again met the same day doesn't repeat it.
+        if (!streakNow(before, now()).doneToday) {
+          const t = objectiveFor(now() + DAY_MS);
+          next = `<p class="xr xr-next" data-daily-next>${tomorrowLine(t, todayHow(t))}</p>`;
+        }
       } else text = missLine(obj, r, how);   // 0139: what to change, in the words of how it was flown
-      lines.push(`<p class="xr xr-daily${r.ok ? ' ok' : ''}" data-daily-line>${text}</p>`);
+      lines.push(`<p class="xr xr-daily${r.ok ? ' ok' : ''}" data-daily-line>${text}</p>${next}`);
     }
     render();   // the title's card under the sheet: where the challenge stands, the daily done, the streak
     if (!m || !lines.length) return vs;

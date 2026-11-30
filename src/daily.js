@@ -170,6 +170,12 @@ export const dailyItems = (items, line) => (!line ? items : (items || []).map((i
 export const titleHint = (obj, ctx, whole = false) => (obj?.titleHint ? obj.titleHint(ctx || {}, whole) : '');
 
 export const courseName = (id) => COURSE[id] || id;
+// 0137: the sheet's quiet line once today's Daily is met: tomorrow's course and goal, in the form it will be flown on this
+// device (ctx as goalOf) and the player's units. A plain fact: no countdown, nothing about a streak.
+export function tomorrowLine(obj, ctx) {
+  const goal = goalOf(obj, ctx);
+  return `Tomorrow · ${courseName(obj.course)}: ${goal.charAt(0).toLowerCase()}${goal.slice(1)}`;
+}
 
 // --- dates (UTC) ------------------------------------------------------------------------------------
 export const dayNumber = (ms) => Math.floor(ms / DAY_MS);

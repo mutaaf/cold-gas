@@ -755,7 +755,8 @@ function flownCtx(how, course, tier) {
 // 0150: on a missed Daily (not yet met today) whose fix the coach would contradict (skim on one thumb), the Daily's line.
 // `items`: for the "What happened" swap, only where the day's fix contradicts holding the pad (0198: not the Lineup's call).
 function dailyLine(run, items = false) {
-  if (S.drill || S.runKind !== 'jump' || streakNow(loadDaily(), Date.now()).doneToday) return '';
+  // 0294: a wreck is not a missed Daily, so its sheet says nothing of the Daily (comeback.js draws no line either).
+  if (S.drill || S.runKind !== 'jump' || isCrash(S.card) || streakNow(loadDaily(), Date.now()).doneToday) return '';
   const obj = objectiveFor(Date.now());
   if (items && !dailySwapsHold(obj)) return '';
   // 0218: judged in the form the run was flown in (comeback.js's results line does the same).

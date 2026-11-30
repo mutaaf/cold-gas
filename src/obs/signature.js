@@ -112,6 +112,7 @@ export const MODULE_IDS = ['app', 'render', 'webgl', 'shader', 'physics', 'audio
 // 0136: the Daily, tapped → finished → met: daily-start (a tap on Play today's or Play again), then daily-done or daily-miss
 // on every finished run on the Daily's course, however it was started (a plain Jump or a Retry there counts toward the
 // Daily too, as the streak does), so read done / (done + miss) as the met rate, and start as the taps. daily-run is the old name for a miss, still counted beside daily-miss for one release (src/comeback.js).
+// 0294: a wreck on the Daily's course is neither: it counts daily-wreck (and draws no Daily line), so done and miss are landed runs only.
 // 0143: the visits that never reach a run. jump-tap: the title's Jump tapped, once per page load, before any run.
 // title-left: the page went (pagehide or hidden) on the title, never past it this load (at most once), beside its one
 // reason (LEAVE_EVENTS: the how-to card open, a start still waiting, the title not drawn yet, or nothing); title-back: that
@@ -127,7 +128,7 @@ export const WRECK_EVENTS = ['wreck-short', 'wreck-brake', 'wreck-ran-out', 'wre
 const RUN_COURSES = ['show', 'wall', 'lineup'];
 export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COURSES.map((c) => `${k}-${c}`));
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
-  'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'drive', 'sandbox',
+  'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
   'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
