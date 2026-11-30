@@ -126,28 +126,66 @@ function praiseAt(text) {
 }
 export const praisesTouchdown = (text) => praiseAt(text) >= 0;
 
-// Why a remark is unfaithful to this card ('number' or 'touchdown'), and where, or null.
-function untrue(text, allowed, none) {
-  const bad = firstBad(text, allowed), at = none ? praiseAt(text) : -1;
-  if (at >= 0 && (!bad || at < bad.at)) return { why: 'touchdown', at };
-  return bad ? { why: 'number', at: bad.at } : null;
+// 0376: a remark is unfaithful when it names an event the card isn't. The brief gives the Lineup no `Event:` line
+// (src/worker/ai/prompt.js, frozen; 0195), so the model calls the kickflip "the Show". Read the course as noTouchdown
+// does: a Lineup card names none. On the Lineup, the Show and the Wall are wrong; on the Wall, the Show and the Lineup;
+// on the Show, only the Lineup. A card of any other course is never checked.
+// A name is the event's proper name: "the" and the event's capitalised word ("The Show", "on the Wall", "THE LINEUP"),
+// as the model writes it. Plain words are not names: "what a show", "WHAT A SHOW!", "the show of force", "up the wall",
+// "OFF THE WALL", "clean over the lineup" (the Show's own row of cars), "STOLE THE ENTIRE SHOW".
+const EVENTS = ['show', 'wall', 'lineup'];
+const courseOf = (card) => (card?.facts ? (card.course ?? card.facts.course ?? 'lineup') : null);
+const WRONG = { lineup: ['show', 'wall'], wall: ['show', 'lineup'], show: ['lineup'] };
+const NAME_RES = {
+  show: [/\b[Tt]he\s+Show\b(?!-|\s+of\b)/g, /\bTHE\s+SHOW\b(?!-|\s+OF\b)/g],
+  wall: [/\b[Tt]he\s+Wall\b(?!-|\s+of\b)/g, /\bTHE\s+WALL\b(?!-|\s+OF\b)/g],
+  lineup: [/\b[Tt]he\s+Line-?up\b(?!\s+of\b)/g, /\bTHE\s+LINE-?UP\b(?!\s+OF\b)/g],
+};
+// The idioms before a name: "stole the (whole) show", "steal the show", "run the show", "off the wall", "hit the wall".
+const IDIOM_RE = { show: /\b(?:st(?:eal|eals|ealing|ole|olen)|run|runs|running|ran)\s+$/i, wall: /\b(?:up|off|hit|hits|hitting|against)\s+$/i };
+// Where a remark first names an event this card isn't, or -1.
+function eventAt(text, card) {
+  const wrong = WRONG[courseOf(card)];
+  if (!wrong) return -1;
+  const s = String(text || '');
+  let first = -1;
+  for (const ev of wrong) for (const re of NAME_RES[ev]) for (const m of s.matchAll(re)) {
+    // An idiom may put a word between "the" and the event ("STOLE THE ENTIRE SHOW" never matches; "stole the Show" does).
+    if (IDIOM_RE[ev]?.test(s.slice(0, m.index))) continue;
+    if (first < 0 || m.index < first) first = m.index;
+    break;
+  }
+  return first;
+}
+export const namesOtherEvent = (text, card) => EVENTS.includes(courseOf(card)) && eventAt(text, card) >= 0;
+
+// Why a remark is unfaithful to this card ('number', 'touchdown' or 'event'), and where (the first wrong thing), or null.
+function untrue(text, allowed, none, card) {
+  const bad = firstBad(text, allowed), found = [];
+  if (bad) found.push({ why: 'number', at: bad.at });
+  const at = none ? praiseAt(text) : -1;
+  if (at >= 0) found.push({ why: 'touchdown', at });
+  const ev = eventAt(text, card);
+  if (ev >= 0) found.push({ why: 'event', at: ev });
+  return found.reduce((a, b) => (!a || b.at < a.at ? b : a), null);
 }
 
-// Which of the four remarks state a number the run didn't make, or praise a touchdown it never made (0372).
+// Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
+// event the card isn't (0376).
 export function checkWords(words, card, brief = '') {
   return checkReasons(words, card, brief).map((x) => x.key);
 }
 function checkReasons(words, card, brief) {
   const allowed = allowedNumbers(card, brief), none = noTouchdown(card), out = [];
   for (const k of WORD_KEYS) {
-    const u = words?.[k] ? untrue(words[k], allowed, none) : null;
+    const u = words?.[k] ? untrue(words[k], allowed, none, card) : null;
     if (u) out.push({ key: k, why: u.why });
   }
   return out;
 }
 
 // The words to show: each unfaithful remark swapped for the same judge's own line. `replaced` names the swapped keys,
-// `reasons` why each was ('number' or 'touchdown', in the same order).
+// `reasons` why each was ('number', 'touchdown' or 'event', in the same order).
 export function faithfulWords(words, card, local, brief = '') {
   if (!words) return { words, replaced: [], reasons: [] };
   const found = checkReasons(words, card, brief), replaced = found.map((x) => x.key), reasons = found.map((x) => x.why);
@@ -169,8 +207,10 @@ export function liveFaithful(words, card, brief = '', done = false) {
   for (const k of WORD_KEYS) {
     if (!out[k]) continue;
     const closed = done ? out[k] : out[k].replace(/\S*$/, '');
-    const bad = untrue(closed, liveMemo.allowed, liveMemo.none);
-    out[k] = (bad ? closed.slice(0, bad.at) : closed).trimEnd();
+    // 0376: "on the" may become "on the Show"; hold a trailing "the" until its next word lands.
+    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '');
+    const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
+    out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
   }
   return out;
 }
@@ -179,7 +219,8 @@ export function liveFaithful(words, card, brief = '', done = false) {
 export function replacedLine(n, reasons = []) {
   const why = new Set(reasons.length ? reasons : ['number']);
   const head = n === 1 ? '1 remark replaced with the game’s own line: it' : `${n} remarks replaced with the game’s own lines: they`;
-  if (why.size > 1) return `${head} said what the run didn’t do`;
+  if (why.size > 1) return why.has('event') ? `${head} got the run wrong` : `${head} said what the run didn’t do`;
   if (why.has('touchdown')) return `${head} praised a landing the run never made`;
+  if (why.has('event')) return `${head} named the wrong event`;
   return n === 1 ? `${head} stated a number the run didn’t make` : `${head} stated numbers the run didn’t make`;
 }
