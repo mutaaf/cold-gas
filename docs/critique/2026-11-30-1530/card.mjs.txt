@@ -1,0 +1,32 @@
+import { chromium } from 'playwright';
+import { writeFileSync } from 'node:fs';
+const out = process.argv[2], base = process.argv[3] || 'http://localhost:4680/coldgas/';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const [course, vp] of [['lineup', { width: 390, height: 844, hasTouch: true, isMobile: true }], ['show', { width: 390, height: 844, hasTouch: true, isMobile: true }], ['lineup', { width: 1280, height: 720 }]]) {
+  const page = await b.newPage({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.hasTouch, isMobile: !!vp.isMobile, deviceScaleFactor: 1 });
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    const fill = CanvasRenderingContext2D.prototype.fillText; window.__drawn = [];
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (this.canvas.width === 1080) window.__drawn.push(String(t)); return fill.call(this, t, ...a); };
+    navigator.canShare = (d) => !!d;
+    navigator.share = async (d) => { const f = d.files?.[0]; const r = new FileReader(); r.onload = () => { window.__shared = { text: d.text, url: d.url, img: r.result }; }; r.readAsDataURL(f); };
+  });
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  await page.goto(`${base}?gfx=low&course=${course}`);
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+  const run = await page.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); S.holdLive = false; return { course: g.stage.course, total: S.card.total, verdict: S.card.verdict }; });
+  await page.waitForTimeout(1500);
+  const btn = page.locator('[data-screen="results"] [data-share]');
+  if (vp.hasTouch) await btn.tap(); else await btn.click();
+  await page.waitForFunction(() => window.__shared?.img, null, { timeout: 30_000 });
+  const s = await page.evaluate(() => ({ ...window.__shared, drawn: window.__drawn.slice(0, 4) }));
+  const tag = `${course}-${vp.width}x${vp.height}`;
+  writeFileSync(`${out}/card-${tag}.jpg`, Buffer.from(s.img.split(',')[1], 'base64'));
+  await page.screenshot({ path: `${out}/sheet-${tag}.png` });
+  console.log(tag, JSON.stringify(run), '| drawn:', JSON.stringify(s.drawn), '| text:', s.text, '| errors:', errs.length);
+  await page.close();
+}
+await b.close();
