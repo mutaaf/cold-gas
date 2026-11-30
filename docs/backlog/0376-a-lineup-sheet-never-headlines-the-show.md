@@ -90,9 +90,10 @@ card carries.
 ## Builder notes (2026-11-29)
 - `src/check-words.js`: `eventAt` / `namesOtherEvent`, a third reason `'event'` beside `'number'` and `'touchdown'`; the first
   wrong thing in a remark decides its reason, and the live strip stops before it. Course read as `noTouchdown` reads it.
-- Names: "the <event>" in any case, or the event's own word capitalised ("A flawless Show", "SHOW"). Not names: "stole the
-  show", "Show-stopping", "showed", "a wall of noise", "the lineup of parked EVs". On the Show, "the wall" is allowed.
-  A card of any other course (the Sandbox) is never checked.
+- Names: the event's proper name, "the" and its capitalised word ("The Show", "on the Wall", "THE LINEUP"), as the model
+  writes it. Not names (the self-review's cases): "WHAT A SHOW!", "STOLE THE SHOW", "the show of force", "OFF THE WALL",
+  "up the wall", and on the Show its own row called "the lineup". A card of any other course (the Sandbox) is never checked.
+  The live strip holds a trailing "the" until its word lands, so it never takes a word back.
 - No Swift mirror: `check-words` has none (the app judges on the device or shows the authored lines, 0219/0236).
 - Page probe (local build, judge stream stubbed with "PERFECT LANDING ON THE SHOW", Lineup on keys at 18 mph, Assist) at
   1280×720 and 390×844: headline "Stuck it" (the game's own), receipt "1 remark replaced with the game's own line: it named

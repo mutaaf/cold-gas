@@ -70,20 +70,31 @@ describe('0376: the production probe, verbatim', () => {
 
 describe('0376: which names are wrong where', () => {
   it('on the Lineup: the Show and the Wall', () => {
-    for (const s of ['PERFECT LANDING IN THE SHOW', 'A clean pass over the Wall', 'the show stuck it']) expect(namesOtherEvent(s, CARDS.lineup), s).toBe(true);
+    for (const s of ['PERFECT LANDING IN THE SHOW', 'A clean pass over the Wall', 'The Show stuck it']) expect(namesOtherEvent(s, CARDS.lineup), s).toBe(true);
   });
   it('on the Wall: the Show and the Lineup', () => {
-    for (const s of ['A flawless Show', 'THE SHOW STUCK IT', 'Better than the Lineup', 'the line-up never looked so good']) expect(namesOtherEvent(s, CARDS.wall), s).toBe(true);
+    for (const s of ['A flawless run on The Show', 'THE SHOW STUCK IT', 'Better than the Lineup', 'The Line-up never looked so good']) expect(namesOtherEvent(s, CARDS.wall), s).toBe(true);
     expect(namesOtherEvent('PERFECT TEN ON THE WALL', CARDS.wall)).toBe(false);
   });
   it('on the Show: the Lineup is wrong, but the wall it climbs is a thing it may name', () => {
-    expect(namesOtherEvent('A Lineup-grade kickflip', CARDS.show)).toBe(true);
+    expect(namesOtherEvent('A kickflip worthy of the Lineup', CARDS.show)).toBe(true);
     expect(namesOtherEvent('Perfect Landing on The Lineup', CARDS.show)).toBe(true);
     for (const s of ['a clean climb up the wall', 'PERFECT TEN FOR THE SHOW', 'Off the wall and onto the pad']) expect(namesOtherEvent(s, CARDS.show), s).toBe(false);
   });
   it('an idiom or a plain word is not an event: "stole the show", "the line", "showed"', () => {
     for (const s of ['That roll stole the show.', 'Stealing the show at the apex', 'It showed real nerve at the line.', 'A wall of noise from the crowd'])
       expect(namesOtherEvent(s, CARDS.lineup), s).toBe(false);
+  });
+  it('all-caps idioms and plain words are not the event (review)', () => {
+    for (const s of ['WHAT A SHOW!', 'PUT ON A SHOW', 'A SHOW OF FORCE', 'SHOW STOPPER', 'STOLE THE ENTIRE SHOW', 'STOLE THE SHOW',
+      'Show some restraint', 'the show must go on', 'Up the wall and back', 'OFF THE WALL', 'It hit the Wall of noise'])
+      expect(namesOtherEvent(s, CARDS.lineup), s).toBe(false);
+    expect(namesOtherEvent('OFF THE WALL', CARDS.wall)).toBe(false);
+  });
+  it('on the Show, its own row of cars may be called a lineup (review)', () => {
+    for (const s of ['clean over the lineup', 'the lineup’s roofs never came close', 'over the EV Lineup', 'a lineup of five EVs'])
+      expect(namesOtherEvent(s, CARDS.show), s).toBe(false);
+    for (const s of ['The Lineup is the other event', 'PERFECT LANDING ON THE LINEUP']) expect(namesOtherEvent(s, CARDS.show), s).toBe(true);
   });
   it('a card of another course (the Sandbox, the Daily\'s own) is never checked', () => {
     const other = { ...CARDS.show, course: 'custom', facts: { ...CARDS.show.facts, course: 'custom' } };
@@ -107,6 +118,19 @@ describe('0376: the swap, the live strip and the receipt', () => {
     expect(liveFaithful(words('Perfect Landing on THE SHOW'), card, '', true).headline).toBe('Perfect Landing on');
     expect(liveFaithful(words('Perfect Landing on The Lineup'), card, '', true).headline).toBe('Perfect Landing on The Lineup');
   });
+  it('mid-stream, a trailing "the" is held until its word lands, so the strip never takes a word back', () => {
+    const card = CARDS.lineup;
+    expect(liveFaithful(words('Perfect Landing on THE SH'), card, '', false).headline).toBe('Perfect Landing on');
+    expect(liveFaithful(words('Perfect Landing on THE SHOW and'), card, '', false).headline).toBe('Perfect Landing on');
+    expect(liveFaithful(words('Clean over the row and'), card, '', false).headline).toBe('Clean over the row');
+  });
+  it('on a Lineup row hit, praise first then the wrong event: one remark, the first wrong thing decides', () => {
+    const hit = { ...CARDS.lineup, verdict: 'Wrecked', total: 4, facts: { ...CARDS.lineup.facts, jumped: false, contact: true, crashed: true } };
+    const out = faithfulWords(words('PERFECT LANDING ON THE SHOW'), hit, localWords);
+    expect(out.replaced).toEqual(['headline']);
+    expect(out.reasons).toEqual(['touchdown']);
+    expect(faithfulWords(words('THE SHOW: A PERFECT LANDING'), hit, localWords).reasons).toEqual(['event']);
+  });
   it('a wrong number before a wrong name is still a number; the first wrong thing decides', () => {
     const card = CARDS.lineup;
     const out = faithfulWords(words('A 90 m apex on the Show'), card, localWords, userPrompt(card));
@@ -115,6 +139,7 @@ describe('0376: the swap, the live strip and the receipt', () => {
   it('the receipt says it named the wrong event', () => {
     expect(replacedLine(1, ['event'])).toBe('1 remark replaced with the game’s own line: it named the wrong event');
     expect(replacedLine(2, ['event', 'event'])).toBe('2 remarks replaced with the game’s own lines: they named the wrong event');
-    expect(replacedLine(2, ['event', 'number'])).toBe('2 remarks replaced with the game’s own lines: they said what the run didn’t do');
+    expect(replacedLine(2, ['event', 'number'])).toBe('2 remarks replaced with the game’s own lines: they got the run wrong');
+    expect(replacedLine(2, ['touchdown', 'number'])).toBe('2 remarks replaced with the game’s own lines: they said what the run didn’t do');
   });
 });

@@ -129,21 +129,20 @@ export const praisesTouchdown = (text) => praiseAt(text) >= 0;
 // 0376: a remark is unfaithful when it names an event the card isn't. The brief gives the Lineup no `Event:` line
 // (src/worker/ai/prompt.js, frozen; 0195), so the model calls the kickflip "the Show". Read the course as noTouchdown
 // does: a Lineup card names none. On the Lineup, the Show and the Wall are wrong; on the Wall, the Show and the Lineup;
-// on the Show, only the Lineup (the Show runs up a wall, so "the wall" is a thing it may name). A name is "the <event>"
-// (any case) or the event's own capitalised word ("A flawless Show", "SHOW"); never "stole the show", "Show-stopping",
-// "showed", "a wall of noise" or "the lineup of parked EVs". A card of any other course is never checked.
+// on the Show, only the Lineup. A card of any other course is never checked.
+// A name is the event's proper name: "the" and the event's capitalised word ("The Show", "on the Wall", "THE LINEUP"),
+// as the model writes it. Plain words are not names: "what a show", "WHAT A SHOW!", "the show of force", "up the wall",
+// "OFF THE WALL", "clean over the lineup" (the Show's own row of cars), "STOLE THE ENTIRE SHOW".
 const EVENTS = ['show', 'wall', 'lineup'];
 const courseOf = (card) => (card?.facts ? (card.course ?? card.facts.course ?? 'lineup') : null);
 const WRONG = { lineup: ['show', 'wall'], wall: ['show', 'lineup'], show: ['lineup'] };
-// Each event's names: "the <event>" in any case, and the event's own word capitalised. Never followed by "-" (a
-// "Show-stopping roll") or, for a row of cars or a wall of anything, by "of".
 const NAME_RES = {
-  show: [/\bthe\s+show\b(?!-)/gi, /\b(?:Show|SHOW)\b(?!-)/g],
-  wall: [/\bthe\s+wall\b(?!-|\s+of\b)/gi],
-  lineup: [/\bthe\s+line-?up\b(?!\s+of\b)/gi, /\b(?:Line-?up|LINE-?UP)\b(?!\s+of\b)/g],
+  show: [/\b[Tt]he\s+Show\b(?!-|\s+of\b)/g, /\bTHE\s+SHOW\b(?!-|\s+OF\b)/g],
+  wall: [/\b[Tt]he\s+Wall\b(?!-|\s+of\b)/g, /\bTHE\s+WALL\b(?!-|\s+OF\b)/g],
+  lineup: [/\b[Tt]he\s+Line-?up\b(?!\s+of\b)/g, /\bTHE\s+LINE-?UP\b(?!\s+OF\b)/g],
 };
-// "stole the show", "stealing the Show": an idiom, not the event.
-const IDIOM_RE = /\bst(?:eal|eals|ealing|ole|olen)\s+(?:the\s+)?$/i;
+// The idioms before a name: "stole the (whole) show", "steal the show", "run the show", "off the wall", "hit the wall".
+const IDIOM_RE = { show: /\b(?:st(?:eal|eals|ealing|ole|olen)|run|runs|running|ran)\s+$/i, wall: /\b(?:up|off|hit|hits|hitting|against)\s+$/i };
 // Where a remark first names an event this card isn't, or -1.
 function eventAt(text, card) {
   const wrong = WRONG[courseOf(card)];
@@ -151,7 +150,8 @@ function eventAt(text, card) {
   const s = String(text || '');
   let first = -1;
   for (const ev of wrong) for (const re of NAME_RES[ev]) for (const m of s.matchAll(re)) {
-    if (IDIOM_RE.test(s.slice(0, m.index))) continue;
+    // An idiom may put a word between "the" and the event ("STOLE THE ENTIRE SHOW" never matches; "stole the Show" does).
+    if (IDIOM_RE[ev]?.test(s.slice(0, m.index))) continue;
     if (first < 0 || m.index < first) first = m.index;
     break;
   }
@@ -207,8 +207,10 @@ export function liveFaithful(words, card, brief = '', done = false) {
   for (const k of WORD_KEYS) {
     if (!out[k]) continue;
     const closed = done ? out[k] : out[k].replace(/\S*$/, '');
-    const bad = untrue(closed, liveMemo.allowed, liveMemo.none, card);
-    out[k] = (bad ? closed.slice(0, bad.at) : closed).trimEnd();
+    // 0376: "on the" may become "on the Show"; hold a trailing "the" until its next word lands.
+    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '');
+    const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
+    out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
   }
   return out;
 }
@@ -217,7 +219,7 @@ export function liveFaithful(words, card, brief = '', done = false) {
 export function replacedLine(n, reasons = []) {
   const why = new Set(reasons.length ? reasons : ['number']);
   const head = n === 1 ? '1 remark replaced with the game’s own line: it' : `${n} remarks replaced with the game’s own lines: they`;
-  if (why.size > 1) return `${head} said what the run didn’t do`;
+  if (why.size > 1) return why.has('event') ? `${head} got the run wrong` : `${head} said what the run didn’t do`;
   if (why.has('touchdown')) return `${head} praised a landing the run never made`;
   if (why.has('event')) return `${head} named the wrong event`;
   return n === 1 ? `${head} stated a number the run didn’t make` : `${head} stated numbers the run didn’t make`;
