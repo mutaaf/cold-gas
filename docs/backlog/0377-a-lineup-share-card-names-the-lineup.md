@@ -1,7 +1,7 @@
 ---
 id: 0377
 title: A Lineup share card names the Lineup: the event label isn't blank, and the text doesn't say "on the range"
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
