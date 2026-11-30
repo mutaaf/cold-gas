@@ -1171,7 +1171,7 @@ function liveStep(dt) {
   if (oneThumb) syncThumb(run, c);
   // Advanced on a touch screen: off the Wall the nozzle pad replaces the stick and the buttons.
   const pad = getNozzlePad();
-  const padOn = S.flyTier === 'advanced' && !S.autopilot && !ui.touch.hidden && (tp === 'air' || (tp === 'ramp' && S.released));
+  const padOn = S.flyTier === 'advanced' && !S.autopilot && !ui.touch.hidden && !c.valvesShut && (tp === 'air' || (tp === 'ramp' && S.released));
   if (pad.active() !== padOn) { pad.show(padOn); ui.touch.classList.toggle('np-on', padOn); }
   if (padOn) pad.sync(c.throttles);
   if (run.phase !== S.prevPhase) {
@@ -1225,6 +1225,9 @@ function syncTouchPhase(run) {
   if (ui.touch.hasAttribute('data-ledge') !== ledge) ui.touch.toggleAttribute('data-ledge', ledge);
   const rowDone = run.course === 'show' && (run.t.crossedRow || run.t.contact);
   if (ui.touch.hasAttribute('data-row-done') !== rowDone) ui.touch.toggleAttribute('data-row-done', rowDone);
+  // 0378: the crash sensor shut the valves: in the air no button can do anything, so the flight buttons and the stick go.
+  const wrecked = !!run.car.valvesShut;
+  if (ui.touch.hasAttribute('data-wrecked') !== wrecked) ui.touch.toggleAttribute('data-wrecked', wrecked);
   return tp;
 }
 function beginAftermath(run) {
@@ -1254,7 +1257,8 @@ function syncHud(run, c, clock = ((run.after?.startTick >= 0 ? run.after.startTi
   const land = liveInput.assist > 0 && (liveInput.level > 0 || c.autoLand > 0);
   const thumbOn = !ui.touch.hidden && ui.touch.dataset.scheme === 'thumb' && !S.autopilot;   // (thumbActive(), declared below)
   // 0188: on one thumb LAND is also on once the thumb held it (latched through the Lineup's roll, before `level` is sent).
-  landing.update(c, alt, !S.autopilot && air ? 'air' : run.phase === 'air' ? '' : run.phase, run.tick / 240, land || (thumbOn && thumb.landing), thumbOn);
+  // 0378: once the valves shut, the descent panel goes (nothing left to roll out, brake or land with).
+  landing.update(c, alt, !S.autopilot && air ? 'air' : run.phase === 'air' ? '' : run.phase, run.tick / 240, land || (thumbOn && thumb.landing), thumbOn, c.valvesShut);
   ui.hud({
     speed, air: (c.air / CAR.airMass) * 100, gasKg: c.air, tankBar: tankBar(c.air), gasState: gasState(c.air), rollDeg: Math.abs(run.t.rollAccum) * 180 / Math.PI, bankDeg: Math.abs(landing.prediction.rollOut) * 180 / Math.PI,
     alt, airborne: air,
@@ -1358,7 +1362,7 @@ function syncScheme() {
 }
 const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;   // where it lifts (src/onethumb.js LIFT_EARLY)
 const thumbLast = { word: '', warn: null, arc: -1 };
-const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false };
+const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false };
 const padOut = { word: '', stage: '', warn: false };
 function syncThumb(run, c) {
   const stage_ = thumbStage(run, S.released);
@@ -1370,6 +1374,7 @@ function syncThumb(run, c) {
   pi.stage = stage_; pi.held = held; pi.going = stage_ === 'ledge' && (thumb.driving || thumb.pending); pi.landing = thumb.landing;
   pi.autoLand = c.autoLand; pi.lineup = lineup; pi.lifting = thumb.lifting; pi.rolled = thumb.rolled; pi.twice = thumb.twice; pi.offer = thumb.offer;
   pi.airborne = run.phase === 'air' || run.phase === 'drive'; pi.rolling = Math.abs(run.t.rollAccum) > 0.3; pi.green = landing.status() === 'green';
+  pi.wrecked = c.valvesShut;   // 0378: the pad names the wreck and stops asking
   const pad = padState(pi, padOut);
   const word = pad.word, warn = pad.warn;
   if (word !== thumbLast.word) {
@@ -1385,7 +1390,7 @@ function syncThumb(run, c) {
     : stage_ === 'fly' ? 1 - Math.min(1, Math.max(0, c.pos.y - SPEC.comHeight) / 27) : 1;
   const q = Math.round(k * 100);
   if (q !== thumbLast.arc) { thumbArc.style.strokeDasharray = `${q} 100`; thumbLast.arc = q; }
-  thumbAim.sync(run, c, landing.prediction, stage_);   // 0121
+  thumbAim.sync(run, c, landing.prediction, c.valvesShut ? 'wrecked' : stage_);   // 0121 (0378: no sight on a wreck)
 }
 
 // --- Touch controls sheet ----------------------------------------------------------------------
@@ -1486,6 +1491,8 @@ const kbdWrap = (k) => `<kbd>${k}</kbd>`;
 function cues(run, c) {
   const v = Math.hypot(c.vel.x, c.vel.y, c.vel.z);
   const tier = S.flyTier, adv = tier === 'advanced';
+  // 0378: the crash sensor shut every valve: no order the car can't carry out (roll out, brake, LAND, the guide's, the pad's).
+  if (c.valvesShut) return ui.clearCue();
   if (S.guide && guideCue(run, c)) return;
   if (thumbActive()) return thumbCues(run, c, v);
   if (run.phase === 'drive' && v < 2) return ui.cue_(`Hold ${kbd('GO', '↑')} to drive`, 600);

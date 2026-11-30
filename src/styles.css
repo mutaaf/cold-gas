@@ -1162,6 +1162,8 @@ body:has([data-drill-bar]:not([hidden])) .cue { --cue-top: 180px; }
 .touch[data-phase='air'][data-row-done] .go { display: none; }
 .touch[data-phase='ramp'] .lift { border-color: rgba(255, 191, 90, 0.75); }
 .touch[data-phase='air'] .stick-hint, .touch[data-phase='landed'] .stick { visibility: hidden; }
+/* 0378: a wreck in the air: the valves are shut, so LIFT, BOOST, LAND and the stick have nothing to fly. */
+.touch[data-phase='air'][data-wrecked] :is(.stick, .tbtn) { visibility: hidden; }
 .touch[data-phase='landed'] .stick { visibility: hidden; }
 /* Left hand: mirror the whole layout. */
 .touch[data-hand='left'] .stick { left: auto; right: calc(20px + var(--safe-r)); }
