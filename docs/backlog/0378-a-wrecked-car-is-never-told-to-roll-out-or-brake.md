@@ -1,7 +1,7 @@
 ---
 id: 0378
 title: Once the valves shut, no HUD word, cue or tape tells the wreck to roll out, brake or hold LAND
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel

@@ -8,6 +8,7 @@
 export const THUMB_WORDS = {
   climb: ['Hold', 'Climb'], climbing: ['Holding', 'Climb'], ledge: ['Tap', 'Let go'], going: ['Letting', 'Go'],
   fly: ['Hold', 'Land'], aim: ['Hold', 'Aim'], aiming: ['Slide', 'Aim'], landed: ['', 'Stopping'],
+  wrecked: ['', 'Wrecked'],   // 0378: the valves are shut; a press does nothing, and the pad says why
 };
 // 0181: the Lineup's run-up is a drive to the line, and the lift-off and the roll are the computer's.
 // 0191: held on the run-up, the pad offers the second turn (slide up) while it can still be called and, once called, says so;
@@ -18,10 +19,12 @@ export const THUMB_WORDS_LINEUP = { climb: ['Hold', 'Drive'], climbing: ['Holdin
 // `landing`: the thumb has held LAND this flight (thumb.landing); `autoLand`: c.autoLand; `lineup`, `lifting`,
 // `rolled`: the Lineup's kickflip (thumb.lifting, thumb.rolled); `airborne`: run.phase is air or drive;
 // `rolling`: the Lineup's roll has turned past 0.3 rad; `green`: the descent band reads green; `twice`: the Lineup's second
-// turn is called (thumb.twice, 0191); `offer`: it can still be called (thumb.offer).
+// turn is called (thumb.twice, 0191); `offer`: it can still be called (thumb.offer); `wrecked`: the crash sensor has
+// shut the valves (c.valvesShut, 0378): the pad names the wreck on any stage and never asks.
 // Returns the key into THUMB_WORDS(_LINEUP), the pad's stage attribute, and whether it pulses amber.
 // `out` is reused (main.js calls this every frame: no allocation).
-export function padState({ stage, held = false, going = false, landing = false, autoLand = 0, lineup = false, lifting = false, rolled = false, airborne = false, rolling = false, green = true, twice = false, offer = false }, out = { word: '', stage: '', warn: false }) {
+export function padState({ stage, held = false, going = false, landing = false, autoLand = 0, lineup = false, lifting = false, rolled = false, airborne = false, rolling = false, green = true, twice = false, offer = false, wrecked = false }, out = { word: '', stage: '', warn: false }) {
+  if (wrecked) { out.word = 'wrecked'; out.stage = 'wrecked'; out.warn = false; return out; }
   const landOn = landing || autoLand > 0;
   let word;
   if (going) word = 'going';
