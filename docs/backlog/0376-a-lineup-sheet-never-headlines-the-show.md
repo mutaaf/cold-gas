@@ -1,12 +1,12 @@
 ---
 id: 0376
 title: A Lineup sheet never headlines "the Show": a remark that names another event is swapped for the game's own line
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
 created: 2026-11-29
-pr:
+pr: 537
 by: critic
 ---
 
