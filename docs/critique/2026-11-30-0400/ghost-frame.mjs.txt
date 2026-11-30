@@ -1,0 +1,58 @@
+// How much of the phone's frame the reference ghost (refGhostRoot, src/main.js:343) takes when the player is off its line.
+// Production, 390x844 touch, ghost at its default (on, src/ghost.js:88). The player's run is driven by a script stepped at
+// 1/60 s with the director stepped beside it (as 11-29's wreck-hud.mjs); S.autopilot is cleared before each rendered frame
+// so the page's own syncGhost draws the ghost as it does for a player. Per frame: the ghost's visibility and opacity, the
+// share of the screen its car-sized box covers (clipped to the viewport), the player's car's share, and which is nearer.
+// Scenarios: show-wreck (Show reference to first air, then nothing held: 11-29's wreck), lineup-nolift (Lineup run-up
+// with no lift: the car drives into the row while the ghost flies the kickflip).
+// argv: OUT SCEN URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT = 'shots', SCEN = 'show-wreck', URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const course = SCEN.split('-')[0];
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await c.route('**/boxoffice/**', (r) => r.fulfill({ status: 200, body: '' }));
+await c.route('**/api/scores', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await c.route('**/api/obs', (r) => r.fulfill({ status: 204 }));
+await c.route(/googlesyndication|doubleclick|googleads|adservice|google\.com\/(pagead|recaptcha)/, (r) => r.abort());
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(URL + '?course=' + course); await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForFunction((c) => window.__coldgas.refGhostReady(c), course, { timeout: 120000 });
+await p.evaluate(() => { const g = window.__coldgas; g.setTier('assist', { persist: false }); g.startRun('jump'); });
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+await p.evaluate(([scen, course]) => { const g = window.__coldgas, S = g.S; const ap = g.createAutopilot(course); g.skipCountdown(); S.holdLive = true;
+  const orig = g.director.update; g.director.update = () => {};
+  let off = false;
+  window.__step = () => { if (S.mode === 'live') {
+      if (scen === 'show-wreck' && S.run.phase === 'air') off = true;
+      S.autopilot = off ? null : (scen === 'lineup-nolift' ? (run) => { const i = ap(run); const o = { ...i, lift: 0, roll: 0, pitch: 0, level: 0, thrust: 0, retro: 0, fan: 0, brake: 0, yaw: 0 }; for (let k = 0; k < 10; k++) o['v' + k] = 0; return o; } : ap);
+      g.liveStep(1 / 60); S.autopilot = null; }
+    orig(1 / 60, S.time, { carPos: g.carRoot.position, carVel: S.mode === 'live' ? S.run.car.vel : { x: 0, y: 0, z: 0 }, phase: S.run.phase, mode: S.mode === 'live' ? 'live' : 'replay', course, subject: g.hero.group }); };
+  window.__share = (root) => { const cam = g.camera; cam.updateMatrixWorld(); const v = cam.position.clone(); let x0 = 1, x1 = -1, y0 = 1, y1 = -1, behind = 0;
+    root.updateMatrixWorld(true);
+    for (const sx of [-1, 1]) for (const sy of [0, 1]) for (const sz of [-1, 1]) { v.set(sx * 0.95, sy * 1.4, sz * 2.35).applyMatrix4(root.matrixWorld);
+      const d = v.clone().applyMatrix4(cam.matrixWorldInverse); if (d.z > -0.05) { behind++; continue; } v.project(cam);
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    if (behind === 8) return { share: 0, dist: null };
+    if (behind) { x0 = -1; x1 = 1; y0 = Math.max(-1, y0); y1 = 1; }
+    const cl = (a) => Math.max(-1, Math.min(1, a)); const share = ((cl(x1) - cl(x0)) * (cl(y1) - cl(y0))) / 4;
+    return { share: +share.toFixed(3), dist: +root.getWorldPosition(cam.position.clone()).distanceTo(cam.position).toFixed(1) }; };
+}, [SCEN, course]);
+const rows = []; const shots = []; let maxShot = 0;
+for (let i = 0; i < 1400; i++) {
+  await p.evaluate(() => window.__step());
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
+  const s = await p.evaluate(() => { const g = window.__coldgas, S = g.S, r = S.run; const gv = g.refGhostRoot.visible; let op = 0; g.refGhostRoot.traverse((o) => { if (o.material && o.material.opacity != null) op = Math.max(op, o.material.opacity); });
+    const G = gv ? window.__share(g.refGhostRoot) : { share: 0, dist: null }; const C = window.__share(g.carRoot);
+    return { mode: S.mode, phase: r.phase, tick: r.tick, dmg: Math.round(r.damage.total), gv, op: +op.toFixed(3), gShare: G.share, gDist: G.dist, cShare: C.share, cDist: C.dist }; });
+  rows.push(s);
+  const big = s.gv && s.op > 0.05 && s.gShare > 0.15 && s.gDist != null && s.cDist != null && s.gDist < s.cDist;
+  if (big && s.gShare > maxShot + 0.05 && shots.length < 4) { maxShot = s.gShare; await p.screenshot({ path: `${OUT}/${SCEN}-t${s.tick}.png` }); shots.push(s.tick); }
+  if (s.mode !== 'live' || s.phase === 'done') break;
+}
+const vis = rows.filter((r) => r.gv && r.op > 0.05);
+const nearBig = vis.filter((r) => r.gDist != null && r.cDist != null && r.gDist < r.cDist && r.gShare > Math.max(0.15, 2 * r.cShare));
+console.log(rows.filter((_, i) => i % 10 === 0).map((r) => JSON.stringify(r)).join('\n'));
+console.log(JSON.stringify({ SCEN, frames: rows.length, ghostVisibleFrames: vis.length, ghostNearerAndBiggerFrames: nearBig.length, ghostNearerAndBigger_s: +(nearBig.length / 60).toFixed(2),
+  maxGhostShare: Math.max(0, ...vis.map((r) => r.gShare)), carShareAtThoseFrames_median: nearBig.length ? nearBig.map((r) => r.cShare).sort((a, b) => a - b)[nearBig.length >> 1] : null, shots, errs }));
+await browser.close();
