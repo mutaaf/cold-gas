@@ -1,0 +1,17 @@
+ref climb {"mode":"live","phase":"ramp","t":2.68,"y":2.6,"z":7.1,"v":4.9,"shut":false,"hud":"","cue":"","pad":"CLIMB"}
+ref hang {"mode":"live","phase":"air","t":10.45,"y":26.8,"z":-6.2,"v":8.6,"shut":false,"hud":"","cue":"","pad":"CLIMB"}
+ref carry {"mode":"live","phase":"air","t":11.85,"y":14,"z":-16.9,"v":17,"shut":false,"hud":"","cue":"","pad":"CLIMB"}
+ref brake {"mode":"results","phase":"done","t":15.18,"y":0.4,"z":-29.9,"v":0,"shut":false,"hud":"","cue":"","pad":"Climb"}
+ref touchdown {"mode":"results","phase":"done","t":15.18,"y":0.4,"z":-29.9,"v":0,"shut":false,"hud":"","cue":"","pad":"Climb"}
+ref rollout {"mode":"results","phase":"done","t":15.18,"y":0.4,"z":-29.9,"v":0,"shut":false,"hud":"","cue":"","pad":"Climb"}
+ref result {"mode":"results","verdict":"Perfect 10","total":97.3,"facts":{"course":"show","height":26.9,"progressPct":100,"invertedS":3.7,"launchHeight":27.4,"launchKmh":27,"entryKmh":22,"apex":27.4,"maxG":3.3,"brakeG":3,"brakeH":2.3,"rollDeg":177,"pitchDeg":14,"rotations":0,"sink":0.8,"tiltDeg":1.1,"headingDeg":6.5,"wheelSpreadMs":58,"padMiss":1.5,"airPct":48,"bottomOut":false,"bodyStrike":false,"contact":false,"clearance":5.1,"crossedRow":true,"flipped":false,"fellOff":false,"landedOnRamp":false,"crashed":false,"jumped":true,"endReason":"settled","damagePct":0,"integrity":100,"splash":false,"splashKmh":0,"mudS":0}} 
+ sheet: PERFECT 10 Perfect 10 97.3/ 100 Flown in Assist · Pro pays ×1.08, Advanced ×1.15 AI unavailable · local lines The judges are offline. ASSIST ON rolls you out, levels and brakes Retry Share Replay Home The Engineer Chief Vehicle Engineer 9.7 2.6 ft/s (0.8 m/s) at The Coordinator Stunt Coordinator 9.7 Off the ledge and ove The Designer Head of Design 9.8 48% of the nitrogen AI unavailable gemma-4-26 
+ errs []
+hold climb {"mode":"live","phase":"ramp","t":2.2,"y":9.1,"z":12.4,"v":22.3,"shut":false,"hud":"","cue":"","pad":"CLIMB"}
+hold top {"mode":"results","phase":"done","t":15.27,"y":0.4,"z":-129.1,"v":0,"shut":true,"hud":"","cue":"","pad":"Climb"}
+hold air1 {"mode":"results","phase":"done","t":15.27,"y":0.4,"z":-129.1,"v":0,"shut":true,"hud":"","cue":"","pad":"Climb"}
+hold air2 {"mode":"results","phase":"done","t":15.27,"y":0.4,"z":-129.1,"v":0,"shut":true,"hud":"","cue":"","pad":"Climb"}
+hold end {"mode":"results","phase":"done","t":15.27,"y":0.4,"z":-129.1,"v":0,"shut":true,"hud":"","cue":"","pad":"Climb"}
+hold result {"mode":"results","verdict":"Wrecked","total":20.3,"facts":{"course":"show","height":26.7,"progressPct":98,"invertedS":0.7,"launchHeight":27.3,"launchKmh":107,"entryKmh":53,"apex":27.4,"maxG":25,"brakeG":0,"brakeH":0,"rollDeg":4,"pitchDeg":3,"rotations":0,"sink":22.7,"tiltDeg":173.4,"headingDeg":0.3,"wheelSpreadMs":1000,"padMiss":49.1,"airPct":100,"zeroToSixty":3.04,"bottomOut":false,"bodyStrike":true,"contact":false,"clearance":22.2,"crossedRow":true,"flipped":false,"fellOff":false,"landedOnRamp":false,"crashed":true,"jumped":true,"endReason":"settled","damagePct":82,"integrity":18,"splash":false,"splashKmh":0,"mudS":0}} 
+ sheet: WRECKED Wrecked 20.3/ 100 Flown in Pro · the panel pays ×1.08 for raw piloting AI unavailable · local lines The judges are offline. ASSIST ON rolls you out, levels and brakes Retry Share Replay Home The Engineer Chief Vehicle Engineer 1.4 The damage sensor reads 82 The Coordinator Stunt Coordinator 2.9 Big, brave, and expensive. The Designer Head of Design 1.8 The shape was the point. AI unavailab 
+ errs []

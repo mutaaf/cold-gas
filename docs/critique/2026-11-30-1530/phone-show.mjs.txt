@@ -1,0 +1,34 @@
+// Critic 11-30 15:30: 390×844 touch, stepped 1/60 s with the director. A = Show reference (Assist) shot at its beats;
+// B = a newcomer who holds Drive and never lets go (one-thumb scheme, Assist). argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const mode of ['ref', 'hold']) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.route('**/api/judge/stream', (r) => r.abort());
+  await p.goto(URL + '?course=show', { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  await p.evaluate((mode) => { const g = window.__coldgas, S = g.S; g.setTier('assist', { persist: false }); S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = mode === 'ref' ? g.createAutopilot('show') : (run) => { const i = {}; for (const k of g.inputKeys) i[k] = 0; i.throttle = 1; return i; };
+    g.skipCountdown(); }, mode);
+  const shots = mode === 'ref' ? [['climb', 'ramp', 0.6], ['hang', 'air', 0.3], ['carry', 'air', 1.4], ['brake', 'air', 2.6], ['touchdown', 'landed', 0.05], ['rollout', 'landed', 1.2]]
+    : [['climb', 'ramp', 0.6], ['top', 'ramp', 1.6], ['air1', 'air', 0.4], ['air2', 'air', 1.2], ['end', 'done', 0]];
+  for (const [name, ph, after] of shots) {
+    const r = await p.evaluate(([ph, after]) => { const g = window.__coldgas, S = g.S; let t0 = null;
+      for (let i = 0; i < 6000 && S.mode === 'live'; i++) { const R = S.run; if (R.phase === ph || (ph === 'done' && R.phase === 'done')) { t0 ??= R.tick; if ((R.tick - t0) / 240 >= after) break; } g.liveStep(1 / 60); }
+      const R = S.run, c = R.car; const txt = (q) => (document.querySelector(q)?.innerText || '').replace(/\s+/g, ' ').trim();
+      return { mode: S.mode, phase: R.phase, t: +(R.tick / 240).toFixed(2), y: +c.pos.y.toFixed(1), z: +c.pos.z.toFixed(1), v: +Math.hypot(c.vel.x, c.vel.y, c.vel.z).toFixed(1), shut: !!c.valvesShut, hud: txt('[data-descent]:not([hidden])').slice(0, 90), cue: txt('[data-cue].on'), pad: txt('[data-thumb-act]') };
+    }, [ph, after]);
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await p.screenshot({ path: `${OUT}/${mode}-${name}.png` });
+    console.log(mode, name, JSON.stringify(r));
+  }
+  const res = await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; return { mode: S.mode, verdict: S.card?.verdict, total: S.card?.total, facts: S.card?.facts && Object.fromEntries(Object.entries(S.card.facts).filter(([k, v]) => typeof v !== 'object')) }; });
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: `${OUT}/${mode}-sheet.png` });
+  const sheet = await p.evaluate(() => (document.querySelector('[data-screen="results"] .sheet')?.innerText || '').replace(/\s+/g, ' ').slice(0, 400));
+  console.log(mode, 'result', JSON.stringify(res), '\n sheet:', sheet, '\n errs', JSON.stringify(errs));
+  await c.close();
+}
+await b.close();

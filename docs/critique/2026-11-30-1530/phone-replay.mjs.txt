@@ -1,0 +1,32 @@
+// Critic 11-30 15:30: first-visit phone (390×844 touch), Show reference flown stepped, then the sheet, Replay tapped, real time.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', COURSE = 'show'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await c.addInitScript(() => { try { localStorage.coldgas_howto = 'new'; } catch {} });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+const t0 = Date.now();
+await p.goto(URL + `?course=${COURSE}`, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+console.log('title after', Date.now() - t0, 'ms');
+await p.screenshot({ path: `${OUT}/${COURSE}-01-title.png` });
+const r = await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true);
+  S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+  for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(1 / 30); S.autopilot = null;
+  for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false;
+  return { mode: S.mode, total: S.card?.total, verdict: S.card?.verdict, frames: S.run.frames.length }; });
+console.log('run', JSON.stringify(r));
+await p.waitForTimeout(2500);
+await p.screenshot({ path: `${OUT}/${COURSE}-02-sheet.png` });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S; const q = (s) => document.querySelector(s);
+  const sheet = q('[data-screen="results"] .sheet'); const r = sheet.getBoundingClientRect();
+  return { mode: S.mode, peek: !!S.peek, replayT: +(S.replayT ?? -1).toFixed(1), frames: S.run.frames.length, sheetTop: Math.round(r.top), sheetH: Math.round(r.height), peekShown: !q('[data-peek]').hidden, peekText: (q('[data-peek]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 80), car: window.__coldgas.carRoot.position.toArray().map((v) => +v.toFixed(1)) }; });
+console.log('before', JSON.stringify(await st()));
+await p.locator('[data-screen="results"] [data-replay]').tap();
+for (const [i, ms] of [[3, 600], [4, 1500], [5, 2500], [6, 4000]]) {
+  await p.waitForTimeout(ms - (i > 3 ? [0, 0, 0, 0, 600, 1500, 2500][i] : 0));
+  console.log('+', ms, JSON.stringify(await st()));
+  await p.screenshot({ path: `${OUT}/${COURSE}-0${i}-replay-${ms}.png` });
+}
+console.log('errs', JSON.stringify(errs));
+await b.close();

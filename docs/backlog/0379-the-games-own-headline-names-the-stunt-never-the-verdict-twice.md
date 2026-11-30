@@ -38,6 +38,13 @@ label.
 **Number it moves:** `share` after `run-landed` (the sheet's first line is what a screenshot carries). There is no
 human run since 11-23, so name it in the PR and measure it on the next human day.
 
+## Critic note 2026-11-30 15:30 (still ready, sharpened)
+- **It now shows on every sampled Lineup sheet.** On production `2b340e7`, 3 of 3 edge-model calls on the Lineup
+  reference named the Show (was 3 of 6 at 04:00). All three were swapped to "Stuck it" over "Stuck it"
+  (`docs/critique/2026-11-30-1530/headline-guard.out.txt`).
+- **The model makes the same mistake on the Show and the Wall** (3 of 6, e.g. "THE SHOW PERFECT TEN" over "Perfect 10").
+  That's filed separately as 0380, which builds on this ticket's `stuntName` line.
+
 ## What
 - `src/panel.js` `localWords`: on a landed card (`landedCard`), the headline is `stuntName(card)` (the event and the
   trick), not `card.verdict`. Every other branch keeps its own headline: Splash, Wrecked, Into the row, No jump
