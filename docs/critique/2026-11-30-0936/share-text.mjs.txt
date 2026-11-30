@@ -1,0 +1,12 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { shareText } from '/home/user/cold-gas/src/share-card.js';
+await initPhysics();
+for (const course of ['show', 'wall', 'lineup']) {
+  const run = createRun(course); const ap = createAutopilot(course);
+  while (run.phase !== 'done') stepRun(run, ap(run));
+  const c = scoreRun(run.t, { assist: true });
+  console.log(course, 'card.course=', c.course, 'facts.course=', c.facts.course, '|', shareText(c));
+}

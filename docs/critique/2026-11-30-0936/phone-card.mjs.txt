@@ -1,0 +1,32 @@
+import { chromium, devices } from 'playwright';
+import { writeFileSync } from 'node:fs';
+const out = process.argv[2], base = process.argv[3];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+for (const [course, gfx] of [['lineup', ''], ['show', ''], ['show', 'high']]) {
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    navigator.canShare = (d) => !!d;
+    navigator.share = async (d) => { const f = d.files?.[0]; const r = new FileReader(); r.onload = () => { window.__shared = { text: d.text, img: r.result }; }; r.readAsDataURL(f); };
+  });
+  await page.route('**/coldgas/api/scores**', (r) => r.abort());
+  await page.route('**/coldgas/api/obs**', (r) => r.abort());
+  await page.goto(`${base}?course=${course}${gfx ? '&gfx=' + gfx : ''}`);
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120_000 });
+  const run = await page.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); S.holdLive = false;
+    const c = document.querySelector('canvas');
+    return { course: g.stage.course, total: S.card.total, canvas: [c.width, c.height], dpr: devicePixelRatio, tier: document.body.dataset.gfx || null }; });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${out}/phone-sheet-${course}${gfx}.png` });
+  await page.locator('[data-screen="results"] [data-share]').tap();
+  await page.waitForFunction(() => window.__shared?.img, null, { timeout: 60_000 });
+  const s = await page.evaluate(() => window.__shared);
+  writeFileSync(`${out}/phone-card-${course}${gfx}.jpg`, Buffer.from(s.img.split(',')[1], 'base64'));
+  console.log(course, gfx || 'default', JSON.stringify(run), '| errors:', errs.length);
+  await ctx.close();
+}
+await b.close();

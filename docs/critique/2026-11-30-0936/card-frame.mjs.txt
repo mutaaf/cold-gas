@@ -1,0 +1,29 @@
+import { chromium, devices } from 'playwright';
+const base = process.argv[2];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+for (const course of ['show', 'wall', 'lineup']) {
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  await page.route('**/coldgas/api/scores**', (r) => r.abort());
+  await page.route('**/coldgas/api/obs**', (r) => r.abort());
+  await page.goto(`${base}?course=${course}`);
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120_000 });
+  await page.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); S.holdLive = false; });
+  const rows = [];
+  for (let k = 0; k < 16; k++) {
+    rows.push(await page.evaluate(() => { const g = window.__coldgas, cam = g.camera, car = g.carRoot;
+      cam.updateMatrixWorld(); car.updateMatrixWorld();
+      const p = car.position.clone(); car.getWorldPosition(p); const d = p.distanceTo(cam.position);
+      const q = p.clone().project(cam);
+      // car ≈ 4.7 m long: its angular size over the vertical fov
+      const frac = Math.min(1, 4.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)));
+      return { t: +g.S.time.toFixed(1), mode: g.S.mode, ndc: [+q.x.toFixed(2), +q.y.toFixed(2)], inFrame: Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, dist: +d.toFixed(1), heightFrac: +frac.toFixed(2), carVisible: car.visible }; }));
+    await page.waitForTimeout(750);
+  }
+  console.log(course, JSON.stringify(rows));
+  await ctx.close();
+}
+await b.close();
