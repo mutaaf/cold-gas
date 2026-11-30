@@ -29,6 +29,30 @@ func pick(_ arr: [String], _ seed: Double) -> String {
     guard r.isFinite else { return arr[0] }
     return arr[Int(r.truncatingRemainder(dividingBy: Double(arr.count)))]
 }
+// 0379 (panel.js ownHeadline): a landed card's own headline is what was flown, src/stunt-name.js stuntName's short landed
+// form plus "on the mark" (never the finish "stuck it": that is the verdict again), never the verdict the sheet already
+// prints under it. A verdict that names a miss stays. Pinned by the words vectors.
+private let STUNT_EVENT = ["show": "The Show", "wall": "The Wall", "lineup": "The Lineup"]
+private let STUNT_CAUSE: Set<String> = ["Fell off the wall", "Wrecked", "Contact", "Stalled on the wall", "No climb", "Came down on the deck",
+                                        "Rolled over", "Crash", "Short of the row", "No jump", "Splash"]
+private func ownHeadline(_ card: ScoreCard, _ f: Facts) -> String {
+    guard f.b("jumped"), !f.b("crashed"), !STUNT_CAUSE.contains(card.verdict) else { return card.verdict }
+    // courseOf: card.course || facts.course || (Number.isFinite(facts.apexOverRoof) ? 'lineup' : '')
+    var course = card.course ?? ""
+    if course.isEmpty, case let .string(c)? = f.v("course") { course = c }
+    if course.isEmpty, let a = f.v("apexOverRoof")?.numberValue, a.isFinite { course = "lineup" }
+    var parts = [STUNT_EVENT[course] ?? "The range"]
+    // trick: whole turns of the larger of roll and pitch (`|| 0`), the Wall's hang, the Show's carry.
+    let roll = f.n("rollDeg"), pitch = f.n("pitchDeg")
+    let turned = jsMax(roll.isNaN ? 0 : roll, pitch.isNaN ? 0 : pitch)
+    let turns = turned >= 300 ? jsRound(turned / 360) : 0
+    let spin = turns != 0 ? jsNumberString(turns * 360) : ""
+    if course == "lineup" { parts += [spin, "over five"].filter { !$0.isEmpty } }
+    else if course == "wall" { let h = f.n("invertedS"); parts += [h > 0 ? "hang \(jsToFixed(h, 1)) s" : spin].filter { !$0.isEmpty } }
+    else { parts.append(spin.isEmpty ? "over the row" : spin) }
+    if let m = f.v("padMiss")?.numberValue, m.isFinite, m <= 2 { parts.append("on the mark") }
+    return parts.joined(separator: " \u{00B7} ")
+}
 private func local(_ h: String, _ e: String, _ c: String, _ d: String) -> JudgeWords { JudgeWords(headline: h, engineer: e, coordinator: c, designer: d, source: "local") }
 
 public func localWords(_ card: ScoreCard) -> JudgeWords {
@@ -70,7 +94,7 @@ public func localWords(_ card: ScoreCard) -> JudgeWords {
     let designer = f.n("airPct") > 40
         ? pick(["\(f.s("airPct"))% of the air still in the tanks. Nothing wasted, nothing missing.", "Quiet, exact, \(f.s("airPct"))% in reserve. That is how it should feel."], s)
         : pick(["Effective, but \(f.s("airPct"))% left in the tanks tells me it was loud in places.", "The shape was right. The burn was heavy."], s)
-    return muddy(JudgeWords(headline: card.verdict, engineer: engineer, coordinator: coordinator, designer: designer, source: "local"), f)
+    return muddy(JudgeWords(headline: ownHeadline(card, f), engineer: engineer, coordinator: coordinator, designer: designer, source: "local"), f)
 }
 /// A set's mud (0340, panel.js muddy): a roll-out that ploughed through it gets the Designer's word on it.
 public let MUD_SAID = 0.5
@@ -96,7 +120,7 @@ private func wallWords(_ card: ScoreCard, _ f: Facts) -> JudgeWords {
     let designer = f.n("airPct") > 30
         ? "\(f.s("airPct"))% of the nitrogen left. Restraint, not panic."
         : "\(f.s("airPct"))% gas left. Effective, but the burn was heavy."
-    return JudgeWords(headline: card.verdict, engineer: engineer, coordinator: coordinator, designer: designer, source: "local")
+    return JudgeWords(headline: ownHeadline(card, f), engineer: engineer, coordinator: coordinator, designer: designer, source: "local")
 }
 
 /// The Show: the Wall's lines, plus the carry over the row.

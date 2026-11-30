@@ -1,0 +1,2 @@
+{"vp":"390x844","verdict":"Stuck it","total":89.3,"headline":"The Lineup · 360 · over five","replacedNote":"1 remark replaced with the game’s own line: it named the wrong event","errs":[]}
+{"vp":"1280x720","verdict":"Stuck it","total":89.3,"headline":"The Lineup · 360 · over five","replacedNote":"1 remark replaced with the game’s own line: it named the wrong event","errs":[]}

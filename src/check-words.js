@@ -12,6 +12,7 @@
 // rate and attitude"). A Lineup car that ends on the row never set a wheel down (0369), but the brief still reads it
 // "Touchdown sink 0 m/s, tilt 0 degrees", a textbook landing to a model; "perfect" is no number for the check above.
 import { M_TO_FT, KG_TO_LB, MPS_TO_MPH, MPS_TO_KMH } from './units.js';
+import { LINEUP_BOXES } from './sim/courses.js';
 
 export const WORD_KEYS = ['headline', 'engineer', 'coordinator', 'designer'];
 
@@ -80,6 +81,9 @@ export function allowedNumbers(card, brief = '') {
   for (const k of ANGLE) add('angle', f[k]);
   for (const k of G) add('g', f[k]);
   for (const k of KG) if (num(f[k])) add('any', f[k] * KG_TO_LB);
+  // The Lineup's row (0379): the brief's SYSTEM line says it is "five parked EVs" (the Show's user prompt already does), and
+  // the game's own headline names it ("The Lineup · 360 · over five"). A bare five only, and only on the Lineup.
+  if (courseOf(card) === 'lineup') pools.any.add(LINEUP_BOXES.length);
   add('any', card?.total);
   for (const j of card?.judges || []) add('any', j.score);
   walk(card?.categories);
