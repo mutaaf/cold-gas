@@ -1,7 +1,7 @@
 ---
 id: 0379
 title: When the game's own headline stands, the sheet names the stunt instead of repeating the verdict
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel

@@ -4,6 +4,7 @@
 import { postRetry, fetchWithDeadline } from './net.js';
 import { ON_PORTAL } from './portal/flag.js';
 import { postLocal, readRows, boardRows, rankOf } from './portal/board.js';
+import { stuntName, landedCard, ON_MARK } from './stunt-name.js';
 
 // A portal build has no server (src/portal/offline.js): the board is this device's (src/portal/board.js), scored from
 // the run's own card. Off the portals none of this runs.
@@ -119,6 +120,14 @@ export function localMeta(reason) {
 }
 
 const pick = (arr, seed) => arr[Math.abs(Math.round(seed * 997)) % arr.length];
+// 0379: a landed card's own headline is what was flown (stunt-name.js: the event and the trick), never the verdict the
+// sheet already prints under it ("STUCK IT" over "Stuck it"). Of the finish, only "on the mark": the share card's
+// "stuck it" is the verdict again. A verdict that names a miss ("Rolled over") stays.
+const ownHeadline = (card) => {
+  if (!landedCard(card)) return card.verdict;
+  const miss = card.facts?.padMiss;
+  return stuntName(card, { short: true }) + (Number.isFinite(miss) && miss <= ON_MARK ? ' · on the mark' : '');
+};
 
 export function localWords(card) {
   const f0 = card.facts;
@@ -157,7 +166,7 @@ export function localWords(card) {
   const designer = f.airPct > 40
     ? pick([`${f.airPct}% of the air still in the tanks. Nothing wasted, nothing missing.`, `Quiet, exact, ${f.airPct}% in reserve. That is how it should feel.`], s)
     : pick([`Effective, but ${f.airPct}% left in the tanks tells me it was loud in places.`, `The shape was right. The burn was heavy.`], s);
-  return muddy({ headline: card.verdict, engineer, coordinator, designer, source: 'local' }, f);
+  return muddy({ headline: ownHeadline(card), engineer, coordinator, designer, source: 'local' }, f);
 }
 // A set's mud (0340): a roll-out that ploughed through it gets the Designer's word on it (the time is the run's own).
 export const MUD_SAID = 0.5;
@@ -181,7 +190,7 @@ function wallWords(card) {
   const designer = f.airPct > 30
     ? `${f.airPct}% of the nitrogen left. Restraint, not panic.`
     : `${f.airPct}% gas left. Effective, but the burn was heavy.`;
-  return { headline: card.verdict, engineer, coordinator, designer, source: 'local' };
+  return { headline: ownHeadline(card), engineer, coordinator, designer, source: 'local' };
 }
 
 // The Show: the Wall's lines, plus the carry over the row.
