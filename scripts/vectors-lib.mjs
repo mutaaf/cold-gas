@@ -730,6 +730,8 @@ const BENDS = [['wrecked', { damagePct: 72 }], ['no-jump', { jumped: false, prog
   ['soft', { sink: 0.6, wheelSpreadMs: 12 }], ['hard', { sink: 2.4, wheelSpreadMs: 180, airPct: 12 }], ['long-inverted', { invertedS: 1.4 }],
   ['near', { padMiss: 2.9, clearance: 1.2, airPct: 31, damagePct: 0 }], ['far', { padMiss: 9.6, clearance: 3.4, airPct: 22, damagePct: 4 }],
   ['double-far', { rotations: 2, rollDeg: 731, padMiss: 9.6 }]];   // 0198: the Lineup's 720 off the mark
+const VERDICT_BENDS = [['rolled-over', 'Rolled over'], ['crash', 'Crash'], ['short', 'Short of the row'], ['contact', 'Contact'],
+  ['clean', 'Clean'], ['rough', 'Rough landing'], ['survived', 'Survived'], ['no-trick', 'No trick']];
 const cardOf = (c) => ({ total: c.total, verdict: c.verdict, tier: c.tier, facts: c.facts });
 export function clientVectors(flown) {
   const r = xorshift(0x5eed0154), u = () => r() / U32;
@@ -758,6 +760,15 @@ export function clientVectors(flown) {
     if (['ref-show', 'ref-wall', 'ref-lineup'].includes(f.name)) for (const [bend, facts] of BENDS) cards.push([`${f.name}~${bend}`, f.course, { ...card, facts: { ...card.facts, ...facts } }]);
   }
   const words = cards.map(([name, course, card]) => [name, course, cardOf(card), localWords(card)]);
+  // 0379: a landed card whose verdict names a miss keeps the verdict as its headline; one whose verdict is a score band
+  // names the stunt. Words only (the verdict bends nothing else), so the native port's CAUSE check is pinned.
+  for (const f of flown.filter((x) => ['ref-show', 'ref-wall', 'ref-lineup'].includes(x.name))) {
+    const card = scoreRun(f.t);
+    for (const [bend, verdict] of VERDICT_BENDS) {
+      const c = { ...card, verdict };
+      words.push([`${f.name}~v-${bend}`, f.course, cardOf(c), localWords(c)]);
+    }
+  }
   // Everything with a unit in it, with each system leading (setUnits is the module's own state: put back after).
   const was = getUnits();
   const prose = [], goals = [], daily = [], readouts = [], handGoals = [], handDaily = [];
