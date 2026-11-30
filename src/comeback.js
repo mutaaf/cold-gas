@@ -9,6 +9,7 @@ import { decodeChallenge, encodeChallenge, vsFromHash, challengeUrl, compare, ra
 import { stuntName, dareText, landedCard } from './stunt-name.js';
 import { getMedals } from './medals.js';
 import { obs } from './obs/index.js';
+import { isCrash } from './rookie.js';
 import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf } from './daily.js';
 import { packFrames } from './ghost.js';
 import { freeWorld } from './sim/world.js';
@@ -269,7 +270,11 @@ export function createComeback(o) {
       lines.push(`<div class="xr xr-vs" data-state="${state}"><p class="xr-line"><span data-vs-line>${vs.text}</span><span class="xr-best" data-vs-best>Your best ${best.toFixed(1)}</span></p><button type="button" class="btn ${vs.won ? 'primary' : 'ghost'} xr-send" data-vs-send>Send it back</button></div>`);
     }
     const obj = objectiveFor(now()), how = o.how?.(run.course, card.tier, true);   // how it was flown (0139)
-    const r = evaluate(obj, card, run.course, how);   // 0218: judged in the form that way of flying was shown
+    // 0294: a wreck is not a missed Daily. On the Daily's course it counts daily-wreck once and draws no line: the player who
+    // has just crashed isn't handed a second "you failed" about a mode they didn't choose, and done / miss stay landed runs.
+    const wreck = obj.course === run.course && isCrash(card);
+    if (wreck) obs.play('daily-wreck');
+    const r = wreck ? null : evaluate(obj, card, run.course, how);   // 0218: judged in the form that way of flying was shown
     if (r) {
       // 0136: a finished Daily on its course is met (daily-done) or missed (daily-miss). daily-run meant a miss
       // before daily-miss existed; it is still counted on a miss for one release so the digest's history reads on.

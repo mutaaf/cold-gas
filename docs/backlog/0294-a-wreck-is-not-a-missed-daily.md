@@ -1,12 +1,12 @@
 ---
 id: 0294
 title: A wreck is not a missed Daily: the sheet's Daily line and the daily-miss count wait for a run that landed
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-11-19
-pr:
+pr: 545
 by: scout
 ---
 
