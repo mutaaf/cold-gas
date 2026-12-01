@@ -409,7 +409,7 @@ fragment float4 cg_setwater_fragment(VOut in [[stage_in]], constant Frame& f [[b
                             : hazed(max(color, 0.0), toP / dist, dist, f.eye.xyz, look);
     return float4(max(color, 0.0), w.alpha);
 }
-// 0337: crazed glass's web: the nearest two of a jittered lattice's points (14 cm cells) in the pane's plane; a crack runs
+// 0337: crazed glass's web: the nearest two of a jittered lattice's points (5.5 cm cells: tempered glass breaks into dice) in the pane's plane; a crack runs
 // where they're about as near (the cells' borders). Returns 1 on a crack, 0 in a cell, and the cell's own hash in `cell`.
 static float cg_h21(float2 p) { p = fract(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 static float cg_crazing(float2 q, float px, thread float& cell) {
@@ -488,14 +488,15 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
         if (pane > 0.5) {   // 0337: the pane crazed (milky, laced with cracks, its surface still glossy) or shattered (the frame dark and
                             // empty, a few crazed shards left in it)
             float2 t = normalize(float2(-n.z, n.x) + 1e-5);
-            float2 q = float2(dot(in.world.xz, t), in.world.y) / 0.14;
+            float2 q = float2(dot(in.world.xz, t), in.world.y) / 0.055;
             float cell;
             float crack = cg_crazing(q, length(fwidth(q)) * (f.style.x > 1.5 ? 2.0 : 1.0), cell);
-            float3 milky = float3(0.32, 0.25, 0.17) * (0.55 + 0.3 * cell);
+            // Crazed: the glass still there, gone a little milky, each die catching the light its own way, the cracks white.
+            float3 milky = mix(base.rgb, float3(0.32, 0.25, 0.17) * (0.6 + 0.5 * cell), 0.45);
             bool shard = pane > 1.5 && cell < 0.16;
             if (pane < 1.5 || shard) {
-                base.rgb = mix(milky, float3(0.62, 0.6, 0.56), crack * 0.8);
-                rough = mix(0.45, 0.7, crack); metal = 0.05;
+                base.rgb = mix(milky, float3(0.7, 0.69, 0.66), crack * 0.85);
+                rough = mix(0.22 + 0.25 * cell, 0.75, crack); metal = 0.05;
             } else {
                 base.rgb = float3(0.014, 0.016, 0.02);
                 rough = 0.92; metal = 0.0; cc0 = 0.0;

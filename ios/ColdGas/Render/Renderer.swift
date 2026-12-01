@@ -407,6 +407,7 @@ final class Renderer {
         launchCompileMs = (CACurrentMediaTime() - t0) * 1000
         crash.configure(layout: st.layout, paints: st.paints)
         // 0337: each parked vehicle's shape (its mesh's box, which end its white lamps are at) and its glass and lamp submeshes.
+        // The parked meshes run along their own z (width x, ±1.4 m); ParkedDamage's frame is (length, up, across) = (z, y, x).
         parkedSubs = st.parked.map { m in
             func sub(_ n: String) -> Int { m.submeshes.firstIndex { $0.material.name == n } ?? -1 }
             return (sub("glass"), sub("lamp_white"), sub("lamp_red"))
@@ -415,17 +416,17 @@ final class Renderer {
             let v = m.vertices.contents().bindMemory(to: Float.self, capacity: m.vertices.length / 4)
             var lo = SIMD3<Float>(repeating: .greatestFiniteMagnitude), hi = -lo
             for k in 0..<(m.vertices.length / 44) { let p = SIMD3(v[k * 11], v[k * 11 + 1], v[k * 11 + 2]); lo = simd_min(lo, p); hi = simd_max(hi, p) }
-            func meanX(_ si: Int) -> Float? {
+            func meanZ(_ si: Int) -> Float? {
                 guard si >= 0 else { return nil }
                 let sm = m.submeshes[si]
                 guard sm.vertexCount > 0 else { return nil }
                 var x: Float = 0
-                for k in sm.vertexStart..<(sm.vertexStart + sm.vertexCount) { x += v[k * 11] }
+                for k in sm.vertexStart..<(sm.vertexStart + sm.vertexCount) { x += v[k * 11 + 2] }
                 return x / Float(sm.vertexCount)
             }
-            let cx = (lo.x + hi.x) / 2
-            let front: Float = (meanX(parkedSubs[i].white) ?? cx + 1) >= (meanX(parkedSubs[i].red) ?? cx - 1) ? 1 : -1
-            return ParkedShape(cx: cx, halfL: max(0.5, (hi.x - lo.x) / 2), halfW: max(0.4, max(abs(lo.z), abs(hi.z))), front: front, top: hi.y)
+            let cz = (lo.z + hi.z) / 2
+            let front: Float = (meanZ(parkedSubs[i].white) ?? cz + 1) >= (meanZ(parkedSubs[i].red) ?? cz - 1) ? 1 : -1
+            return ParkedShape(cx: cz, halfL: max(0.5, (hi.z - lo.z) / 2), halfW: max(0.4, max(abs(lo.x), abs(hi.x))), front: front, top: hi.y)
         }
         parkedBase = st.parked.indices.map { stageMats[2 + $0] }
         crash.parkedModel = { [unowned self] i in self.parkedModel(i, t: self.lastDrawT) }
@@ -1186,7 +1187,7 @@ final class Renderer {
         parkedShown[i] = true
         guard i < crash.parkedShapes.count else { return }
         let sh = crash.parkedShapes[i]
-        let lat4 = model * SIMD4<Float>(0, 0, 1, 0), fwd4 = model * SIMD4<Float>(sh.front, 0, 0, 0), mid4 = model * SIMD4<Float>(sh.cx, 0, 0, 1)
+        let lat4 = model * SIMD4<Float>(1, 0, 0, 0), fwd4 = model * SIMD4<Float>(0, 0, sh.front, 0), mid4 = model * SIMD4<Float>(0, 0, sh.cx, 1)
         let lat = simd_normalize(SIMD2(lat4.x, lat4.z) + 1e-6), fwd = simd_normalize(SIMD2(fwd4.x, fwd4.z) + 1e-6)
         if subs.glass >= 0 {
             var u = parkedBase[i][subs.glass]

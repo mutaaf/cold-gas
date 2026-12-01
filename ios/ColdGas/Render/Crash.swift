@@ -53,7 +53,7 @@ final class Crash {
     /// 0337: each parked vehicle's glass and lamps (ParkedDamage), from the hits on it; the renderer draws them. `parkedShapes`
     /// (the renderer's, from the meshes) and `parkedModel` (body i's model matrix now) place a hit in its frame.
     private(set) var parkedDamage: [ParkedDamage] = []
-    var parkedShapes: [ParkedShape] = [] { didSet { parkedDamage = Array(repeating: ParkedDamage(), count: parkedShapes.count) } }
+    var parkedShapes: [ParkedShape] = [] { didSet { parkedDamage = Array(repeating: ParkedDamage(), count: parkedShapes.count); debugParked() } }
     var parkedModel: ((Int) -> simd_float4x4)?
     private var smokeAcc: Float = 0
     // Flash
@@ -132,9 +132,23 @@ final class Crash {
         head = 1; tail = 1; headFail = 0; tailFail = 0; headDead = false; tailDead = false; hazardT = -1; hazard = false; glass = false
         pieces.reset(); car.reset(); damage.reset(); smokeAcc = 0
         for i in parkedDamage.indices where parkedDamage[i].hits > 0 { parkedDamage[i] = ParkedDamage() }
+        debugParked()
         for j in 0..<Crash.NS { sLife[j] = 0 }
         for j in 0..<Crash.NC { cLife[j] = 0 }
         for j in 0..<Crash.NM { mLife[j] = 0; mAlpha[j] = 0 }
+    }
+
+    /// `-parked-wreck` (Debug, shots): every parked vehicle drawn damaged: alternately its +z side's glass crazed or shattered
+    /// (the other side the other way), its windscreen crazed, a front and a rear lamp out.
+    private func debugParked() {
+        #if DEBUG
+        guard Launch.args.contains("-parked-wreck") else { return }
+        for i in parkedDamage.indices {
+            parkedDamage[i].glass = i % 2 == 0 ? [.shattered, .crazed, .crazed, .intact] : [.crazed, .shattered, .crazed, .intact]
+            parkedDamage[i].lampOut = [true, false, false, true]
+            parkedDamage[i].hits = 1
+        }
+        #endif
     }
 
     /// 0337: a hit on parked body `i` at world `p`: its glass and lamps, and on a pane shattering its glass on the ground and the
@@ -142,14 +156,16 @@ final class Crash {
     private func parkedHit(_ i: Int, at p: SIMD3<Float>, speed v: Float, tick: Int) {
         guard i < parkedDamage.count, i < parkedShapes.count, let m = parkedModel?(i) else { return }
         let l = m.inverse * SIMD4(p, 1)
-        let c = parkedDamage[i].apply(local: (l.x, l.y, l.z), speed: v, shape: parkedShapes[i])
+        // (the mesh's frame is width x, up y, length z: ParkedDamage's is length, up, across)
+        let c = parkedDamage[i].apply(local: (l.z, l.y, l.x), speed: v, shape: parkedShapes[i])
+        if log { print(String(format: "CRASH parked %d along, up, across (%.2f, %.2f, %.2f) %.1f m/s → glass %@ lamps %@", i, l.z, l.y, l.x, v, parkedDamage[i].glass.map { "\($0.rawValue)" }.joined(), parkedDamage[i].lampOut.map { $0 ? "x" : "o" }.joined())) }
         guard let k = c.shattered else { return }
         let sh = parkedShapes[i]
         // Where that pane is, in the world: mid-flank or mid-end, at the glass's height (about 1.1 m).
         let side: Float = k == 0 ? -1 : 1, end: Float = (k == 2 ? 1 : -1) * sh.front
         let lp: SIMD3<Float> = k < 2 ? SIMD3(sh.cx, 1.1, side * sh.halfW * 0.92) : SIMD3(sh.cx + end * sh.halfL * 0.45, 1.1, 0)
         let ld: SIMD3<Float> = k < 2 ? SIMD3(0, 0, side) : SIMD3(end, 0, 0)
-        let w4 = m * SIMD4(lp, 1), o4 = m * SIMD4(ld, 0)
+        let w4 = m * SIMD4(lp.z, lp.y, lp.x, 1), o4 = m * SIMD4(ld.z, ld.y, ld.x, 0)
         let w = SIMD3(w4.x, w4.y, w4.z), o = SIMD3(o4.x, o4.y, o4.z)
         let s0 = seed
         reseed(tick, 577 + i * 13 + k)
