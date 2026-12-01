@@ -205,8 +205,8 @@ final class LooseView {
                 s.band(y0, y0 + H * 0.62, r, 0.05, needles, n: 9)
                 s.ring(y0, 0, r, needles, up: false, n: 9)
             }
-        case .fence, .signpost, .rail:
-            // (the world's forged meshes draw these; a plain box if a build has none)
+        case .fence, .signpost, .rail, .post:
+            // (the world's forged meshes draw these, and the delineator's procedural one; a plain box if a build has none)
             s.box(.zero, SIMD3(X, H, Z), k == .fence ? SIMD3(0.17, 0.13, 0.095) : SIMD3(0.42, 0.44, 0.45))
         case .sign:
             // An A-frame board: two leaning panels, a red chevron face, a black hinge rail.

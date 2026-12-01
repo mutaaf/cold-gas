@@ -45,6 +45,25 @@ public final class DriveStreamer: WorldStreamer {
     public struct Change: Sendable { public let cx: Int, cz: Int, item: Int, broken: Bool, kind: PropSolid.Kind, x: Double, y: Double, z: Double, speed: Double }
     private var changes: [Change] = []
     public func drainChanges() -> [Change] { defer { changes.removeAll(keepingCapacity: true) }; return changes }
+    /// 0423: a blow an item held (a trunk under its strength, a bend sign, a delineator bent over): where it stands, the push
+    /// (unit x, z), how hard against what it holds (0…1). The app swings its instance (pixels only).
+    public struct Hold: Sendable { public let x, z, nx, nz, k: Double; public let kind: PropSolid.Kind; public let radius: Double }
+    private var holds: [Hold] = []
+    private var recentHolds: [(x: Double, z: Double, tick: Int)] = []
+    public func drainHolds() -> [Hold] { defer { holds.removeAll(keepingCapacity: true) }; return holds }
+    /// 0425: where knocked-down pieces came to rest, by prop cell and item, laid back there when the cell comes round again.
+    struct Pose { let x, y, z, qx, qy, qz, qw: Double }
+    private var lying: [Int64: [Int: Pose]] = [:]
+    private var lyingOrder: [(Int64, Int)] = []
+    public static let lyingCap = 384
+    /// 0424: delineators lying under the car, standing back up after `until` (ticks).
+    private struct Bent { let item: Item; let until: Int }
+    private var bent: [Bent] = []
+    private var ticks = 0
+    /// Counters (tests, the stats line): pieces laid back down, posts bent over.
+    public private(set) var relaid = 0, bends = 0
+    /// Pieces remembered lying (tests).
+    public var lyingCount: Int { lying.values.reduce(0) { $0 + $1.count } }
     public init(world: FreeWorld) { self.world = world }
 
     @inline(__always) static func key(_ i: Int, _ j: Int) -> Int64 { (Int64(Int32(truncatingIfNeeded: i)) << 32) | Int64(UInt32(bitPattern: Int32(truncatingIfNeeded: j))) }
@@ -61,7 +80,9 @@ public final class DriveStreamer: WorldStreamer {
         // A position that isn't a number (or is past any world) would trap converting to a cell index (0229): the
         // drive's safety net (FreeDrive) puts the car back; the streamer leaves the world as it is meanwhile.
         guard let p = w.carPos, p.x.isFinite, p.z.isFinite, abs(p.x) < 1e9, abs(p.z) < 1e9 else { return }
+        ticks += 1
         origin(w, p.x, p.z)
+        standBent(w, car: (p.x, p.z))
         if aero, let v = w.carVel, let q = w.carQuat {
             let f = DriveStreamer.downforce((v.x * v.x + v.y * v.y + v.z * v.z).squareRoot())
             // The car's up, from its rotation: −f along it.
@@ -190,13 +211,16 @@ public final class DriveStreamer: WorldStreamer {
         var b = (Double.infinity, Double.infinity, Double.infinity, -Double.infinity, -Double.infinity, -Double.infinity)
         for (idx, s) in list.enumerated() {
             let c: UInt64
+            // 0425: what was knocked down here before and left lying stays down: its body laid back where it came to rest,
+            // asleep (nothing re-simulated until something touches it), its instance still hidden.
+            if s.breakable || s.kind == .trunk, broken[cell]?[idx] == nil, let pose = lying[cell]?[idx] { relay(w, s, pose, cell: cell, index: idx); continue }
             switch s.kind {
-            case .fence, .sign, .rail:
+            case .fence, .sign, .rail, .post:
                 if broken[cell]?[idx] != nil { continue }
                 // Fixed until something hits it harder than it holds (breakCheck); the wheels' rays leave it out.
                 let (hx, hy, hz) = s.half, h = s.yaw / 2
                 c = colliderFor(w, .cuboid(hx, hy, hz), DescOpts(t: (s.x - w.ox, s.y + hy - w.oy, s.z - w.oz), q: (0, DMath.dsin(h), 0, DMath.dcos(h))),
-                                s.kind == .fence ? MATERIALS.wood : MATERIALS.steel, GROUP.loose)
+                                s.kind == .fence ? MATERIALS.wood : s.kind == .post ? MATERIALS.hdpe : MATERIALS.steel, GROUP.loose)
                 if c != CG_NONE { items[c] = Item(cell: cell, index: idx, solid: s) }
                 if w.rayFilter == RAY_ALL { w.rayFilter = groupsOf(0xffff, 0xffff & ~GROUP.loose) }
                 let r = (hx * hx + hz * hz).squareRoot()
@@ -270,7 +294,12 @@ extension DriveStreamer {
     /// a timber bay snaps at ≈ 2.5 m/s of this car's speed into it head-on (a walking-pace nudge leaves it); a bend marker
     /// stands on a breakaway post (≈ 1 m/s); a W-beam rail is built to hold a car glancing off it and gives way only to
     /// ≈ 10 m/s straight in.
-    public static func strength(_ k: PropSolid.Kind) -> Double { k == .rail ? 24_000 : k == .sign ? 2_500 : 6_000 }
+    /// 0424: a delineator is a flexible post on a ground socket: it lies down under any car and stands back up (`bend`), and
+    /// only a car faster than `postSnap` (≈ 30 km/h, ESTIMATE: flexible posts are rated to recover from impacts at up to
+    /// ≈ 60–90 km/h a few times, and a worn socket shears well under that) breaks it off; the impulse it holds is token, so
+    /// it never stops the car.
+    public static func strength(_ k: PropSolid.Kind) -> Double { k == .rail ? 24_000 : k == .sign ? 2_500 : k == .post ? 150 : 6_000 }
+    public static let postSnap = 8.5
     /// 0334: a solid's strength; a trunk's by its radius. ESTIMATE: green wood's modulus of rupture (≈ 40 MPa) at a bumper's
     /// height, with the car's crush spreading the blow, puts a 30 cm trunk's snap at ≈ 45 km/h of this car straight in and
     /// grows as r^1.5 (the section's modulus over the crush's stiffness): 44 cm at ≈ 76 km/h, 62 cm at ≈ 128 km/h (the
@@ -281,7 +310,7 @@ extension DriveStreamer {
     }
     /// The speed (m/s) this car snaps a trunk of radius `r` (m) at, straight in.
     public static func snapSpeed(radius r: Double) -> Double { r.isFinite && r > 0 ? 12.5 * Foundation.pow(r / 0.15, 1.5) : .infinity }
-    static func looseKind(_ k: PropSolid.Kind) -> LooseKind { k == .rail ? .rail : k == .sign ? .signpost : k == .trunk ? .log : .fence }
+    static func looseKind(_ k: PropSolid.Kind) -> LooseKind { k == .rail ? .rail : k == .sign ? .signpost : k == .trunk ? .log : k == .post ? .post : .fence }
 
     /// After a step: every roadside collider the car pressed on this tick. One pressed past its strength breaks loose, a
     /// free body with its real mass going on at the car's speed; the car gets back what the fixed collider took past that
@@ -311,13 +340,33 @@ extension DriveStreamer {
                 }
             }
             let Jb = DriveStreamer.strength(it.solid)
-            guard J > Jb, J.isFinite else { continue }
+            guard J > 0, J.isFinite else { continue }
             let l = (nx * nx + ny * ny + nz * nz).squareRoot()
             // A degenerate contact (its normals cancelling, or not numbers) breaks the item but hands nothing back.
             if l > 1e-6 && l.isFinite { nx /= l; ny /= l; nz /= l } else { nx = 0; ny = 0; nz = 0 }
+            // 0424: a delineator lies down under the car and stands back up; only a fast car snaps it off.
+            if it.solid.kind == .post {
+                // (the car's speed before this tick's contact took J / m off it)
+                let into = (s.vel.x * s.vel.x + s.vel.z * s.vel.z).squareRoot() + J / massOf(s)
+                if J <= Jb * 0.2 { continue }   // a graze: nothing yet
+                if into < DriveStreamer.postSnap {
+                    // (it gave way: the car keeps what the fixed collider took past the post's token stiffness)
+                    let back = min(max(0, J - Jb) / massOf(s), 60)
+                    s.vel.x -= nx * back; s.vel.z -= nz * back
+                    bend(w, other, it, push: (-nx, -nz), speed: into)
+                    continue
+                }
+                // fast: snapped off its socket, whatever the first tick's impulse (the break below hands back what it took)
+            } else if J <= Jb {
+                // 0423: a blow it held: a trunk shakes its crown, a bend sign whips on its post (pixels only, the app swings it).
+                if (it.solid.kind == .trunk || it.solid.kind == .sign) && J > Jb * 0.03 {
+                    hold(Hold(x: it.solid.x, z: it.solid.z, nx: -nx, nz: -nz, k: min(1, J / Jb), kind: it.solid.kind, radius: it.solid.r))
+                }
+                continue
+            }
             // The car keeps what went past the item's strength (the impulse pushed it along n, out of the item); bounded,
             // so a wild contact can't fling it.
-            let m = massOf(s), back = min((J - Jb) / m, 60)
+            let m = massOf(s), back = min(max(0, J - Jb) / m, 60)
             s.vel.x -= nx * back; s.vel.y -= max(0, ny) * back * 0.2; s.vel.z -= nz * back
             breakLoose(w, other, it, carVel: (s.vel.x, s.vel.y, s.vel.z))
             nBroke += 1
@@ -362,20 +411,103 @@ extension DriveStreamer {
         changes.append(Change(cx: ci, cz: cj, item: it.index, broken: true, kind: s.kind, x: s.x, y: s.y, z: s.z, speed: sp))
     }
 
-    /// A prop cell left behind: what broke there is put away and stands again (the app shows its instance).
+    /// A prop cell left behind: what broke there is put away. 0425: what lies on the ground is remembered where it came to rest
+    /// (`lying`, up to `lyingCap` pieces, the oldest forgotten first) and laid back there, asleep, when the cell comes round
+    /// again: a felled tree, a fence bay, a sign, a post stay down for the drive. Only what can't be laid (past the cap, or
+    /// lost under the ground) stands again (the app shows its instance).
     private func restore(_ w: World, _ cell: Int64) {
         guard let list = broken[cell] else { return }
         broken[cell] = nil
         let ci = Int(Int32(truncatingIfNeeded: cell >> 32)), cj = Int(Int32(truncatingIfNeeded: cell))
         for (idx, b) in list {
             if b.col != CG_NONE { w.info[b.col] = nil; cg_world_remove_collider(w.rw, b.col, false); b.col = CG_NONE }
+            let s = propData[cell].flatMap { idx < $0.count ? $0[idx] : nil }
+            let kept = !b.parked && b.y.isFinite && b.x.isFinite && b.z.isFinite && b.y > (s?.y ?? b.y) - 3
+            if kept {
+                var l = lying[cell] ?? [:]
+                l[idx] = Pose(x: b.x, y: b.y, z: b.z, qx: b.qx, qy: b.qy, qz: b.qz, qw: b.qw)
+                lying[cell] = l
+                lyingOrder.append((cell, idx))
+                trimLying()
+            }
             b.parked = true
             park(w, b)
             spare[b.kind, default: []].append(b)
+            if kept && lying[cell]?[idx] != nil { continue }   // stays hidden: it's lying where it fell
             // (where it stood, so the app can show it again: a felled tree is found by its place, 0334)
-            let s = propData[cell].flatMap { idx < $0.count ? $0[idx] : nil }
             changes.append(Change(cx: ci, cz: cj, item: idx, broken: false, kind: s?.kind ?? .fence, x: s?.x ?? b.x, y: s?.y ?? b.y, z: s?.z ?? b.z, speed: 0))
         }
+    }
+    /// The pieces lying remembered past the cap: the oldest stands again (its instance shown when the app hears of it).
+    private func trimLying() {
+        while lying.values.reduce(0, { $0 + $1.count }) > DriveStreamer.lyingCap, let (cell, idx) = lyingOrder.first {
+            lyingOrder.removeFirst()
+            guard lying[cell]?[idx] != nil else { continue }
+            lying[cell]?[idx] = nil
+            if lying[cell]?.isEmpty == true { lying[cell] = nil }
+            let ci = Int(Int32(truncatingIfNeeded: cell >> 32)), cj = Int(Int32(truncatingIfNeeded: cell))
+            let s = propData[cell].flatMap { idx < $0.count ? $0[idx] : nil }
+            if let s { changes.append(Change(cx: ci, cz: cj, item: idx, broken: false, kind: s.kind, x: s.x, y: s.y, z: s.z, speed: 0)) }
+        }
+    }
+    /// 0425: a piece remembered lying, laid back where it rested: a body from the pool (or a new one), posed, asleep.
+    private func relay(_ w: World, _ s: PropSolid, _ p: Pose, cell: Int64, index idx: Int) {
+        let kind = DriveStreamer.looseKind(s.kind)
+        let body: LooseBody
+        if var pool = spare[kind], let b = pool.popLast() {
+            spare[kind] = pool
+            body = b
+            body.parked = false
+            let (hx, hy, hz) = kind.half
+            cg_body_set_translation(w.rw, b.rb, Float(p.x - w.ox), Float(p.y - w.oy), Float(p.z - w.oz), false)
+            cg_body_set_rotation(w.rw, b.rb, Float(p.qx), Float(p.qy), Float(p.qz), Float(p.qw), false)
+            cg_body_set_linvel(w.rw, b.rb, 0, 0, 0, false); cg_body_set_angvel(w.rw, b.rb, 0, 0, 0, false)
+            b.col = colliderFor(w, .cuboid(hx, hy, hz), DescOpts(density: 0), kind.material, GROUP.loose, extra: b.rb)
+        } else {
+            body = addLoose(w, kind, x: p.x, y: p.y - kind.half.1, z: p.z, yaw: 0)
+            cg_body_set_rotation(w.rw, body.rb, Float(p.qx), Float(p.qy), Float(p.qz), Float(p.qw), false)
+        }
+        body.x = p.x; body.y = p.y; body.z = p.z; body.qx = p.qx; body.qy = p.qy; body.qz = p.qz; body.qw = p.qw
+        body.asleep = true
+        var cellBroken = broken[cell] ?? [:]
+        cellBroken[idx] = body
+        broken[cell] = cellBroken
+        // (live again: remembered afresh where it rests when this cell is left)
+        lying[cell]?[idx] = nil
+        if lying[cell]?.isEmpty == true { lying[cell] = nil }
+        if lyingOrder.count > 4 * DriveStreamer.lyingCap { lyingOrder.removeAll { lying[$0.0]?[$0.1] == nil } }
+        relaid += 1
+    }
+    /// 0424: a delineator pressed under the car: it lies down (no collider while the car is over it) and stands back up a
+    /// moment after the car has gone (`tick`); the app swings it flat and back.
+    private func bend(_ w: World, _ col: UInt64, _ it: Item, push: (Double, Double), speed: Double) {
+        w.info[col] = nil; items[col] = nil
+        cg_world_remove_collider(w.rw, col, true)
+        bent.append(Bent(item: it, until: ticks + 300))
+        hold(Hold(x: it.solid.x, z: it.solid.z, nx: push.0, nz: push.1, k: 1, kind: .post, radius: 0))
+        bends += 1
+    }
+    /// Bent posts back up once their time is past and the car is clear of them (their cell still built).
+    func standBent(_ w: World, car p: (x: Double, z: Double)) {
+        guard !bent.isEmpty else { return }
+        var i = 0
+        while i < bent.count {
+            let b = bent[i], s = b.item.solid
+            if props[b.item.cell] == nil { bent.remove(at: i); continue }   // its cell left: it stands again with it
+            let dx = s.x - p.x, dz = s.z - p.z
+            if ticks < b.until || dx * dx + dz * dz < 3.2 * 3.2 { i += 1; continue }
+            let (hx, hy, hz) = s.half, h = s.yaw / 2
+            let c = colliderFor(w, .cuboid(hx, hy, hz), DescOpts(t: (s.x - w.ox, s.y + hy - w.oy, s.z - w.oz), q: (0, DMath.dsin(h), 0, DMath.dcos(h))), MATERIALS.hdpe, GROUP.loose)
+            if c != CG_NONE { items[c] = b.item; props[b.item.cell]?.cols.append(c) }
+            bent.remove(at: i)
+        }
+    }
+    /// A blow held, for the app; one per item per half second (a car leaning on a trunk is one shake, not one a tick).
+    private func hold(_ h: Hold) {
+        for k in recentHolds.indices where abs(recentHolds[k].x - h.x) < 0.05 && abs(recentHolds[k].z - h.z) < 0.05 && ticks - recentHolds[k].tick < 120 { return }
+        recentHolds.append((h.x, h.z, ticks))
+        if recentHolds.count > 8 { recentHolds.removeFirst() }
+        if holds.count < 16 { holds.append(h) }
     }
     /// A put-away body, held still well under the ground near the engine's origin (it has no collider).
     func park(_ w: World, _ b: LooseBody) {

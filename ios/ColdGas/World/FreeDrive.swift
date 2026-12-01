@@ -267,6 +267,10 @@ final class FreeDrive: DriveScene {
     var clodAcc = [Double](repeating: 0, count: 4)
     /// 0334: trees felled this drive, and where each snapped (its splinters thrown on the next frame).
     var felled = 0, wreckT = 0.0
+    /// 0423: the last four blows held (a trunk shaken, a sign whipped, a post laid over), swung by the props' vertex shader.
+    struct SwayHit { var x = 0.0, z = 0.0; var dir = SIMD2<Float>(0, 0); var amp: Float = 0, hz: Float = 1; var t = -100.0 }
+    var swayHits = [SwayHit](repeating: SwayHit(), count: 4)
+    var swayNext = 0
     /// The tyres' effects' cost on the main thread (µs, smoothed): the stats line and the PR's measurements.
     var effectsUs = 0.0
     var splinters: [SIMD3<Double>] = []
@@ -289,7 +293,12 @@ final class FreeDrive: DriveScene {
         // after the sky.
         if let v = view, let wv = water { v.add(wv) }
         // MATTER's ground memory is a layer too (0330): strokes in the world's compute, its atlas bound for matter_ground.
-        if let v = view, let ml = matterLayer { v.add(ml) }
+        if let v = view, let ml = matterLayer {
+            v.add(ml)
+            // 0420: the near field refines into the rut levels only where a tyre has pressed the ground.
+            let atlas = ml.trace.atlas
+            v.traced = { atlas.slot(of: $0, $1) != nil }
+        }
         view?.origin = origin   // the drive may have moved its origin before the view existed
     }
 
@@ -572,7 +581,7 @@ final class FreeDrive: DriveScene {
     /// What a loose thing sounds like struck: plastic, timber, steel (a drum rings like a rail), concrete, rubber's dull thump.
     static func hitMaterial(_ k: LooseKind) -> HitMaterial {
         switch k {
-        case .cone, .barrier: return .plastic
+        case .cone, .barrier, .post: return .plastic
         case .fence, .roadCase, .log: return .wood
         case .rail, .drum: return .rail
         case .sign, .signpost: return .sign
@@ -584,6 +593,23 @@ final class FreeDrive: DriveScene {
     /// The roadside's breaks and restorations (0227): the drawn instance hidden or shown, and a break felt and heard by
     /// what it was (timber cracks, steel bangs), scaled by the car's speed into it.
     private func roadside() {
+        // 0423: blows held (a trunk under its strength, a bend sign, a delineator laid over): each swings in the vertex shader
+        // from four slots in the world's uniform; heard and felt by what it was.
+        for h in streamer.drainHolds() {
+            let rp = SIMD3<Float>(Float(h.x - origin.x), Float(car.pos.y - origin.y - SPEC.comHeight), Float(h.z - origin.z))
+            let amp: Float, hz: Float
+            switch h.kind {
+            case .trunk: amp = Float(0.12 + 0.55 * h.k); hz = Float(max(0.5, 1.25 - h.radius * 1.5))
+            case .post: amp = 0.95; hz = 1.6
+            default: amp = Float(0.1 + 0.25 * h.k); hz = 2.6
+            }
+            let l = max(1e-6, (h.nx * h.nx + h.nz * h.nz).squareRoot())
+            swayHits[swayNext] = SwayHit(x: h.x, z: h.z, dir: SIMD2(Float(h.nx / l), Float(h.nz / l)), amp: amp, hz: hz, t: time)
+            swayNext = (swayNext + 1) % swayHits.count
+            Sound.shared.hit(h.kind == .post ? .plastic : h.kind == .trunk ? .wood : .sign, k: h.kind == .post ? 0.35 : 0.25 + 0.5 * h.k, at: rp, seed: Int(h.x * 7 + h.z * 13) & 0xffff)
+            if h.kind == .trunk { HapticPlayer.shared.play(HapticEvent(kind: .hit, tick: 0, channel: 4, intensity: Float(0.3 + 0.5 * h.k), sharpness: 0.4)); camera.shake(Float(0.15 + 0.4 * h.k)) }
+            Signs.event(h.kind == .post ? "post-bent" : "held-hit")
+        }
         for c in streamer.drainChanges() {
             // 0334: a felled tree's instance is found by where it stood (trees aren't roadside items).
             if c.kind == .trunk { view?.setFelled(x: c.x, z: c.z, c.broken) } else { view?.setBroken(cx: c.cx, cz: c.cz, item: c.item, c.broken) }
@@ -602,7 +628,7 @@ final class FreeDrive: DriveScene {
                 splinters.append(SIMD3(c.x, c.y + 0.6, c.z))
                 continue
             }
-            Sound.shared.hit(c.kind == .rail ? .rail : c.kind == .sign ? .sign : .wood, k: Double(k), at: SIMD3<Float>(Float(c.x - origin.x), Float(c.y - origin.y), Float(c.z - origin.z)), seed: c.item &* 31 &+ c.cx)
+            Sound.shared.hit(c.kind == .rail ? .rail : c.kind == .sign ? .sign : c.kind == .post ? .plastic : .wood, k: Double(k), at: SIMD3<Float>(Float(c.x - origin.x), Float(c.y - origin.y), Float(c.z - origin.z)), seed: c.item &* 31 &+ c.cx)
             HapticPlayer.shared.play(HapticEvent(kind: .hit, tick: 0, channel: 4, intensity: 0.4 + 0.6 * k, sharpness: steel ? 0.8 : 0.55))
             camera.shake(0.25 + 0.5 * k)
         }
@@ -839,13 +865,21 @@ final class FreeDrive: DriveScene {
         let fw = q.act(SIMD3(0, 0, 1)), fl = max(1e-6, (fw.x * fw.x + fw.z * fw.z).squareRoot())
         d.carPos = SIMD4(SIMD3<Float>(c), car.grounded > 0 || cruise != nil ? 1 : 0)
         d.carFwd = SIMD4(Float(fw.x / fl), Float(fw.z / fl), 2.3, 1.0)
+        // 0423: the car's passage and the blows held, for the plants and posts.
+        let vx = car.vel.x, vz = car.vel.z, sp = (vx * vx + vz * vz).squareRoot()
+        d.sway = SIMD4((view?.knobs.sway ?? true) ? 1 : 0, Float(sp), sp > 0.1 ? Float(vx / sp) : 0, sp > 0.1 ? Float(vz / sp) : 0)
+        let o = origin
+        func hp(_ h: SwayHit) -> SIMD4<Float> { SIMD4(Float(h.x - o.x), 0, Float(h.z - o.z), Float(h.t)) }
+        func hd(_ h: SwayHit) -> SIMD4<Float> { SIMD4(h.dir.x, h.amp, h.dir.y, h.hz) }
+        d.hitPos = (hp(swayHits[0]), hp(swayHits[1]), hp(swayHits[2]), hp(swayHits[3]))
+        d.hitDir = (hd(swayHits[0]), hd(swayHits[1]), hd(swayHits[2]), hd(swayHits[3]))
         return d
     }
     /// The world for the perf line (0310): no spaces (key=value).
     var perfLine: String {
         guard let s = view?.stats else { return "-" }
-        return String(format: "tiles:%d,tris:%.0fk,props:%d,propTris:%.0fk,roads:%d,cacheMB:%.0f,bakes:%d,wshadow:%d", s.tiles, Double(s.tris) / 1000, s.instances,
-                      Double(view?.props.drawn.tris ?? 0) / 1000, s.roads, s.mb, view?.cache.baked ?? 0, view?.props.shadowDraws ?? 0)
+        return String(format: "tiles:%d,tris:%.0fk,props:%d,propTris:%.0fk,roads:%d,cacheMB:%.0f,bakes:%d,wshadow:%d,fine:%d", s.tiles, Double(s.tris) / 1000, s.instances,
+                      Double(view?.props.drawn.tris ?? 0) / 1000, s.roads, s.mb, view?.cache.baked ?? 0, view?.props.shadowDraws ?? 0, s.fine)
     }
 
     /// What's under the car (debug, `-fd-stats`).

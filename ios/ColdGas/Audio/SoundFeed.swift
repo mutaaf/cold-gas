@@ -317,6 +317,7 @@ final class SoundFeed {
                 case .sign: kind = 1; mat = .sign
                 case .rail: kind = 2; mat = .rail
                 case .fence: kind = 1; mat = .wood
+                case .post: kind = 1; mat = .plastic   // 0424: the delineators are solids now
                 case .boulder: kind = 0; mat = .stone
                 }
                 near.append((s.x, s.y + 1.0, s.z, kind, mat))

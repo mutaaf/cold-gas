@@ -27,7 +27,7 @@ final class WorldView {
     let world: FreeWorld
     private let device: MTLDevice
     private let terrainPipe, roadPipe, propPipe, loosePipe, markPipe: MTLRenderPipelineState
-    private let grassPipe: MTLRenderPipelineState?
+    private let grassPipe, finePipe: MTLRenderPipelineState?
     private let dsWrite, dsTest: MTLDepthStencilState
     /// Free Drive's loose things and the rubber its tyres lay down (0223).
     private(set) var loose: LooseView?
@@ -43,6 +43,11 @@ final class WorldView {
     /// The renderer's quality for the extras (grass): 2 full, 1 cut back, 0 off.
     var quality = 2
     private(set) var grassClumps = 0
+    /// 0420–0429: the near field's levels, the rut levels, the material, sway (WorldDetail.swift; the quality governor's).
+    var knobs = WorldDetail.launch
+    /// 0420: whether a tyre has pressed the 16 m trace tile (tx, tz) (MATTER's atlas; FreeDrive sets it): only there do the
+    /// rut levels refine the near field.
+    var traced: ((Int, Int) -> Bool)?
 
     /// The floating origin (world metres) everything is drawn relative to; the drive sets it.
     var origin = SIMD3<Double>(0, 0, 0)
@@ -64,6 +69,10 @@ final class WorldView {
     private var inflight = Set<TileKey>()
     private var want: [(TileKey, Double)] = []
     private var draws: [(TileKey, Tile)] = []
+    /// 0420: the rut levels' tiles this frame (GPU-only: drawn from their real ancestor's slab, lowered by the trace).
+    private var fineDraws: [(key: TileKey, anc: TileKey, slot: Int)] = []
+    /// The real tiles at the leaf or under it that carry grass this frame (drawn, or refined into rut tiles).
+    private var grassTiles: [(TileKey, Tile)] = []
     private var frame = 0
 
     // --- Roads ----------------------------------------------------------------------------------------------------
@@ -85,7 +94,7 @@ final class WorldView {
     static let skip = Set((Launch.value("-fd-skip") ?? "").split(separator: ",").map(String.init))
     /// Tiles drawn per level (debug).
     private(set) var levels: [Int] = []
-    private(set) var stats = (tiles: 0, tris: 0, instances: 0, roads: 0, uploads: 0, missing: 0, mb: 0.0)
+    private(set) var stats = (tiles: 0, tris: 0, instances: 0, roads: 0, uploads: 0, missing: 0, mb: 0.0, fine: 0)
     /// The props' kinds in the pool's order (the loose view's broken pieces use the finest).
     private let kindMeshes: [WorldProps.KindMesh]
 
@@ -136,6 +145,7 @@ final class WorldView {
         }
         terrainPipe = t; roadPipe = r; propPipe = p; loosePipe = lp; markPipe = mp
         grassPipe = pipe("cg_world_grass_vertex", "cg_world_grass_fragment", nil)
+        finePipe = pipe("cg_world_terrain_fine_vertex", "cg_world_terrain_fragment", nil)
         let dd = MTLDepthStencilDescriptor(); dd.isDepthWriteEnabled = true; dd.depthCompareFunction = .less
         let dt = MTLDepthStencilDescriptor(); dt.isDepthWriteEnabled = false; dt.depthCompareFunction = .lessEqual
         guard let ds = device.makeDepthStencilState(descriptor: dd), let dts = device.makeDepthStencilState(descriptor: dt) else { return nil }
@@ -187,7 +197,7 @@ final class WorldView {
         archive.save()
         // The loose things, with the roadside's forged meshes for its broken pieces (0227).
         var forged: [LooseKind: (MTLBuffer, MTLBuffer, Int)] = [:]
-        for (lk, pk) in [(LooseKind.fence, PropKind.fence), (.signpost, .signpost), (.rail, .guardrail)] { if let g = geometry(pk) { forged[lk] = (g.vb, g.ib, g.count) } }
+        for (lk, pk) in [(LooseKind.fence, PropKind.fence), (.signpost, .signpost), (.rail, .guardrail), (.post, .post)] { if let g = geometry(pk) { forged[lk] = (g.vb, g.ib, g.count) } }
         loose = LooseView(device: device, forged: forged)
     }
 
@@ -213,6 +223,7 @@ final class WorldView {
         gpu.leafOrigin = SIMD4(Float(Double(cache.leafCorner.x) * L - origin.x), Float(Double(cache.leafCorner.y) * L - origin.z), Float(L), Float(WorldCache.leafGrid))
         gpu.sea = SIMD4(Float(SEA - origin.y), 0, 0, 0)
         gpu.flags = SIMD4(seabed ? 1 : 0, cache.tracesTexture.arrayLength > 1 ? 1 : 0, Float(WorldCache.traceSize), 0)
+        gpu.spare = SIMD4(Float(knobs.material), 0, 0, 0)   // 0421: the land's material tier (WorldShading.h WorldGPU.spare.x)
         for l in layers { l.update(self, eye: eye, dt: 1.0 / 120) }
         stats.mb = Double(cache.bytes + props.bytes) / 1e6
     }
@@ -279,6 +290,8 @@ final class WorldView {
 
     private func select(eye: SIMD3<Double>, viewProj: simd_float4x4) {
         draws.removeAll(keepingCapacity: true)
+        fineDraws.removeAll(keepingCapacity: true)
+        grassTiles.removeAll(keepingCapacity: true)
         want.removeAll(keepingCapacity: true)
         let top = TileSpec.levels - 1, S = TileSpec.leaf * Double(1 << top)
         let i0 = Int(((eye.x - WorldView.farR) / S).rounded(.down)), i1 = Int(((eye.x + WorldView.farR) / S).rounded(.down))
@@ -286,28 +299,65 @@ final class WorldView {
         for j in j0...j1 { for i in i0...i1 { visit(TileKey(top, i, j), eye, viewProj) } }
         stats.missing = want.count
         stats.tiles = draws.count
-        if frame % 60 == 0 { levels = (0..<TileSpec.levels).map { l in draws.filter { $0.0.level == l }.count } }
-        stats.tris = draws.count * TileSpec.indices.count / 3
+        if frame % 60 == 0 { levels = (-TileSpec.fineLevels - 2..<TileSpec.levels).map { l in draws.filter { $0.0.level == l }.count + fineDraws.filter { $0.key.level == l }.count } }
+        stats.tris = (draws.count + fineDraws.count) * TileSpec.indices.count / 3
+        stats.fine = fineDraws.count
     }
     @inline(__always) private func dist(_ k: TileKey, _ eye: SIMD3<Double>) -> Double {
         let S = k.size, x0 = k.x0, z0 = k.z0
         let dx = max(0, max(x0 - eye.x, eye.x - (x0 + S))), dz = max(0, max(z0 - eye.z, eye.z - (z0 + S)))
         return (dx * dx + dz * dz).squareRoot()
     }
+    /// 0420: CDLOD's own distance, to the tile's box in 3D (its heights known once it's built), which the vertex shader's
+    /// morph mirrors per vertex: a camera high over the land doesn't ask for the near field's 0.5 m tiles under it.
+    @inline(__always) private func dist3(_ k: TileKey, _ eye: SIMD3<Double>, _ lo: Float, _ hi: Float) -> Double {
+        let h = dist(k, eye), dy = max(0, max(Double(lo) - eye.y, eye.y - Double(hi)))
+        return (h * h + dy * dy).squareRoot()
+    }
     private func visit(_ k: TileKey, _ eye: SIMD3<Double>, _ vp: simd_float4x4) {
-        let d = dist(k, eye)
-        if d > WorldView.farR { return }
-        guard var t = tiles[k] else { want.append((k, d)); return }
+        let d2 = dist(k, eye)
+        if d2 > WorldView.farR { return }
+        guard var t = tiles[k] else { want.append((k, d2)); return }
         t.used = frame; tiles[k] = t
         // 0310: a node out of the lens is neither drawn nor refined (its subtree stays in the LRU while slots allow, so a
         // turn of the camera finds most of it cached); the working set is what's in view, ≈ a third of the old one.
         if !WorldView.noCull && !visible(k, t, vp) { return }
-        if k.level > 0 && d < WorldView.split * k.size {
+        let d = dist3(k, eye, t.minY, t.maxY)
+        // 0420: the leaf splits on into the near field's real levels (64, 32, 16 m) down to `knobs.minLevel`.
+        if k.level > knobs.minLevel && d < WorldView.split * k.size {
             var ready = true
             for c in 0..<4 { let ck = k.child(c); if tiles[ck] == nil { ready = false; want.append((ck, dist(ck, eye))) } }
             if ready { for c in 0..<4 { visit(k.child(c), eye, vp) }; return }
         }
+        if k.level <= 0 { grassTiles.append((k, t)) }
+        // 0420: where a tyre has pressed the ground, the finest real tile goes on into the rut levels (GPU-only).
+        if k.level == knobs.minLevel && k.level <= -2 && knobs.rutLevels > 0 && d < WorldView.split * k.size && tracedBox(k) {
+            for c in 0..<4 { visitFine(k.child(c), anc: k, t, eye, vp, depth: 1) }
+            return
+        }
         if WorldView.noCull || visible(k, t, vp) { draws.append((k, t)) }
+    }
+    /// A rut level's tile: drawn from `anc`'s slot, split again while near enough and pressed.
+    private func visitFine(_ k: TileKey, anc: TileKey, _ t: Tile, _ eye: SIMD3<Double>, _ vp: simd_float4x4, depth: Int) {
+        let S = Float(k.size), x0 = Float(k.x0 - origin.x), z0 = Float(k.z0 - origin.z)
+        // (the ancestor's heights, with the deepest rut and berm: a rut tile's box is never tighter than its ground)
+        let y0 = t.minY - Float(origin.y) - 0.3, y1 = t.maxY - Float(origin.y) + 0.1
+        if !WorldView.noCull && !WorldView.inFrustum(x0, x0 + S, y0, y1, z0, z0 + S, vp) { return }
+        let d = dist3(k, eye, t.minY, t.maxY)
+        if depth < knobs.rutLevels && d < WorldView.split * k.size && tracedBox(k) {
+            for c in 0..<4 { visitFine(k.child(c), anc: anc, t, eye, vp, depth: depth + 1) }
+            return
+        }
+        fineDraws.append((k, anc, t.slot))
+    }
+    /// Any 16 m trace tile under the tile's box pressed (MATTER's atlas).
+    private func tracedBox(_ k: TileKey) -> Bool {
+        guard let f = traced else { return false }
+        let T = TraceSpec.tile
+        let i0 = Int((k.x0 / T).rounded(.down)), i1 = max(i0, Int(((k.x0 + k.size) / T).rounded(.up)) - 1)
+        let j0 = Int((k.z0 / T).rounded(.down)), j1 = max(j0, Int(((k.z0 + k.size) / T).rounded(.up)) - 1)
+        for j in j0...j1 { for i in i0...i1 where f(i, j) { return true } }
+        return false
     }
     /// The tile's box against the lens's clip planes (render space).
     private func visible(_ k: TileKey, _ t: Tile, _ vp: simd_float4x4) -> Bool {
@@ -468,8 +518,12 @@ final class WorldView {
         e.setVertexTexture(cache.leafIndex, index: WorldBind.leafIndex); e.setFragmentTexture(cache.leafIndex, index: WorldBind.leafIndex)
         e.setFragmentTexture(props.shadowMap, index: WorldBind.worldShadow)
         // MATTER's trace atlas (0330): empty by default, the layer's own when it has one.
-        WorldView.noTrace.withUnsafeBytes { e.setFragmentBytes($0.baseAddress!, length: WorldBind.matterTableSize, index: WorldBind.matterTable) }
-        e.setFragmentTexture(cache.tracesTexture, index: WorldBind.matterTraces)
+        // 0420: and to the vertex stage too (the rut levels and the grass read it there).
+        WorldView.noTrace.withUnsafeBytes {
+            e.setFragmentBytes($0.baseAddress!, length: WorldBind.matterTableSize, index: WorldBind.matterTable)
+            e.setVertexBytes($0.baseAddress!, length: WorldBind.matterTableSize, index: WorldBind.matterTable)
+        }
+        e.setFragmentTexture(cache.tracesTexture, index: WorldBind.matterTraces); e.setVertexTexture(cache.tracesTexture, index: WorldBind.matterTraces)
         for l in layers { l.bindGround(self, e) }
     }
     /// An empty trace table (WorldMatter.h WTrace: no live slots).
@@ -493,19 +547,38 @@ final class WorldView {
             RenderStats.draw(indices: tileIndexCount)
             e.drawIndexedPrimitives(type: .triangle, indexCount: tileIndexCount, indexType: .uint16, indexBuffer: tileIndex, indexBufferOffset: 0)
         }
-        // Grass on the finest tiles round the eye: quality 2 the full radius, 1 two thirds of it, 0 none.
+        // 0420: the rut levels, each vertex the real ancestor's surface lowered by MATTER's trace, morphing like the rest.
+        if let fp = finePipe, !fineDraws.isEmpty, !WorldView.skip.contains("terrain") {
+            e.setRenderPipelineState(fp)
+            for f in fineDraws {
+                let k = f.key, S = k.size, end = 2 * WorldView.split * S, A = f.anc.size
+                var u = WTileU(offset: SIMD4(Float(k.x0 - origin.x), Float(-origin.y), Float(k.z0 - origin.z), Float(k.level)),
+                               morph: SIMD4(Float(0.7 * end), Float(1 / (0.3 * end)), Float(f.slot), Float(S)))
+                var fu = WFineU(anc: SIMD4(Float(k.x0 - f.anc.x0), Float(k.z0 - f.anc.z0), Float(A / Double(TileSpec.n)), Float(S / Double(TileSpec.n))),
+                                fade: SIMD4(WFineU.full, WFineU.zero, 0.25, Float(A)))
+                e.setVertexBytes(&u, length: MemoryLayout<WTileU>.stride, index: 2)
+                e.setFragmentBytes(&u, length: MemoryLayout<WTileU>.stride, index: 2)
+                e.setVertexBytes(&fu, length: MemoryLayout<WFineU>.stride, index: 3)
+                e.setVertexBuffer(cache.slab, offset: f.slot * WorldCache.slabBytes, index: 0)
+                RenderStats.draw(indices: tileIndexCount)
+                e.drawIndexedPrimitives(type: .triangle, indexCount: tileIndexCount, indexType: .uint16, indexBuffer: tileIndex, indexBufferOffset: 0)
+            }
+        }
+        // Grass on the finest tiles round the eye: quality 2 the full radius, 1 two thirds of it, 0 none. 0420: on every real tile
+        // at the leaf or under it (the near field's are finer), on a world-anchored grid, so a clump stands where it stood
+        // whichever level's tile carries it.
         grassClumps = 0
         if let gp = grassPipe, quality > 0, !WorldView.skip.contains("grass") {
             e.setRenderPipelineState(gp); e.setCullMode(.none)
-            let R = WorldView.grassR * (quality >= 2 ? 1 : 0.6), sp = WorldView.grassSp, blades = quality >= 2 ? 4 : 3
-            for (k, t) in draws where k.level == 0 {
-                let x0 = k.x0, z0 = k.z0
-                let lx0 = max(0, eye.x - R - x0), lx1 = min(TileSpec.leaf, eye.x + R - x0)
-                let lz0 = max(0, eye.z - R - z0), lz1 = min(TileSpec.leaf, eye.z + R - z0)
-                if lx1 <= lx0 || lz1 <= lz0 { continue }
-                let i0 = Int((lx0 / sp).rounded(.down)), i1 = Int((lx1 / sp).rounded(.up)), j0 = Int((lz0 / sp).rounded(.down)), j1 = Int((lz1 / sp).rounded(.up))
+            let R = WorldView.grassR * knobs.grass * (quality >= 2 ? 1 : 0.6), sp = WorldView.grassSp, blades = quality >= 2 ? 4 : 3
+            for (k, t) in grassTiles {
+                let x0 = k.x0, z0 = k.z0, S = k.size
+                let wx0 = max(x0, eye.x - R) - sp, wx1 = min(x0 + S, eye.x + R), wz0 = max(z0, eye.z - R) - sp, wz1 = min(z0 + S, eye.z + R)
+                if wx1 <= wx0 + sp || wz1 <= wz0 + sp { continue }
+                let i0 = Int((wx0 / sp).rounded(.down)), i1 = Int((wx1 / sp).rounded(.up)), j0 = Int((wz0 / sp).rounded(.down)), j1 = Int((wz1 / sp).rounded(.up))
                 var u = WGrassU(offset: SIMD4(Float(x0 - origin.x), Float(-origin.y), Float(z0 - origin.z), Float(t.slot)), cells: SIMD4(Int32(i0), Int32(j0), Int32(i1 - i0), 0),
-                                params: SIMD4(Float(sp), Float(R), 1, Float(blades)))
+                                params: SIMD4(Float(sp), Float(R), 1, Float(blades)),
+                                tile: SIMD4(Float(S), Float(Double(i0) * sp - x0), Float(Double(j0) * sp - z0), 0))
                 e.setVertexBytes(&u, length: MemoryLayout<WGrassU>.stride, index: 2)
                 e.setVertexBuffer(cache.slab, offset: t.slot * WorldCache.slabBytes, index: 0)
                 let n = (i1 - i0) * (j1 - j0)
@@ -580,8 +653,23 @@ final class WorldView {
 /// World.metal's WTile.
 struct WTileU { var offset = SIMD4<Float>(), morph = SIMD4<Float>() }
 /// World.metal's WGrass: the tile's corner − origin and its slot; the first cell, the columns; the spacing, the radius, the density, the blades.
-struct WGrassU { var offset = SIMD4<Float>(), cells = SIMD4<Int32>(), params = SIMD4<Float>() }
+struct WGrassU { var offset = SIMD4<Float>(), cells = SIMD4<Int32>(), params = SIMD4<Float>(), tile = SIMD4<Float>() }
+/// World.metal's WFine (0420): a rut tile's corner in its ancestor (m), the ancestor's and its own step (m); the trace's full
+/// and zero distances (m), the skirt's drop, the ancestor's size.
+struct WFineU {
+    var anc = SIMD4<Float>(), fade = SIMD4<Float>()
+    /// The ruts stand in the mesh fully within `full` of the eye and not at all past `zero` (inside the 16 m level's split, 35 m,
+    /// so where a rut tile meets a real one the ground is the real one's).
+    static let full: Float = 14, zero: Float = 26
+}
 /// World.metal's WDrive. `anchor`: the floating origin mod 4,096 m (x, z), so world-anchored detail doesn't jump when the origin
 /// moves; z the finest props' radius; w the quality. `carPos` / `carFwd` (#365): the car on the ground, for the ground's
 /// occlusion under it.
-struct WDriveU { var lampPos = SIMD4<Float>(), lampDir = SIMD4<Float>(), params = SIMD4<Float>(), anchor = SIMD4<Float>(), carPos = SIMD4<Float>(), carFwd = SIMD4<Float>() }
+/// 0423: `sway` (on, the car's speed, its direction) and the last four things struck and held (`hitPos`: where, when; `hitDir`:
+/// the push, the swing at the top, the frequency), WorldShading.h WDrive's.
+struct WDriveU {
+    var lampPos = SIMD4<Float>(), lampDir = SIMD4<Float>(), params = SIMD4<Float>(), anchor = SIMD4<Float>(), carPos = SIMD4<Float>(), carFwd = SIMD4<Float>()
+    var sway = SIMD4<Float>()
+    var hitPos = (SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>())
+    var hitDir = (SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>())
+}

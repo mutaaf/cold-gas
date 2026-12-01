@@ -9,15 +9,22 @@ import ColdGasCore
 public struct TileKey: Hashable, Sendable, CustomStringConvertible {
     public let level: Int, ix: Int, iz: Int
     public init(_ level: Int, _ ix: Int, _ iz: Int) { self.level = level; self.ix = ix; self.iz = iz }
-    public var size: Double { TileSpec.leaf * Double(1 << level) }
+    /// The tile's side (m): `leaf` × 2^level. Levels under 0 (0420) are the near field's finer tiles: 64, 32, 16 m.
+    public var size: Double { level >= 0 ? TileSpec.leaf * Double(1 << level) : TileSpec.leaf / Double(1 << -level) }
     public var x0: Double { Double(ix) * size }
     public var z0: Double { Double(iz) * size }
     public var description: String { "L\(level)(\(ix),\(iz))" }
     public func child(_ k: Int) -> TileKey { TileKey(level - 1, ix * 2 + (k & 1), iz * 2 + (k >> 1)) }
 }
 public enum TileSpec {
-    /// Cells a side (33 × 33 vertices), the finest tile (m), the levels (0 … levels − 1).
+    /// Cells a side (33 × 33 vertices), the 128 m leaf every lookup is keyed on (the leafIndex, the surface, grass), the levels
+    /// (0 … levels − 1).
     public static let n = 32, leaf = 128.0, levels = 8
+    /// 0420: the near field. Under the leaf the quadtree goes on down to `fineLevels` more levels (64 m at 2 m, 32 m at 1 m,
+    /// 16 m at 0.5 m between vertices), built from the exact ground like every other tile, so a 5–12 m river's banks and the
+    /// car's own ground are drawn as they are (the 4 m grid sagged under the water between its vertices). The app may stop
+    /// short of it (`WorldDetail.fineLevels`).
+    public static let fineLevels = 3
     /// Floats a vertex: position (3), the parent level's height here (1), normal (3), colour (RGBA8 as a float's bits), and
     /// since 0310 the land's material (RGBA8 as a float's bits): R snow, G wetness (under water: the depth / 16 m), B the
     /// distance to the road's centreline (m × 8, 255 past 31.75 m), A flags (1 water, 2 the Show's slab).
@@ -266,7 +273,8 @@ public struct PropInstance: Sendable {
 /// break (0227: a fence bay, a sign, a guard rail section: a box `half` × 2 turned by `yaw`, standing on y), world
 /// coordinates.
 public struct PropSolid: Sendable {
-    public enum Kind: Sendable { case trunk, boulder, fence, sign, rail }
+    /// `post` (0424): a delineator, a flexible post that bends over and back under a nudge and snaps off its base past that.
+    public enum Kind: Sendable { case trunk, boulder, fence, sign, rail, post }
     public let kind: Kind
     public let x, y, z, r, h: Double
     public var yaw = 0.0, half = (0.0, 0.0, 0.0)
@@ -274,11 +282,13 @@ public struct PropSolid: Sendable {
     public init(kind: Kind, x: Double, y: Double, z: Double, yaw: Double, half: (Double, Double, Double)) {
         self.kind = kind; self.x = x; self.y = y; self.z = z; r = 0; h = half.1 * 2; self.yaw = yaw; self.half = half
     }
-    public var breakable: Bool { kind == .fence || kind == .sign || kind == .rail }
+    public var breakable: Bool { kind == .fence || kind == .sign || kind == .rail || kind == .post }
 }
 /// The roadside's sizes (m, the forge's boxes, tools/forge/lib/slots.mjs): half extents across, up, along.
 public enum Roadside {
     public static let fence = (0.07, 0.575, 2.0), sign = (0.06, 1.15, 0.45), rail = (0.18, 0.4, 2.0)
+    /// 0424: a delineator (the procedural post: 12 × 10 cm, 1.05 m tall).
+    public static let post = (0.06, 0.525, 0.05)
     /// How far out from the centreline each stands (m).
     public static let railLat = RoadSpec.hw + RoadSpec.shoulder + 0.35, signLat = RoadSpec.hw + RoadSpec.shoulder + 1.1
     public static let fenceLat = RoadSpec.hw + RoadSpec.shoulder + 5.6
@@ -348,7 +358,9 @@ extension FreeWorld {
                 }
             } }
         }
-        // Delineator posts: every 48 m along each road, both sides, staggered.
+        roadside(&cell, q, x0, z0, C)
+        // Delineator posts: every 48 m along each road, both sides, staggered. 0424: each a breakable item (after the rest of
+        // the roadside, so theirs keep their indices).
         for l in q.links {
             var k = 0
             while k < l.n {
@@ -359,13 +371,15 @@ extension FreeWorld {
                     if x < x0 || x >= x0 + C || z < z0 || z >= z0 + C { continue }
                     if abs(x) < Site.slab && abs(z) < Site.slab { continue }
                     let g = ground(x, z, q)
-                    cell.instances.append(PropInstance(kind: .post, x: Float(x - x0), y: Float(g.y), z: Float(z - z0),
-                                                       yaw: Float(DMath.datan2(l.dx[kk], l.dz[kk]) + (side > 0 ? 0 : DMath.PI)), scale: 1, tint: 1))
+                    if g.road < RoadSpec.hw + RoadSpec.shoulder + 0.2 { continue }   // (0424: not standing in another road at a junction)
+                    let yaw = DMath.datan2(l.dx[kk], l.dz[kk]) + (side > 0 ? 0 : DMath.PI)
+                    let item = Int32(cell.solids.count)
+                    cell.solids.append(PropSolid(kind: .post, x: x, y: g.y, z: z, yaw: yaw, half: Roadside.post))
+                    cell.instances.append(PropInstance(kind: .post, x: Float(x - x0), y: Float(g.y), z: Float(z - z0), yaw: Float(yaw), scale: 1, tint: 1, item: item))
                 }
                 k += 12
             }
         }
-        roadside(&cell, q, x0, z0, C)
         return cell
     }
 
