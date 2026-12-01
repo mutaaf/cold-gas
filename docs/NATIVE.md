@@ -269,15 +269,38 @@ throttled phone: benches back to back heat it, and the numbers mean nothing abov
   at its head. The lens is vertical, as three's is. The shots framed side-on to the car keep the **horizontal** field of
   view under an aspect (LESSONS 0108, `lens()` in director.js), and the aspect comes from the scene's rect. The HUD's foot
   and the touch controls reach the camera as `CameraFraming`, worked out from the layout.
-- **Thermal and power.**
-  - `ProcessInfo.thermalState` and Low Power Mode feed the resolution governor, which works as `src/obs/ledger.js`
-    does:
-    - Judge each frame against the display's cadence: the slowest of the window's cadence, the session's best and
-      33.4 ms (LESSONS 0044).
-    - Pixels go first, effects last.
-    - The frame rate is never cut without a reason the player can see in Settings.
-  - A resize is applied at the start of the next frame, never between a draw and its presentation (LESSONS 0044:
-    a black frame).
+- **Thermal and power: one quality governor (0432).** `ColdGasQuality` (pure, `QualityTests`) holds it; the app's
+  `QualityCenter` feeds it once a frame and every renderer reads its `QualityKnobs` at the top of the frame.
+  - **The knobs:** render scale (0.5–1 of the drawable, MetalFX brings it back), cadence (120, 80 or 60, the link pinned
+    min = max), effects (AO, SSR, the mirror, the lit air), the shadow's refresh (every frame or every other), density
+    (scatter, grass, particles' budget) and LOD bias. **Render only:** no knob reaches the sim, a tick, an input or a
+    collider (the scored sim is bit-exact on every device; Free Drive's props keep their colliders at any density).
+  - **One ladder, best first,** each rung cheaper a second than the one above: 120 Hz at 1.0 → 0.8, then 80 Hz at
+    0.95 → 0.8, then 60 Hz at 0.9 → 0.5, then the effects one at a time (shadow every other frame, SSR, the mirror,
+    density 0.75, AO, LOD +1, the lit air, density 0.5). Pixels first, effects last, as `src/obs/ledger.js`.
+  - **Hysteresis:** down after 6 frames over 85 % of the budget (and 12 frames after any change, while the frames in
+    flight still carry the old cost); up only when the rung above is predicted under 70 % of its budget for 240 frames,
+    so a climb never lands over the down line; a climb pushed back within 600 frames doubles that rung's wait, to 60 s.
+  - **Heat and Low Power Mode are caps over the rung,** never rungs: serious holds 60 Hz, ≤ 0.7, no mirror or SSR;
+    critical ≤ 0.55 and every effect off; Low Power Mode 60 Hz, ≤ 0.75, no mirror. They bite at once and let go only
+    through the ordinary climb (a cooled phone doesn't jump back to 120 Hz at 1.0).
+  - **A posture change carries the pixel load:** the new panel starts at the scale that draws as many pixels a second
+    as the old one did, same cadence and effects (0.8 is 120 Hz's floor: a fold never drops the cadence on a guess).
+    The first drawable seeds the rung: the 120 Hz scale that draws about a 6.9-inch phone's pixels at 0.8.
+  - The simulator never sheds an effect (its GPU isn't a phone's); `-scale` and `-fps` pin the knobs for the benches.
+  - **Plugging in (tracks A/B/C):** `QualityCenter.shared.timing = <FrameTimeSource>` (GPU timers replace the command
+    buffer's start-to-end), `QualityCenter.shared.add(<QualityConsumer>)` (told when the knobs change, never per frame)
+    or read `renderer.knobs` in the pass; a pass with history conforms to `TemporalHistory` and is reset on a resize, a
+    renderer swap and a resume.
+  - `QUALITY <knobs> (was …): <why>` in the log and a `quality` signpost on every change.
+- **Frame pacing (0433).** Three drawables, three uniform rings behind one semaphore, `preferredFrameLatency` 2, the rate
+  pinned so every frame shows for the same time. A frame shown for more than 1.5 intervals is a `hitch` signpost.
+- **Off screen (0434).** The link runs only while the stage can be seen: a window, not hidden, the app active and in the
+  foreground (Control Center, a call's banner, the app switcher and system alerts pause it). In the background the idle
+  renderers go and the drawn one releases its frame-sized targets and shadow map (`Renderer.releaseTargets`); the first
+  frame back remakes them (no pipeline, mesh or archive work).
+- A resize is applied at the start of the next frame, never between a draw and its presentation (LESSONS 0044:
+  a black frame), and only once the size settles (§5, `DrawableSettler`).
 - **Privacy manifest.** Declare 35F9.1 (system boot time) for `CACurrentMediaTime` frame timing, plus the
   UserDefaults and file-timestamp reasons (moon-club).
 
@@ -338,7 +361,31 @@ too.
 - **A fold mid-run doesn't pause the run.** The sim doesn't know about views. A fold is a resize that passes through
   sizes no pose has (LESSONS 0075):
   - Re-fit the camera on every layout pass.
-  - Reallocate the drawable only once the size settles.
+  - Reallocate the drawable only once the size settles (0431, `ColdGasLayout/RenderPlan.swift` `DrawableSettler`,
+    `RenderPlanTests`): a new size is applied after it holds for 4 display frames, a size still changing (a window being
+    dragged) every 24, a size that comes back never; back from the background at once. A resize remakes the frame-sized
+    targets only, never a pipeline, a mesh or a heap, and resets temporal history (`TemporalHistory`, §4).
+- **What's drawn per posture (0430).** The drawable is the scene rect × the screen's native scale (`RenderPlan.drawable`),
+  never the window. Tabletop draws 3D for the top panel only: the controller below is UIKit and SwiftUI over the root's
+  plain background, nothing 3D under it. At 3× (assumed for the Duo, as the Pro phones):
+
+  | Posture | Scene (pt) | Drawable (px) | Share of the window | Governor's seed |
+  |---|---|---|---|---|
+  | Book / flat (open) | 951 × 669 | 2853 × 2007 (5.73 M) | 100 % | 120 Hz · 0.80 |
+  | Tabletop | 669 × 455.5 (top panel) | 2007 × 1367 (2.74 M) | 47.9 % | 120 Hz · 0.90 |
+  | Closed | 466 × 678 | 1398 × 2034 (2.84 M) | 100 % | 120 Hz · 0.90 |
+  | 6.3-inch phone | 402 × 874 | 1206 × 2622 (3.16 M) | 100 % | 120 Hz · 0.85 |
+  | 6.9-inch phone | 440 × 956 | 1320 × 2868 (3.79 M) | 100 % | 120 Hz · 0.80 |
+
+  A fold carries the governor's pixel load across (§4). `POSTURE <name> drawable WxH` and a `posture` signpost on each
+  change. The hinge angle stays an effect input (the stage light, the detent tick): it's read by `UIHingeInteraction` and
+  sets one float, never the layout or the drawable.
+- **Rotation and multitasking.** The drawable follows the window's bounds, whatever made them change (a rotation, an
+  iPad window on iOS 26's resizable windows, where `UIRequiresFullScreen` no longer holds the app full screen); the settle
+  makes a drag one reallocation every 24 frames, never one a frame.
+- **Measuring a fold on any simulator:** DEBUG `-pose-cycle <s>` lays out book → tabletop → closed → closed on its side
+  → book (the measured windows, `-window`'s emulation), and prints a `POSE` line per pose: drawable, pixels rendered, the
+  knobs, frame interval mean/sd/p99, hitches, CPU and compiles after launch (`-pose-cycle-exit` quits after).
 - **Pro Max:** Dynamic Island insets, controls in thumb reach on a 6.9" screen, and the full look by default.
 - **Testing:**
   - The simulators are `iPhone Duo` and `iPhone 18 Pro Max`.
@@ -360,10 +407,14 @@ Core Haptics turns those buzzes into **a continuous track driven by the sim**, s
   - Vectors pin which events a reference flight produces, and on which ticks.
 - **`HapticPlayer` (in the app)** maps events to `CHHapticEngine` players:
   - One engine, started at launch with `playsHapticsOnly` off, sharing the audio session. That way the hiss and
-    the buzz line up.
+    the buzz line up. It's made on a user-initiated queue at scene connect (0435), so the first frame never waits for
+    the engine's start; a first use waits for it once if it isn't ready.
   - Continuous players are created once and modulated with `CHHapticDynamicParameter`. Nothing is allocated per
     event (invariant 5).
-- **The same track on a controller:** `GCController.haptics` (e.g. a DualSense) gets it through its own engine.
+- **The same track on a controller:** `GCController.haptics` (e.g. a DualSense) gets it through its own engine
+  (planned: 0438; today a pad plays nothing).
+- **Game Mode (0435):** Info.plist `GCSupportsGameMode` = YES beside the racing-games category and the controller keys:
+  while the game is frontmost iOS lowers background work and Bluetooth latency for pads and AirPods.
 
 **The track.**
 
