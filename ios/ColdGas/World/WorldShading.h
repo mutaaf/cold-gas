@@ -37,13 +37,20 @@ struct WDrive {
     float4 anchor;       // xy: the floating origin mod 4,096 m (world-anchored detail); z: the finest props' radius; w: quality (0 … 2)
     float4 carPos;       // xyz the car's centre on the ground (render space); w: 1 when it's on its wheels
     float4 carFwd;       // xy the car's heading on the ground (unit, x and z); z half its length, w half its width
+    // 0423: what moves the plants and posts beside the wind. sway: x 1 on (WorldDetail.sway), y the car's speed (m/s), zw its
+    // direction of travel (unit x, z). The last four things struck and held (a tree under its strength, a post bent over):
+    // hitPos xyz where it stands (render space), w when (the drive's clock, params.y); hitDir xz the push (unit), y its
+    // swing at the top (m), w its frequency (Hz). Damped in the vertex shader: nothing on the CPU per object.
+    float4 sway;
+    float4 hitPos[4];
+    float4 hitDir[4];
 };
 // The land on the GPU this frame (WorldCache, §9.3).
 struct WorldGPU {
     float4 leafOrigin;   // xy: leafIndex's corner (render space x, z); z: a leaf's size (m); w: the grid's cells a side
     float4 sea;          // x: the sea's level (render space y)
     float4 flags;        // x: a layer owns the sea; y: traces on; z: a trace slice's texels a side
-    float4 spare;
+    float4 spare;        // x: the land's material tier (0421: 0 is 0310's, 1 the height-blended, triplanar, untiled one)
 };
 
 constexpr sampler world_ds(coord::normalized, filter::linear, mip_filter::linear, address::repeat, max_anisotropy(2));

@@ -124,8 +124,12 @@ final class TraceField {
                 u.table.withUnsafeBytes { t in raw.baseAddress!.advanced(by: 32).copyMemory(from: t.baseAddress!, byteCount: t.count) }
             }
         }
-        tableBytes.withUnsafeBytes { e.setFragmentBytes($0.baseAddress!, length: TraceField.tableSize, index: WorldBind.matterTable) }
-        e.setFragmentTexture(texture, index: WorldBind.matterTraces)
+        // 0420: both stages: the rut levels lower their vertices by it, the grass lies down on it.
+        tableBytes.withUnsafeBytes {
+            e.setFragmentBytes($0.baseAddress!, length: TraceField.tableSize, index: WorldBind.matterTable)
+            e.setVertexBytes($0.baseAddress!, length: TraceField.tableSize, index: WorldBind.matterTable)
+        }
+        e.setFragmentTexture(texture, index: WorldBind.matterTraces); e.setVertexTexture(texture, index: WorldBind.matterTraces)
     }
     /// The drive's origin moved: the table is relative to it.
     func originMoved() { tableDirty = true }

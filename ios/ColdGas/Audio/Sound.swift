@@ -38,6 +38,8 @@ struct CarAudio {
     var grounded = 1.0, slip = 0.0, slipLong = 0.0, rough = 0.0, abs = 0.0
     var paved = 1.0, gravel = 0.0, grass = 0.0, wet = 0.0, concrete = 0.0, deck = 0.0
     var lift = 0.0, side = 0.0, grind = 0.0, air = 0.0
+    /// 0339: the soft and frozen grounds' voices (Free Drive and the roams).
+    var mud = 0.0, snow = 0.0, ice = 0.0
 }
 
 /// Where the listener is, for the reverb.
@@ -143,6 +145,7 @@ final class Sound {
         p.set(BP.grass.rawValue, c.grass); p.set(BP.wet.rawValue, c.wet); p.set(BP.concrete.rawValue, c.concrete)
         p.set(BP.deck.rawValue, c.deck); p.set(BP.lift.rawValue, c.lift); p.set(BP.side.rawValue, c.side)
         p.set(BP.grind.rawValue, c.grind); p.set(BP.air.rawValue, c.air)
+        p.set(BP.mud.rawValue, c.mud); p.set(BP.snow.rawValue, c.snow); p.set(BP.ice.rawValue, c.ice)
         p.set(BP.title.rawValue, phase == .title ? 1 : 0)
         setPhase(phase)
     }

@@ -10,6 +10,8 @@ import Foundation
 public enum BP: Int, CaseIterable {
     case motorHz, load, speed, grounded, slip, slipLong, paved, gravel, grass, wet, concrete, deck, rough, abs
     case lift, side, grind, air, title, fx, music, trees, crickets, breeze, spinHz, split, master, speaker
+    /// 0339: the soft and the frozen grounds' own voices (0…1 each, Free Drive and the roams; a scored run leaves them at 0).
+    case mud, snow, ice
 }
 
 /// The bed's one-shots.
@@ -40,6 +42,11 @@ public struct BedCore {
     var deck: Smooth, rough: Smooth, absK: Smooth, lift: Smooth, side: Smooth, grind: Smooth, air: Smooth, grounded: Smooth
     var trees: Smooth, crickets: Smooth, breeze: Smooth, pad: Smooth, fxGain: Smooth, musicGain: Smooth, master: Smooth
     var split = 1.0, spinHz = 0.0, slipLong = 0.0, concrete = 0.0, title = false
+    // 0339: mud, snow and ice under the tyres.
+    var mud: Smooth, snow: Smooth, ice: Smooth
+    var mudLo = OnePole(), mudF = SVF(), snowA = SVF(), snowB = SVF(), snowLo = OnePole(), iceF = SVF(), iceScr = SVF()
+    var mudAm = Drift(seed: 23, period: 0.22, ease: 0.09, sr: 48000), snowAm = Drift(seed: 29, period: 0.06, ease: 0.02, sr: 48000)
+    var mudPop = 0.0, snowCrk = 0.0
 
     // Noise sources.
     var pinkA = Pink(11), pinkB = Pink(23), pinkC = Pink(37), white = Xor(0xabcdef), whiteL = Xor(0x13579b), whiteR = Xor(0x2468ac)
@@ -78,6 +85,7 @@ public struct BedCore {
         lift = s(0, 0.008, 0.22); side = s(0, 0.008, 0.16); grind = s(0, 0.03); air = s(0, 0.2); grounded = s(1, 0.05)
         trees = s(0, 1.5); crickets = s(0, 2); breeze = s(0, 1.5); pad = s(0, 0.8); fxGain = s(1, 0.05); musicGain = s(1, 0.1)
         master = s(0, 0.01)
+        mud = s(0, 0.15); snow = s(0, 0.15); ice = s(0, 0.15)
         var r = Lcg(s: 4242)
         padF = (55 * pow(2, r.next() * 4 / 1200), 82.4 * pow(2, r.next() * 4 / 1200), 110 * pow(2, r.next() * 4 / 1200), 164.8 * pow(2, r.next() * 4 / 1200))
         reconfigure(sr: sr)
@@ -92,6 +100,10 @@ public struct BedCore {
         re(&grass, 0.15); re(&wet, 0.15); re(&deck, 0.1); re(&rough, 0.08); re(&absK, 0.02, 0.1); re(&lift, 0.008, 0.22)
         re(&side, 0.008, 0.16); re(&grind, 0.03); re(&air, 0.2); re(&grounded, 0.05); re(&trees, 1.5); re(&crickets, 2)
         re(&breeze, 1.5); re(&pad, 0.8); re(&fxGain, 0.05); re(&musicGain, 0.1); re(&master, 0.01)
+        re(&mud, 0.15); re(&snow, 0.15); re(&ice, 0.15)
+        mudAm = Drift(seed: 23, period: 0.22, ease: 0.09, sr: sr); snowAm = Drift(seed: 29, period: 0.06, ease: 0.02, sr: sr)
+        mudLo.set(240, sr); mudF.tune(420, q: 1.4, sr); snowA.tune(2700, q: 1.6, sr); snowB.tune(640, q: 1.1, sr); snowLo.set(180, sr)
+        iceF.tune(8600, q: 0.9, sr); iceScr.tune(3300, q: 6, sr)
         gust = Drift(seed: 3, period: 0.9, ease: 0.45, sr: sr); sqWob = Drift(seed: 5, period: 0.035, ease: 0.02, sr: sr)
         sqAm = Drift(seed: 7, period: 0.012, ease: 0.006, sr: sr); flutL = Drift(seed: 9, period: 0.05, ease: 0.025, sr: sr)
         flutR = Drift(seed: 13, period: 0.05, ease: 0.025, sr: sr); stick = Drift(seed: 17, period: 0.008, ease: 0.003, sr: sr)
@@ -116,6 +128,8 @@ public struct BedCore {
         paved.target = p.get(BP.paved.rawValue); gravel.target = p.get(BP.gravel.rawValue); grass.target = p.get(BP.grass.rawValue)
         wet.target = p.get(BP.wet.rawValue); concrete = p.get(BP.concrete.rawValue); deck.target = p.get(BP.deck.rawValue)
         rough.target = p.get(BP.rough.rawValue); absK.target = p.get(BP.abs.rawValue)
+        mud.target = min(1, max(0, p.get(BP.mud.rawValue))); snow.target = min(1, max(0, p.get(BP.snow.rawValue)))
+        ice.target = min(1, max(0, p.get(BP.ice.rawValue)))
         lift.target = min(4, max(0, p.get(BP.lift.rawValue))); side.target = min(6, max(0, p.get(BP.side.rawValue)))
         grind.target = min(1, max(0, p.get(BP.grind.rawValue))); air.target = p.get(BP.air.rawValue)
         grounded.target = p.get(BP.grounded.rawValue)
@@ -278,6 +292,7 @@ public struct BedCore {
             let hz = motorHz.step(), ld = load.step(), v = speed.step(), sl = slip.step()
             let pv = paved.step(), gv = gravel.step(), gs = grass.step(), wt = wet.step(), dk = deck.step(), rg = rough.step(), ab = absK.step()
             let lf = lift.step(), sd = side.step(), gr = grind.step(), ar = air.step(), gd = grounded.step()
+            let md = mud.step(), sn = snow.step(), ic = ice.step()
             let tr = trees.step(), ck = crickets.step(), bz = breeze.step(), pd = pad.step(), fx = fxGain.step(), mu = musicGain.step(), mg = master.step()
             let s = min(1, v / 45)
             var car = 0.0       // centred
@@ -361,6 +376,43 @@ public struct BedCore {
                     }
                     // Wet, snow, sand: spray hiss rising with the square of speed.
                     if wt > 0.01 { car += sprayF.bp(white.next()) * 0.3 * s * s * wt * gd * (1 + sl) }
+                    // 0339: mud. A wet, low churn (the tread wringing clay) that swells and sags, and the suck and slap of
+                    // the tread pulling out of it: short rising "pops", more with speed and far more spinning.
+                    if md > 0.01 {
+                        let am = mudAm.step()
+                        let churn = mudLo.run(pinkB.next()) * (0.5 + 1.1 * am) + mudF.bp(pinkC.next()) * 0.35 * am
+                        car += churn * md * gd * (0.08 + 0.36 * s) * (1 + 1.5 * sl)
+                        mudPop += (1.5 + v * 0.45 + sl * 14) * isr
+                        if mudPop >= 1 {
+                            mudPop -= 1 + white.unit() * 0.8
+                            let g = (0.05 + 0.1 * s + 0.08 * sl) * md * gd, f = 110 + 90 * white.unit()
+                            spawn(.init(wave: .sine, f0: f, f1: f * 2.6, glide: 0.035, atk: 0.003, peak: g, decEnd: 0.05, stop: 0.07, amp2: 0.3, ratio2: 1.6))
+                            spawn(.init(wave: .noise, filter: .bandpass, ff: 520 + 380 * white.unit(), fq: 2.2, delay: 0.03, atk: 0.002, peak: g * 0.8, decEnd: 0.05, stop: 0.07, seed: Int64(n & 0xffff) + 3))
+                        }
+                    }
+                    // 0339: snow. Packed crystals crushed under the tread: dense grains through two bands, in bursts (the
+                    // pack giving way patch by patch), a creak at low speed, a soft low thud of the pack itself.
+                    if sn > 0.01 {
+                        let am = snowAm.step()
+                        let dens = min(0.3, (0.012 + v * 0.004 + sl * 0.05) * (0.3 + 1.4 * am))
+                        let grain = white.unit() < dens ? white.next() * (0.4 + white.unit()) : 0
+                        let c = snowA.bp(grain) * 0.8 + snowB.bp(grain) * 0.9 + snowLo.run(pinkA.next()) * 0.4 * s
+                        car += c * sn * gd * (0.3 + 0.5 * s)
+                        snowCrk += (0.8 + v * 0.25) * isr
+                        if snowCrk >= 1 && v < 14 {
+                            snowCrk -= 1 + white.unit()
+                            spawn(.init(wave: .noise, filter: .bandpass, ff: 900 + 700 * white.unit(), fq: 7, atk: 0.004, peak: 0.05 * sn * gd, decEnd: 0.09, stop: 0.11, seed: Int64(n & 0xffff) + 5))
+                        } else if snowCrk >= 1 { snowCrk -= 1 }
+                    }
+                    // 0339: ice. Almost nothing: the rubber's grip is gone, so no roar, only a thin high hiss; a slide
+                    // scrapes (a gritty, ringing rasp as the tread chatters across it).
+                    if ic > 0.01 {
+                        car += iceF.bp(white.next()) * 0.05 * s * ic * gd
+                        if sl > 0.02 {
+                            let ch = stick.step()
+                            car += iceScr.bp(white.next()) * 0.16 * pow(sl, 0.8) * (0.35 + 0.65 * ch) * ic * gd
+                        }
+                    }
                     // Rough ground: the suspension working, a rattle in the shell.
                     if rg > 0.01 { car += rumbleLo.y * 0.8 * rg * s }
 
@@ -517,6 +569,7 @@ public struct BedCore {
         invHiss.clear(); liftF.clear(); sideF.clear(); grindHi.clear(); grindLo.clear(); whooshF.clear()
         deckA.clear(); deckB.clear(); leafL.clear(); leafR.clear(); padBq.clear(); duck = 0
         rumbleLo.y = 0; gravLo.y = 0; grassLo.y = 0; roarJet.y = 0; breezeLo.y = 0; roarLo.y = 0
+        mudF.clear(); snowA.clear(); snowB.clear(); iceF.clear(); iceScr.clear(); mudLo.y = 0; snowLo.y = 0
         pool.silence()
     }
 }
