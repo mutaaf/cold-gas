@@ -7,7 +7,7 @@ export { coach } from './sim/coach.js';
 export { drillById, drillsFor, buildDrill, drillResult, drillCoach } from './practice.js';
 export { createInstruments } from './instruments.js';
 export { openSettings } from './ai/settings.js';
-export { drawShareCard, shareRun } from './share-card.js';
+export { drawShareCard, shareRun, cardWindow } from './share-card.js';
 export { localWords, localMeta, fetchBoard } from './panel.js';
 export { faithfulWords, liveFaithful, replacedLine } from './check-words.js';
 export { createPost, postEligible } from './post.js';

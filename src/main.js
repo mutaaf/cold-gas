@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { createStage } from './render/scene.js';
 import { createPlumes } from './render/plumes.js';
 import { createDirector } from './render/director.js';
+import { aimCard, saveCamera, restoreCamera } from './render/card-shot.js';
+import { cardFrame } from './card-moment.js';
 import { landingImpact } from './render/impact.js';
 import { createCrash } from './render/crash.js';
 import { createSurfaceFx } from './render/surfaces.js';
@@ -1673,14 +1675,27 @@ peekEl.addEventListener('click', (e) => { if (!e.target.closest('button') || e.t
 function replayStep(dt) {
   const frames = S.run?.frames;
   if (!frames?.length) return;
+  if (stepReplayClock(S, frames, dt, S.run.course)) { director.restart(); hero.placed(); peek(false); }   // hold a beat, loop (the sheet comes back)
+  const slow = S.replaySlow;
+  const p = placeReplay(S.replayT);
+  const f = frames[p.i0], g = frames[p.i1];
+  fvel.set(g[0] - f[0], g[1] - f[1], g[2] - f[2]).multiplyScalar(60);
+  stage.rocket?.simClock((S.replayT * FRAME_EVERY) / 240);
+  // The crash, re-shown from the run's impact events at the tick on screen.
+  crash.feed(S.run.impacts, Math.floor((S.replayT + 1) * FRAME_EVERY), fvel);
+  plumes.update(dt * slow, S.time, p.thr, fvel, 0);
+  updateAudio({ speed: fvel.length() * slow, grounded: p.pos.y < 0.7, throttles: p.thr });
+  surfaces(dt * slow, p.pos, p.quat, fvel, S.run.car.course, false);
+}
+// The replay's pose at frame clock t: the car (wheels, steer, fan) and every parked body, as the run had them. Returns
+// the sample (src/render/replay.js). The replay draws it each frame; the share card (0383) borrows it for its moment.
+function placeReplay(t) {
+  const frames = S.run.frames;
   const nb = (frames[0].length - BODY_FRAME) / BODY_STRIDE;
   while (replayBodies.length < nb) replayBodies.push({ cx: 0, cy: 0, cz: 0, qx: 0, qy: 0, qz: 0, qw: 1 });
   replayBodies.length = nb;
-  if (stepReplayClock(S, frames, dt, S.run.course)) { director.restart(); hero.placed(); peek(false); }   // hold a beat, loop (the sheet comes back)
-  const slow = S.replaySlow;
-  const p = sampleReplay(frames, S.replayT, rpose);
+  const p = sampleReplay(frames, t, rpose);
   const f = frames[p.i0], g = frames[p.i1], k = p.k;
-  fvel.set(g[0] - f[0], g[1] - f[1], g[2] - f[2]).multiplyScalar(60);
   syncCar(p.pos, p.quat, p.comp, p.spin, p.steer);
   // The bodies between this frame and the next, as the car is (positions lerped, attitude nlerped).
   for (let b = 0; b < replayBodies.length; b++) {
@@ -1692,13 +1707,8 @@ function replayStep(dt) {
     r.qx = qx / l; r.qy = qy / l; r.qz = qz / l; r.qw = qw / l;
   }
   stage.setBodies(replayBodies);
-  stage.rocket?.simClock((S.replayT * FRAME_EVERY) / 240);
-  // The crash, re-shown from the run's impact events at the tick on screen.
-  crash.feed(S.run.impacts, Math.floor((S.replayT + 1) * FRAME_EVERY), fvel);
   hero.setFan?.(p.fan);
-  plumes.update(dt * slow, S.time, p.thr, fvel, 0);
-  updateAudio({ speed: fvel.length() * slow, grounded: p.pos.y < 0.7, throttles: p.thr });
-  surfaces(dt * slow, p.pos, p.quat, fvel, S.run.car.course, false);
+  return p;
 }
 
 // --- Title idle: an occasional breath from the lift jets --------------------------------------
@@ -1909,11 +1919,40 @@ on('[data-restart]', () => { if (S.autopilot) { S.paused = false; ui.show('pause
 // where files can't go; else the link is copied. The card starts drawing on pointerdown, so it's
 // ready by the click (the sheet must open inside the tap's activation), and it's drawn only then.
 let shareCard = null;
+// 0383: the card's photo is the run's own moment (src/card-moment.js), shot by its own camera (src/render/card-shot.js)
+// framed for the card's window, never whatever the results camera shows when Share is tapped. The replay's pose, the
+// camera and the jets' mist are put back as soon as the frame is copied, and the live frame redrawn, so the screen never
+// shows the card's shot. `S.cardShot` keeps the frame and the camera it used (the e2e projects the car through it).
+let cardSaved = null;
+const CARD_ROW = 1.4;   // m: the Lineup's row kept in the card's picture under the roll (its roofs stand 1.4–4.1 m)
+const cardVel = new THREE.Vector3();
+function cardShot() {
+  const run = S.run, fr = run?.frames;
+  if (!fr?.length || !S.card || !late.cardWindow || (S.mode !== 'results' && S.mode !== 'replay')) return stage.render(S.time, S.mode);
+  const i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts });
+  cardSaved = { cam: saveCamera(camera), mist: plumes.points.visible };
+  const p = placeReplay(i);
+  const a = fr[Math.max(0, i - 1)], b = fr[Math.min(fr.length - 1, i + 1)];
+  cardVel.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(30);
+  plumes.update(0, S.time, p.thr, cardVel, 0);   // the jets as they were at that frame (dt 0: no new mist)
+  aimCard(camera, { pos: carRoot.position, quat: carRoot.quaternion, vel: cardVel }, late.cardWindow(canvas.width, canvas.height), { below: run.course === 'lineup' && carRoot.position.y > 3 ? CARD_ROW : null });
+  S.cardShot = { frame: i, camera: camera.clone(), pos: carRoot.position.clone(), quat: carRoot.quaternion.clone(), w: canvas.width, h: canvas.height };
+  plumes.points.visible = false;
+  stage.render(S.time, S.mode);
+}
+function cardDone() {
+  if (!cardSaved) return;
+  restoreCamera(camera, cardSaved.cam);
+  plumes.points.visible = cardSaved.mist;
+  cardSaved = null;
+  if (S.run?.frames?.length) plumes.update(0, S.time, placeReplay(S.replayT).thr, cardVel.set(0, 0, 0), 0);
+  stage.render(S.time, S.mode);
+}
 const startCard = () => {
   if (!S.card || !late) return null;
   if (shareCard?.card !== S.card) {
     // 0260: the card prints the run's challenge link (packed as the sheet opened) and says when it's a personal best.
-    shareCard = { card: S.card, promise: late.drawShareCard({ frame: canvas, render: () => stage.render(S.time, S.mode), card: S.card, url: comeback.linkFor(S.card), pb: !!S.pb, mark: `${import.meta.env.BASE_URL}favicon.svg` }) };
+    shareCard = { card: S.card, promise: late.drawShareCard({ frame: canvas, render: cardShot, after: cardDone, card: S.card, url: comeback.linkFor(S.card), pb: !!S.pb, mark: `${import.meta.env.BASE_URL}favicon.svg` }) };
     shareCard.promise.catch(() => {});
     const t0 = performance.now(), mine = shareCard;
     mine.promise.then(() => { mine.ms = performance.now() - t0; }, () => {});   // 0260: the card's own time (e2e: under 300 ms at 4× CPU)
@@ -2467,6 +2506,6 @@ const heal = installHeal({
   stage, canvas, ui, S, pause,
   toTitle: () => { runEnd.drop(); toTitle(); },   // a trap or an escalation is the game's fault, never the player's quit (0130)
   closeNerds: () => toggleNerds(false), activeWorld: () => fd()?.state?.world || null });
-window.__coldgas = { shareCardMs: () => shareCard?.ms ?? null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
+window.__coldgas = { shareCardMs: () => shareCard?.ms ?? null, cardShot: () => S.cardShot || null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
 Object.assign(window.__coldgas, { obs, heal, life: { audio: audioState, wake: wakeHeld } });   // [obs] e2e: tests/e2e/obs.spec.js
 requestAnimationFrame(frame);
