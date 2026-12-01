@@ -287,11 +287,18 @@ throttled phone: benches back to back heat it, and the numbers mean nothing abov
   - **A posture change carries the pixel load:** the new panel starts at the scale that draws as many pixels a second
     as the old one did, same cadence and effects (0.8 is 120 Hz's floor: a fold never drops the cadence on a guess).
     The first drawable seeds the rung: the 120 Hz scale that draws about a 6.9-inch phone's pixels at 0.8.
-  - The simulator never sheds an effect (its GPU isn't a phone's); `-scale` and `-fps` pin the knobs for the benches.
+  - The simulator never sheds an effect (its GPU isn't a phone's); `-scale` and `-fps` pin the knobs for the benches, and
+    `-rung N` holds every knob at the full ladder's rung N (the effects' rungs too, on the simulator) for attribution.
   - **Plugging in (tracks A/B/C):** `QualityCenter.shared.timing = <FrameTimeSource>` (GPU timers replace the command
     buffer's start-to-end), `QualityCenter.shared.add(<QualityConsumer>)` (told when the knobs change, never per frame)
     or read `renderer.knobs` in the pass; a pass with history conforms to `TemporalHistory` and is reset on a resize, a
     renderer swap and a resume.
+  - **Plugged in (the train, #TRAIN, 0439):** A's `GPUTiming` is the `FrameTimeSource` (the drawn renderer's, set when it's
+    shown); B's `RenderQuality.current` follows the knobs through `RenderQualityFeed` (AO + contact: `.ambientOcclusion`,
+    SSR: `.reflections`, the temporal resolve until density 0.5) and `Renderer` is the `TemporalHistory`; C's
+    `WorldDetail` follows them through `FreeDrive` (`lodBias`, density); the key light's map honours `shadowEvery` (the
+    frames between read it with the box it was drawn with). The 0405 volatile targets apply while inactive (Control
+    Center, a banner); the background releases them (0434).
   - `QUALITY <knobs> (was …): <why>` in the log and a `quality` signpost on every change.
 - **Frame pacing (0433).** Three drawables, three uniform rings behind one semaphore, `preferredFrameLatency` 2, the rate
   pinned so every frame shows for the same time. A frame shown for more than 1.5 intervals is a `hitch` signpost.

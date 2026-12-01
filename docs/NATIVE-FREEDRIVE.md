@@ -848,7 +848,7 @@ binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw
 
 | | Jitter + resolve | Motion + reactive | AO + contact | SSR (Free Drive) | Upscale |
 |---|---|---|---|---|---|
-| Real | Halton (2, 3) × 8 | yes | 85 % / 55 % | Fresnel × wetness | MetalFX temporal on a phone; else own TAA + spatial (simulator: + bilinear) |
+| Real | Halton (2, 3) × 8 | yes | 85 % / 55 % | Fresnel × wetness | own TAA + MetalFX spatial (simulator: + bilinear); MetalFX temporal only under `-mfx-temporal` |
 | Anime | none (the ink stays crisp) | for the AO's history | one cel band, cool | two flat bands, hard edge | MetalFX spatial |
 | 8-bit | none | none | none | none | whole blocks (unchanged) |
 
@@ -884,7 +884,8 @@ binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw
 - **taa** (no MetalFX temporal): on the tone-mapped frame at the render size: the nearest depth's motion in 3 × 3,
   Catmull-Rom history, variance clipping (γ 1.25 at rest → 0.85 fast) inside the min/max box, in YCoCg; 10 % of this frame at
   rest, 22 % past 40 px a frame, the reactive mask's share where higher. Two history textures, ping-ponged.
-- **MetalFX temporal** (a phone): `MTLFXTemporalScaler` with the jittered LDR frame, `depthRes`, the motion (render px, scale
+- **MetalFX temporal** (a phone, **off by default**: `-mfx-temporal` turns it on until a phone run verifies it; it has never run on
+  hardware): `MTLFXTemporalScaler` with the jittered LDR frame, `depthRes`, the motion (render px, scale
   1), the reactive mask (iOS 17.4+), `jitterOffset = −jitter` (header's wording; `-mfx-jitter-sign 1` flips it on a phone),
   `reset` on cuts; it writes the drawable when it can (0297). Unsupported or refused: the own TAA, then the spatial scaler.
 - **Cuts** (`reset`): a new track, look, render or display size (a fold's posture, the governor's scale), the temporal switch,
@@ -901,6 +902,17 @@ binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw
   needs nothing; a prop that animates on the GPU (beyond wind) would want an objects-pass draw.
 - **Track D (thermal / ProMotion governor):** `RenderQuality.current` (`renderScale`, `temporal`, `ao`, `contactShadows`,
   `ssr`; `.full`, `.lean`), read at each frame's start. Frame interpolation (0413) is not adopted: see the ticket.
+- **Wired on the train (#TRAIN, 0439).** One governor: `QualityCenter` (§4 of NATIVE.md); the renderer's own is gone.
+  `RenderQualityFeed` sets `RenderQuality.current` from its knobs when they change (AO and contact with
+  `.ambientOcclusion`, SSR with `.reflections`, the temporal resolve until the bottom rungs at density 0.5); `Renderer` is
+  its `TemporalHistory` (`resetHistory` → `ScreenSpace.invalidate`: a resize, a renderer swap, a resume; a scale step is a
+  new render size, already a cut). The passes are named for track A's timers (`cmd.pass(d, "motion" | "ao" | "ssr" |
+  "compose" | "taa")`, `gpupass=`), and the TAA's history keeps its own LDR format (A's lit frame, rg11b10Float, has no
+  alpha). `-rung N` holds the knobs at the ladder's rung N for a bench's attribution.
+- **Not done: the temporal scaler at its largest size with `inputContentWidth/Height` per frame.** MetalFX reads the
+  content rectangle out of input textures as large as `inputWidth × inputHeight`; the renderer's frame targets are made
+  at the render size, so the scaler would need its inputs made at the drawable's size (more memory, a second path) to stop
+  being rebuilt on a scale step. With the scaler off by default, that waits for the phone run.
 
 ### 11.4 Measured
 
@@ -962,6 +974,9 @@ tile; `-world-classic` (WorldDetail.classic) is the world as it was, for A/B sho
   and it's laid back there asleep when the cell returns: felled trees, bays, signs and posts stay where they fell.
 - **The knobs (0428)** `WorldView.knobs` (`WorldDetail`): `fineLevels` 0…3, `rutLevels` 0…2, `material` 0…1, `sway`, `grass`.
   Track D's governor sets them; each takes effect next frame (a level less is tiles no longer asked for).
+  On the train (#TRAIN, 0439) `FreeDrive` is a `QualityConsumer`: `WorldDetail(knobs, base: .launch)`: `lodBias` 1 drops the
+  0.5 m tiles and one rut level and thins the near grass to 0.8; the bottom rungs (density 0.5) keep one near level, no
+  displaced ruts, 0310's material and no sway; never past `-world-classic`.
 
 ### 12.1 Measured
 
