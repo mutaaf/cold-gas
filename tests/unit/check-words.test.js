@@ -61,7 +61,7 @@ describe('checkWords (0282)', () => {
 
 describe('faithfulWords: the sheet shows the judge’s own line instead', () => {
   it('swaps only the unfaithful remark for the same judge’s localWords line', () => {
-    const words = { headline: 'A PERFECT TEN', engineer: 'Sink rate of 0.8 m/s.', coordinator: 'That thirty-six second hang was pure nerve.', designer: '48% left.', source: 'ai' };
+    const words = { headline: 'A FLAWLESS DISPLAY OF CONTROL', engineer: 'Sink rate of 0.8 m/s.', coordinator: 'That thirty-six second hang was pure nerve.', designer: '48% left.', source: 'ai' };
     const { words: out, replaced } = faithfulWords(words, SHOW, localWords, brief(SHOW));
     expect(replaced).toEqual(['coordinator']);
     expect(out.coordinator).toBe(localWords(SHOW).coordinator);
@@ -69,7 +69,11 @@ describe('faithfulWords: the sheet shows the judge’s own line instead', () => 
     expect(out.designer).toBe(words.designer);
     expect(out.source).toBe('ai');
     expect(words.coordinator).toMatch(/thirty-six/);   // the model's own words are not touched
-    expect(faithfulWords(SAMPLE[0].words, SHOW, localWords, brief(SHOW)).words).toBe(SAMPLE[0].words);
+    // Every remark in that sample is true, so none is swapped; its headline only repeats the verdict (0382), so that is.
+    const sample = faithfulWords(SAMPLE[0].words, SHOW, localWords, brief(SHOW));
+    expect(sample.replaced).toEqual(['headline']);
+    expect(sample.reasons).toEqual(['echo']);
+    for (const k of ['engineer', 'coordinator', 'designer']) expect(sample.words[k]).toBe(SAMPLE[0].words[k]);
   });
   it('the local line it swaps in is itself faithful', () => {
     for (const card of [SHOW, WALL]) expect(checkWords(localWords(card), card, brief(card))).toEqual([]);
@@ -105,7 +109,7 @@ describe('a number with a unit is held to its own quantity', () => {
     for (const card of [splash, wreck]) expect(checkWords(localWords(card), card, brief(card))).toEqual([]);
   });
   it('two bad remarks are both replaced, and the receipt says so in the plural', () => {
-    const words = { headline: 'A Perfect Ten', engineer: 'Sink rate of 50 m/s.', coordinator: 'A thirty-six second hang.', designer: '48% left.', source: 'ai' };
+    const words = { headline: 'A Flawless Display of Control', engineer: 'Sink rate of 50 m/s.', coordinator: 'A thirty-six second hang.', designer: '48% left.', source: 'ai' };
     const { replaced } = faithfulWords(words, SHOW, localWords, brief(SHOW));
     expect(replaced).toEqual(['engineer', 'coordinator']);
     expect(replacedLine(replaced.length)).toBe('2 remarks replaced with the game’s own lines: they stated numbers the run didn’t make');

@@ -174,8 +174,29 @@ function untrue(text, allowed, none, card) {
   return found.reduce((a, b) => (!a || b.at < a.at ? b : a), null);
 }
 
+// 0382: a headline that adds nothing to the verdict. The sheet prints the verdict right under its eyebrow, so "A PERFECT
+// TEN PERFORMANCE" over "Perfect 10" says the result twice. Read both without case or punctuation, "10" as "ten", and
+// drop from the headline the card's own event name, filler words and the words that only label a result ("performance",
+// "verdict", "landing"), and the same from the verdict ("Rough landing" is "rough"). Nothing left, or the verdict, is an echo. Only the headline is read this way: a judge
+// may say "Perfect 10." in a remark. Not part of untrue(): a streaming headline can't be an echo until it's done.
+const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'from', 'performance', 'verdict', 'landing']);
+const echoWords = (text) => String(text || '').toLowerCase().replace(/\bline[\s-]+up\b/g, 'lineup')
+  .replace(/\b10(?:\.0+)?(?:\s*\/\s*10)?\b/g, 'ten').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+const bareOf = (text, event) => echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).join(' ');
+export function echoesVerdict(headline, card) {
+  if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
+  const event = courseOf(card), left = bareOf(headline, event);
+  return !left || left === bareOf(card.verdict, event);
+}
+// While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10")?
+const mayEcho = (shown, card) => {
+  if (!card?.verdict || !card.facts) return false;
+  const event = courseOf(card), left = bareOf(shown, event), verdict = bareOf(card.verdict, event);
+  return !left || verdict === left || verdict.startsWith(`${left} `);
+};
+
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
-// event the card isn't (0376).
+// event the card isn't (0376). Truth only: an echoed headline (0382) is true, and faithfulWords decides what to show.
 export function checkWords(words, card, brief = '') {
   return checkReasons(words, card, brief).map((x) => x.key);
 }
@@ -189,12 +210,20 @@ function checkReasons(words, card, brief) {
 }
 
 // The words to show: each unfaithful remark swapped for the same judge's own line. `replaced` names the swapped keys,
-// `reasons` why each was ('number', 'touchdown' or 'event', in the same order).
+// `reasons` why each was ('number', 'touchdown', 'event' or 'echo', in the same order).
 export function faithfulWords(words, card, local, brief = '') {
   if (!words) return { words, replaced: [], reasons: [] };
-  const found = checkReasons(words, card, brief), replaced = found.map((x) => x.key), reasons = found.map((x) => x.why);
+  const found = checkReasons(words, card, brief);
+  let own = null;
+  // 0382: a true headline that only repeats the verdict is swapped too, but only for a line that says more (a wreck's or
+  // a splash's own headline is its verdict as well).
+  if (!found.some((x) => x.key === 'headline') && echoesVerdict(words.headline, card) && !echoesVerdict((own = local(card)).headline, card)) {
+    found.unshift({ key: 'headline', why: 'echo' });
+  }
+  const replaced = found.map((x) => x.key), reasons = found.map((x) => x.why);
   if (!replaced.length) return { words, replaced, reasons };
-  const own = local(card), out = { ...words };
+  own ??= local(card);
+  const out = { ...words };
   for (const k of replaced) out[k] = own[k];
   return { words: out, replaced, reasons };
 }
@@ -216,6 +245,12 @@ export function liveFaithful(words, card, brief = '', done = false) {
     const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
     out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
   }
+  // 0382: a headline that is (or may still become) the verdict again is never typed onto the eyebrow; once it's closed
+  // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
+  if (out.headline) {
+    const closed = done || WORD_KEYS.slice(1).some((k) => words[k]);
+    if (closed ? echoesVerdict(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
+  }
   return out;
 }
 
@@ -223,7 +258,11 @@ export function liveFaithful(words, card, brief = '', done = false) {
 export function replacedLine(n, reasons = []) {
   const why = new Set(reasons.length ? reasons : ['number']);
   const head = n === 1 ? '1 remark replaced with the game’s own line: it' : `${n} remarks replaced with the game’s own lines: they`;
-  if (why.size > 1) return why.has('event') ? `${head} got the run wrong` : `${head} said what the run didn’t do`;
+  if (why.size > 1) {
+    if (why.has('event')) return `${head} got the run wrong`;
+    return why.has('echo') ? `${head} repeated the verdict or said what the run didn’t do` : `${head} said what the run didn’t do`;
+  }
+  if (why.has('echo')) return `${head} only repeated the verdict`;
   if (why.has('touchdown')) return `${head} praised a landing the run never made`;
   if (why.has('event')) return `${head} named the wrong event`;
   return n === 1 ? `${head} stated a number the run didn’t make` : `${head} stated numbers the run didn’t make`;
