@@ -51,7 +51,8 @@ final class QualityCenter {
     func noteCPU(ms: Double) { cpuMs = ms }
     /// A frame finished on the GPU (the command buffer's completion, hopped to the main thread).
     func sample(gpuMs: Double) {
-        let s = timing?.lastFrame ?? FrameSample(gpuMs: gpuMs, cpuMs: cpuMs)
+        // Track A's timers when they measure (their GPU time, the main thread's encode beside it); else the command buffer's.
+        let s = timing?.lastFrame.map { FrameSample(gpuMs: $0.gpuMs ?? gpuMs, cpuMs: max($0.cpuMs, cpuMs)) } ?? FrameSample(gpuMs: gpuMs, cpuMs: cpuMs)
         let before = knobs
         if governor.frame(s) { changed(from: before, why: String(format: "frame %.2f ms", s.ms)) }
     }

@@ -21,6 +21,7 @@
 import Metal
 import os
 import QuartzCore
+import ColdGasQuality
 
 final class GPUTiming: @unchecked Sendable {
     enum Source: String { case counters, split, off }
@@ -38,7 +39,11 @@ final class GPUTiming: @unchecked Sendable {
     /// GPU ticks → ns: two (cpu, gpu) pairs from sampleTimestamps, re-taken every few seconds.
     private var cal0: (cpu: MTLTimestamp, gpu: MTLTimestamp) = (0, 0), nsPerTick = 1.0, calFrames = 0
     /// The frame's last measured total (ms, from the samples' first start to last end; or the split buffers' sum).
-    private(set) var lastFrameMs = 0.0
+    private(set) var lastFrameMs: Double {
+        get { lock.lock(); defer { lock.unlock() }; return lastMs }
+        set { lock.lock(); lastMs = newValue; lock.unlock() }
+    }
+    private var lastMs = 0.0
     /// -gpu-labels: encoders get their pass's name (Metal System Trace, a GPU capture). Off by default: a label is a string.
     static let labels = Launch.args.contains("-gpu-labels")
     /// The current frame's timing (set by the renderer while it encodes; main thread only).
@@ -137,7 +142,7 @@ final class GPUTiming: @unchecked Sendable {
     @discardableResult func addSplit(_ name: String, slot fi: Int, ms: Double, last: Bool = false) -> Double {
         times.add(name, ms)
         lock.lock(); splitSum[fi] += ms; let total = splitSum[fi]; if last { splitSum[fi] = 0 }; lock.unlock()
-        if last { times.frame(total) }
+        if last { times.frame(total); lastFrameMs = total }
         return total
     }
 
@@ -155,6 +160,16 @@ final class GPUTiming: @unchecked Sendable {
     func endMarks() {
         if let s = openState { GPUTiming.poster.endInterval(openName, s) }
         openState = nil
+    }
+}
+
+/// 0432 x 0400: the governor (QualityCenter) prefers the passes' own GPU time to the command buffer's start-to-end when this
+/// launch measures (counters on a phone, split buffers under a bench); otherwise nil, and the command buffer's is used.
+extension GPUTiming: FrameTimeSource {
+    var lastFrame: FrameSample? {
+        guard source != .off else { return nil }
+        let ms = lastFrameMs
+        return ms > 0 ? FrameSample(gpuMs: ms) : nil
     }
 }
 
