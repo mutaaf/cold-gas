@@ -133,7 +133,7 @@ const shot = (page) => page.evaluate(() => {
   }
   // the car is upside down or in the air at that frame (0383: the stunt, not the car parked)
   const f = g.S.run.frames[c.frame], up = 1 - 2 * (f[3] * f[3] + f[5] * f[5]);
-  return { frame: c.frame, box: [x0, y0, x1, y1], win, fill: (y1 - y0) / (win.b - win.t), y: f[1], up };
+  return { frame: c.frame, box: [x0, y0, x1, y1], frac: [x0 / w, y0 / h, x1 / w, y1 / h], win, fill: (y1 - y0) / (win.b - win.t), y: f[1], up };
 });
 async function cardShots(page, tap) {
   const out = {};
@@ -163,6 +163,13 @@ const expectInWindow = (s) => {
   expect(s.up).toBeLessThan(-0.85);   // wheels-up
 };
 
+// The same frame, and the same box as fractions of the frame (the buffer may be refit between two draws).
+const sameShot = (late, soon) => {
+  expect(late.frame).toBe(soon.frame);
+  expect(late.fill).toBeCloseTo(soon.fill, 3);
+  late.frac.forEach((v, k) => expect(v).toBeCloseTo(soon.frac[k], 3));
+};
+
 test('0383 at 390×844 touch: each card shows the car in the stunt, inside the photo, whenever Share is tapped', async ({ browser }) => {
   const page = await browser.newPage(PHONE);
   const errors = await boot(page);
@@ -170,7 +177,7 @@ test('0383 at 390×844 touch: each card shows the car in the stunt, inside the p
   for (const [course, { soon, late }] of Object.entries(shots)) {
     test.info().annotations.push({ type: `card-${course}`, description: JSON.stringify(soon) });
     expectInWindow(soon);
-    expect(late).toEqual(soon);
+    sameShot(late, soon);
   }
   expect(errors).toEqual([]);
   await page.close();
@@ -183,7 +190,7 @@ test('0383 at 1280×720 keys: the same', async ({ browser }) => {
   for (const [course, { soon, late }] of Object.entries(shots)) {
     test.info().annotations.push({ type: `card-${course}`, description: JSON.stringify(soon) });
     expectInWindow(soon);
-    expect(late).toEqual(soon);
+    sameShot(late, soon);
   }
   expect(errors).toEqual([]);
   await page.close();

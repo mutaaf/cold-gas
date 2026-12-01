@@ -1931,9 +1931,10 @@ function cardShot() {
   if (!fr?.length || !S.card || !late.cardWindow || (S.mode !== 'results' && S.mode !== 'replay')) return stage.render(S.time, S.mode);
   const i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts });
   cardSaved = { cam: saveCamera(camera), mist: plumes.points.visible };
-  placeReplay(i);
+  const p = placeReplay(i);
   const a = fr[Math.max(0, i - 1)], b = fr[Math.min(fr.length - 1, i + 1)];
   cardVel.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(30);
+  plumes.update(0, S.time, p.thr, cardVel, 0);   // the jets as they were at that frame (dt 0: no new mist)
   aimCard(camera, { pos: carRoot.position, quat: carRoot.quaternion, vel: cardVel }, late.cardWindow(canvas.width, canvas.height), { below: run.course === 'lineup' && carRoot.position.y > 3 ? CARD_ROW : null });
   S.cardShot = { frame: i, camera: camera.clone(), pos: carRoot.position.clone(), quat: carRoot.quaternion.clone(), w: canvas.width, h: canvas.height };
   plumes.points.visible = false;
@@ -1944,7 +1945,7 @@ function cardDone() {
   restoreCamera(camera, cardSaved.cam);
   plumes.points.visible = cardSaved.mist;
   cardSaved = null;
-  if (S.run?.frames?.length) placeReplay(S.replayT);
+  if (S.run?.frames?.length) plumes.update(0, S.time, placeReplay(S.replayT).thr, cardVel.set(0, 0, 0), 0);
   stage.render(S.time, S.mode);
 }
 const startCard = () => {
