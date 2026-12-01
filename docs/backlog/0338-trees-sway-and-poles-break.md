@@ -1,12 +1,12 @@
 ---
 id: 0338
 title: Trees sway under a hit they hold, and delineator posts bend and break
-status: proposed
+status: shipped
 priority: P2
 size: M
 lens: authenticity
 created: 2026-11-19
-pr: 
+pr: 558
 by: operator
 ---
 

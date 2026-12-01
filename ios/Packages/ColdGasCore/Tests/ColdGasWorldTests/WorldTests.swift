@@ -63,6 +63,37 @@ struct WorldTests {
         } }
     }
 
+    @Test func theNearFieldsFinerTilesAgreeWithTheLeaf() {
+        // 0420: under the 128 m leaf, 64, 32 and 16 m tiles (2, 1, 0.5 m between vertices) from the same ground: each agrees
+        // with its parent at the parent's vertices (the geomorph's end state), its odd vertices carry the parent's surface
+        // (the even neighbours' mean), and neighbours share their edge to the bit.
+        #expect(TileKey(-1, 3, 4).size == 64 && TileKey(-3, 0, 0).size == 16 && TileKey(0, 1, 1).child(2) == TileKey(-1, 2, 3))
+        #expect(TileKey(-2, -7, 5).x0 == -224 && TileKey(-2, -7, 5).z0 == 160)
+        let w = FreeWorld(seed: "near field")
+        let W = TileSpec.n + 1, s = TileSpec.stride
+        // Somewhere with relief (out past the floor), every level from the leaf down.
+        var parent = TileKey(0, 2_100 / 128, -1_900 / 128)
+        for _ in 0..<TileSpec.fineLevels {
+            let child = parent.child(1)
+            let p = w.tile(parent), c = w.tile(child)
+            let oi = (child.ix & 1) * (TileSpec.n / 2), oj = (child.iz & 1) * (TileSpec.n / 2)
+            for j in stride(from: 0, through: TileSpec.n, by: 2) { for i in stride(from: 0, through: TileSpec.n, by: 2) {
+                let yc = c.vertices[(j * W + i) * s + 1], yp = p.vertices[((oj + j / 2) * W + oi + i / 2) * s + 1]
+                #expect(abs(yc - yp) < 0.01)
+            } }
+            for j in 0..<W { for i in 0..<W where (i | j) & 1 == 1 {
+                let m = c.vertices[(j * W + i) * s + 3]
+                let a = i & 1 == 1 ? (j & 1 == 1 ? (i - 1, j - 1) : (i - 1, j)) : (i, j - 1)
+                let b = i & 1 == 1 ? (j & 1 == 1 ? (i + 1, j + 1) : (i + 1, j)) : (i, j + 1)
+                let mean = (c.vertices[(a.1 * W + a.0) * s + 1] + c.vertices[(b.1 * W + b.0) * s + 1]) / 2
+                #expect(abs(m - mean) < 0.001)
+            } }
+            let e = w.tile(TileKey(child.level, child.ix + 1, child.iz))
+            for j in 0..<W { #expect(c.vertices[(j * W + TileSpec.n) * s + 1] == e.vertices[(j * W) * s + 1]) }
+            parent = child
+        }
+    }
+
     @Test func roadsHoldTheirGradeAndMeetAtJunctions() {
         let w = FreeWorld(seed: "roads")
         var checked = 0

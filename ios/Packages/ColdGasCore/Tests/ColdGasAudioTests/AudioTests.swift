@@ -69,6 +69,41 @@ final class AudioTests: XCTestCase {
         }
     }
 
+    /// 0339: mud, snow and ice each have their own voice: heard when rolling, silent at rest, and not one another (nor
+    /// gravel): mud low and churning, snow a crunch in the mid band, ice a thin high hiss that scrapes when it slides.
+    func testMudSnowAndIceSoundLikeThemselves() {
+        func zcr(_ x: ArraySlice<Float>) -> Double {
+            var c = 0, prev = x.first ?? 0
+            for v in x.dropFirst() { if (v >= 0) != (prev >= 0) { c += 1 }; prev = v }
+            return Double(c) / Double(max(1, x.count))
+        }
+        func voice(_ slot: BP, speed: Double, slip: Double = 0) -> [Float] {
+            var rig = Rig(sr: sr); defer { rig.free() }
+            rig.bedP.set(BP.paved.rawValue, 0); rig.bedP.set(slot.rawValue, 1)
+            rig.bedP.set(BP.speed.rawValue, speed); rig.bedP.set(BP.slip.rawValue, slip)
+            return rig.render(seconds: 2, sr).l
+        }
+        var z: [String: Double] = [:], lvl: [String: Double] = [:]
+        for (name, slot) in [("mud", BP.mud), ("snow", BP.snow), ("ice", BP.ice), ("gravel", BP.gravel)] {
+            XCTAssertLessThan(rms(voice(slot, speed: 0)[24000...]), 1e-4, "\(name) is silent at rest")
+            let x = voice(slot, speed: 12)
+            XCTAssertTrue(x.allSatisfy { $0.isFinite && abs($0) <= 1 })
+            lvl[name] = rms(x[24000...]); z[name] = zcr(x[24000...])
+            XCTAssertGreaterThan(lvl[name]!, 0.002, "\(name) under the tyres makes sound")
+        }
+        // Brightness (zero crossings a sample): mud the darkest, ice the brightest, snow between and apart from gravel.
+        XCTAssertLessThan(z["mud"]!, z["snow"]! * 0.7, "mud is lower than snow")
+        XCTAssertGreaterThan(z["ice"]!, z["snow"]! * 1.3, "ice is a higher hiss than snow's crunch")
+        XCTAssertGreaterThan(abs(z["snow"]! - z["gravel"]!) / z["gravel"]!, 0.2, "snow isn't gravel")
+        // Ice is near silent rolling (no grip, no roar) and scrapes when it slides.
+        XCTAssertLessThan(lvl["ice"]!, lvl["mud"]!, "ice rolls quieter than mud churns")
+        XCTAssertGreaterThan(rms(voice(.ice, speed: 12, slip: 0.8)[24000...]), lvl["ice"]! * 2, "a slide on ice scrapes")
+        // Mud spins louder (the tread wringing it).
+        XCTAssertGreaterThan(rms(voice(.mud, speed: 6, slip: 0.9)[24000...]), rms(voice(.mud, speed: 6)[24000...]) * 1.3)
+        print(String(format: "AUDIO 0339 zcr mud %.3f snow %.3f ice %.3f gravel %.3f · rms mud %.4f snow %.4f ice %.4f gravel %.4f",
+                     z["mud"]!, z["snow"]!, z["ice"]!, z["gravel"]!, lvl["mud"]!, lvl["snow"]!, lvl["ice"]!, lvl["gravel"]!))
+    }
+
     func testEveryOneShotSoundsAndEnds() {
         for k in 0...11 {
             var rig = Rig(sr: sr); defer { rig.free() }
@@ -101,7 +136,7 @@ final class AudioTests: XCTestCase {
     func testRenderCost() {
         var rig = Rig(sr: sr); defer { rig.free() }
         driving(&rig, speed: 35, load: -0.6)
-        for (s, v) in [(BP.gravel, 0.6), (.slip, 0.8), (.abs, 1), (.lift, 3.0), (.side, 2.0), (.grind, 0.6), (.trees, 1), (.crickets, 1), (.breeze, 1), (.rough, 0.5)] { rig.bedP.set(s.rawValue, v) }
+        for (s, v) in [(BP.gravel, 0.6), (.mud, 0.5), (.snow, 0.5), (.ice, 0.5), (.slip, 0.8), (.abs, 1), (.lift, 3.0), (.side, 2.0), (.grind, 0.6), (.trees, 1), (.crickets, 1), (.breeze, 1), (.rough, 0.5)] { rig.bedP.set(s.rawValue, v) }
         rig.emP.set(EP.crowd.rawValue, 1)
         for i in 0..<20 { rig.bedR.push(SoundEvent(kind: BedEvent.crunch.rawValue, a: 1, b: 1, seed: Int64(i + 1))) }
         for i in 0..<20 { rig.emR.push(SoundEvent(kind: EmitterEvent.impact.rawValue, a: Double(i % 7), b: 1, c: 1, seed: Int64(i + 1))) }

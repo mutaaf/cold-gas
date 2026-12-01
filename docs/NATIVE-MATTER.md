@@ -33,6 +33,7 @@ applicable". Gaps are in §5.
 
 | Cause | Effect | Was | Now |
 |---|---|---|---|
+| The ground under a rut (0420) | **Displaced**: within 26 m of the eye the near field's rut levels (25 and 12.5 cm between vertices) lower the ground by the rut and raise it by the berm: a lip in silhouette | shaded only | **new (0420)** |
 | A loaded wheel crosses soft ground | A stroke in the ground's memory: depth × load × (1 + 1.5 × spin), berm beside it, pressed (grass, snow), its matter's colour; kept per 16 m tile until the tile's slot is needed (48 slots, LRU) | — | **new (0331)** |
 | A wheel spins on soft ground | A deeper rut, more roost, more coat (× 1 + 2·slip) | dust only | **new** |
 | A slide on paving | Rubber strips (a 4,096-quad ring) | yes (0223) | kept |
@@ -49,12 +50,19 @@ applicable". Gaps are in §5.
 | Fence bay | P: breaks loose per 4 m bay at 6,000 N·s, a free 45 kg body | P: the car keeps what went past | yes (0227) | kept |
 | Bend sign on its post | P: breaks at 2,500 N·s | A steel | yes | kept |
 | Guard rail (W-beam) | P: holds a nudge, gives at 24,000 N·s | P: holds a glancing car | yes | kept |
-| **Tree** | P: stands until the blow passes its trunk's strength (snap speed 12.5 m/s × (r/0.15)^1.5: ≈ 45 km/h for a 30 cm trunk, ≈ 128 km/h for 62 cm), then snaps at its foot and **topples away** as a 640 kg body (trunk and crown); V: its instance hidden, splinters, bark, dust | P: a slow car is stopped dead; a fast one keeps what went past; A: a timber crack; H: a crush; camera shake | stopped dead always | **new (0334)** |
+| **Tree** | P: stands until the blow passes its trunk's strength (snap speed 12.5 m/s × (r/0.15)^1.5: ≈ 45 km/h for a 30 cm trunk, ≈ 128 km/h for 62 cm), then snaps at its foot and **topples away** as a 640 kg body (trunk and crown); V: its instance hidden, splinters, bark, dust | P: a slow car is stopped dead; a fast one keeps what went past; A: a timber crack; H: a crush; camera shake | stopped dead always | **new (0334)**; **0423: a blow it holds shakes its crown (≈ 1 Hz, damped), a knock, a haptic** |
 | Boulder | — | P: stops the car | yes | kept (§5: no chips off it) |
-| Delineator post | — | (drawn only, no collider) | — | gap (§5) |
+| Delineator post | P: no collider (a footprint test): lies down under a car under 8.5 m/s and stands back up 1.25 s after; snaps off its socket faster, a 1.8 kg loose post; V: swings flat and back (0423's slots); A: plastic | P: never stops the car (it keeps its speed) | drawn only | **new (0424)** |
 
 The pieces persist (`World.loose`, pooled per kind, put away and reused when their cell is left behind), capped (96 drawn
-per kind, `LooseView.maxPerKind`) and culled with their cell.
+per kind, `LooseView.maxPerKind`) and culled with their cell. **0425:** what's lying when its cell is left is remembered where it
+rests (`DriveStreamer.lying`, ≤ 384 pieces) and laid back there asleep when the cell returns, its instance still hidden: a felled
+tree, a fence bay, a sign, a post stay down for the drive (before, they stood again, whole).
+
+| Plants ↔ car (0423) | The car's passage | Was | Now |
+|---|---|---|---|
+| Grass | V: pushed out from under the body and bowed, standing again behind; laid flat and sunk into the rut where a tyre pressed it | blades through the body | **new** |
+| Crowns, shrubs | V: lean away from the car's path within 7 m (∝ v²) | wind only | **new** |
 
 ### 1.4 The car's own damage (car ← every hit)
 
@@ -74,7 +82,7 @@ per kind, `LooseView.maxPerKind`) and culled with their cell.
 | Cause | Effect | Was | Now |
 |---|---|---|---|
 | The car hits a parked vehicle | P: rocks on its springs, shoved (its own mass, CoM, suspension); V: dented where hit, chips in its own paint; A: struck metal | yes | kept |
-| A parked vehicle's glass, lamps, panels | — | — | gap (§5, 0337) |
+| A parked vehicle's glass, lamps | V: its glass by pane (each side, the windscreen, the rear screen) crazes over 5 m/s on a flank or from above (a roof landing takes the nearest pane), shatters over 9 m/s or on a second hit (dark, an empty frame, 28 flakes from the chip pool; A: the glass crunch); an end hit below the roof takes its corner's lamp over 4 m/s, both over 8 m/s, and crazes that end's screen over 10 m/s (holed over 14) | dents, chips | **new (0337, `ParkedDamage`, pixels and sound only, restored with the run)** |
 
 ### 1.6 Water (the WATER track's)
 
@@ -144,13 +152,12 @@ per kind, `LooseView.maxPerKind`) and culled with their cell.
 
 ## 5 · Gaps (not built here)
 
-- **Displacement.** The ruts are shaded into the land, not displaced: the terrain's near mesh has 4 m between vertices. A
-  finer near-field mesh (LANDSCAPE) can read the same layers (hook above). 0336.
+- **Displacement** (0336) shipped in 0420: the ruts are in the mesh near the eye. Still a gap: the wheels don't sink into them
+  (the drive's ground is `FreeWorld.ground`), 0429.
 - **Ice you can see.** Ice is a material and a test; the world has no frozen water yet (WATER's lakes above the snow line).
-- **Other vehicles' glass, lamps and panels** (the Lineup's row is dented and chipped, nothing more). 0337.
-- **Trees bending without snapping, poles and delineators.** A tree under its strength stops the car rigidly; delineator posts
-  have no collider. 0338.
-- **Surface voices** for mud, snow and ice in the tyre audio (the bed has paved, gravel, grass and wet). 0339.
+- ~~Other vehicles' glass and lamps~~ (0337): shipped. Their panels still only dent.
+- ~~Trees bending without snapping, poles and delineators~~ (0338): shipped in 0423 and 0424.
+- ~~Surface voices~~ (0339): shipped: mud churns and sucks, snow crunches (and creaks slow), ice hisses and scrapes sliding; SoundFeed reads `FreeWorld.sample` into `GroundMatter` ten times a second and crossfades the beds (Free Drive and roams).
 - **Rocks chipping, props scuffing the ground** (a dragged K-rail leaves no gouge).
 
 ## 6 · Measured

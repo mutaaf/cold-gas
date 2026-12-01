@@ -17,7 +17,7 @@ func logOf(_ name: String) -> (log: [[Int]], course: String) {
 @Suite(.serialized) struct TelemetryJSONTests {
     @Test func everyRunsTelemetrySerialisesAsTheWebs() throws {
         let rows = clientVectors["telemetry"]?.arrayValue ?? []
-        #expect(rows.count == 52)
+        #expect(rows.count == 53)   // client.json, as `npm run vectors` writes it (0361 added a wrecked run)
         var nulls = 0
         for row in rows {
             let a = row.arrayValue!, name = a[0].stringValue!, want = a[1].stringValue!

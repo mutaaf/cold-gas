@@ -6,7 +6,10 @@
 //                 the sky where it shows, then the transparent and additive layers (paint, glass, LEDs, the plumes) in the web's draw order
 //   4. bloom      UnrealBloomPass's look: a high pass into a quarter-size chain, five halvings, one pass adds the levels
 //   5. film       bloom, exposure and tone into an LDR target at the render size
-//   6. MetalFX    spatial upscale to the display, then a present pass into the drawable
+//   3c. screen    (0410–0419, ScreenSpace.swift) motion vectors and the reactive mask; AO and contact shadows at half size,
+//                 accumulated; Free Drive's reflections on water and wet ground; both composed into the HDR frame
+//   6. MetalFX    Real: the jittered frames through MetalFX's temporal scaler (a phone that has it), else the own TAA then the
+//                 spatial scaler (the simulator: a bilinear present); Anime: spatial; 8-bit: whole blocks. Then the present pass
 // The render size is a scale of the display's, set by the governor: judged against the display's cadence (src/obs/
 // ledger.js), pixels go first; thermal state and Low Power Mode cap it. Everything is built at launch, off the main
 // thread, through the binary archive; nothing is allocated per frame (uniforms in a triple-buffered ring).
@@ -23,6 +26,7 @@ import UIKit
 import simd
 import ColdGasCore
 import ColdGasPhysics
+import ColdGasQuality
 
 struct FrameU {
     var viewProj = matrix_identity_float4x4, lightViewProj = matrix_identity_float4x4
@@ -58,7 +62,13 @@ struct ObjectU { var model = matrix_identity_float4x4, normal = matrix_identity_
 struct PlumeU { var origin = SIMD4<Float>(), dir = SIMD4<Float>(), extra = SIMD4<Float>() }
 
 final class Renderer {
-    static let hdrFormat = MTLPixelFormat.rgba16Float, ldrFormat = MTLPixelFormat.bgra8Unorm, depthFormat = MTLPixelFormat.depth32Float
+    /// The lit frame (0401): rg11b10Float, 4 bytes a pixel, where rgba16Float took 8. Nothing reads its alpha (the film, the bloom
+    /// and the glows read rgb; blending reads the source's alpha only), so half of every byte the frame's resolve, the lamps'
+    /// glow pass (a load and a store), bloom's bright pass and the film move was an alpha channel and half-floats' extra bits
+    /// the tone curve never shows. The tile memory a 4× MSAA pixel takes drops from 48 to 32 bytes with depth. `-hdr16`
+    /// draws the old way, for an A/B on a phone.
+    static let hdrFormat: MTLPixelFormat = Launch.args.contains("-hdr16") ? .rgba16Float : .rg11b10Float
+    static let ldrFormat = MTLPixelFormat.bgra8Unorm, depthFormat = MTLPixelFormat.depth32Float
     static let drawableFormat = MTLPixelFormat.bgra8Unorm
     static let samples = 4, inFlight = 3, shadowSize = 2048
     /// The key light's depth (0297): 16-bit unorm, half of depth32Float's 16 MB and its bandwidth. Its ortho box is 139 m deep, so a
@@ -92,10 +102,11 @@ final class Renderer {
     private var mirrorDepth, mirrorRaw, mirrorTex: MTLTexture?
     private var bloomChain: [MTLTexture] = [], bloomOut: MTLTexture?
     private var frontFace = MTLWinding.counterClockwise
+    /// What the governor allows this frame (0432, QualityCenter): set by the stage view before each draw.
+    var knobs = QualityKnobs(renderScale: 0.8, cadence: 120)
     /// What's been shed to hold the frame once the resolution has nothing left to give (0 nothing; 1 the mirror; 2 and the lit air, half the
-    /// mist's budget). Thermal state and Low Power Mode hold it up too; a debug line says so, Settings' cadence never moves. Pixels first, effects last.
-    private(set) var shed = 0
-    private var shedThermal = 0, overFrames = 0, underFrames = 0
+    /// mist's budget). The governor's, as the knobs say it. Pixels first, effects last.
+    var shed: Int { knobs.shed }
     let crash = Crash()
     let mist = Plumes()
     let smoke = TyreSmoke()
@@ -141,7 +152,18 @@ final class Renderer {
     private var targetLook = Look.real, pixelBlock = 1
     #if canImport(MetalFX) && !targetEnvironment(simulator)
     private var scaler: MTLFXSpatialScaler?
+    /// 0411: Real's temporal upscaler (jittered frames, motion, depth, the reactive mask), where the phone has one.
+    private var temporalScaler: MTLFXTemporalScaler?
     #endif
+    /// 0410–0419: the temporal pipeline and the screen-space light (nil if its pipelines couldn't be made: the frame draws without).
+    private var screen: ScreenSpace?
+    /// What the screen-space passes were built for (ensureTargets): the temporal scaler is made again when it changes.
+    private var builtTemporal = false
+    /// The objects pass of the motion vectors is drawing (drawMesh: last frame's model, one draw a mesh).
+    private var velocityDraw = false
+    /// `knobs.shadowEvery` (0432): frames since the key light's map was drawn, and the box, map and origin it was drawn with.
+    private var shadowAge = 0, shadowVP = matrix_identity_float4x4, shadowOrigin = SIMD3<Double>()
+    private weak var shadowDrawnInto: MTLTexture?
     private var renderSize = (0, 0), outSize = (0, 0)
     var hingeOpen: Float = 1
     /// A live run's draw time (s of sim time), set by the game each frame (0154).
@@ -151,7 +173,7 @@ final class Renderer {
     /// The crash's slow-motion factor, for the game's clock (a live run slows with the effects, as crash.js timeScale).
     var slowK: Double { Double(crash.slowK) }
     /// A new track (a new run, or back to the title's loop): effects and clocks start over.
-    func setTrack(_ r: Replay?) { replay = r; simClock = 0; liveTime = 0; crash.reset(); mist.clear(); setWater.reset(); touched = false; crash.car.placed(); cam.restart(); skids?.clear(); moonBearing = nil }
+    func setTrack(_ r: Replay?) { screen?.invalidate(); replay = r; simClock = 0; liveTime = 0; crash.reset(); mist.clear(); setWater.reset(); touched = false; crash.car.placed(); cam.restart(); skids?.clear(); moonBearing = nil }
     /// The drawn looks' moon (0290): fixed in the world for a run (or a drive), set from where the lens first looks, a little to
     /// its left, so it rises over the set the run is flown toward and turns with the camera like anything at infinity.
     private var moonBearing: SIMD2<Float>?
@@ -173,12 +195,10 @@ final class Renderer {
         crash.dentParked = { [unowned self] i, p, n, depth, salt in self.dents.parked(i, at: p, normal: n, model: self.parkedModel(i, t: self.lastDrawT), depth: depth, salt: salt) }
     }
     /// The governor's render scale (of the display's pixels).
-    private(set) var scale: Float = Launch.value("-scale").flatMap(Float.init) ?? 0.8
-    private var gpuEMA = 0.0, calm = 0
+    var scale: Float { knobs.renderScale }
     let launchCompileMs: Double
     /// 0302: the stage's load (ms, on its own thread) and how long the pipelines then waited for it.
     let stageLoadMs: Double, stageWaitMs: Double
-    private(set) var compilesAfterLaunch = 0
     let nLights: Int
     private let dummy: MTLTexture
     /// The sets' baked surface detail (0273, SetSurface.swift).
@@ -187,7 +207,9 @@ final class Renderer {
     private let dressing: SetDressing
     private let dressMats, paintMats: Int, dressStatic: Bool
     let cam = Director()
-    let passTimes = PassTimes()
+    /// 0400: each pass's GPU time (counters on a phone, split command buffers on the simulator, nothing outside a measurement).
+    let timing: GPUTiming
+    var passTimes: PassTimes { timing.times }
     /// `-holds 12.1,12.5`: debug, for shots on a loaded machine: the replay's clock stops at each of these sim times, marks
     /// `hold:<t>` in the ready file and waits for Caches/coldgas.go to appear (scratch tooling removes it and shoots).
     private var holds: [Double] = (Launch.value("-holds") ?? "").split(separator: ",").compactMap { Double($0) }
@@ -218,6 +240,8 @@ final class Renderer {
         // 0302: the stage (its JSON, meshes, textures and environment) loads on another thread while this one makes the pipelines.
         let loading = StageLoad(device: device, course: stageOf(course))
         queue = q; self.replay = replay; courseKey = course; library = lib
+        timing = GPUTiming(device: device)
+        if timing.source != .off { print("RENDERER gpu-timing \(timing.source.rawValue) for \(course)") }
         if Launch.args.contains("-crash-log") || Launch.args.contains("-fx-log") { setvbuf(stdout, nil, _IOLBF, 0) }
         let archive = PipelineArchive(device: device)
         let vd = MTLVertexDescriptor()
@@ -294,6 +318,8 @@ final class Renderer {
         // The scored run's rubber (0281): without it the run still draws, just with no marks; said once, not fatal.
         skids = RunSkids(device: device, library: lib, samples: Renderer.samples, color: Renderer.hdrFormat, depth: Renderer.depthFormat)
         if skids == nil { Report.error(.render, .shader, "skid marks: pipeline or buffer refused") }
+        screen = ScreenSpace(device: device, library: lib, archive: archive, hdr: Renderer.hdrFormat, ldr: Renderer.ldrFormat, depth: Renderer.depthFormat)
+        if screen == nil { Report.error(.render, .shader, "screen-space passes: a pipeline was refused (no TAA, AO or reflections)") }
         archive.save()
         dsWrite = dw; dsRead = dr; dsOff = doff; dsShadow = dsh; dsMirror = dmi
         shadowMap = smap
@@ -406,6 +432,30 @@ final class Renderer {
         heroBox = (SIMD3(blo.x - 0.12, min(blo.y, 0) - 0.05, blo.z - 0.12), SIMD3(bhi.x + 0.12, bhi.y + 0.05, bhi.z + 0.12))
         launchCompileMs = (CACurrentMediaTime() - t0) * 1000
         crash.configure(layout: st.layout, paints: st.paints)
+        // 0337: each parked vehicle's shape (its mesh's box, which end its white lamps are at) and its glass and lamp submeshes.
+        // The parked meshes run along their own z (width x, ±1.4 m); ParkedDamage's frame is (length, up, across) = (z, y, x).
+        parkedSubs = st.parked.map { m in
+            func sub(_ n: String) -> Int { m.submeshes.firstIndex { $0.material.name == n } ?? -1 }
+            return (sub("glass"), sub("lamp_white"), sub("lamp_red"))
+        }
+        crash.parkedShapes = st.parked.enumerated().map { i, m in
+            let v = m.vertices.contents().bindMemory(to: Float.self, capacity: m.vertices.length / 4)
+            var lo = SIMD3<Float>(repeating: .greatestFiniteMagnitude), hi = -lo
+            for k in 0..<(m.vertices.length / 44) { let p = SIMD3(v[k * 11], v[k * 11 + 1], v[k * 11 + 2]); lo = simd_min(lo, p); hi = simd_max(hi, p) }
+            func meanZ(_ si: Int) -> Float? {
+                guard si >= 0 else { return nil }
+                let sm = m.submeshes[si]
+                guard sm.vertexCount > 0 else { return nil }
+                var x: Float = 0
+                for k in sm.vertexStart..<(sm.vertexStart + sm.vertexCount) { x += v[k * 11 + 2] }
+                return x / Float(sm.vertexCount)
+            }
+            let cz = (lo.z + hi.z) / 2
+            let front: Float = (meanZ(parkedSubs[i].white) ?? cz + 1) >= (meanZ(parkedSubs[i].red) ?? cz - 1) ? 1 : -1
+            return ParkedShape(cx: cz, halfL: max(0.5, (hi.z - lo.z) / 2), halfW: max(0.4, max(abs(lo.x), abs(hi.x))), front: front, top: hi.y)
+        }
+        parkedBase = st.parked.indices.map { stageMats[2 + $0] }
+        crash.parkedModel = { [unowned self] i in self.parkedModel(i, t: self.lastDrawT) }
         if isDrive(course) {
             // A drive's car (0225): a full, glossy clear coat over the paint (the scored runs keep the web's satin), so the dusk
             // and the set's lights lie across its panels.
@@ -414,8 +464,11 @@ final class Renderer {
             }
             openSpin = st.wheels.map { Renderer.openFace(device: device, $0.spinPart) }
             rotorSub = st.wheels.first?.steerPart.submeshes.firstIndex { $0.material.name == "roadster-rotor" } ?? -1
+            // 0403: the physical sky's LUTs and their four pipelines here, on the renderer's build thread, through the archive;
+            // they were made on the first drive frame that wanted them, on the main thread (four compiles, a hitch).
+            skyLUT = SkyLUT(device: device, library: lib, archive: archive)
+            archive.save()
         }
-        applyThermal()
     }
     /// The spinning part with the aero disc's flat face (normals along the axle, x) taken out of the disc's submesh.
     private static func openFace(device: MTLDevice, _ m: StageMesh) -> StageMesh {
@@ -440,55 +493,13 @@ final class Renderer {
         return StageMesh(vertices: m.vertices, indices: ib, submeshes: subs)
     }
 
-    // --- The governor ------------------------------------------------------------------------------
-    private var thermalCap: Float = 1
-    func applyThermal() {
-        let t = ProcessInfo.processInfo.thermalState, low = ProcessInfo.processInfo.isLowPowerModeEnabled
-        thermalCap = t == .critical ? 0.55 : t == .serious ? 0.7 : low ? 0.75 : 1
-        scale = min(scale, thermalCap)
-        // Hot or saving power: the mirror goes before any frame does (0163); at critical, the lit air and half the mist too.
-        shedThermal = t == .critical ? 2 : (t == .serious || low) ? 1 : 0
-        shed = max(shed, shedThermal)
-    }
-    /// The display cadence the governor holds (0280), read by the stage view each frame: 120 Hz while the frame fits there at a
-    /// sharp scale, else an even 60. Before, the budget was always 120 Hz's 8.3 ms on a 60–120 link: a frame that couldn't fit
-    /// took pixels down to the 0.5 floor (MetalFX's 2× upscale, the blocks), and frames that still missed were shown at a mix
-    /// of 8.3 and 16.7 ms (the judder). Now pixels give way only to 0.8 at 120; past that the cadence halves, which doubles the
-    /// budget and keeps the scale up; it comes back to 120 after 10 s with the frame under 40 % of 60's budget (at most twice).
-    /// `-fps 60|120` pins it.
-    private(set) var cadence: Int = Launch.value("-fps").flatMap(Int.init).map { $0 <= 60 ? 60 : 120 } ?? 120
+    // --- The governor (0432: QualityCenter, ColdGasQuality) ------------------------------------------
+    /// The display cadence the governor holds (0280), read by the stage view each frame: 120 Hz while it fits at a sharp scale,
+    /// then 80, then an even 60 (never a mix). `-fps 60|120` pins it.
+    var cadence: Int { knobs.cadence }
     static let sharpScale: Float = 0.8
-    private var cadenceCalm = 0, cadenceDrops = 0
-    private func paceCadence() -> Bool {
-        if Launch.value("-fps") != nil { return false }
-        let budget = 1000.0 / Double(cadence)
-        if cadence == 120 && gpuEMA > budget * 0.85 && scale <= Renderer.sharpScale + 0.001 {
-            cadence = 60; cadenceDrops += 1; cadenceCalm = 0; calm = 0; gpuEMA = 0
-            print(String(format: "LOOK cadence 60: GPU over 120 Hz's budget at render %.0f%%", scale * 100))
-            return true
-        }
-        if cadence == 60 && cadenceDrops < 3 && gpuEMA > 0 && gpuEMA < budget * 0.4 && scale >= min(thermalCap, Renderer.sharpScale) {
-            cadenceCalm += 1
-            if cadenceCalm > 600 { cadence = 120; cadenceCalm = 0; calm = 0; gpuEMA = 0; print("LOOK cadence 120: headroom"); return true }
-        } else { cadenceCalm = 0 }
-        return false
-    }
-    /// After each frame's GPU time: down a step when the frame runs past the cadence's budget, up one after 2 s of headroom.
-    func govern(gpuMs: Double) {
-        let budgetMs = 1000.0 / Double(cadence)
-        gpuEMA = gpuEMA == 0 ? gpuMs : gpuEMA * 0.9 + gpuMs * 0.1
-        if paceCadence() { return }
-        if Launch.value("-scale") != nil || targetLook == .pixel { return }   // a pinned scale (bench attribution); 8-bit's size is fixed
-        #if !targetEnvironment(simulator)   // (the simulator's GPU says nothing about the phone's)
-        // At the floor, with the frame still over: effects go, one at a time, 2 s apart; they come back only after 15 s well under.
-        if scale <= 0.5 && gpuEMA > budgetMs * 0.92 { overFrames += 1; underFrames = 0 } else { overFrames = 0; if gpuEMA < budgetMs * 0.7 { underFrames += 1 } else { underFrames = 0 } }
-        if overFrames > 240 && shed < 2 { shed += 1; overFrames = 0; print("LOOK shed \(shed): GPU \(String(format: "%.2f", gpuEMA)) ms at the resolution floor") }
-        if underFrames > 1800 && shed > shedThermal { shed -= 1; underFrames = 0; print("LOOK shed \(shed): headroom again") }
-        #endif
-        if gpuEMA > budgetMs * 0.85 && scale > 0.5 { scale = max(0.5, scale - 0.05); calm = 0; gpuEMA = 0 }
-        else if gpuEMA < budgetMs * 0.55 { calm += 1; if calm > 240 && scale < thermalCap { scale = min(thermalCap, scale + 0.05); calm = 0 } }
-        else { calm = 0 }
-    }
+    /// After each frame's GPU time (on the main thread): the one governor decides.
+    func govern(gpuMs: Double) { MainActor.assumeIsolated { QualityCenter.shared.sample(gpuMs: gpuMs) } }
 
     /// This renderer stops being drawn: another course's is (0299, StageView). Every course's renderer is kept, so coming back
     /// is instant, but each held its frame-sized targets and its own shadow map while it waited: the HDR and LDR frames, the
@@ -499,29 +510,59 @@ final class Renderer {
     func idle() {
         replay = nil
         dents.restore()
+        releaseTargets()
+    }
+    /// The frame-sized targets, the shadow map and MetalFX's scaler go; the track and the dents stay (0434: the app in the
+    /// background, or a memory warning while the stage is off screen). The pipelines, meshes and rings are kept; the next
+    /// frame drawn makes the targets again (ensureTargets, a few ms, once).
+    func releaseTargets() {
         msaa = nil; depth = nil; hdr = nil; ldr = nil; upscaled = nil; depthRes = nil
         mirrorDepth = nil; mirrorRaw = nil; mirrorTex = nil; bloomChain = []; bloomOut = nil
         renderSize = (0, 0); outSize = (0, 0)
         shadowMap = dummyDepth
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        scaler = nil
+        scaler = nil; temporalScaler = nil
         #endif
+        screen?.release()
     }
-    private func ensureTargets(outW: Int, outH: Int, look: Look) {
+    /// 0405: the frame's own targets (everything ensureTargets makes, and the key light's map: each frame draws them from scratch)
+    /// volatile while the app is off screen, so iOS can take that memory without ending the app; non-volatile again before the
+    /// next frame. Their contents never matter (a purged one comes back undefined and is drawn over), so nothing is rebuilt. The
+    /// frames in flight finish first. Returns the bytes it marked.
+    @discardableResult func targetsVolatile(_ v: Bool) -> Int {
+        // (A frame that hasn't finished in 0.3 s isn't waited for: no hang on the way to the background. The link is paused
+        // first, so nothing new is encoded meanwhile.)
+        var held = 0
+        for _ in 0..<Renderer.inFlight where gate.wait(timeout: .now() + 0.3) == .success { held += 1 }
+        defer { for _ in 0..<held { gate.signal() } }
+        var n = 0
+        let list: [MTLTexture?] = [hdr, ldr, upscaled, depthRes, mirrorRaw, mirrorTex, bloomOut, shadowMap === dummyDepth ? nil : shadowMap] + bloomChain.map { $0 }
+        for case let t? in list where t.storageMode != .memoryless {
+            t.setPurgeableState(v ? .volatile : .nonVolatile); n += Renderer.bytes(t)
+        }
+        volatileBytes = v ? n : 0
+        return n
+    }
+    /// What targetsVolatile last marked (0 while drawn).
+    private(set) var volatileBytes = 0
+    /// `screen`: the screen-space passes read the resolved depth; `temporal`: Real's frames are jittered and resolved over time.
+    private func ensureTargets(outW: Int, outH: Int, look: Look, screen wantScreen: Bool = false, temporal: Bool = false) {
         // 8-bit draws a fixed grid of whole blocks (the last row and column cut by the screen's edge); the others the governor's scale.
         let px = look == .pixel ? Look.pixelBlock(outW: outW, outH: outH) : 1
         let rw = look == .pixel ? (outW + px - 1) / px : max(64, Int(Float(outW) * scale))
         let rh = look == .pixel ? (outH + px - 1) / px : max(64, Int(Float(outH) * scale))
         // The resolved depth: Anime's ink, and the lamps' lit air, which stops at the surface (0291).
-        let wantDepth = look.readsDepth || nGlows > 0
+        let wantDepth = look.readsDepth || nGlows > 0 || wantScreen
         if wantDepth && (depthRes == nil || depthRes?.width != rw || depthRes?.height != rh) {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Renderer.depthFormat, width: rw, height: rh, mipmapped: false)
             d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private
             depthRes = device.makeTexture(descriptor: d)
         } else if !wantDepth { depthRes = nil }
+        if targetLook != look { screen?.invalidate() }
         targetLook = look; pixelBlock = px
-        if renderSize == (rw, rh) && outSize == (outW, outH) { return }
-        renderSize = (rw, rh); outSize = (outW, outH)
+        if renderSize == (rw, rh) && outSize == (outW, outH) && builtTemporal == temporal { return }
+        renderSize = (rw, rh); outSize = (outW, outH); builtTemporal = temporal
+        screen?.invalidate()   // a new size, a fold's posture, the temporal path on or off: last frames don't fit
         func tex(_ f: MTLPixelFormat, _ w: Int, _ h: Int, ms: Bool, usage: MTLTextureUsage, memoryless: Bool) -> MTLTexture? {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: f, width: w, height: h, mipmapped: false)
             if ms { d.textureType = .type2DMultisample; d.sampleCount = Renderer.samples }
@@ -541,7 +582,26 @@ final class Renderer {
         bloomChain = (0..<6).compactMap { i in tex(low, max(4, qw >> i), max(4, qh >> i), ms: false, usage: [.renderTarget, .shaderRead], memoryless: false) }
         bloomOut = tex(low, qw, qh, ms: false, usage: [.renderTarget, .shaderRead], memoryless: false)
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        if look == .pixel { scaler = nil; return }   // 8-bit shows its blocks whole: no upscaler
+        if look == .pixel { scaler = nil; temporalScaler = nil; return }   // 8-bit shows its blocks whole: no upscaler
+        temporalScaler = nil
+        // The temporal scaler has never run on a phone (0411): off unless `-mfx-temporal`; the own TAA then the spatial scaler
+        // instead, until a phone run verifies it (docs/NATIVE-FREEDRIVE.md §11).
+        if temporal && ScreenSpace.mfxTemporalOn && MTLFXTemporalScalerDescriptor.supportsDevice(device) {
+            // 0411: the jittered, tone-mapped frame (perceptual, as the spatial scaler reads it), the resolved depth, the motion
+            // in render pixels and the reactive mask; it resolves and upscales into the drawable in one encode.
+            let td = MTLFXTemporalScalerDescriptor()
+            td.inputWidth = rw; td.inputHeight = rh; td.outputWidth = outW; td.outputHeight = outH
+            td.colorTextureFormat = Renderer.ldrFormat; td.depthTextureFormat = Renderer.depthFormat
+            td.motionTextureFormat = ScreenSpace.velocityFormat; td.outputTextureFormat = Renderer.ldrFormat
+            if #available(iOS 17.4, *) { td.isReactiveMaskTextureEnabled = true; td.reactiveMaskTextureFormat = ScreenSpace.reactiveFormat }
+            temporalScaler = td.makeTemporalScaler(device: device)
+            if let ts = temporalScaler {
+                ts.motionVectorScaleX = 1; ts.motionVectorScaleY = 1; ts.isDepthReversed = false
+                scaler = nil
+                return
+            }
+            Report.error(.render, .error, "MetalFX: the temporal scaler was refused; the own TAA and the spatial scaler instead")
+        }
         let sd = MTLFXSpatialScalerDescriptor()
         sd.inputWidth = rw; sd.inputHeight = rh; sd.outputWidth = outW; sd.outputHeight = outH
         sd.colorTextureFormat = Renderer.ldrFormat; sd.outputTextureFormat = Renderer.ldrFormat; sd.colorProcessingMode = .perceptual
@@ -556,9 +616,24 @@ final class Renderer {
         let out = drawable.texture
         if shadowMap.width != Renderer.shadowSize, let s = device.makeTexture(descriptor: shadowDesc) { shadowMap = s }   // back from idle() (0299)
         let look = Look.current
-        ensureTargets(outW: out.width, outH: out.height, look: look)
+        // 0410–0419: what the screen-space passes do this frame (the governor's knobs, a bench's -gpu-skip, the look).
+        let q = RenderQuality.current, ssOn = screen != nil && look != .pixel
+        let wantTAA = ssOn && look == .real && q.temporal && !skip.contains("taa")
+        let wantAO = ssOn && q.ao && !skip.contains("ao")
+        let wantSSR = ssOn && q.ssr && drive != nil && !skip.contains("ssr")
+        let wantScreen = wantTAA || wantAO || wantSSR
+        ensureTargets(outW: out.width, outH: out.height, look: look, screen: wantScreen, temporal: wantTAA)
+        var mfxTemporal = false
+        #if canImport(MetalFX) && !targetEnvironment(simulator)
+        mfxTemporal = temporalScaler != nil && !skip.contains("metalfx")
+        #endif
+        if wantScreen { screen?.ensure(w: renderSize.0, h: renderSize.1, taa: wantTAA && !mfxTemporal, ao: wantAO, ssr: wantSSR, ldr: Renderer.ldrFormat) }
         guard let msaa, let depth, let hdr, let ldr else { gate.signal(); return }
-        let fb = frames[fi], pb = plumes[fi]; fi = (fi + 1) % Renderer.inFlight
+        let fb = frames[fi], pb = plumes[fi], slot = fi; fi = (fi + 1) % Renderer.inFlight
+        let timing = timing
+        timing.begin(slot: slot); GPUTiming.current = timing
+        defer { GPUTiming.current = nil }
+        timing.mark("update")
 
         // The car (and the run) at t, looping with a 2 s pause.
         var carM = matrix_identity_float4x4, carPos = SIMD3<Float>(0, Float(SPEC.comHeight), -6), carQ = simd_quatf(angle: 0, axis: [0, 1, 0])
@@ -658,6 +733,9 @@ final class Renderer {
         var u = FrameU()
         u.viewProj = view.proj * view.view
         if look == .pixel { u.viewProj = Renderer.snap(u.viewProj, on: carPos, size: renderSize) }
+        // 0410: Real's lens moves by a sub-pixel Halton offset each frame; the resolve puts the frames back together.
+        let vp0 = u.viewProj, jit = screen?.jitter(on: wantTAA) ?? .zero
+        if wantTAA { u.viewProj = ScreenSpace.jittered(vp0, by: jit, size: renderSize) }
         u.invViewProj = u.viewProj.inverse
         u.proj = SIMD4(lens.0.x, lens.1.y, Float(renderSize.0), Float(renderSize.1))
         // The mist's budget: Renderer.mistScreens of overdraw (shed: half); -fx-log prints what it comes to.
@@ -674,6 +752,12 @@ final class Renderer {
         let keyPos = dk != nil ? carPos + keyDir * 70 : carPos + stage.keyOffset
         let lv = lookAt(eye: keyPos, target: carPos, up: abs(keyDir.y) > 0.98 ? [0, 0, 1] : [0, 1, 0]), lp = ortho(-28, 28, -28, 28, 1, 140)
         u.lightViewProj = lp * lv
+        // 0432: the governor's `shadowEvery`: the key light's map is redrawn every n-th frame; between, the frame reads the map
+        // it has with the box it was drawn with (the world under it holds still; the car's own shadow trails by a frame). A new
+        // map, a moved floating origin or a different set always redraws.
+        let shadowDue = knobs.shadowEvery <= 1 || shadowAge + 1 >= knobs.shadowEvery || shadowDrawnInto !== shadowMap || shadowOrigin != O
+        if shadowDue { shadowAge = 0; shadowVP = u.lightViewProj; shadowDrawnInto = shadowMap; shadowOrigin = O }
+        else { shadowAge += 1; u.lightViewProj = shadowVP }
         u.eye = SIMD4(view.eye, Float(heroClock))
         u.keyDir = SIMD4(keyDir, dk?.intensity ?? stage.keyIntensity)
         u.keyColor = SIMD4(dk?.color ?? stage.keyColor, skip.contains("lights") || away ? 0 : Float(nLights))
@@ -698,6 +782,11 @@ final class Renderer {
         else if dv == nil, let cl = setWater.look { u.matter = MatterLook.frame(cl, carPos: carPos, carQuat: carQ) }   // 0340 × 0332: a set's mud and water on the car
         if dv == nil { u.splash = setWater.splashU; u.wade = setWater.wadeU }   // 0353: the tank's rings and the car's ripples
         fb.contents().storeBytes(of: u, as: FrameU.self)
+        if wantScreen, let ss = screen {
+            let far = lens.3.z / (1 + lens.2.z)
+            ss.begin(vp: vp0, jitteredVP: u.viewProj, view: view.view, eye: view.eye, origin: O, jitter: jit, size: renderSize, key: keyDir, look: look,
+                     ao: wantAO, contact: q.contactShadows && !skip.contains("contact"), ssr: wantSSR, far: far)
+        }
         // The mirror's frame: the same lens looking at the world flipped in y. Its fragments keep their real world position and
         // normal for the lights; only the eye and the clip position change, and the winding (frontFace).
         let flip = simd_float4x4(diagonal: SIMD4(1, -1, 1, 1))
@@ -709,15 +798,18 @@ final class Renderer {
         let complexOn = stage.complex != nil && !skip.contains("complex") && sphereVisible((stage.complex?.center ?? .zero) - SIMD3<Float>(O), stage.complex?.radius ?? 1, u.viewProj)
         let beaconT = sin(Float(heroClock) * 3.1), beaconK = 2.4 * smoothstepF(-0.35, 0.75, beaconT)   // rocket.js update
 
-        // -bench: each pass in its own command buffer, timed (passTimes), so one run attributes the GPU's frame.
-        let split = Launch.bench
+        // 0400: each pass's GPU time. With counters (a phone) the frame stays one command buffer and every pass is sampled; where
+        // there are none (the simulator) a measurement commits each pass group as its own buffer (what -bench always did), timed
+        // by its gpuStart/End. `cut` also moves the encode's signpost on to the next group.
+        let split = timing.source == .split
         guard var cmd = queue.makeCommandBuffer() else { gate.signal(); return }
-        func cut(_ name: String) {
-            guard split, let next = queue.makeCommandBuffer() else { return }
-            let pt = passTimes
-            cmd.addCompletedHandler { cb in pt.add(name, (cb.gpuEndTime - cb.gpuStartTime) * 1000) }
-            cmd.commit(); cmd = next
+        func cut(_ name: String, _ next: StaticString) {
+            timing.mark(next)
+            guard split, let nextCmd = queue.makeCommandBuffer() else { return }
+            cmd.addCompletedHandler { cb in timing.addSplit(name, slot: slot, ms: (cb.gpuEndTime - cb.gpuStartTime) * 1000) }
+            cmd.commit(); cmd = nextCmd
         }
+        timing.mark("world")
         // 0. Free Drive's world (0310): the tiles' surfaces baked, the props culled, the world's shadow when it's due, the sky's LUTs
         // when the sun or the eye has moved. Most frames this is the cull's two dispatches and nothing else.
         if let dv {
@@ -732,12 +824,12 @@ final class Renderer {
             }
         } else if let old = residentSet { queue.removeResidencySet(old); residentSet = nil }
         skyTex = lookU.atmo.x > 0.5 ? skyLUT?.view : nil
-        cut("world")
+        cut("world", "shadow")
         // 1. shadow
         let sp = MTLRenderPassDescriptor()
         sp.depthAttachment.texture = shadowMap; sp.depthAttachment.loadAction = .clear; sp.depthAttachment.clearDepth = 1; sp.depthAttachment.storeAction = .store
-        if !skip.contains("shadow"), let e = cmd.pass(sp) {
-            e.setRenderPipelineState(shadowPipe); e.setDepthStencilState(dsShadow); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01)
+        if !skip.contains("shadow"), shadowDue, let e = cmd.pass(sp, "shadow") {
+            e.setRenderPipelineState(shadowPipe); e.setDepthStencilState(dsShadow); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01); e.setCullMode(.none)
             e.setVertexBuffer(fb, offset: 0, index: 1)
             drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true, shadow: true)
             if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true, shadow: true) }
@@ -747,18 +839,19 @@ final class Renderer {
             wheelsDraw(e, carM: carM, t: simT, opaqueOnly: true, shadow: true)
             e.endEncoding()
         }
-        cut("shadow")
+        cut("shadow", "mirror")
         // 2. the mirror (wet courses)
         if wantMirror, let mirrorRaw, let mirrorTex, let mirrorDepth {
             let rp = MTLRenderPassDescriptor()
             rp.colorAttachments[0].texture = mirrorRaw; rp.colorAttachments[0].loadAction = .clear; rp.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1); rp.colorAttachments[0].storeAction = .store
             rp.depthAttachment.texture = mirrorDepth; rp.depthAttachment.loadAction = .clear; rp.depthAttachment.clearDepth = 1; rp.depthAttachment.storeAction = .dontCare
-            if let e = cmd.pass(rp) {
+            if let e = cmd.pass(rp, "mirror") {
                 let mfb = mirrorFrames[fi]
                 e.setVertexBuffer(mfb, offset: 0, index: 1); e.setFragmentBuffer(mfb, offset: 0, index: 1)
                 e.setFragmentBuffer(lightsBuf, offset: 0, index: 3); e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
                 e.setFragmentTexture(shadowMap, index: 3); e.setFragmentTexture(stage.wetMask ?? dummy, index: 5); e.setFragmentTexture(dummy, index: 6)
                 setEnv(e)
+                unbind()   // 0404: a new encoder: nothing drawMesh set is on it
                 mirrorDraw = true; frontFace = .clockwise
                 drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true, standingOnly: true)
                 if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true) }
@@ -770,32 +863,33 @@ final class Renderer {
                 }
                 if let c = stage.complex, !skip.contains("complex"), sphereVisible(c.center, c.radius, mu.viewProj) {
                     drawMesh(e, c.mesh, matsIndex: complexMats, model: matrix_identity_float4x4, opaqueOnly: true)
-                    if !skip.contains("glints") { glintsDraw(e, c, beaconK: beaconK, pipe: mirrorGlintPipe) }
+                    if !skip.contains("glints") { glintsDraw(e, c, beaconK: beaconK, pipe: mirrorGlintPipe); unbind() }
                 }
                 frontFace = .counterClockwise; mirrorDraw = false
                 e.endEncoding()
             }
             let sp2 = MTLRenderPassDescriptor()
             sp2.colorAttachments[0].texture = mirrorTex; sp2.colorAttachments[0].loadAction = .dontCare; sp2.colorAttachments[0].storeAction = .store
-            if let e = cmd.pass(sp2) {
+            if let e = cmd.pass(sp2, "mirror") {
                 e.setRenderPipelineState(smearPipe); e.setFragmentTexture(mirrorRaw, index: 0)
                 e.tris(3); e.endEncoding()
             }
         }
-        cut("mirror")
+        cut("mirror", "main")
         // 3. main (HDR, MSAA, resolved)
         let mp = MTLRenderPassDescriptor()
         mp.colorAttachments[0].texture = msaa; mp.colorAttachments[0].resolveTexture = hdr
         mp.colorAttachments[0].loadAction = .dontCare; mp.colorAttachments[0].storeAction = .multisampleResolve
         mp.depthAttachment.texture = depth; mp.depthAttachment.loadAction = .clear; mp.depthAttachment.clearDepth = 1; mp.depthAttachment.storeAction = .dontCare
         let glowsOn = nGlows > 0 && shed < 2 && !skip.contains("glows") && !away && depthRes != nil && look == .real   // (#434: Anime and 8-bit draw no lit air)
-        if let depthRes, glowsOn || targetLook.readsDepth { mp.depthAttachment.resolveTexture = depthRes; mp.depthAttachment.depthResolveFilter = .sample0; mp.depthAttachment.storeAction = .multisampleResolve }   // the drawn looks' ink and pixel edges, the lit air
-        if let e = cmd.pass(mp) {
+        if let depthRes, glowsOn || targetLook.readsDepth || wantScreen { mp.depthAttachment.resolveTexture = depthRes; mp.depthAttachment.depthResolveFilter = .sample0; mp.depthAttachment.storeAction = .multisampleResolve }   // the drawn looks' ink and pixel edges, the lit air
+        if let e = cmd.pass(mp, "main") {
             e.setVertexBuffer(fb, offset: 0, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1)
             e.setFragmentBuffer(lightsBuf, offset: 0, index: 3); e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
             e.setVertexBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
             e.setFragmentTexture(shadowMap, index: 3); e.setFragmentTexture(stage.wetMask ?? dummy, index: 5); e.setFragmentTexture(wantMirror ? (mirrorTex ?? dummy) : dummy, index: 6)
             setEnv(e)
+            unbind()   // 0404: drawMesh's state is kept across its calls until something else sets state on the encoder
             if !skip.contains("static") { drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true) }
             if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true) }
             if !skip.contains("parked") { parkedDraw(e, t: simT, shadow: false, cull: u.viewProj) }
@@ -804,20 +898,22 @@ final class Renderer {
             wheelsDraw(e, carM: carM, t: simT, opaqueOnly: true, shadow: false)
             if !away { sweepDraw(e, opaqueOnly: true) }
             if complexOn, let c = stage.complex { drawMesh(e, c.mesh, matsIndex: complexMats, model: stageM, opaqueOnly: true) }
-            if let dv { dv.drawWorld(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj, quality: max(0, 2 - shed)); setEnv(e) }
+            if let dv { dv.drawWorld(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj, quality: knobs.worldQuality); setEnv(e) }
             else if !skip.contains("marks") { skids?.draw(e, frame: fb, look: &lookU) }
+            unbind()   // (the world's or the marks' own pipelines, buffers and textures)
             // The sky where nothing opaque stands (far plane, depth read).
             e.setCullMode(.none); e.setDepthStencilState(dsRead); e.setDepthBias(0, slopeScale: 0, clamp: 0); e.setRenderPipelineState(sky)
             e.setFragmentTexture(skyTex ?? dummy, index: 15); e.setFragmentTexture(skyTex != nil ? (skyLUT?.clouds ?? dummy) : dummy, index: 16)
             e.tris(3)
             if let dv { dv.drawWorldLate(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj); setEnv(e); e.setVertexBuffer(fb, offset: 0, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1) }
+            unbind()   // (the sky's state, and the late layers')
             if complexOn, let c = stage.complex, !skip.contains("translucent") {
                 // rocket.js's draw order: the lattice, the beams, then the lamps over them.
                 for (k, s) in c.mesh.submeshes.enumerated() where s.material.transparent {
                     if s.material.effect == 4 ? skip.contains("floodbeams") : skip.contains("lattice") { continue }
                     drawMesh(e, c.mesh, matsIndex: complexMats, model: stageM, opaqueOnly: false, from: k, to: k + 1)
                 }
-                if !skip.contains("glints") && !away { glintsDraw(e, c, beaconK: beaconK, pipe: glintPipe) }
+                if !skip.contains("glints") && !away { glintsDraw(e, c, beaconK: beaconK, pipe: glintPipe); unbind() }
             }
             if !skip.contains("translucent") {
                 if !away, !Launch.args.contains("-flat-sets"), let p = dressing.paint { drawMesh(e, p, matsIndex: paintMats, model: stageM, opaqueOnly: false, textures: dressing.textures) }
@@ -859,12 +955,44 @@ final class Renderer {
                 e.tris(6, instances: 1) }
             e.endEncoding()
         }
-        cut("main")
+        // 3c. the screen-space passes (0410–0419): motion and the reactive mask; AO and contact shadows; reflections; composed.
+        if wantScreen, let ss = screen, let depthRes {
+            cut("main", "motion")
+            ss.encodeMotion(cmd, depth: depthRes, frame: fb) { e in
+                // What moves on its own, with last frame's model matrices (one draw a mesh).
+                velocityDraw = true
+                e.setRenderPipelineState(ss.velocityPipe)
+                drawMesh(e, stage.roadster, matsIndex: 1, model: carM, opaqueOnly: true)
+                carPartsDraw(e, carM: carM, shadow: false)
+                wheelsDraw(e, carM: carM, t: simT, opaqueOnly: true, shadow: false)
+                if !skip.contains("parked") { parkedDraw(e, t: simT, shadow: false, cull: u.viewProj) }
+                if !away { sweepDraw(e, opaqueOnly: true) }
+                velocityDraw = false; unbind()   // 0404: the objects pass set its own state on its own encoder
+                // The transparent effects' footprints: how much of this frame the resolve takes there (sparks and the flash all of it).
+                var k: Float = 0.75
+                e.setFragmentBytes(&k, length: 4, index: 0)
+                if nPlumes > 0 && !skip.contains("plumes") { e.setRenderPipelineState(ss.reactPlume); e.setVertexBuffer(pb, offset: 0, index: 2); e.tris(24 * 3, instances: nPlumes) }
+                let hasFlash = crash.flash != nil, nDust = hasFlash ? nPuffs - 1 : nPuffs
+                if nDust > 0 { e.setRenderPipelineState(ss.reactSoft); e.setVertexBuffer(puffBufs[fi], offset: 0, index: 2); e.setVertexBytes(&aspect, length: 4, index: 3); e.tris(6, instances: nDust) }
+                if nSetDrops > 0 {
+                    e.setRenderPipelineState(ss.reactSpray); e.setVertexBuffer(setSprayBufs[fi], offset: 0, index: 2); e.setVertexBuffer(lightsBuf, offset: 0, index: 3)
+                    e.setVertexBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4); e.tris(6, instances: nSetDrops)
+                }
+                k = 1; e.setFragmentBytes(&k, length: 4, index: 0)
+                if fx.0 > 0 { e.setRenderPipelineState(ss.reactSpark); e.setVertexBuffer(sparkBufs[fi], offset: 0, index: 2); e.tris(6, instances: fx.0) }
+                if hasFlash { e.setRenderPipelineState(ss.reactPuff); e.setVertexBuffer(puffBufs[fi], offset: MemoryLayout<PuffGPU>.stride * nDust, index: 2)
+                    e.setVertexBytes(&camRight, length: 16, index: 3); e.setVertexBytes(&camUp, length: 16, index: 4); e.tris(6, instances: 1) }
+            }
+            cut("motion", "ao")
+            if wantAO { ss.encodeAO(cmd, depth: depthRes, frame: fb); cut("ao", "ssr") }
+            if wantSSR, let dv { ss.encodeSSR(cmd, depth: depthRes, hdr: hdr, frame: fb) { dv.bindLand($0) }; cut("ssr", "compose") }
+            if wantAO || wantSSR { ss.encodeCompose(cmd, hdr: hdr, depth: depthRes, frame: fb, dummy: dummy, ssrOn: wantSSR); cut("compose", "glow") }
+        } else { cut("main", "glow") }
         // 3b. film.js's lit air round the lamps, over the resolved frame: each pixel's ray integrated up to its surface (0291).
         if glowsOn, let depthRes {
             let gp = MTLRenderPassDescriptor()
             gp.colorAttachments[0].texture = hdr; gp.colorAttachments[0].loadAction = .load; gp.colorAttachments[0].storeAction = .store
-            if let e = cmd.pass(gp) {
+            if let e = cmd.pass(gp, "glow") {
                 e.setRenderPipelineState(glowPipe); e.setCullMode(.none)
                 e.setVertexBuffer(fb, offset: 0, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1)
                 e.setVertexBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
@@ -875,13 +1003,14 @@ final class Renderer {
                 e.endEncoding()
             }
         }
+        cut("glow", "bloom")
         // 4. bloom
         let bloomOn = lookU.fogExp.w > 0 && bloomChain.count == 6
         if bloomOn, let bloomOut {
             func small(_ tex: MTLTexture, _ pipe: MTLRenderPipelineState, _ set: (MTLRenderCommandEncoder) -> Void) {
                 let rp = MTLRenderPassDescriptor()
                 rp.colorAttachments[0].texture = tex; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
-                guard let e = cmd.pass(rp) else { return }
+                guard let e = cmd.pass(rp, "bloom") else { return }
                 e.setRenderPipelineState(pipe); set(e); e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
                 e.tris(3); e.endEncoding()
             }
@@ -889,11 +1018,11 @@ final class Renderer {
             for i in 1..<6 { let src = bloomChain[i - 1]; small(bloomChain[i], bloomDown) { $0.setFragmentTexture(src, index: 0) } }
             small(bloomOut, bloomCompose) { e in for i in 0..<6 { e.setFragmentTexture(bloomChain[i], index: i) } }
         }
-        cut("bloom")
+        cut("bloom", "film")
         // 5. film
         let fp = MTLRenderPassDescriptor()
         fp.colorAttachments[0].texture = ldr; fp.colorAttachments[0].loadAction = .dontCare; fp.colorAttachments[0].storeAction = .store
-        if let e = cmd.pass(fp) {
+        if let e = cmd.pass(fp, "film") {
             e.setRenderPipelineState(film); e.setFragmentTexture(hdr, index: 0); e.setFragmentTexture(bloomOut ?? dummy, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1)
             e.setFragmentTexture(depthRes ?? dummyDepth, index: 2)
             e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
@@ -902,13 +1031,29 @@ final class Renderer {
         #if DEBUG
         LumaProbe.shared?.capture(cmd, ldr: ldr, t: simClock, car: stage.roadster, carM: carM, viewProj: u.viewProj)   // `-luma` (0270)
         #endif
-        cut("film")
         // 6. MetalFX, then present
         var shown: MTLTexture = ldr   // (the simulator has no MetalFX: the present pass upsamples bilinearly)
         var presented = false
+        // 0410: without MetalFX's temporal scaler, the own TAA resolves Real's jittered frames at the render size first.
+        if wantTAA && !mfxTemporal, let ss = screen, let depthRes {
+            cut("film", "taa")
+            if let t = ss.encodeTAA(cmd, ldr: ldr, depth: depthRes) { shown = t }
+            cut("taa", "metalfx")
+        } else { cut("film", "metalfx") }
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        if look != .pixel && !skip.contains("metalfx"), let sc = scaler {
-            sc.colorTexture = ldr
+        if mfxTemporal && wantTAA, let ts = temporalScaler, let ss = screen, let vel = ss.velocity, let depthRes {
+            ts.colorTexture = ldr; ts.depthTexture = depthRes; ts.motionTexture = vel
+            if #available(iOS 17.4, *) { ts.reactiveMaskTexture = ss.reactive }
+            ts.jitterOffsetX = jit.x * ScreenSpace.mfxJitterSign; ts.jitterOffsetY = jit.y * ScreenSpace.mfxJitterSign
+            ts.reset = ss.reset
+            if out.width == ts.outputWidth && out.height == ts.outputHeight && out.pixelFormat == ts.outputTextureFormat && out.usage.isSuperset(of: ts.outputTextureUsage) {
+                ts.outputTexture = out; ts.encode(commandBuffer: cmd); presented = true
+            } else if let up = upscaledTarget(out.width, out.height) {
+                ts.outputTexture = up; ts.encode(commandBuffer: cmd); shown = up
+            }
+            RenderStats.passes += 1
+        } else if look != .pixel && !skip.contains("metalfx"), let sc = scaler {
+            sc.colorTexture = shown
             // 0297: MetalFX writes the drawable itself when the drawable allows it (StageView leaves it writable on a phone): the
             // present pass was a straight copy of a full-screen texture (1206×2622, 12.6 MB) the same size as the drawable.
             if out.width == sc.outputWidth && out.height == sc.outputHeight && out.pixelFormat == sc.outputTextureFormat && out.usage.isSuperset(of: sc.outputTextureUsage) {
@@ -919,20 +1064,24 @@ final class Renderer {
             RenderStats.passes += 1
         }
         #endif
-        cut("metalfx")
+        cut("metalfx", "present")
         let pp = MTLRenderPassDescriptor()
         pp.colorAttachments[0].texture = out; pp.colorAttachments[0].loadAction = .dontCare; pp.colorAttachments[0].storeAction = .store
-        if !presented, let e = cmd.pass(pp) {
+        if !presented, let e = cmd.pass(pp, "present") {
             e.setRenderPipelineState(present); e.setFragmentTexture(shown, index: 0)
             var pk = SIMD4<Float>(look == .pixel ? Float(pixelBlock) : 0, 0, 0, 0)   // 8-bit: whole blocks, nearest neighbour
             e.setFragmentBytes(&pk, length: 16, index: 0)
             e.tris(3); e.endEncoding()
         }
         cmd.present(drawable)
-        if split { let pt = passTimes; cmd.addCompletedHandler { cb in pt.add("present", (cb.gpuEndTime - cb.gpuStartTime) * 1000) } }
+        timing.endMarks()
         let g = gate
         cmd.addCompletedHandler { [weak self] cb in
-            let ms = (cb.gpuEndTime - cb.gpuStartTime) * 1000
+            // The frame's GPU time: its buffer's span, or (split) the sum of its buffers' spans, not the gaps a split puts between
+            // them. (Before 0400 a split bench handed the governor and BENCH's gpu the present buffer's time alone.)
+            let own = (cb.gpuEndTime - cb.gpuStartTime) * 1000
+            let ms = split ? timing.addSplit("present", slot: slot, ms: own, last: true) : own
+            if !split { timing.resolve(slot: slot) }
             onGPU?(ms)
             DispatchQueue.main.async { self?.govern(gpuMs: ms) }
             g.signal()
@@ -1141,9 +1290,52 @@ final class Renderer {
         return translate(SIMD3(0, 0, Float(SHOW_BOXES[min(i, SHOW_BOXES.count - 1)].cz))) * quarter
     }
 
+    /// 0337: each parked vehicle's glass and lamp submeshes, its materials as loaded, and whether they're drawn damaged now.
+    private var parkedSubs: [(glass: Int, white: Int, red: Int)] = []
+    private var parkedBase: [[MaterialU]] = []
+    private var parkedShown: [Bool] = []
+    /// A struck vehicle's glass and lamps by state (Shaders.metal's effects 11 and 12), its axes and middle where it stands now;
+    /// put back as loaded when it's whole again. Nothing for a vehicle never hit.
+    private func parkedMaterials(_ i: Int, model: simd_float4x4) {
+        guard i < parkedSubs.count, i < parkedBase.count else { return }
+        if parkedShown.count != parkedSubs.count { parkedShown = Array(repeating: false, count: parkedSubs.count) }
+        let d = i < crash.parkedDamage.count ? crash.parkedDamage[i] : ParkedDamage()
+        let subs = parkedSubs[i]
+        if !d.damaged {
+            guard parkedShown[i] else { return }
+            parkedShown[i] = false
+            if subs.glass >= 0 { stageMats[2 + i][subs.glass] = parkedBase[i][subs.glass] }
+            if subs.white >= 0 { stageMats[2 + i][subs.white] = parkedBase[i][subs.white] }
+            if subs.red >= 0 { stageMats[2 + i][subs.red] = parkedBase[i][subs.red] }
+            return
+        }
+        parkedShown[i] = true
+        guard i < crash.parkedShapes.count else { return }
+        let sh = crash.parkedShapes[i]
+        let lat4 = model * SIMD4<Float>(1, 0, 0, 0), fwd4 = model * SIMD4<Float>(0, 0, sh.front, 0), mid4 = model * SIMD4<Float>(0, 0, sh.cx, 1)
+        let lat = simd_normalize(SIMD2(lat4.x, lat4.z) + 1e-6), fwd = simd_normalize(SIMD2(fwd4.x, fwd4.z) + 1e-6)
+        if subs.glass >= 0 {
+            var u = parkedBase[i][subs.glass]
+            u.effectKind.x = 11
+            u.effect = SIMD4(Float(d.glass[0].rawValue), Float(d.glass[1].rawValue), Float(d.glass[2].rawValue), Float(d.glass[3].rawValue))
+            u.uvTransform = SIMD4(lat.x, lat.y, fwd.x, fwd.y)
+            stageMats[2 + i][subs.glass] = u
+        }
+        func lamps(_ k: Int, _ base: Int) {   // the white lamps' end (0, 1), the red's (2, 3)
+            guard k >= 0 else { return }
+            var u = parkedBase[i][k]
+            u.effectKind.x = 12
+            u.effect = SIMD4(d.lampOut[base] ? 1 : 0, d.lampOut[base + 1] ? 1 : 0, 0, 0)
+            u.uvTransform = SIMD4(lat.x, lat.y, mid4.x, mid4.z)
+            stageMats[2 + i][k] = u
+        }
+        lamps(subs.white, 0); lamps(subs.red, 2)
+    }
+
     private func parkedDraw(_ e: MTLRenderCommandEncoder, t: Double, shadow: Bool, cull: simd_float4x4? = nil) {
         for (i, m) in stage.parked.enumerated() {
             let model = parkedModel(i, t: t)
+            if !shadow { parkedMaterials(i, model: model) }
             if let cull { let p = model.columns.3; if !sphereVisible(SIMD3(p.x, p.y, p.z), 7, cull) { continue } }   // (the tallest vehicle reaches 6 m from its origin)
             drawMesh(e, m, matsIndex: 2 + i, model: model, opaqueOnly: true, shadow: shadow)
             if !shadow { drawMesh(e, m, matsIndex: 2 + i, model: model, opaqueOnly: false) }
@@ -1151,45 +1343,70 @@ final class Renderer {
     }
 
     private var mirrorDraw = false
+    /// 0404: what drawMesh last set on the encoder being drawn, kept across its calls. Anything else that sets state between
+    /// drawMesh calls (the world, the sky, the marks, the glints, a new pass) calls unbind() after, and the next call sets
+    /// everything again. (Buffers 1, 3, 4 and textures 3, 5–8, 14 belong to the pass's setup, not to this.)
+    private struct Bound {
+        var pipe: MTLRenderPipelineState?, ds: MTLDepthStencilState?, cull = -1, bias = SIMD2<Float>(.nan, .nan)
+        var t0: MTLTexture?, t1: MTLTexture?, t2: MTLTexture?, t4: MTLTexture?
+        var vertices: MTLBuffer?, front: MTLWinding?
+    }
+    private var bound = Bound()
+    private func unbind() { bound = Bound() }
+    /// `-no-bindcache`: every drawMesh call sets its state again (before 0404), for an A/B.
+    private static let bindCacheOff = Launch.args.contains("-no-bindcache")
     /// Each mesh's shadow casters as one draw (0297): its opaque, lit submeshes' indices, made absolute, in one buffer. Depth
     /// alone doesn't care which material a triangle has, so the shadow pass draws a mesh once instead of once a submesh (a
     /// parked car's dozen). Built the first time a mesh casts; keyed by its index buffer (dents move vertices, never indices).
-    private var shadowIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:]
-    private func shadowCasters(_ m: StageMesh) -> (buf: MTLBuffer?, count: Int) {
+    private var shadowIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:], velocityIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:]
+    /// `unlit`: the motion vectors' version (0410), with the unlit opaque submeshes (the lamps) too.
+    private func shadowCasters(_ m: StageMesh, unlit: Bool = false) -> (buf: MTLBuffer?, count: Int) {
         let key = ObjectIdentifier(m.indices)
-        if let c = shadowIndex[key] { return c }
+        if let c = unlit ? velocityIndex[key] : shadowIndex[key] { return c }
         let src = m.indices.contents().bindMemory(to: UInt32.self, capacity: m.indices.length / 4)
         var out: [UInt32] = []
         for s in m.submeshes {
             let M = s.material
-            if M.transparent || M.additive || M.unlit || M.effect == 9 { continue }   // the per-submesh shadow filter it replaces
+            if M.transparent || M.additive || (M.unlit && !unlit) || M.effect == 9 { continue }   // the per-submesh shadow filter it replaces
             out.reserveCapacity(out.count + s.indexCount)
             for i in s.indexStart..<(s.indexStart + s.indexCount) { out.append(src[i] &+ UInt32(s.vertexStart)) }
         }
         let c = (buf: out.isEmpty ? nil : device.makeBuffer(bytes: out, length: out.count * 4, options: .storageModeShared), count: out.count)
-        shadowIndex[key] = c
+        if unlit { velocityIndex[key] = c } else { shadowIndex[key] = c }
         return c
     }
     private func drawMesh(_ e: MTLRenderCommandEncoder, _ m: StageMesh, matsIndex: Int, model: simd_float4x4, opaqueOnly: Bool, shadow: Bool = false, tint: SIMD4<Float>? = nil, from: Int = 0, to: Int = .max, standingOnly: Bool = false, textures: [StageTexture]? = nil) {
+        if velocityDraw {   // 0410: the objects pass: every opaque triangle (lamps too) in one draw, with last frame's model
+            guard opaqueOnly, let ss = screen else { return }
+            let c = shadowCasters(m, unlit: true)
+            guard let ib = c.buf, c.count > 0 else { return }
+            var o = VelObj(model: model, prevModel: ss.prevModel(ObjectIdentifier(m.vertices), model))
+            e.setVertexBytes(&o, length: MemoryLayout<VelObj>.stride, index: 2)
+            e.setVertexBuffer(m.vertices, offset: 0, index: 0)
+            RenderStats.draw(indices: c.count)
+            e.drawIndexedPrimitives(type: .triangle, indexCount: c.count, indexType: .uint32, indexBuffer: ib, indexBufferOffset: 0)
+            return
+        }
         if shadow {   // (every shadow call is opaque-only and whole: from, to and standing don't apply)
             let c = shadowCasters(m)
             guard let ib = c.buf, c.count > 0 else { return }
             var o = ObjectU(model: model, normal: matrix_identity_float4x4)   // (the shadow vertex reads the model alone)
             e.setVertexBytes(&o, length: MemoryLayout<ObjectU>.stride, index: 2)
             e.setVertexBuffer(m.vertices, offset: 0, index: 0)
-            e.setCullMode(.none)
-            RenderStats.draw(indices: c.count)
+            // (cull mode: none, set once by the shadow pass, 0404)
+            RenderStats.draw(indices: c.count); RenderStats.binds += 2
             e.drawIndexedPrimitives(type: .triangle, indexCount: c.count, indexType: .uint32, indexBuffer: ib, indexBufferOffset: 0)
             return
         }
         var o = ObjectU(model: model, normal: model.inverse.transpose)
         e.setVertexBytes(&o, length: MemoryLayout<ObjectU>.stride, index: 2)
-        e.setVertexBuffer(m.vertices, offset: 0, index: 0)
-        e.setFrontFacing(frontFace)
-        // The state each submesh asks for, set only when it differs from the one before (0297): a mesh's submeshes mostly share
-        // a pipeline, a depth state, a cull mode, a bias and the dummy textures. (Per call: what's drawn between calls sets its own.)
-        var lastPipe: MTLRenderPipelineState?, lastDS: MTLDepthStencilState?, lastCull = -1, lastBias = SIMD2<Float>(.nan, .nan)
-        var lastTex: (MTLTexture?, MTLTexture?, MTLTexture?, MTLTexture?) = (nil, nil, nil, nil)
+        var binds = 1, b = Renderer.bindCacheOff ? Bound() : bound
+        defer { RenderStats.binds += binds; bound = b }
+        // The state each submesh asks for, set only when it differs from what's on the encoder (0297 within a call; 0404 across
+        // consecutive calls: the car's parts, the wheels and the parked row share their pipelines, depth state and dummy textures).
+        // `bound` is forgotten (unbind) at each pass and wherever other code sets state between drawMesh calls.
+        if b.vertices !== m.vertices { e.setVertexBuffer(m.vertices, offset: 0, index: 0); b.vertices = m.vertices; binds += 1 }
+        if b.front != frontFace { e.setFrontFacing(frontFace); b.front = frontFace; binds += 1 }
         let texs = textures ?? stage.textures, dummy = dummy   // a set's dressing brings its own (0273)
         func tex(_ i: Int?) -> MTLTexture { i.flatMap { texs[$0].texture } ?? dummy }
         let mats = stageMats[matsIndex]
@@ -1209,35 +1426,24 @@ final class Renderer {
                 pipe = M.additive ? additive : translucent ? (k < mats.count && mats[k].flags.w & SetSurface.water != 0 ? setWaterPipe : blend) : (M.doubleSided ? opaqueCullNone : opaque)
                 ds = translucent || !M.depthWrite ? dsRead : dsWrite
             }
-            if pipe !== lastPipe { e.setRenderPipelineState(pipe); lastPipe = pipe }
-            if ds !== lastDS { e.setDepthStencilState(ds); lastDS = ds }
+            if pipe !== b.pipe { e.setRenderPipelineState(pipe); b.pipe = pipe; binds += 1 }
+            if ds !== b.ds { e.setDepthStencilState(ds); b.ds = ds; binds += 1 }
             let cull = M.doubleSided ? 0 : 1
-            if cull != lastCull { e.setCullMode(M.doubleSided ? .none : .back); lastCull = cull }
+            if cull != b.cull { e.setCullMode(M.doubleSided ? .none : .back); b.cull = cull; binds += 1 }
             let bias = M.polygonOffset.map { SIMD2($0.1 * 1e-5, $0.0) } ?? SIMD2<Float>(0, 0)
-            if bias != lastBias { e.setDepthBias(bias.x, slopeScale: bias.y, clamp: 0); lastBias = bias }
+            if bias != b.bias { e.setDepthBias(bias.x, slopeScale: bias.y, clamp: 0); b.bias = bias; binds += 1 }
             var mu = mats[k]
             if let tint { mu.color = tint }
-            e.setFragmentBytes(&mu, length: MemoryLayout<MaterialU>.stride, index: 2)
+            e.setFragmentBytes(&mu, length: MemoryLayout<MaterialU>.stride, index: 2); binds += 1
             let t0 = tex(M.map), t1 = tex(M.roughnessMap), t2 = tex(M.emissiveMap), t4 = tex(M.alphaMap)
-            if t0 !== lastTex.0 { e.setFragmentTexture(t0, index: 0); lastTex.0 = t0 }
-            if t1 !== lastTex.1 { e.setFragmentTexture(t1, index: 1); lastTex.1 = t1 }
-            if t2 !== lastTex.2 { e.setFragmentTexture(t2, index: 2); lastTex.2 = t2 }
-            if t4 !== lastTex.3 { e.setFragmentTexture(t4, index: 4); lastTex.3 = t4 }
+            if t0 !== b.t0 { e.setFragmentTexture(t0, index: 0); b.t0 = t0; binds += 1 }
+            if t1 !== b.t1 { e.setFragmentTexture(t1, index: 1); b.t1 = t1; binds += 1 }
+            if t2 !== b.t2 { e.setFragmentTexture(t2, index: 2); b.t2 = t2; binds += 1 }
+            if t4 !== b.t4 { e.setFragmentTexture(t4, index: 4); b.t4 = t4; binds += 1 }
             RenderStats.draw(indices: s.indexCount)
             e.drawIndexedPrimitives(type: .triangle, indexCount: s.indexCount, indexType: .uint32, indexBuffer: m.indices,
                                     indexBufferOffset: s.indexStart * 4, instanceCount: 1, baseVertex: s.vertexStart, baseInstance: 0)
         }
-    }
-}
-
-/// Per-pass GPU milliseconds over a bench (thread-safe: completion handlers run off the main thread).
-final class PassTimes {
-    private var sum: [String: Double] = [:], n: [String: Int] = [:]
-    private let lock = NSLock()
-    func add(_ k: String, _ ms: Double) { lock.lock(); sum[k, default: 0] += ms; n[k, default: 0] += 1; lock.unlock() }
-    func report() -> String {
-        lock.lock(); defer { lock.unlock() }
-        return ["shadow", "mirror", "main", "bloom", "film", "metalfx", "present"].compactMap { k in n[k].map { String(format: "%@ %.2f", k, sum[k, default: 0] / Double($0)) } }.joined(separator: " · ")
     }
 }
 
@@ -1278,12 +1484,12 @@ final class PipelineArchive {
     /// A pipeline through the archive; if that fails (a damaged archive), the same pipeline compiled without it (0293).
     func pipeline(_ d: MTLRenderPipelineDescriptor, name: String = "") -> MTLRenderPipelineState? {
         if let a = archive { d.binaryArchives = [a]; if (try? a.addRenderPipelineFunctions(descriptor: d)) != nil { dirty = true } }
-        do { return try device.makeRenderPipelineState(descriptor: d) } catch {
+        do { return try PipelineStats.time { try device.makeRenderPipelineState(descriptor: d) } } catch {
             guard d.binaryArchives != nil else { Report.error(.shader, .shader, "pipeline \(name) failed: \((error as NSError).domain) \((error as NSError).code)"); return nil }
             Report.error(.shader, .shader, "pipeline \(name) failed through the archive: compiled without it")
             d.binaryArchives = nil
             archive = nil; dirty = false
-            do { return try device.makeRenderPipelineState(descriptor: d) } catch {
+            do { return try PipelineStats.time { try device.makeRenderPipelineState(descriptor: d) } } catch {
                 Report.error(.shader, .shader, "pipeline \(name) failed: \((error as NSError).domain) \((error as NSError).code)"); return nil
             }
         }
@@ -1308,18 +1514,32 @@ extension Renderer {
         if r.allocatedSize > 0 { return r.allocatedSize }
         if let b = r as? MTLBuffer { return b.length }
         guard let t = r as? MTLTexture, t.storageMode != .memoryless else { return 0 }
-        let bpp: Int
-        switch t.pixelFormat {
-        case .rgba16Float, .rgba16Unorm: bpp = 8
-        case .depth16Unorm, .r16Float, .rg8Unorm: bpp = 2
-        case .r8Unorm, .a8Unorm: bpp = 1
-        case .rgba32Float: bpp = 16
-        default: bpp = 4   // bgra8, rgba8 (sRGB or not), rg11b10Float, depth32Float
+        let slices = (t.textureType == .typeCube ? 6 : 1) * max(1, t.arrayLength) * max(1, t.depth)
+        if let bs = blockBytes(t.pixelFormat) {   // 0402: a block-compressed texture, a 4 × 4 block a 16 bytes at each level
+            var n = 0, w = t.width, h = t.height
+            for _ in 0..<max(1, t.mipmapLevelCount) { n += ((w + 3) / 4) * ((h + 3) / 4) * bs; w = max(1, w / 2); h = max(1, h / 2) }
+            return n * slices
         }
+        let bpp = bytesPerTexel(t.pixelFormat)
         var texels = 0, w = t.width, h = t.height
         for _ in 0..<max(1, t.mipmapLevelCount) { texels += w * h; w = max(1, w / 2); h = max(1, h / 2) }
-        let slices = (t.textureType == .typeCube ? 6 : 1) * max(1, t.arrayLength) * max(1, t.depth)
         return texels * bpp * max(1, t.sampleCount) * slices
+    }
+    static func bytesPerTexel(_ f: MTLPixelFormat) -> Int {
+        switch f {
+        case .rgba16Float, .rgba16Unorm, .rg32Float: return 8
+        case .depth16Unorm, .r16Float, .rg8Unorm, .r16Unorm: return 2
+        case .r8Unorm, .a8Unorm: return 1
+        case .rgba32Float: return 16
+        default: return 4   // bgra8, rgba8 (sRGB or not), rg11b10Float, depth32Float, r32
+        }
+    }
+    /// Bytes per 4 × 4 block of a block-compressed format (ASTC 4 × 4: 16), nil for an uncompressed one.
+    static func blockBytes(_ f: MTLPixelFormat) -> Int? {
+        switch f {
+        case .astc_4x4_ldr, .astc_4x4_srgb, .astc_4x4_hdr: return 16
+        default: return nil
+        }
     }
     func residentBytes(seen: inout Set<ObjectIdentifier>) -> Int {
         var n = 0
@@ -1333,6 +1553,7 @@ extension Renderer {
         add(s.env); add(s.wetMask)
         [msaa, depth, hdr, ldr, upscaled, depthRes, mirrorDepth, mirrorRaw, mirrorTex, bloomOut, shadowMap, dummy, dummyDepth].forEach(add)
         bloomChain.forEach(add)
+        screen?.resources.forEach(add)
         (frames + mirrorFrames + plumes + sparkBufs + puffBufs + chipBufs + mistBufs + setSprayBufs + [lightsBuf, lampBuf, beaconBuf, glowBuf]).forEach(add)
         return n
     }
@@ -1352,4 +1573,11 @@ func lookAt(eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>) -> simd_f
     let f = simd_normalize(target - eye), s = simd_normalize(simd_cross(f, up)), u = simd_cross(s, f)
     return simd_float4x4(columns: (SIMD4(s.x, u.x, -f.x, 0), SIMD4(s.y, u.y, -f.y, 0), SIMD4(s.z, u.z, -f.z, 0),
                                    SIMD4(-simd_dot(s, eye), -simd_dot(u, eye), simd_dot(f, eye), 1)))
+}
+
+/// 0432 x 0410: the screen-space passes' history (the own TAA, the AO's accumulation, MetalFX's temporal state) starts over when
+/// the stage view says so: a resize (a fold, a rotation), a renderer swap or a return from off screen. A governor scale change
+/// is a new render size, which ScreenSpace.ensure already treats as a cut.
+extension Renderer: TemporalHistory {
+    func resetHistory(_ why: HistoryReset) { screen?.invalidate() }
 }

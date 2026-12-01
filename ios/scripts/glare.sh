@@ -15,8 +15,19 @@ MAX_WHITE=${MAX_WHITE:-0.5} MAX_CARHOT=${MAX_CARHOT:-0.5} MAX_FLOOR=${MAX_FLOOR:
 ID=${SIM_ID:-$(xcrun simctl list devices available | grep -F "    ColdGas iPhone (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}
 [ -n "$ID" ] || { echo "no simulator named ColdGas iPhone"; exit 2; }
 mkdir -p "$OUT"
-until mkdir /tmp/coldgas-sim.lock 2>/dev/null; do echo "glare: waiting for the simulator lock"; sleep 10; done
-trap 'xcrun simctl terminate "$ID" $BID 2>/dev/null; xcrun simctl shutdown "$ID" 2>/dev/null; rmdir /tmp/coldgas-sim.lock' EXIT
+# The lock is a file the Mac's tools hold with flock(2) (lockf(1), Python's fcntl.flock; 0400, as perf.sh): run again under
+# lockf when it's a file (or absent); a directory (an older script's) is waited for as before.
+LOCK=/tmp/coldgas-sim.lock
+if [ -z "${GLARE_LOCKED:-}" ] && [ ! -d "$LOCK" ]; then
+  lockf -k "$LOCK" env GLARE_LOCKED=1 SIM_ID="$ID" "$0" "$@"; rc=$?
+  xcrun simctl shutdown "$ID" 2>/dev/null; exit $rc
+fi
+if [ -z "${GLARE_LOCKED:-}" ]; then
+  until mkdir "$LOCK" 2>/dev/null; do echo "glare: waiting for the simulator lock"; sleep 10; done
+  trap 'xcrun simctl terminate "$ID" $BID 2>/dev/null; xcrun simctl shutdown "$ID" 2>/dev/null; rmdir "$LOCK"' EXIT
+else
+  trap 'xcrun simctl terminate "$ID" $BID 2>/dev/null' EXIT
+fi
 xcrun simctl boot "$ID" 2>/dev/null; xcrun simctl bootstatus "$ID" -b >/dev/null
 xcrun simctl install "$ID" "$APP" || exit 2
 DATA=$(xcrun simctl get_app_container "$ID" $BID data)
