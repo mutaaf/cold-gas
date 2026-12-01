@@ -6,7 +6,10 @@
 //                 the sky where it shows, then the transparent and additive layers (paint, glass, LEDs, the plumes) in the web's draw order
 //   4. bloom      UnrealBloomPass's look: a high pass into a quarter-size chain, five halvings, one pass adds the levels
 //   5. film       bloom, exposure and tone into an LDR target at the render size
-//   6. MetalFX    spatial upscale to the display, then a present pass into the drawable
+//   3c. screen    (0410–0419, ScreenSpace.swift) motion vectors and the reactive mask; AO and contact shadows at half size,
+//                 accumulated; Free Drive's reflections on water and wet ground; both composed into the HDR frame
+//   6. MetalFX    Real: the jittered frames through MetalFX's temporal scaler (a phone that has it), else the own TAA then the
+//                 spatial scaler (the simulator: a bilinear present); Anime: spatial; 8-bit: whole blocks. Then the present pass
 // The render size is a scale of the display's, set by the governor: judged against the display's cadence (src/obs/
 // ledger.js), pixels go first; thermal state and Low Power Mode cap it. Everything is built at launch, off the main
 // thread, through the binary archive; nothing is allocated per frame (uniforms in a triple-buffered ring).
@@ -141,7 +144,15 @@ final class Renderer {
     private var targetLook = Look.real, pixelBlock = 1
     #if canImport(MetalFX) && !targetEnvironment(simulator)
     private var scaler: MTLFXSpatialScaler?
+    /// 0411: Real's temporal upscaler (jittered frames, motion, depth, the reactive mask), where the phone has one.
+    private var temporalScaler: MTLFXTemporalScaler?
     #endif
+    /// 0410–0419: the temporal pipeline and the screen-space light (nil if its pipelines couldn't be made: the frame draws without).
+    private var screen: ScreenSpace?
+    /// What the screen-space passes were built for (ensureTargets): the temporal scaler is made again when it changes.
+    private var builtTemporal = false
+    /// The objects pass of the motion vectors is drawing (drawMesh: last frame's model, one draw a mesh).
+    private var velocityDraw = false
     private var renderSize = (0, 0), outSize = (0, 0)
     var hingeOpen: Float = 1
     /// A live run's draw time (s of sim time), set by the game each frame (0154).
@@ -151,7 +162,7 @@ final class Renderer {
     /// The crash's slow-motion factor, for the game's clock (a live run slows with the effects, as crash.js timeScale).
     var slowK: Double { Double(crash.slowK) }
     /// A new track (a new run, or back to the title's loop): effects and clocks start over.
-    func setTrack(_ r: Replay?) { replay = r; simClock = 0; liveTime = 0; crash.reset(); mist.clear(); setWater.reset(); touched = false; crash.car.placed(); cam.restart(); skids?.clear(); moonBearing = nil }
+    func setTrack(_ r: Replay?) { screen?.invalidate(); replay = r; simClock = 0; liveTime = 0; crash.reset(); mist.clear(); setWater.reset(); touched = false; crash.car.placed(); cam.restart(); skids?.clear(); moonBearing = nil }
     /// The drawn looks' moon (0290): fixed in the world for a run (or a drive), set from where the lens first looks, a little to
     /// its left, so it rises over the set the run is flown toward and turns with the camera like anything at infinity.
     private var moonBearing: SIMD2<Float>?
@@ -294,6 +305,8 @@ final class Renderer {
         // The scored run's rubber (0281): without it the run still draws, just with no marks; said once, not fatal.
         skids = RunSkids(device: device, library: lib, samples: Renderer.samples, color: Renderer.hdrFormat, depth: Renderer.depthFormat)
         if skids == nil { Report.error(.render, .shader, "skid marks: pipeline or buffer refused") }
+        screen = ScreenSpace(device: device, library: lib, archive: archive, hdr: Renderer.hdrFormat, ldr: Renderer.ldrFormat, depth: Renderer.depthFormat)
+        if screen == nil { Report.error(.render, .shader, "screen-space passes: a pipeline was refused (no TAA, AO or reflections)") }
         archive.save()
         dsWrite = dw; dsRead = dr; dsOff = doff; dsShadow = dsh; dsMirror = dmi
         shadowMap = smap
@@ -479,6 +492,7 @@ final class Renderer {
         gpuEMA = gpuEMA == 0 ? gpuMs : gpuEMA * 0.9 + gpuMs * 0.1
         if paceCadence() { return }
         if Launch.value("-scale") != nil || targetLook == .pixel { return }   // a pinned scale (bench attribution); 8-bit's size is fixed
+        if let s = RenderQuality.current.renderScale { scale = min(thermalCap, max(0.5, s)); return }   // the thermal/ProMotion governor's (0419)
         #if !targetEnvironment(simulator)   // (the simulator's GPU says nothing about the phone's)
         // At the floor, with the frame still over: effects go, one at a time, 2 s apart; they come back only after 15 s well under.
         if scale <= 0.5 && gpuEMA > budgetMs * 0.92 { overFrames += 1; underFrames = 0 } else { overFrames = 0; if gpuEMA < budgetMs * 0.7 { underFrames += 1 } else { underFrames = 0 } }
@@ -504,24 +518,28 @@ final class Renderer {
         renderSize = (0, 0); outSize = (0, 0)
         shadowMap = dummyDepth
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        scaler = nil
+        scaler = nil; temporalScaler = nil
         #endif
+        screen?.release()
     }
-    private func ensureTargets(outW: Int, outH: Int, look: Look) {
+    /// `screen`: the screen-space passes read the resolved depth; `temporal`: Real's frames are jittered and resolved over time.
+    private func ensureTargets(outW: Int, outH: Int, look: Look, screen wantScreen: Bool = false, temporal: Bool = false) {
         // 8-bit draws a fixed grid of whole blocks (the last row and column cut by the screen's edge); the others the governor's scale.
         let px = look == .pixel ? Look.pixelBlock(outW: outW, outH: outH) : 1
         let rw = look == .pixel ? (outW + px - 1) / px : max(64, Int(Float(outW) * scale))
         let rh = look == .pixel ? (outH + px - 1) / px : max(64, Int(Float(outH) * scale))
         // The resolved depth: Anime's ink, and the lamps' lit air, which stops at the surface (0291).
-        let wantDepth = look.readsDepth || nGlows > 0
+        let wantDepth = look.readsDepth || nGlows > 0 || wantScreen
         if wantDepth && (depthRes == nil || depthRes?.width != rw || depthRes?.height != rh) {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Renderer.depthFormat, width: rw, height: rh, mipmapped: false)
             d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private
             depthRes = device.makeTexture(descriptor: d)
         } else if !wantDepth { depthRes = nil }
+        if targetLook != look { screen?.invalidate() }
         targetLook = look; pixelBlock = px
-        if renderSize == (rw, rh) && outSize == (outW, outH) { return }
-        renderSize = (rw, rh); outSize = (outW, outH)
+        if renderSize == (rw, rh) && outSize == (outW, outH) && builtTemporal == temporal { return }
+        renderSize = (rw, rh); outSize = (outW, outH); builtTemporal = temporal
+        screen?.invalidate()   // a new size, a fold's posture, the temporal path on or off: last frames don't fit
         func tex(_ f: MTLPixelFormat, _ w: Int, _ h: Int, ms: Bool, usage: MTLTextureUsage, memoryless: Bool) -> MTLTexture? {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: f, width: w, height: h, mipmapped: false)
             if ms { d.textureType = .type2DMultisample; d.sampleCount = Renderer.samples }
@@ -541,7 +559,24 @@ final class Renderer {
         bloomChain = (0..<6).compactMap { i in tex(low, max(4, qw >> i), max(4, qh >> i), ms: false, usage: [.renderTarget, .shaderRead], memoryless: false) }
         bloomOut = tex(low, qw, qh, ms: false, usage: [.renderTarget, .shaderRead], memoryless: false)
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        if look == .pixel { scaler = nil; return }   // 8-bit shows its blocks whole: no upscaler
+        if look == .pixel { scaler = nil; temporalScaler = nil; return }   // 8-bit shows its blocks whole: no upscaler
+        temporalScaler = nil
+        if temporal && MTLFXTemporalScalerDescriptor.supportsDevice(device) {
+            // 0411: the jittered, tone-mapped frame (perceptual, as the spatial scaler reads it), the resolved depth, the motion
+            // in render pixels and the reactive mask; it resolves and upscales into the drawable in one encode.
+            let td = MTLFXTemporalScalerDescriptor()
+            td.inputWidth = rw; td.inputHeight = rh; td.outputWidth = outW; td.outputHeight = outH
+            td.colorTextureFormat = Renderer.ldrFormat; td.depthTextureFormat = Renderer.depthFormat
+            td.motionTextureFormat = ScreenSpace.velocityFormat; td.outputTextureFormat = Renderer.ldrFormat
+            if #available(iOS 17.4, *) { td.isReactiveMaskTextureEnabled = true; td.reactiveMaskTextureFormat = ScreenSpace.reactiveFormat }
+            temporalScaler = td.makeTemporalScaler(device: device)
+            if let ts = temporalScaler {
+                ts.motionVectorScaleX = 1; ts.motionVectorScaleY = 1; ts.isDepthReversed = false
+                scaler = nil
+                return
+            }
+            Report.error(.render, .error, "MetalFX: the temporal scaler was refused; the own TAA and the spatial scaler instead")
+        }
         let sd = MTLFXSpatialScalerDescriptor()
         sd.inputWidth = rw; sd.inputHeight = rh; sd.outputWidth = outW; sd.outputHeight = outH
         sd.colorTextureFormat = Renderer.ldrFormat; sd.outputTextureFormat = Renderer.ldrFormat; sd.colorProcessingMode = .perceptual
@@ -556,7 +591,18 @@ final class Renderer {
         let out = drawable.texture
         if shadowMap.width != Renderer.shadowSize, let s = device.makeTexture(descriptor: shadowDesc) { shadowMap = s }   // back from idle() (0299)
         let look = Look.current
-        ensureTargets(outW: out.width, outH: out.height, look: look)
+        // 0410–0419: what the screen-space passes do this frame (the governor's knobs, a bench's -gpu-skip, the look).
+        let q = RenderQuality.current, ssOn = screen != nil && look != .pixel
+        let wantTAA = ssOn && look == .real && q.temporal && !skip.contains("taa")
+        let wantAO = ssOn && q.ao && !skip.contains("ao")
+        let wantSSR = ssOn && q.ssr && drive != nil && !skip.contains("ssr")
+        let wantScreen = wantTAA || wantAO || wantSSR
+        ensureTargets(outW: out.width, outH: out.height, look: look, screen: wantScreen, temporal: wantTAA)
+        var mfxTemporal = false
+        #if canImport(MetalFX) && !targetEnvironment(simulator)
+        mfxTemporal = temporalScaler != nil && !skip.contains("metalfx")
+        #endif
+        if wantScreen { screen?.ensure(w: renderSize.0, h: renderSize.1, taa: wantTAA && !mfxTemporal, ao: wantAO, ssr: wantSSR, ldr: Renderer.ldrFormat) }
         guard let msaa, let depth, let hdr, let ldr else { gate.signal(); return }
         let fb = frames[fi], pb = plumes[fi]; fi = (fi + 1) % Renderer.inFlight
 
@@ -658,6 +704,9 @@ final class Renderer {
         var u = FrameU()
         u.viewProj = view.proj * view.view
         if look == .pixel { u.viewProj = Renderer.snap(u.viewProj, on: carPos, size: renderSize) }
+        // 0410: Real's lens moves by a sub-pixel Halton offset each frame; the resolve puts the frames back together.
+        let vp0 = u.viewProj, jit = screen?.jitter(on: wantTAA) ?? .zero
+        if wantTAA { u.viewProj = ScreenSpace.jittered(vp0, by: jit, size: renderSize) }
         u.invViewProj = u.viewProj.inverse
         u.proj = SIMD4(lens.0.x, lens.1.y, Float(renderSize.0), Float(renderSize.1))
         // The mist's budget: Renderer.mistScreens of overdraw (shed: half); -fx-log prints what it comes to.
@@ -698,6 +747,11 @@ final class Renderer {
         else if dv == nil, let cl = setWater.look { u.matter = MatterLook.frame(cl, carPos: carPos, carQuat: carQ) }   // 0340 × 0332: a set's mud and water on the car
         if dv == nil { u.splash = setWater.splashU; u.wade = setWater.wadeU }   // 0353: the tank's rings and the car's ripples
         fb.contents().storeBytes(of: u, as: FrameU.self)
+        if wantScreen, let ss = screen {
+            let far = lens.3.z / (1 + lens.2.z)
+            ss.begin(vp: vp0, jitteredVP: u.viewProj, view: view.view, eye: view.eye, origin: O, jitter: jit, size: renderSize, key: keyDir, look: look,
+                     ao: wantAO, contact: q.contactShadows && !skip.contains("contact"), ssr: wantSSR, far: far)
+        }
         // The mirror's frame: the same lens looking at the world flipped in y. Its fragments keep their real world position and
         // normal for the lights; only the eye and the clip position change, and the winding (frontFace).
         let flip = simd_float4x4(diagonal: SIMD4(1, -1, 1, 1))
@@ -789,7 +843,7 @@ final class Renderer {
         mp.colorAttachments[0].loadAction = .dontCare; mp.colorAttachments[0].storeAction = .multisampleResolve
         mp.depthAttachment.texture = depth; mp.depthAttachment.loadAction = .clear; mp.depthAttachment.clearDepth = 1; mp.depthAttachment.storeAction = .dontCare
         let glowsOn = nGlows > 0 && shed < 2 && !skip.contains("glows") && !away && depthRes != nil && look == .real   // (#434: Anime and 8-bit draw no lit air)
-        if let depthRes, glowsOn || targetLook.readsDepth { mp.depthAttachment.resolveTexture = depthRes; mp.depthAttachment.depthResolveFilter = .sample0; mp.depthAttachment.storeAction = .multisampleResolve }   // the drawn looks' ink and pixel edges, the lit air
+        if let depthRes, glowsOn || targetLook.readsDepth || wantScreen { mp.depthAttachment.resolveTexture = depthRes; mp.depthAttachment.depthResolveFilter = .sample0; mp.depthAttachment.storeAction = .multisampleResolve }   // the drawn looks' ink and pixel edges, the lit air
         if let e = cmd.pass(mp) {
             e.setVertexBuffer(fb, offset: 0, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1)
             e.setFragmentBuffer(lightsBuf, offset: 0, index: 3); e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
@@ -860,6 +914,41 @@ final class Renderer {
             e.endEncoding()
         }
         cut("main")
+        // 3c. the screen-space passes (0410–0419): motion and the reactive mask; AO and contact shadows; reflections; composed.
+        if wantScreen, let ss = screen, let depthRes {
+            ss.encodeMotion(cmd, depth: depthRes, frame: fb) { e in
+                // What moves on its own, with last frame's model matrices (one draw a mesh).
+                velocityDraw = true
+                e.setRenderPipelineState(ss.velocityPipe)
+                drawMesh(e, stage.roadster, matsIndex: 1, model: carM, opaqueOnly: true)
+                carPartsDraw(e, carM: carM, shadow: false)
+                wheelsDraw(e, carM: carM, t: simT, opaqueOnly: true, shadow: false)
+                if !skip.contains("parked") { parkedDraw(e, t: simT, shadow: false, cull: u.viewProj) }
+                if !away { sweepDraw(e, opaqueOnly: true) }
+                velocityDraw = false
+                // The transparent effects' footprints: how much of this frame the resolve takes there (sparks and the flash all of it).
+                var k: Float = 0.75
+                e.setFragmentBytes(&k, length: 4, index: 0)
+                if nPlumes > 0 && !skip.contains("plumes") { e.setRenderPipelineState(ss.reactPlume); e.setVertexBuffer(pb, offset: 0, index: 2); e.tris(24 * 3, instances: nPlumes) }
+                let hasFlash = crash.flash != nil, nDust = hasFlash ? nPuffs - 1 : nPuffs
+                if nDust > 0 { e.setRenderPipelineState(ss.reactSoft); e.setVertexBuffer(puffBufs[fi], offset: 0, index: 2); e.setVertexBytes(&aspect, length: 4, index: 3); e.tris(6, instances: nDust) }
+                if nSetDrops > 0 {
+                    e.setRenderPipelineState(ss.reactSpray); e.setVertexBuffer(setSprayBufs[fi], offset: 0, index: 2); e.setVertexBuffer(lightsBuf, offset: 0, index: 3)
+                    e.setVertexBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4); e.tris(6, instances: nSetDrops)
+                }
+                k = 1; e.setFragmentBytes(&k, length: 4, index: 0)
+                if fx.0 > 0 { e.setRenderPipelineState(ss.reactSpark); e.setVertexBuffer(sparkBufs[fi], offset: 0, index: 2); e.tris(6, instances: fx.0) }
+                if hasFlash { e.setRenderPipelineState(ss.reactPuff); e.setVertexBuffer(puffBufs[fi], offset: MemoryLayout<PuffGPU>.stride * nDust, index: 2)
+                    e.setVertexBytes(&camRight, length: 16, index: 3); e.setVertexBytes(&camUp, length: 16, index: 4); e.tris(6, instances: 1) }
+            }
+            cut("motion")
+            if wantAO { ss.encodeAO(cmd, depth: depthRes, frame: fb) }
+            cut("ao")
+            if wantSSR, let dv { ss.encodeSSR(cmd, depth: depthRes, hdr: hdr, frame: fb) { dv.bindLand($0) } }
+            cut("ssr")
+            if wantAO || wantSSR { ss.encodeCompose(cmd, hdr: hdr, depth: depthRes, frame: fb, dummy: dummy, ssrOn: wantSSR) }
+            cut("compose")
+        }
         // 3b. film.js's lit air round the lamps, over the resolved frame: each pixel's ray integrated up to its surface (0291).
         if glowsOn, let depthRes {
             let gp = MTLRenderPassDescriptor()
@@ -906,9 +995,23 @@ final class Renderer {
         // 6. MetalFX, then present
         var shown: MTLTexture = ldr   // (the simulator has no MetalFX: the present pass upsamples bilinearly)
         var presented = false
+        // 0410: without MetalFX's temporal scaler, the own TAA resolves Real's jittered frames at the render size first.
+        if wantTAA && !mfxTemporal, let ss = screen, let depthRes, let t = ss.encodeTAA(cmd, ldr: ldr, depth: depthRes) { shown = t }
+        cut("taa")
         #if canImport(MetalFX) && !targetEnvironment(simulator)
-        if look != .pixel && !skip.contains("metalfx"), let sc = scaler {
-            sc.colorTexture = ldr
+        if mfxTemporal && wantTAA, let ts = temporalScaler, let ss = screen, let vel = ss.velocity, let depthRes {
+            ts.colorTexture = ldr; ts.depthTexture = depthRes; ts.motionTexture = vel
+            if #available(iOS 17.4, *) { ts.reactiveMaskTexture = ss.reactive }
+            ts.jitterOffsetX = jit.x * ScreenSpace.mfxJitterSign; ts.jitterOffsetY = jit.y * ScreenSpace.mfxJitterSign
+            ts.reset = ss.reset
+            if out.width == ts.outputWidth && out.height == ts.outputHeight && out.pixelFormat == ts.outputTextureFormat && out.usage.isSuperset(of: ts.outputTextureUsage) {
+                ts.outputTexture = out; ts.encode(commandBuffer: cmd); presented = true
+            } else if let up = upscaledTarget(out.width, out.height) {
+                ts.outputTexture = up; ts.encode(commandBuffer: cmd); shown = up
+            }
+            RenderStats.passes += 1
+        } else if look != .pixel && !skip.contains("metalfx"), let sc = scaler {
+            sc.colorTexture = shown
             // 0297: MetalFX writes the drawable itself when the drawable allows it (StageView leaves it writable on a phone): the
             // present pass was a straight copy of a full-screen texture (1206×2622, 12.6 MB) the same size as the drawable.
             if out.width == sc.outputWidth && out.height == sc.outputHeight && out.pixelFormat == sc.outputTextureFormat && out.usage.isSuperset(of: sc.outputTextureUsage) {
@@ -1154,23 +1257,35 @@ final class Renderer {
     /// Each mesh's shadow casters as one draw (0297): its opaque, lit submeshes' indices, made absolute, in one buffer. Depth
     /// alone doesn't care which material a triangle has, so the shadow pass draws a mesh once instead of once a submesh (a
     /// parked car's dozen). Built the first time a mesh casts; keyed by its index buffer (dents move vertices, never indices).
-    private var shadowIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:]
-    private func shadowCasters(_ m: StageMesh) -> (buf: MTLBuffer?, count: Int) {
+    private var shadowIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:], velocityIndex: [ObjectIdentifier: (buf: MTLBuffer?, count: Int)] = [:]
+    /// `unlit`: the motion vectors' version (0410), with the unlit opaque submeshes (the lamps) too.
+    private func shadowCasters(_ m: StageMesh, unlit: Bool = false) -> (buf: MTLBuffer?, count: Int) {
         let key = ObjectIdentifier(m.indices)
-        if let c = shadowIndex[key] { return c }
+        if let c = unlit ? velocityIndex[key] : shadowIndex[key] { return c }
         let src = m.indices.contents().bindMemory(to: UInt32.self, capacity: m.indices.length / 4)
         var out: [UInt32] = []
         for s in m.submeshes {
             let M = s.material
-            if M.transparent || M.additive || M.unlit || M.effect == 9 { continue }   // the per-submesh shadow filter it replaces
+            if M.transparent || M.additive || (M.unlit && !unlit) || M.effect == 9 { continue }   // the per-submesh shadow filter it replaces
             out.reserveCapacity(out.count + s.indexCount)
             for i in s.indexStart..<(s.indexStart + s.indexCount) { out.append(src[i] &+ UInt32(s.vertexStart)) }
         }
         let c = (buf: out.isEmpty ? nil : device.makeBuffer(bytes: out, length: out.count * 4, options: .storageModeShared), count: out.count)
-        shadowIndex[key] = c
+        if unlit { velocityIndex[key] = c } else { shadowIndex[key] = c }
         return c
     }
     private func drawMesh(_ e: MTLRenderCommandEncoder, _ m: StageMesh, matsIndex: Int, model: simd_float4x4, opaqueOnly: Bool, shadow: Bool = false, tint: SIMD4<Float>? = nil, from: Int = 0, to: Int = .max, standingOnly: Bool = false, textures: [StageTexture]? = nil) {
+        if velocityDraw {   // 0410: the objects pass: every opaque triangle (lamps too) in one draw, with last frame's model
+            guard opaqueOnly, let ss = screen else { return }
+            let c = shadowCasters(m, unlit: true)
+            guard let ib = c.buf, c.count > 0 else { return }
+            var o = VelObj(model: model, prevModel: ss.prevModel(ObjectIdentifier(m.vertices), model))
+            e.setVertexBytes(&o, length: MemoryLayout<VelObj>.stride, index: 2)
+            e.setVertexBuffer(m.vertices, offset: 0, index: 0)
+            RenderStats.draw(indices: c.count)
+            e.drawIndexedPrimitives(type: .triangle, indexCount: c.count, indexType: .uint32, indexBuffer: ib, indexBufferOffset: 0)
+            return
+        }
         if shadow {   // (every shadow call is opaque-only and whole: from, to and standing don't apply)
             let c = shadowCasters(m)
             guard let ib = c.buf, c.count > 0 else { return }
@@ -1237,7 +1352,7 @@ final class PassTimes {
     func add(_ k: String, _ ms: Double) { lock.lock(); sum[k, default: 0] += ms; n[k, default: 0] += 1; lock.unlock() }
     func report() -> String {
         lock.lock(); defer { lock.unlock() }
-        return ["shadow", "mirror", "main", "bloom", "film", "metalfx", "present"].compactMap { k in n[k].map { String(format: "%@ %.2f", k, sum[k, default: 0] / Double($0)) } }.joined(separator: " · ")
+        return ["world", "shadow", "mirror", "main", "motion", "ao", "ssr", "compose", "bloom", "film", "taa", "metalfx", "present"].compactMap { k in n[k].map { String(format: "%@ %.2f", k, sum[k, default: 0] / Double($0)) } }.joined(separator: " · ")
     }
 }
 
@@ -1333,6 +1448,7 @@ extension Renderer {
         add(s.env); add(s.wetMask)
         [msaa, depth, hdr, ldr, upscaled, depthRes, mirrorDepth, mirrorRaw, mirrorTex, bloomOut, shadowMap, dummy, dummyDepth].forEach(add)
         bloomChain.forEach(add)
+        screen?.resources.forEach(add)
         (frames + mirrorFrames + plumes + sparkBufs + puffBufs + chipBufs + mistBufs + setSprayBufs + [lightsBuf, lampBuf, beaconBuf, glowBuf]).forEach(add)
         return n
     }

@@ -472,6 +472,11 @@ final class WorldView {
         e.setFragmentTexture(cache.tracesTexture, index: WorldBind.matterTraces)
         for l in layers { l.bindGround(self, e) }
     }
+    /// 0414: the land a screen-space pass reads (fragment: WorldGPU, the surfaces, the leaf index), at §9.4's indices.
+    func bindLand(_ e: MTLRenderCommandEncoder) {
+        e.setFragmentBytes(&gpu, length: MemoryLayout<WorldGPUU>.stride, index: WorldBind.gpu)
+        e.setFragmentTexture(cache.surface, index: WorldBind.surface); e.setFragmentTexture(cache.leafIndex, index: WorldBind.leafIndex)
+    }
     /// An empty trace table (WorldMatter.h WTrace: no live slots).
     private static let noTrace = [UInt8](repeating: 0, count: WorldBind.matterTableSize)
 
