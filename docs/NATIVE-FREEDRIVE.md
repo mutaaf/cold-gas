@@ -739,8 +739,9 @@ tile; `-world-classic` (WorldDetail.classic) is the world as it was, for A/B sho
 - **Sway (0423).** `WDrive.sway` (the car's speed and heading) leans crowns and shrubs within 7 m away from its path (∝ v²);
   `WDrive.hitPos/hitDir` hold the last four blows an item held (`DriveStreamer.Hold`: a trunk under its strength, a bend sign,
   a delineator laid over), swung about the instance's foot in the props' vertex shader, damped. No CPU work per object.
-- **Delineators (0424)** are breakable roadside items: under 8.5 m/s they give way (no collider while the car's over them,
-  standing again 1.25 s after it's 3.2 m clear), faster they snap off as a 1.8 kg loose post.
+- **Delineators (0424)** are breakable roadside items with no collider (a footprint test, `postCheck`): under 8.5 m/s they lie
+  down under the car and stand again 1.25 s after it's 3.2 m clear; faster they snap off as a 1.8 kg loose post that never
+  touches the car again.
 - **Debris stays down (0425).** A loose piece's resting pose is remembered when its prop cell is left (`lying`, ≤ 384 pieces)
   and it's laid back there asleep when the cell returns: felled trees, bays, signs and posts stay where they fell.
 - **The knobs (0428)** `WorldView.knobs` (`WorldDetail`): `fineLevels` 0…3, `rutLevels` 0…2, `material` 0…1, `sway`, `grass`.

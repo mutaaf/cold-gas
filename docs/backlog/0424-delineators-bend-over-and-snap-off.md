@@ -15,10 +15,14 @@ Delineator posts had no collider: the car drove through them as if they were lig
 
 ## What
 - Posts are breakable roadside items (`PropSolid.Kind.post`, `Roadside.post`, after the rest of the roadside so their indices
-  don't move), a fixed HDPE box in the engine.
-- Under `DriveStreamer.postSnap` (8.5 m/s, ESTIMATE) a post gives way: its collider goes while the car is over it (the car
-  keeps its speed), it swings flat and back (0423's slots), and it stands again 1.25 s later once the car is 3.2 m clear.
-- Faster, it snaps: a 1.8 kg `LooseKind.post` body (the procedural post's mesh), thrown on, heard as plastic, kept (0425).
+  don't move), with **no collider**: a flexible post never pushes a car, so `DriveStreamer.postCheck` finds the ones under the
+  car's footprint each tick (a few distance tests). A first cut gave them a fixed collider and handed the car back its speed,
+  but not the yaw the corner hit put into it: the autopilot at 25 m/s spun into the guard rail.
+- Under `DriveStreamer.postSnap` (8.5 m/s, ESTIMATE) a post lies down under the car, swings flat and back (0423's slots), and
+  stands again 1.25 s later once the car is 3.2 m clear.
+- Faster, it snaps: a 1.8 kg `LooseKind.post` body (the procedural post's mesh), flicked up and away at a third of the car's
+  speed, colliding with everything but the car (under the floor it would jack the car and count as hits), heard as plastic,
+  kept (0425).
 
 ## Acceptance criteria
 - [x] A post is knocked flat and lies there (0338)

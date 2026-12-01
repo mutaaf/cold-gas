@@ -60,6 +60,8 @@ public final class DriveStreamer: WorldStreamer {
     private struct Bent { let item: Item; let until: Int }
     private var bent: [Bent] = []
     private var ticks = 0
+    /// 0424: the standing delineators in the prop cells round the car (no colliders).
+    private var postItems: [Int64: [Item]] = [:]
     /// Counters (tests, the stats line): pieces laid back down, posts bent over.
     public private(set) var relaid = 0, bends = 0
     /// Pieces remembered lying (tests).
@@ -125,7 +127,7 @@ public final class DriveStreamer: WorldStreamer {
         } } }
         // Trunks and boulders in the prop cells round the car.
         let P = PropSpec.cell, pi = Int((p.x / P).rounded(.down)), pj = Int((p.z / P).rounded(.down))
-        for (k, c) in props where cheb(k, pi, pj) > 2 { drop(w, c); props[k] = nil; restore(w, k) }
+        for (k, c) in props where cheb(k, pi, pj) > 2 { drop(w, c); props[k] = nil; postItems[k] = nil; restore(w, k) }
         for b in spare.values.joined() { park(w, b) }
         for k in propData.keys where cheb(k, pi, pj) > 4 { propData[k] = nil; propAsked.remove(k) }
         for j in (pj - 1)...(pj + 1) { for i in (pi - 1)...(pi + 1) {
@@ -215,12 +217,16 @@ public final class DriveStreamer: WorldStreamer {
             // asleep (nothing re-simulated until something touches it), its instance still hidden.
             if s.breakable || s.kind == .trunk, broken[cell]?[idx] == nil, let pose = lying[cell]?[idx] { relay(w, s, pose, cell: cell, index: idx); continue }
             switch s.kind {
-            case .fence, .sign, .rail, .post:
+            case .post:
+                // 0424: no collider: a delineator never pushes the car; breakCheck finds it under the car's footprint.
+                if broken[cell]?[idx] == nil { postItems[cell, default: []].append(Item(cell: cell, index: idx, solid: s)) }
+                continue
+            case .fence, .sign, .rail:
                 if broken[cell]?[idx] != nil { continue }
                 // Fixed until something hits it harder than it holds (breakCheck); the wheels' rays leave it out.
                 let (hx, hy, hz) = s.half, h = s.yaw / 2
                 c = colliderFor(w, .cuboid(hx, hy, hz), DescOpts(t: (s.x - w.ox, s.y + hy - w.oy, s.z - w.oz), q: (0, DMath.dsin(h), 0, DMath.dcos(h))),
-                                s.kind == .fence ? MATERIALS.wood : s.kind == .post ? MATERIALS.hdpe : MATERIALS.steel, GROUP.loose)
+                                s.kind == .fence ? MATERIALS.wood : MATERIALS.steel, GROUP.loose)
                 if c != CG_NONE { items[c] = Item(cell: cell, index: idx, solid: s) }
                 if w.rayFilter == RAY_ALL { w.rayFilter = groupsOf(0xffff, 0xffff & ~GROUP.loose) }
                 let r = (hx * hx + hz * hz).squareRoot()
@@ -265,7 +271,7 @@ public final class DriveStreamer: WorldStreamer {
         for c in cells.values { drop(w, c) }
         cells.removeAll()
         for c in props.values { drop(w, c) }
-        props.removeAll()
+        props.removeAll(); postItems.removeAll()
         w.ox = x; w.oz = z
         var t = [Float](repeating: 0, count: 4)
         for b in w.bodies where b.rb != CG_NONE {
@@ -317,10 +323,10 @@ extension DriveStreamer {
     /// strength (it ploughs through, losing what breaking it cost). Returns how many broke.
     @discardableResult
     public func breakCheck(_ w: World, car s: Vehicle) -> Int {
-        guard !items.isEmpty, w.carCol != CG_NONE else { return 0 }
+        var nBroke = postCheck(w, car: s)
+        guard !items.isEmpty, w.carCol != CG_NONE else { return nBroke }
         var pairs = [UInt64](repeating: 0, count: 16)
         let n = min(pairs.count, cg_contact_pairs_with(w.rw, w.carCol, &pairs, pairs.count))
-        var nBroke = 0
         var normal = [Float](repeating: 0, count: 3)
         var ct = CgContact()
         for j in 0..<n {
@@ -344,20 +350,7 @@ extension DriveStreamer {
             let l = (nx * nx + ny * ny + nz * nz).squareRoot()
             // A degenerate contact (its normals cancelling, or not numbers) breaks the item but hands nothing back.
             if l > 1e-6 && l.isFinite { nx /= l; ny /= l; nz /= l } else { nx = 0; ny = 0; nz = 0 }
-            // 0424: a delineator lies down under the car and stands back up; only a fast car snaps it off.
-            if it.solid.kind == .post {
-                // (the car's speed before this tick's contact took J / m off it)
-                let into = (s.vel.x * s.vel.x + s.vel.z * s.vel.z).squareRoot() + J / massOf(s)
-                if J <= Jb * 0.2 { continue }   // a graze: nothing yet
-                if into < DriveStreamer.postSnap {
-                    // (it gave way: the car keeps what the fixed collider took past the post's token stiffness)
-                    let back = min(max(0, J - Jb) / massOf(s), 60)
-                    s.vel.x -= nx * back; s.vel.z -= nz * back
-                    bend(w, other, it, push: (-nx, -nz), speed: into)
-                    continue
-                }
-                // fast: snapped off its socket, whatever the first tick's impulse (the break below hands back what it took)
-            } else if J <= Jb {
+            if J <= Jb {
                 // 0423: a blow it held: a trunk shakes its crown, a bend sign whips on its post (pixels only, the app swings it).
                 if (it.solid.kind == .trunk || it.solid.kind == .sign) && J > Jb * 0.03 {
                     hold(Hold(x: it.solid.x, z: it.solid.z, nx: -nx, nz: -nz, k: min(1, J / Jb), kind: it.solid.kind, radius: it.solid.r))
@@ -374,9 +367,8 @@ extension DriveStreamer {
         return nBroke
     }
 
-    private func breakLoose(_ w: World, _ col: UInt64, _ it: Item, carVel v: (Double, Double, Double)) {
-        w.info[col] = nil; items[col] = nil
-        cg_world_remove_collider(w.rw, col, true)
+    private func breakLoose(_ w: World, _ col: UInt64?, _ it: Item, carVel v: (Double, Double, Double)) {
+        if let col { w.info[col] = nil; items[col] = nil; cg_world_remove_collider(w.rw, col, true) }
         let s = it.solid, kind = DriveStreamer.looseKind(s.kind)
         let body: LooseBody
         if var pool = spare[kind], let b = pool.popLast() {
@@ -399,6 +391,12 @@ extension DriveStreamer {
             let k = sp > 1e-3 ? 1 / sp : 0, tip = min(1.4, sp / (2 * kind.half.1)) * 0.35
             cg_body_set_linvel(w.rw, body.rb, Float(v.0 * 0.3), 0.2, Float(v.2 * 0.3), true)
             cg_body_set_angvel(w.rw, body.rb, Float(v.2 * k * tip), 0, Float(-v.0 * k * tip), true)
+        } else if kind == .post {
+            // 0424: a snapped delineator is flicked up and spun away (a third of the car's speed), and never touches the car
+            // again: 1.8 kg of plastic under the floor would jack the car up, and every knock would count as a hit.
+            cg_body_set_linvel(w.rw, body.rb, Float(v.0 * 0.35), Float(min(3, 1 + sp * 0.08)), Float(v.2 * 0.35), true)
+            cg_body_set_angvel(w.rw, body.rb, Float(-v.2 * 0.4), 0, Float(v.0 * 0.4), true)
+            DriveStreamer.clearOfCar(w, body)
         } else {
             cg_body_set_linvel(w.rw, body.rb, Float(v.0 * 0.85), Float(min(3, 0.6 + sp * 0.06)), Float(v.2 * 0.85), true)
             cg_body_set_angvel(w.rw, body.rb, Float(-v.2 * 0.08), 0, Float(v.0 * 0.08), true)
@@ -469,6 +467,7 @@ extension DriveStreamer {
         }
         body.x = p.x; body.y = p.y; body.z = p.z; body.qx = p.qx; body.qy = p.qy; body.qz = p.qz; body.qw = p.qw
         body.asleep = true
+        if kind == .post { DriveStreamer.clearOfCar(w, body) }
         var cellBroken = broken[cell] ?? [:]
         cellBroken[idx] = body
         broken[cell] = cellBroken
@@ -478,29 +477,53 @@ extension DriveStreamer {
         if lyingOrder.count > 4 * DriveStreamer.lyingCap { lyingOrder.removeAll { lying[$0.0]?[$0.1] == nil } }
         relaid += 1
     }
-    /// 0424: a delineator pressed under the car: it lies down (no collider while the car is over it) and stands back up a
-    /// moment after the car has gone (`tick`); the app swings it flat and back.
-    private func bend(_ w: World, _ col: UInt64, _ it: Item, push: (Double, Double), speed: Double) {
-        w.info[col] = nil; items[col] = nil
-        cg_world_remove_collider(w.rw, col, true)
-        bent.append(Bent(item: it, until: ticks + 300))
-        hold(Hold(x: it.solid.x, z: it.solid.z, nx: push.0, nz: push.1, k: 1, kind: .post, radius: 0))
-        bends += 1
+    /// 0424: the delineators under the car's footprint this tick (no collider: they never push it). Under `postSnap` one lies
+    /// down while the car is over it and stands back up 1.25 s after the car is 3.2 m clear (the app swings it flat and
+    /// back); faster, it snaps off its socket as a loose post. Returns how many snapped.
+    func postCheck(_ w: World, car s: Vehicle) -> Int {
+        guard !postItems.isEmpty, let p = w.carPos, let q = w.carQuat else { return 0 }
+        // the car's heading on the ground, from its rotation
+        let fx = 2 * (q.x * q.z + q.w * q.y), fz = 1 - 2 * (q.x * q.x + q.y * q.y)
+        let fl = (fx * fx + fz * fz).squareRoot()
+        guard fl > 1e-6 else { return 0 }
+        let hx = fx / fl, hz = fz / fl
+        let sp = (s.vel.x * s.vel.x + s.vel.z * s.vel.z).squareRoot()
+        var n = 0
+        for (cell, list) in postItems {
+            for it in list {
+                let dx = it.solid.x - p.x, dz = it.solid.z - p.z
+                if dx * dx + dz * dz > 9 { continue }
+                let along = dx * hx + dz * hz, across = dx * hz - dz * hx
+                if abs(along) > DriveStreamer.carHalf.1 + 0.06 || abs(across) > DriveStreamer.carHalf.0 + 0.06 { continue }
+                if p.y - SPEC.comHeight > it.solid.y + 2 * it.solid.half.1 { continue }   // (flying over it)
+                if bent.contains(where: { $0.item.cell == cell && $0.item.index == it.index }) { continue }
+                let push = sp > 0.3 ? (s.vel.x / sp, s.vel.z / sp) : (hx, hz)
+                if sp >= DriveStreamer.postSnap {
+                    postItems[cell]?.removeAll { $0.index == it.index }
+                    breakLoose(w, nil, it, carVel: (s.vel.x, s.vel.y, s.vel.z))
+                    n += 1
+                } else if sp > 0.4 {
+                    bent.append(Bent(item: it, until: ticks + 300))
+                    hold(Hold(x: it.solid.x, z: it.solid.z, nx: push.0, nz: push.1, k: 1, kind: .post, radius: 0))
+                    bends += 1
+                }
+            }
+        }
+        return n
     }
-    /// Bent posts back up once their time is past and the car is clear of them (their cell still built).
+    /// The car's half width and half length (m) for the posts' footprint test (the body, ESTIMATE from the roadster's mesh).
+    static let carHalf = (0.95, 2.25)
+    /// Bent posts stand back up once their time is past and the car is clear of them.
     func standBent(_ w: World, car p: (x: Double, z: Double)) {
         guard !bent.isEmpty else { return }
-        var i = 0
-        while i < bent.count {
-            let b = bent[i], s = b.item.solid
-            if props[b.item.cell] == nil { bent.remove(at: i); continue }   // its cell left: it stands again with it
-            let dx = s.x - p.x, dz = s.z - p.z
-            if ticks < b.until || dx * dx + dz * dz < 3.2 * 3.2 { i += 1; continue }
-            let (hx, hy, hz) = s.half, h = s.yaw / 2
-            let c = colliderFor(w, .cuboid(hx, hy, hz), DescOpts(t: (s.x - w.ox, s.y + hy - w.oy, s.z - w.oz), q: (0, DMath.dsin(h), 0, DMath.dcos(h))), MATERIALS.hdpe, GROUP.loose)
-            if c != CG_NONE { items[c] = b.item; props[b.item.cell]?.cols.append(c) }
-            bent.remove(at: i)
+        bent.removeAll { b in
+            let dx = b.item.solid.x - p.x, dz = b.item.solid.z - p.z
+            return postItems[b.item.cell] == nil || (ticks >= b.until && dx * dx + dz * dz > 3.2 * 3.2)
         }
+    }
+    /// 0424: a loose piece that collides with everything but the car.
+    static func clearOfCar(_ w: World, _ b: LooseBody) {
+        if b.col != CG_NONE { cg_collider_set_collision_groups(w.rw, b.col, groupsOf(GROUP.loose, 0xffff & ~GROUP.car)) }
     }
     /// A blow held, for the app; one per item per half second (a car leaning on a trunk is one shake, not one a tick).
     private func hold(_ h: Hold) {

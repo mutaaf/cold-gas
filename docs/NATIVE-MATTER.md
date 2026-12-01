@@ -52,7 +52,7 @@ applicable". Gaps are in §5.
 | Guard rail (W-beam) | P: holds a nudge, gives at 24,000 N·s | P: holds a glancing car | yes | kept |
 | **Tree** | P: stands until the blow passes its trunk's strength (snap speed 12.5 m/s × (r/0.15)^1.5: ≈ 45 km/h for a 30 cm trunk, ≈ 128 km/h for 62 cm), then snaps at its foot and **topples away** as a 640 kg body (trunk and crown); V: its instance hidden, splinters, bark, dust | P: a slow car is stopped dead; a fast one keeps what went past; A: a timber crack; H: a crush; camera shake | stopped dead always | **new (0334)**; **0423: a blow it holds shakes its crown (≈ 1 Hz, damped), a knock, a haptic** |
 | Boulder | — | P: stops the car | yes | kept (§5: no chips off it) |
-| Delineator post | P: lies down under a car under 8.5 m/s (no collider while it's over it) and stands back up 1.25 s after; snaps off its socket faster, a 1.8 kg loose post; V: swings flat and back (0423's slots); A: plastic | P: never stops the car (it keeps its speed) | drawn only | **new (0424)** |
+| Delineator post | P: no collider (a footprint test): lies down under a car under 8.5 m/s and stands back up 1.25 s after; snaps off its socket faster, a 1.8 kg loose post; V: swings flat and back (0423's slots); A: plastic | P: never stops the car (it keeps its speed) | drawn only | **new (0424)** |
 
 The pieces persist (`World.loose`, pooled per kind, put away and reused when their cell is left behind), capped (96 drawn
 per kind, `LooseView.maxPerKind`) and culled with their cell. **0425:** what's lying when its cell is left is remembered where it
