@@ -651,6 +651,97 @@ and `matter_ground` takes `(s, p, trace, land, dr, f, mt, mtex)`.
   baked depth in `land.a`); the old terrain-fragment edit isn't needed.
 - **Its levels** come from `FreeWorld.water(…)` / `GroundPoint.water` (the sea, the lakes, the rivers' sloping surface), and
   `WaterSample.flow` gives a river's current for buoyancy; `lakes(nearX:z:r:)` lists the lakes round the eye for its maps.
+### 9.9 The frame's efficiency (0400–0405)
+
+The owner, 2026-11-30: "100x better and more realistic, using every iPhone Duo and iOS SDK efficiency pattern". Four
+tracks: A (this section) the Metal frame pipeline; B MetalFX temporal, AO, reflections; D the thermal/ProMotion governor
+and the Duo's layout. A changes how the frame is fed, not how it looks.
+
+**Measuring (0400).** `GPUTiming` (Render/GPUTiming.swift) times every pass:
+- **counters** where the GPU samples timestamps at stage boundaries (A14 on): the frame stays one command buffer and each
+  render and compute pass gets a start-of-vertex and end-of-fragment (start/end of dispatch) sample in one
+  `MTLCounterSampleBuffer` ring, resolved in the completion handler, converted with the device's own GPU↔CPU clock pair;
+  a TBDR GPU overlaps a pass's vertex work with the last one's fragments, so spans can sum past the frame;
+- **split** where it can't (the simulator has no counters): under `-bench` or `-gpu-timing` each pass group is its own
+  command buffer, timed by gpuStart/End; the frame's GPU time is their sum (before, a split bench handed the governor the
+  present buffer's time alone);
+- **off** otherwise: nothing sampled or split.
+
+Every pass is made with `cmd.pass(descriptor, "name")` / `cmd.computePass("name")`: it counts the pass, adds its
+attachments' loads, stores and resolves to `traffic` (under a measurement), attaches the samples and, with `-gpu-labels`,
+names the encoder for Metal System Trace. Each pass group's encode is an os_signpost interval (subsystem
+com.mutaafaziz.coldgas, category `encode`). `-perf`'s line adds `binds` (drawMesh's state and binding calls a frame),
+`traffic` (attachment MB a frame), `hitch`, `compiles`/`compilems` (pipelines made on the main thread after the first
+frame: `PipelineStats` wraps every creation site), `stall` (the drive's attach on the main thread), `gpusrc`, `gpupass`.
+`scripts/perf-table.py --passes` prints the per-pass GPU table; `PERF_ARGS=-gpu-timing scripts/perf.sh …` splits on the
+simulator. Pass names: world (the drive's compute group when split), tiles, cull, water, trace, sky, worldshadow, shadow,
+mirror, main, glow, bloom, film, metalfx, present.
+
+**The passes' attachments (the audit, 0401).** What each moves through memory on a tile-based GPU:
+
+| pass | attachment | load | store | note |
+|---|---|---|---|---|
+| shadow | 2048² depth16 | clear | store | sampled by main |
+| mirror | ¼ rg11b10 + ¼ depth32 | clear | store / — | depth memoryless; then the smear (¼, dontCare → store) |
+| main | 4× MSAA hdr + 4× depth32 | dontCare / clear | resolve | both MSAA targets memoryless; resolves the hdr frame, and the depth (sample 0) when the ink, the 8-bit edges or the glows read it |
+| glow | hdr | load | store | additive over the resolved frame (needs the surface's depth, which a memoryless MSAA depth can't give inside main) |
+| bloom | ¼ … ¹⁄₁₂₈ rg11b10 ×7 | dontCare | store | |
+| film | ldr bgra8 | dontCare | store | MetalFX's input |
+| present | drawable | dontCare | store | the simulator only: on a phone MetalFX writes the drawable (0297) |
+| sky LUTs, world shadow, impostor bake, traces | — | dontCare / clear / load | store | made when due; the impostors' bake depth is memoryless (0401); traces load what they accumulate |
+
+The hdr frame is **rg11b10Float** (0401; `-hdr16` for the old rgba16Float): nothing reads its alpha, so the resolve, the
+glow's load and store, bloom's bright pass and the film move half the bytes, and a 4× MSAA pixel takes 32 bytes of tile
+memory with its depth instead of 48. Every pipeline that draws into it takes `Renderer.hdrFormat`.
+
+**Textures (0402).** The sets' opaque textures of 256² or more are ASTC 4×4 KTX files beside their PNGs
+(`swift ios/scripts/bake-astc.swift`; `Stages/astc.json` pins each PNG's SHA-256 and `tests/unit/ios-astc.test.js` fails
+on a stale bake): 50.7 MB as RGBA8 with mips → 12.7 MB over the three sets, level 0 within 44–62 dB PSNR. Textures with
+transparency stay PNG (CoreGraphics works premultiplied). Samplers: the stage's mips are the full chain, as before.
+
+**Hitches (0403).** No pipeline is compiled on the main thread after the first frame in the measured scenes: the physical
+sky's LUTs and pipelines are made with a drive's renderer on its build thread (through the archive), and Free Drive's
+world view, water and traces are built on a user-initiated queue when the drive starts (`FreeDrive.prepare`); the drive's
+renderer is shown once they're ready. RunSkids', Water's and TraceField's render pipelines and the world's compute
+pipelines don't go through the binary archive (the phone's shader cache covers them after a first launch); all are made
+off the main thread now.
+
+**Binding (0404).** `drawMesh` keeps what it set on the encoder (`Bound`) across consecutive calls and forgets it
+(`unbind()`) at each pass and wherever other code sets state between them; the shadow pass sets its cull once.
+
+**Memory (0405).** The drawn renderer's frame targets (hdr, ldr, resolved depth, mirror, bloom, MetalFX's output, the key
+light's map) are volatile while the app is in the background and non-volatile again before the next frame (a purged one
+is drawn over; nothing is rebuilt). Idle renderers drop theirs (0299) and a memory warning drops idle renderers (0293).
+The world's heap (§9.3) isn't volatile: its tiles are made once and would have to be rebuilt.
+
+**Measured and left out** (each with the number that decided it; PR for 0400–0405 has the tables):
+- *Argument buffers (Tier 2) for the stage's materials.* After 0404 what's left per stage draw is the material's 112 bytes
+  (`setFragmentBytes`) and rarely a texture; an argument buffer would swap that for an offset and pull the textures into
+  residency tracking, and change `cg_stage_fragment`'s bindings for all three looks (LESSONS: that shader is the
+  expensive one to touch). Worth it only if a phone's `enc50` says the encode matters; on the simulator it's ≈ 0.6 ms.
+- *An indirect command buffer for the props.* The props are 21 GPU-culled indirect draws a frame (7 kinds × 3 LODs) with
+  two buffer binds each: ≈ 60 encoder calls an ICB would fold into one, against ICB-compatible pipelines for every prop
+  and impostor draw. Not worth it at that count.
+- *MTLFence/MTLEvent.* One queue, one command buffer a frame, tracked hazards on the world's heap: there's nothing to
+  order by hand. Split buffers would need events only if compute moved to its own queue.
+- *Folding bloom's compose into the film.* The compose takes 35 taps at quarter size; at full size in the film that's 16×
+  the samples to save one quarter-size store.
+- *The glows inside the main pass.* They integrate each ray to the surface's depth, which the memoryless MSAA depth can't
+  give a fragment; reading it per sample would cost the glows 4×.
+- *Rasterization rate maps, tile shaders.* Variable-rate shading is the governor's (track D) to weigh against MetalFX
+  temporal (track B); tile shaders would be the way to put the glows or the film in the main pass's tiles, and they need
+  a phone to measure.
+- *Metal 4 (MTL4CommandQueue, argument tables, MTL4 residency; iOS 26, behind `#available`).* A second path for every
+  encoder: MTL4's render encoder has no `setVertexBytes`/`setFragmentBytes` (everything goes through argument tables
+  and GPU addresses), so it would be a rewrite of the renderer, the world and every layer kept beside the iOS 18 one. The
+  residency it would add exists already (MTLResidencySet on the queue). The simulator can't measure what it saves (CPU
+  encode on a phone); revisit with `make device-bench-all` numbers showing the encode as the limit.
+
+**For track B (MetalFX temporal, AO, reflections).** The frame's targets are made in `Renderer.ensureTargets`; a motion
+vectors attachment would be a second colour attachment on the main pass (memoryless if consumed in the pass, else
+`.private` rg16Float), and jitter would be a new `FrameU` field (Renderer.swift and Shaders.metal's `Frame` together; no
+lane is spare: `misc.x` is the mirror's flag). Name new passes with `cmd.pass(d, "name")` so they show in `gpupass=`.
+
 ## 10 · Water (0320)
 
 The sea, the lakes and the rivers the car drives into. Everything is unscored; the scored car (`Vehicle.swift`) is untouched.
