@@ -59,6 +59,9 @@
 		<key>CFBundleURLName</key><string>com.mutaafaziz.coldgas</string>
 		<key>CFBundleURLSchemes</key><array><string>coldgas</string></array>
 	</dict></array>
+	<!-- 0435: Game Mode (iOS 18+): while the game is frontmost the system lowers background work and Bluetooth latency for
+	     controllers and AirPods. Racing-games category above; this key says the app supports it. -->
+	<key>GCSupportsGameMode</key><true/>
 	<key>GCSupportsControllerUserInteraction</key>
 	<true/>
 	<key>GCSupportedGameControllers</key>
