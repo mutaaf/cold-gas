@@ -57,6 +57,9 @@ final class RootViewController: UIViewController {
             if let n = Launch.value("-perf-cycle").flatMap(Int.init) { PerfProbe.cycleDrive(n) }   // 0296: Free Drive in and out, then the title measured
             if PerfProbe.on, let s = Launch.value("-perf-pause").flatMap(Double.init) { DispatchQueue.main.asyncAfter(deadline: .now() + s) { Game.shared.paused = true } }   // 0296: a paused run
         }
+        #if DEBUG
+        PoseCycle.startIfAsked { [weak self] in self?.view.setNeedsLayout() }   // 0430: the Duo's postures in turn, measured
+        #endif
     }
 
     #if DEBUG
@@ -68,18 +71,34 @@ final class RootViewController: UIViewController {
     }
     #endif
 
+    /// `-window` / `-pose` (and, in Debug, `-pose-cycle`'s pose in force, 0430).
+    private var poseWindow: CGSize? {
+        #if DEBUG
+        return PoseCycle.window ?? Launch.window
+        #else
+        return Launch.window
+        #endif
+    }
+    private var posePose: String? {
+        #if DEBUG
+        return PoseCycle.pose ?? Launch.pose
+        #else
+        return Launch.pose
+        #endif
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         // `-window WxH`: lay the app out at that size and scale it to fit the screen (a pose shot on any device).
-        let size = Launch.window ?? view.bounds.size
+        let size = poseWindow ?? view.bounds.size
         container.transform = .identity
         container.frame = CGRect(origin: .zero, size: size)
-        if Launch.window != nil {
+        if poseWindow != nil {
             let k = min(view.bounds.width / size.width, view.bounds.height / size.height)
             container.transform = CGAffineTransform(scaleX: k, y: k)
             container.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
         }
-        let safe = Launch.window != nil ? emulatedInsets(size) : view.safeAreaInsets
+        let safe = poseWindow != nil ? emulatedInsets(size) : view.safeAreaInsets
         var regions: [LRect] = []
         var folded = false
         if #available(iOS 27.1, *) {
@@ -90,13 +109,13 @@ final class RootViewController: UIViewController {
             // Active regions only: the phone is bent (tabletop, a half-open book), not lying or held flat.
             folded = !view.reservedRegions(kind: .division).isEmpty
         }
-        if regions.isEmpty, let pose = Launch.pose {
+        if regions.isEmpty, let pose = posePose {
             regions = Fold.emulatedRegions(pose: pose, width: size.width, height: size.height)
             folded = pose == "tabletop" || pose == "book"
         }
         // The HUD editor's shape (0221): a device that has ever reported a fold (or a debug pose, or the Duo simulator) is a
         // Duo, closed or open; the bend tells a book from a flat screen. Set before the layout below is compared.
-        if !regions.isEmpty || Launch.pose != nil || (ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("Duo") ?? false) {
+        if !regions.isEmpty || posePose != nil || (ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("Duo") ?? false) {
             DeckGeometry.foldable = true
         }
         if DeckGeometry.bent != folded { DeckGeometry.bent = folded; layoutModel.objectWillChange.send() }
@@ -119,6 +138,11 @@ final class RootViewController: UIViewController {
             DeckGeometry.spread = l.spread
             DeckGeometry.fold = l.fold.map { LRect(x: $0.x - l.controls.x, y: $0.y - l.controls.y, w: $0.w, h: $0.h) }
             stage.setCameraLayout(rows: l.spread == .rows, scene: l.scene.cg, controls: l.controls.cg, safeTop: safe.top)
+            // 0430: the drawable is the scene rect only (tabletop: the top panel; nothing 3D under the controller).
+            let posture = RenderPlan.posture(l, width: size.width, height: size.height, foldable: DeckGeometry.foldable, tablet: traitCollection.userInterfaceIdiom == .pad)
+            let px = RenderPlan.drawable(l, scale: Double(view.window?.screen.nativeScale ?? UIScreen.main.nativeScale))
+            Signs.event("posture", "\(posture.rawValue) \(px)")
+            print("POSTURE \(posture.rawValue) drawable \(px) (\(px.pixels) px, \(Int((RenderPlan.share(l, width: size.width, height: size.height) * 100).rounded()))% of the window)")
             print("LAYOUT \(Int(size.width))x\(Int(size.height)) \(l.spread.rawValue)\(folded ? " bent" : " flat") regions \(regions.count) scene \(l.scene) controls \(l.controls) fold \(l.fold.map(\.description) ?? "-")")
         }
     }

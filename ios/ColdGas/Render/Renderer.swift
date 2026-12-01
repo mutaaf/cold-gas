@@ -23,6 +23,7 @@ import UIKit
 import simd
 import ColdGasCore
 import ColdGasPhysics
+import ColdGasQuality
 
 struct FrameU {
     var viewProj = matrix_identity_float4x4, lightViewProj = matrix_identity_float4x4
@@ -98,10 +99,11 @@ final class Renderer {
     private var mirrorDepth, mirrorRaw, mirrorTex: MTLTexture?
     private var bloomChain: [MTLTexture] = [], bloomOut: MTLTexture?
     private var frontFace = MTLWinding.counterClockwise
+    /// What the governor allows this frame (0432, QualityCenter): set by the stage view before each draw.
+    var knobs = QualityKnobs(renderScale: 0.8, cadence: 120)
     /// What's been shed to hold the frame once the resolution has nothing left to give (0 nothing; 1 the mirror; 2 and the lit air, half the
-    /// mist's budget). Thermal state and Low Power Mode hold it up too; a debug line says so, Settings' cadence never moves. Pixels first, effects last.
-    private(set) var shed = 0
-    private var shedThermal = 0, overFrames = 0, underFrames = 0
+    /// mist's budget). The governor's, as the knobs say it. Pixels first, effects last.
+    var shed: Int { knobs.shed }
     let crash = Crash()
     let mist = Plumes()
     let smoke = TyreSmoke()
@@ -179,8 +181,7 @@ final class Renderer {
         crash.dentParked = { [unowned self] i, p, n, depth, salt in self.dents.parked(i, at: p, normal: n, model: self.parkedModel(i, t: self.lastDrawT), depth: depth, salt: salt) }
     }
     /// The governor's render scale (of the display's pixels).
-    private(set) var scale: Float = Launch.value("-scale").flatMap(Float.init) ?? 0.8
-    private var gpuEMA = 0.0, calm = 0
+    var scale: Float { knobs.renderScale }
     let launchCompileMs: Double
     /// 0302: the stage's load (ms, on its own thread) and how long the pipelines then waited for it.
     let stageLoadMs: Double, stageWaitMs: Double
@@ -428,7 +429,6 @@ final class Renderer {
             skyLUT = SkyLUT(device: device, library: lib, archive: archive)
             archive.save()
         }
-        applyThermal()
     }
     /// The spinning part with the aero disc's flat face (normals along the axle, x) taken out of the disc's submesh.
     private static func openFace(device: MTLDevice, _ m: StageMesh) -> StageMesh {
@@ -453,55 +453,13 @@ final class Renderer {
         return StageMesh(vertices: m.vertices, indices: ib, submeshes: subs)
     }
 
-    // --- The governor ------------------------------------------------------------------------------
-    private var thermalCap: Float = 1
-    func applyThermal() {
-        let t = ProcessInfo.processInfo.thermalState, low = ProcessInfo.processInfo.isLowPowerModeEnabled
-        thermalCap = t == .critical ? 0.55 : t == .serious ? 0.7 : low ? 0.75 : 1
-        scale = min(scale, thermalCap)
-        // Hot or saving power: the mirror goes before any frame does (0163); at critical, the lit air and half the mist too.
-        shedThermal = t == .critical ? 2 : (t == .serious || low) ? 1 : 0
-        shed = max(shed, shedThermal)
-    }
-    /// The display cadence the governor holds (0280), read by the stage view each frame: 120 Hz while the frame fits there at a
-    /// sharp scale, else an even 60. Before, the budget was always 120 Hz's 8.3 ms on a 60–120 link: a frame that couldn't fit
-    /// took pixels down to the 0.5 floor (MetalFX's 2× upscale, the blocks), and frames that still missed were shown at a mix
-    /// of 8.3 and 16.7 ms (the judder). Now pixels give way only to 0.8 at 120; past that the cadence halves, which doubles the
-    /// budget and keeps the scale up; it comes back to 120 after 10 s with the frame under 40 % of 60's budget (at most twice).
-    /// `-fps 60|120` pins it.
-    private(set) var cadence: Int = Launch.value("-fps").flatMap(Int.init).map { $0 <= 60 ? 60 : 120 } ?? 120
+    // --- The governor (0432: QualityCenter, ColdGasQuality) ------------------------------------------
+    /// The display cadence the governor holds (0280), read by the stage view each frame: 120 Hz while it fits at a sharp scale,
+    /// then 80, then an even 60 (never a mix). `-fps 60|120` pins it.
+    var cadence: Int { knobs.cadence }
     static let sharpScale: Float = 0.8
-    private var cadenceCalm = 0, cadenceDrops = 0
-    private func paceCadence() -> Bool {
-        if Launch.value("-fps") != nil { return false }
-        let budget = 1000.0 / Double(cadence)
-        if cadence == 120 && gpuEMA > budget * 0.85 && scale <= Renderer.sharpScale + 0.001 {
-            cadence = 60; cadenceDrops += 1; cadenceCalm = 0; calm = 0; gpuEMA = 0
-            print(String(format: "LOOK cadence 60: GPU over 120 Hz's budget at render %.0f%%", scale * 100))
-            return true
-        }
-        if cadence == 60 && cadenceDrops < 3 && gpuEMA > 0 && gpuEMA < budget * 0.4 && scale >= min(thermalCap, Renderer.sharpScale) {
-            cadenceCalm += 1
-            if cadenceCalm > 600 { cadence = 120; cadenceCalm = 0; calm = 0; gpuEMA = 0; print("LOOK cadence 120: headroom"); return true }
-        } else { cadenceCalm = 0 }
-        return false
-    }
-    /// After each frame's GPU time: down a step when the frame runs past the cadence's budget, up one after 2 s of headroom.
-    func govern(gpuMs: Double) {
-        let budgetMs = 1000.0 / Double(cadence)
-        gpuEMA = gpuEMA == 0 ? gpuMs : gpuEMA * 0.9 + gpuMs * 0.1
-        if paceCadence() { return }
-        if Launch.value("-scale") != nil || targetLook == .pixel { return }   // a pinned scale (bench attribution); 8-bit's size is fixed
-        #if !targetEnvironment(simulator)   // (the simulator's GPU says nothing about the phone's)
-        // At the floor, with the frame still over: effects go, one at a time, 2 s apart; they come back only after 15 s well under.
-        if scale <= 0.5 && gpuEMA > budgetMs * 0.92 { overFrames += 1; underFrames = 0 } else { overFrames = 0; if gpuEMA < budgetMs * 0.7 { underFrames += 1 } else { underFrames = 0 } }
-        if overFrames > 240 && shed < 2 { shed += 1; overFrames = 0; print("LOOK shed \(shed): GPU \(String(format: "%.2f", gpuEMA)) ms at the resolution floor") }
-        if underFrames > 1800 && shed > shedThermal { shed -= 1; underFrames = 0; print("LOOK shed \(shed): headroom again") }
-        #endif
-        if gpuEMA > budgetMs * 0.85 && scale > 0.5 { scale = max(0.5, scale - 0.05); calm = 0; gpuEMA = 0 }
-        else if gpuEMA < budgetMs * 0.55 { calm += 1; if calm > 240 && scale < thermalCap { scale = min(thermalCap, scale + 0.05); calm = 0 } }
-        else { calm = 0 }
-    }
+    /// After each frame's GPU time (on the main thread): the one governor decides.
+    func govern(gpuMs: Double) { MainActor.assumeIsolated { QualityCenter.shared.sample(gpuMs: gpuMs) } }
 
     /// This renderer stops being drawn: another course's is (0299, StageView). Every course's renderer is kept, so coming back
     /// is instant, but each held its frame-sized targets and its own shadow map while it waited: the HDR and LDR frames, the
@@ -512,6 +470,12 @@ final class Renderer {
     func idle() {
         replay = nil
         dents.restore()
+        releaseTargets()
+    }
+    /// The frame-sized targets, the shadow map and MetalFX's scaler go; the track and the dents stay (0434: the app in the
+    /// background, or a memory warning while the stage is off screen). The pipelines, meshes and rings are kept; the next
+    /// frame drawn makes the targets again (ensureTargets, a few ms, once).
+    func releaseTargets() {
         msaa = nil; depth = nil; hdr = nil; ldr = nil; upscaled = nil; depthRes = nil
         mirrorDepth = nil; mirrorRaw = nil; mirrorTex = nil; bloomChain = []; bloomOut = nil
         renderSize = (0, 0); outSize = (0, 0)
@@ -846,7 +810,7 @@ final class Renderer {
             wheelsDraw(e, carM: carM, t: simT, opaqueOnly: true, shadow: false)
             if !away { sweepDraw(e, opaqueOnly: true) }
             if complexOn, let c = stage.complex { drawMesh(e, c.mesh, matsIndex: complexMats, model: stageM, opaqueOnly: true) }
-            if let dv { dv.drawWorld(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj, quality: max(0, 2 - shed)); setEnv(e) }
+            if let dv { dv.drawWorld(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj, quality: knobs.worldQuality); setEnv(e) }
             else if !skip.contains("marks") { skids?.draw(e, frame: fb, look: &lookU) }
             unbind()   // (the world's or the marks' own pipelines, buffers and textures)
             // The sky where nothing opaque stands (far plane, depth read).

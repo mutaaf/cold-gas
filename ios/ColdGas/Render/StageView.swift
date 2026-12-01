@@ -1,11 +1,15 @@
 // The 3D stage: a CAMetalLayer-backed view driven by a CAMetalDisplayLink at up to 120 Hz (ProMotion needs
 // CADisableMinimumFrameDurationOnPhone in Info.plist). The renderer is built off the main thread; the link
 // starts only once every pipeline exists, so the first frame compiles nothing. A size change is applied at
-// the start of the next frame, never between a draw and its presentation (LESSONS 0044: a black frame).
+// the start of the next frame, never between a draw and its presentation (LESSONS 0044: a black frame), and only once it
+// has settled (0430, DrawableSettler: a fold passes through sizes no pose has). Nothing is drawn off screen (0434): the link
+// pauses in the background, while the app is inactive (Control Center, a call's banner, the app switcher) and while the view
+// has no window or is hidden; going to the background lets go of the frame-sized targets.
 import UIKit
 import QuartzCore
 import Metal
 import ColdGasLayout
+import ColdGasQuality
 
 final class StageView: UIView, CAMetalDisplayLinkDelegate {
     override class var layerClass: AnyClass { CAMetalLayer.self }
@@ -14,7 +18,20 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     private var link: CAMetalDisplayLink?
     private var start = CACurrentMediaTime()
     private var stats = FrameStats()
-    private var pendingSize: CGSize?
+    /// The drawable the layout wants (pixels), applied by the settler at the top of a frame (0430).
+    private var wantSize = PixelSize(w: 0, h: 0)
+    private var settler = DrawableSettler()
+    /// The next frame applies the wanted size at once (back from the background: no stretched frame on the way in).
+    private var forceSize = false
+    /// Why the link is paused, if it is (0434).
+    private var offscreen = (background: false, inactive: false)
+    private var pausedWhy = ""
+    /// The last presentation target, for the hitch signpost (0436).
+    private var lastTarget: CFTimeInterval = 0
+    #if DEBUG
+    /// `-pose-cycle` (0430): the frame times between resizes, per posture.
+    private var poseMeter = PoseMeter()
+    #endif
     private var bench: Bench?
     /// `-perf` (0296, PerfProbe.swift): the window measured, when the first frame was drawn, and whether it has reported.
     private var perfBench: Bench?
@@ -48,20 +65,23 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         if let which = Launch.value("-replay") { load(course: nil, vector: which) }
 
         // No GPU work off screen (iOS kills an app that encodes in the background); the run pauses as it loses the screen.
-        // 0405: off screen, the frame's own targets (redrawn from scratch every frame) are volatile: iOS may take their memory back
-        // without asking, before it would end the app; on the way back they're the app's again (contents don't matter).
-        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.link?.isPaused = true; MainActor.assumeIsolated { PerfCenter.shared.paused() }
-            if let r = self?.renderer { let mb = Double(r.targetsVolatile(true)) / 1048576; if PerfProbe.on || Launch.bench { print(String(format: "MEMORY background: %.1f MB of frame targets volatile", mb)) } }
+        // Heat and Low Power Mode go to the one governor (QualityCenter observes them itself).
+        // Inactive (Control Center, a banner, the app switcher): the link pauses and the frame's own targets are volatile (0405:
+        // iOS may take that memory back without asking; nothing is rebuilt on return). In the background they're released
+        // outright (0434: the idle renderers too), and the first frame back remakes them.
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.offscreen.background = true; self?.updateRunning(); self?.releaseForBackground() }
+        nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.offscreen.background = false; self?.updateRunning() }
+        nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { Game.shared.resignActive() }
+            self?.offscreen.inactive = true; self?.updateRunning()
+            if let r = self?.renderer { let mb = Double(r.targetsVolatile(true)) / 1048576; if PerfProbe.on || Launch.bench { print(String(format: "MEMORY inactive: %.1f MB of frame targets volatile", mb)) } }
         }
-        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+        nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.renderer?.targetsVolatile(false)
-            self?.lastFrame = 0; self?.link?.isPaused = false
+            self?.offscreen.inactive = false; self?.updateRunning()
         }
-        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Game.shared.resignActive() } }
-        NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }
-        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }
-        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in self?.shed() }
+        nc.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in self?.shed() }
     }
     required init?(coder: NSCoder) { nil }
     private var device: MTLDevice?
@@ -82,7 +102,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     }
     /// Draw `r` from the next frame; the renderer it replaces lets go of its targets, its track and its dents (0299, Renderer.idle).
     private func show(_ r: Renderer) {
-        if let old = renderer, old !== r { old.idle() }
+        if let old = renderer, old !== r { old.idle(); (r as AnyObject as? TemporalHistory)?.resetHistory(.resume) }
         renderer = r
     }
     /// Start building `course`'s renderer if it isn't built or building (0302): the title's flight then overlaps the build.
@@ -148,6 +168,52 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         let before = renderers.count
         renderers = renderers.filter { $0.value === renderer }
         if before > renderers.count { print("MEMORY warning: dropped \(before - renderers.count) idle renderer(s)") }
+        if link?.isPaused ?? true { renderer?.releaseTargets() }   // 0434: off screen, the drawn one's targets go too
+        Signs.event("memory-warning", "\(before - renderers.count) renderers")
+    }
+
+    // --- Off screen (0434) ---------------------------------------------------------------------------
+    /// The link runs only while the stage can be seen: a window, not hidden, the app active and in the foreground.
+    private func updateRunning() {
+        guard let l = link else { return }
+        let run = window != nil && !isHidden && !offscreen.background && !offscreen.inactive
+        let why = "\(offscreen.background ? " background" : "")\(offscreen.inactive ? " inactive" : "")\(window == nil ? " no-window" : "")\(isHidden ? " hidden" : "")"
+        if run == !l.isPaused {
+            if !run && why != pausedWhy { pausedWhy = why; print("STAGE paused\(why)") }
+            return
+        }
+        pausedWhy = why
+        l.isPaused = !run
+        if run {
+            lastFrame = 0; lastTarget = 0
+            forceSize = true
+            (renderer as AnyObject as? TemporalHistory)?.resetHistory(.resume)
+        } else {
+            MainActor.assumeIsolated { PerfCenter.shared.paused() }
+        }
+        print("STAGE \(run ? "drawing" : "paused")\(why)")
+        Signs.event("stage", run ? "drawing" : "paused")
+    }
+    override func didMoveToWindow() { super.didMoveToWindow(); updateRunning() }
+    override var isHidden: Bool { didSet { if isHidden != oldValue { updateRunning() } } }
+    /// In the background (0434): the idle renderers and the drawn one's frame-sized targets go, so iOS keeps the app longer.
+    /// They come back on the first frame (the pipelines, the meshes and the archive stay, so it's a few ms, once).
+    private func releaseForBackground() {
+        let before = PerfCenter.footprint() ?? 0, gpuBefore = residentBytes()
+        let n = renderers.count
+        renderers = renderers.filter { $0.value === renderer }
+        renderer?.releaseTargets()
+        let gpuAfter = residentBytes()
+        // A moment of background time so the frames in flight finish and their targets really go before iOS suspends the
+        // app (a main-queue timer alone wouldn't fire until it came back).
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "release-gpu") { UIApplication.shared.endBackgroundTask(task) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let after = PerfCenter.footprint() ?? 0
+            print(String(format: "MEMORY background: footprint %.0f MB → %.0f MB, Metal %.0f MB → %.0f MB (%d idle renderer(s) dropped, targets released)",
+                         Double(before) / 1e6, Double(after) / 1e6, Double(gpuBefore) / 1e6, Double(gpuAfter) / 1e6, max(0, n - 1)))
+            UIApplication.shared.endBackgroundTask(task)
+        }
     }
     private func startLinkIfNeeded() { if link == nil { startLink() } }
     /// One fixed rate (0280): the governor's cadence, min = max, so every frame is shown for the same time (a 60–120 range
@@ -162,7 +228,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         let scale = window?.screen.nativeScale ?? UIScreen.main.nativeScale
-        pendingSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        wantSize = PixelSize(w: Int((bounds.width * scale).rounded()), h: Int((bounds.height * scale).rounded()))
         metal.contentsScale = scale
     }
 
@@ -174,6 +240,8 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         l.delegate = self
         l.add(to: .main, forMode: .common)
         link = l
+        offscreen.background = UIApplication.shared.applicationState == .background
+        updateRunning()   // started while off screen (launched behind the lock screen, a call): paused at once
         start = CACurrentMediaTime()
         if Launch.bench && !Launch.freedrive { bench = Bench(seconds: 10) }
     }
@@ -202,7 +270,19 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         }
         r.cam.framing = framing
         lastFrame = now0
-        if let s = pendingSize, s.width > 0, s.height > 0 { metal.drawableSize = s; pendingSize = nil }
+        // 0430: the drawable follows the layout once the size has settled; nothing but the frame-sized targets is remade.
+        if let s = settler.want(wantSize, force: forceSize) {
+            #if DEBUG
+            poseMeter.resized(to: s, knobs: MainActor.assumeIsolated { QualityCenter.shared.knobs }, compiles: r.compilesAfterLaunch)
+            #endif
+            metal.drawableSize = CGSize(width: s.w, height: s.h)
+            MainActor.assumeIsolated { QualityCenter.shared.panel(pixels: Double(s.pixels)) }
+            if settler.resizes > 0 { (r as AnyObject as? TemporalHistory)?.resetHistory(.resize) }
+            Signs.event("resize", "\(s)")
+            print("DRAWABLE \(s) (\(s.pixels) px) · \(MainActor.assumeIsolated { QualityCenter.shared.knobs }) · resizes \(settler.resizes)")
+        }
+        forceSize = false
+        r.knobs = MainActor.assumeIsolated { QualityCenter.shared.knobs }
         let cpu0 = CACurrentMediaTime()
         let tcEnc = PerfProbe.on ? PerfProbe.threadMs() : 0
         let b = bench
@@ -215,6 +295,17 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         r.draw(into: update.drawable, time: drawT) { gpu in b?.gpu(gpu); pb?.gpu(gpu) }
         let now = CACurrentMediaTime()
         stats.add(interval: update.targetPresentationTimestamp, cpu: (now - cpu0) * 1000)
+        MainActor.assumeIsolated { QualityCenter.shared.noteCPU(ms: (now - cpu0) * 1000) }
+        // 0436: a hitch (a frame shown for more than 1.5 of the cadence's intervals) on the Points of Interest lane.
+        let target = update.targetPresentationTimestamp
+        if lastTarget > 0 {
+            let gap = (target - lastTarget) * 1000, period = 1000 / Double(linkCadence)
+            if gap > period * 1.5 { Signs.event("hitch", String(format: "%.1f ms at %d Hz", gap, linkCadence)) }
+            #if DEBUG
+            poseMeter.frame(intervalMs: gap, cpuMs: (now - cpu0) * 1000, period: period)
+            #endif
+        }
+        lastTarget = target
         InputLag.frame(target: update.targetPresentationTimestamp)
         MainActor.assumeIsolated { PerfCenter.shared.frame(present: update.targetPresentationTimestamp, cadence: r.cadence, scale: r.scale) }   // 0300
         if stats.firstFrame {

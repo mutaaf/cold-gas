@@ -60,6 +60,13 @@ mostly out of view once you leave the apron:
 - **CPU** ≤ 1 ms main thread: quadtree selection, uploads (≤ 2 tiles a frame), the sim (2 ticks at 120 Hz:
   ≈ 40 µs), the streamed colliders (one 16 m cell a tick at most).
 
+**When it doesn't fit (0432):** the one governor (NATIVE.md §4, `ColdGasQuality`) sheds in a fixed order: pixels at 120 Hz,
+then 80 Hz, then 60 Hz and pixels to 0.5, then the shadow every other frame, SSR, the mirror, `density` 0.75 (grass cut to
+two thirds today; scatter when track C reads it), AO, `lodBias` +1, the lit air, `density` 0.5 (no grass). The world reads
+`knobs.worldQuality` (2 full, 1 cut, 0 off) and `knobs.density`/`knobs.lodBias` directly; none of them changes a collider,
+the drive's physics or a scored run. On the Duo the budget is per panel: tabletop draws the top panel only (2.74 M pixels at
+3×, 47.9 % of the window), so it starts sharper (0.9) than book (5.73 M, 0.8).
+
 The bench: `-freedrive -bench` drives the autopilot along a road out from the apron for 10 s and prints `BENCH`
 with frame times and the world's counters (tiles drawn, triangles, instances, uploads, cache MB).
 
