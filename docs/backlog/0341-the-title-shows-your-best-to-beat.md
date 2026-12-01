@@ -1,7 +1,7 @@
 ---
 id: 0341
 title: A returning player's title shows their best on the selected course, one line, to beat
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: engagement

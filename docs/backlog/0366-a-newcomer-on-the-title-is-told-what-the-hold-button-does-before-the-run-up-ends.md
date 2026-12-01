@@ -1,7 +1,7 @@
 ---
 id: 0366
 title: On a first run the run-up's HOLD CLIMB button says what happens when held, and the wait before the hold shows a countdown
-status: proposed
+status: ready
 priority: P2
 size: S
 lens: engagement
