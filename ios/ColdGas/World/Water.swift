@@ -194,7 +194,7 @@ final class WaterView: WorldLayer {
     init?(device: MTLDevice, sea: Sea) {
         self.device = device; self.sea = sea
         guard let lib = device.makeDefaultLibrary(), let k = lib.makeFunction(name: "cg_water_waves"),
-              let cp = try? device.makeComputePipelineState(function: k) else { return nil }
+              let cp = (try? PipelineStats.time { try device.makeComputePipelineState(function: k) }) else { return nil }
         wavesPipe = cp
         func pipe(_ v: String, _ f: String) -> MTLRenderPipelineState? {
             let d = MTLRenderPipelineDescriptor()
@@ -207,7 +207,7 @@ final class WaterView: WorldLayer {
             }
             d.depthAttachmentPixelFormat = Renderer.depthFormat
             d.rasterSampleCount = Renderer.samples
-            return try? device.makeRenderPipelineState(descriptor: d)
+            return (try? PipelineStats.time { try device.makeRenderPipelineState(descriptor: d) })
         }
         guard let s = pipe("cg_water_vertex", "cg_water_fragment"), let w = pipe("cg_wake_vertex", "cg_wake_fragment"),
               let p = pipe("cg_spray_vertex", "cg_spray_fragment") else { return nil }
@@ -277,7 +277,7 @@ final class WaterView: WorldLayer {
         // 8-bit's tiles step: its waves are baked at whole steps of the clock, so they jump as a sprite's frames do.
         let bakeT = look == .pixel ? (t * look.waterHz).rounded(.down) / look.waterHz : t
         lastBake = t; baked = true; stats.bakes += 1
-        guard let e = cmd.makeComputeCommandEncoder() else { return }
+        guard let e = cmd.computePass("water") else { return }
         e.label = "water waves"
         e.setComputePipelineState(wavesPipe)
         e.setTexture(disp, index: 0); e.setTexture(slope, index: 1)

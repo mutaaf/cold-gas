@@ -359,7 +359,11 @@ final class Game: ObservableObject {
     private func driveFrame(dt: Double) {
         guard let fd = freeDrive else { return }
         // The drive's renderer is built off the main thread on first use: hook it up once it's the one drawing.
-        if let r = stage?.renderer, r.courseKey == fd.course.id, r.drive !== fd { r.drive = fd; fd.attach(device: r.device) }
+        if let r = stage?.renderer, r.courseKey == fd.course.id, r.drive !== fd {
+            let t0 = CACurrentMediaTime()
+            r.drive = fd; fd.attach(device: r.device)
+            PerfProbe.noteStall((CACurrentMediaTime() - t0) * 1000)   // 0403: what hooking the drive up held the main thread for
+        }
         fd.handbrake = controls.handbrake && !paused
         if !paused { fd.frame(dt: min(dt, 0.1)); driveClock += dt }
         stage?.renderer?.liveTime = fd.liveTime

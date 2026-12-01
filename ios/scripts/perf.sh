@@ -4,6 +4,7 @@
 #   scripts/perf.sh <ColdGas.app> [out.txt]       on the simulator (make perf)
 #   LOOKS="real" SCENES="title show" …            a subset
 #   REPEAT=3                                      each cell that many times (the table keeps the median)
+#   PERF_ARGS="-gpu-timing"                       extra launch flags (0400: -gpu-timing splits the frame per pass on the simulator)
 # The simulator is "ColdGas iPhone" (SIM_ID overrides); it's shared with other sessions, so the run holds
 # /tmp/coldgas-sim.lock, installs a private copy of the .app, launches with -mute and shuts the simulator down after.
 # The simulator's GPU timings say nothing about a phone's: read CPU, draws, passes and memory here, GPU on a phone
@@ -54,7 +55,7 @@ for look in $LOOKS; do
       xcrun simctl terminate "$ID" "$BID" 2>/dev/null || true
       # shellcheck disable=SC2046
       line=$(t $((SECS + 60)) xcrun simctl launch --console --terminate-running-process "$ID" "$BID" -mute -look "$look" \
-        -perf "$SECS" -perf-scene "$scene" $(scene_args "$scene") 2>&1 | grep -m1 '^PERF ')
+        -perf "$SECS" -perf-scene "$scene" $(scene_args "$scene") ${PERF_ARGS:-} 2>&1 | grep -m1 '^PERF ')
       [ -n "$line" ] || line="PERF scene=$scene look=$look failed=1"
       echo "$line" | tee -a "$OUT"
     done

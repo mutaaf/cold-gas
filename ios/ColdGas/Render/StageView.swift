@@ -210,7 +210,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         InputLag.frame(target: update.targetPresentationTimestamp)
         MainActor.assumeIsolated { PerfCenter.shared.frame(present: update.targetPresentationTimestamp, cadence: r.cadence, scale: r.scale) }   // 0300
         if stats.firstFrame {
-            firstFrameAt = now; PerfProbe.launchMs = PerfProbe.sinceProcessStart()
+            firstFrameAt = now; PerfProbe.launchMs = PerfProbe.sinceProcessStart(); PipelineStats.firstFrame = true
             Ready.mark("frame")
         }
         if let pb {
@@ -218,18 +218,21 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
             pb.frame(target: update.targetPresentationTimestamp, cpu: tc1 - tc0, enc: tc1 - tcEnc)
             if pb.done {
                 perfBench = nil; perfDone = true
-                print(pb.perfLine(look: Look.current.rawValue, cadence: linkCadence, scale: r.scale, size: metal.drawableSize, gpuBytes: residentBytes()))
+                print(pb.perfLine(look: Look.current.rawValue, cadence: linkCadence, scale: r.scale, size: metal.drawableSize, gpuBytes: residentBytes(), timing: r.timing))
                 fflush(stdout)
                 Ready.mark("perf")
                 exit(0)
             }
         }
         if stats.frames % 60 == 0 {
-            NotificationCenter.default.post(name: .frameStats, object: String(format: "%.0f fps · %.2f ms cpu\n%d×%d px · render %.0f%% · MSAA 4× · MetalFX · %d Hz · %@", stats.fps, stats.cpuAvg, Int(metal.drawableSize.width), Int(metal.drawableSize.height), r.scale * 100, r.cadence, Look.current.title))
+            var line = String(format: "%.0f fps · %.2f ms cpu\n%d×%d px · render %.0f%% · MSAA 4× · MetalFX · %d Hz · %@", stats.fps, stats.cpuAvg, Int(metal.drawableSize.width), Int(metal.drawableSize.height), r.scale * 100, r.cadence, Look.current.title)
+            // 0400: under a measurement (-gpu-timing, -bench, -perf), the GPU's frame and its two biggest passes.
+            if r.timing.source != .off { line += String(format: "\nGPU %.2f ms (%@) · %@", r.timing.times.frameAvg, r.timing.source.rawValue, r.timing.times.top(2)) }
+            NotificationCenter.default.post(name: .frameStats, object: line)
         }
         if let b = bench {
             b.frame(target: update.targetPresentationTimestamp, cpu: (now - cpu0) * 1000)
-            if b.done { bench = nil; b.report(compiles: r.compilesAfterLaunch, launchMs: r.launchCompileMs, size: metal.drawableSize); if let fd = MainActor.assumeIsolated({ Game.shared.freeDrive }) { print("BENCH freedrive \(fd.statsLine)") }; print("BENCH look \(Look.current.rawValue) cadence \(r.cadence)"); print(String(format: "BENCH render-scale %.2f thermal %d lowpower %d · passes (ms) %@", r.scale, ProcessInfo.processInfo.thermalState.rawValue, ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0, r.passTimes.report())) }
+            if b.done { bench = nil; b.report(compiles: PipelineStats.summary.count, launchMs: r.launchCompileMs, size: metal.drawableSize); if let fd = MainActor.assumeIsolated({ Game.shared.freeDrive }) { print("BENCH freedrive \(fd.statsLine)") }; print("BENCH look \(Look.current.rawValue) cadence \(r.cadence)"); print(String(format: "BENCH render-scale %.2f thermal %d lowpower %d · passes (ms, %@) %@", r.scale, ProcessInfo.processInfo.thermalState.rawValue, ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0, r.timing.source.rawValue, r.passTimes.report())) }
         }
     }
 }
