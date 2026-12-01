@@ -48,8 +48,16 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         if let which = Launch.value("-replay") { load(course: nil, vector: which) }
 
         // No GPU work off screen (iOS kills an app that encodes in the background); the run pauses as it loses the screen.
-        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.link?.isPaused = true; MainActor.assumeIsolated { PerfCenter.shared.paused() } }
-        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.lastFrame = 0; self?.link?.isPaused = false }
+        // 0405: off screen, the frame's own targets (redrawn from scratch every frame) are volatile: iOS may take their memory back
+        // without asking, before it would end the app; on the way back they're the app's again (contents don't matter).
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.link?.isPaused = true; MainActor.assumeIsolated { PerfCenter.shared.paused() }
+            if let r = self?.renderer { let mb = Double(r.targetsVolatile(true)) / 1048576; if PerfProbe.on || Launch.bench { print(String(format: "MEMORY background: %.1f MB of frame targets volatile", mb)) } }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.renderer?.targetsVolatile(false)
+            self?.lastFrame = 0; self?.link?.isPaused = false
+        }
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Game.shared.resignActive() } }
         NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }

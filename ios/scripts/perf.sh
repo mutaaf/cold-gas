@@ -39,6 +39,13 @@ scene_args() {
 t() { local s=$1; shift; "$@" & local p=$!; ( sleep "$s"; kill $p 2>/dev/null ) 2>/dev/null & local w=$!; wait $p 2>/dev/null; local rc=$?; kill $w 2>/dev/null; return $rc; }
 
 # PERF_LOCKED=1: the caller holds the lock (several runs in one session) and shuts the simulator down itself.
+# 0400: the lock is a file the Mac's tools hold with flock(2) (lockf(1), Python's fcntl.flock); a mkdir lock waited forever
+# beside one. If it's a file (or absent), run again under lockf, which shuts the simulator down after; a directory (an older
+# script's) is waited for as before.
+if [ -z "${PERF_LOCKED:-}" ] && [ ! -d "$LOCK" ]; then
+  lockf -k "$LOCK" env PERF_LOCKED=1 "$0" "$@"; rc=$?
+  xcrun simctl shutdown "$ID" 2>/dev/null; exit $rc
+fi
 if [ -z "${PERF_LOCKED:-}" ]; then
   until mkdir "$LOCK" 2>/dev/null; do echo "perf.sh: waiting for $LOCK"; sleep 10; done
   trap 'rmdir "$LOCK" 2>/dev/null; [ -d "$LOCK" ] || xcrun simctl shutdown "$ID" 2>/dev/null; true' EXIT

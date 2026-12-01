@@ -58,7 +58,13 @@ struct ObjectU { var model = matrix_identity_float4x4, normal = matrix_identity_
 struct PlumeU { var origin = SIMD4<Float>(), dir = SIMD4<Float>(), extra = SIMD4<Float>() }
 
 final class Renderer {
-    static let hdrFormat = MTLPixelFormat.rgba16Float, ldrFormat = MTLPixelFormat.bgra8Unorm, depthFormat = MTLPixelFormat.depth32Float
+    /// The lit frame (0401): rg11b10Float, 4 bytes a pixel, where rgba16Float took 8. Nothing reads its alpha (the film, the bloom
+    /// and the glows read rgb; blending reads the source's alpha only), so half of every byte the frame's resolve, the lamps'
+    /// glow pass (a load and a store), bloom's bright pass and the film move was an alpha channel and half-floats' extra bits
+    /// the tone curve never shows. The tile memory a 4× MSAA pixel takes drops from 48 to 32 bytes with depth. `-hdr16`
+    /// draws the old way, for an A/B on a phone.
+    static let hdrFormat: MTLPixelFormat = Launch.args.contains("-hdr16") ? .rgba16Float : .rg11b10Float
+    static let ldrFormat = MTLPixelFormat.bgra8Unorm, depthFormat = MTLPixelFormat.depth32Float
     static let drawableFormat = MTLPixelFormat.bgra8Unorm
     static let samples = 4, inFlight = 3, shadowSize = 2048
     /// The key light's depth (0297): 16-bit unorm, half of depth32Float's 16 MB and its bandwidth. Its ortho box is 139 m deep, so a
@@ -417,6 +423,10 @@ final class Renderer {
             }
             openSpin = st.wheels.map { Renderer.openFace(device: device, $0.spinPart) }
             rotorSub = st.wheels.first?.steerPart.submeshes.firstIndex { $0.material.name == "roadster-rotor" } ?? -1
+            // 0403: the physical sky's LUTs and their four pipelines here, on the renderer's build thread, through the archive;
+            // they were made on the first drive frame that wanted them, on the main thread (four compiles, a hitch).
+            skyLUT = SkyLUT(device: device, library: lib, archive: archive)
+            archive.save()
         }
         applyThermal()
     }
@@ -510,6 +520,26 @@ final class Renderer {
         scaler = nil
         #endif
     }
+    /// 0405: the frame's own targets (everything ensureTargets makes, and the key light's map: each frame draws them from scratch)
+    /// volatile while the app is off screen, so iOS can take that memory without ending the app; non-volatile again before the
+    /// next frame. Their contents never matter (a purged one comes back undefined and is drawn over), so nothing is rebuilt. The
+    /// frames in flight finish first. Returns the bytes it marked.
+    @discardableResult func targetsVolatile(_ v: Bool) -> Int {
+        // (A frame that hasn't finished in 0.3 s isn't waited for: no hang on the way to the background. The link is paused
+        // first, so nothing new is encoded meanwhile.)
+        var held = 0
+        for _ in 0..<Renderer.inFlight where gate.wait(timeout: .now() + 0.3) == .success { held += 1 }
+        defer { for _ in 0..<held { gate.signal() } }
+        var n = 0
+        let list: [MTLTexture?] = [hdr, ldr, upscaled, depthRes, mirrorRaw, mirrorTex, bloomOut, shadowMap === dummyDepth ? nil : shadowMap] + bloomChain.map { $0 }
+        for case let t? in list where t.storageMode != .memoryless {
+            t.setPurgeableState(v ? .volatile : .nonVolatile); n += Renderer.bytes(t)
+        }
+        volatileBytes = v ? n : 0
+        return n
+    }
+    /// What targetsVolatile last marked (0 while drawn).
+    private(set) var volatileBytes = 0
     private func ensureTargets(outW: Int, outH: Int, look: Look) {
         // 8-bit draws a fixed grid of whole blocks (the last row and column cut by the screen's edge); the others the governor's scale.
         let px = look == .pixel ? Look.pixelBlock(outW: outW, outH: outH) : 1
@@ -747,7 +777,7 @@ final class Renderer {
         let sp = MTLRenderPassDescriptor()
         sp.depthAttachment.texture = shadowMap; sp.depthAttachment.loadAction = .clear; sp.depthAttachment.clearDepth = 1; sp.depthAttachment.storeAction = .store
         if !skip.contains("shadow"), let e = cmd.pass(sp, "shadow") {
-            e.setRenderPipelineState(shadowPipe); e.setDepthStencilState(dsShadow); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01)
+            e.setRenderPipelineState(shadowPipe); e.setDepthStencilState(dsShadow); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01); e.setCullMode(.none)
             e.setVertexBuffer(fb, offset: 0, index: 1)
             drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true, shadow: true)
             if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true, shadow: true) }
@@ -769,6 +799,7 @@ final class Renderer {
                 e.setFragmentBuffer(lightsBuf, offset: 0, index: 3); e.setFragmentBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
                 e.setFragmentTexture(shadowMap, index: 3); e.setFragmentTexture(stage.wetMask ?? dummy, index: 5); e.setFragmentTexture(dummy, index: 6)
                 setEnv(e)
+                unbind()   // 0404: a new encoder: nothing drawMesh set is on it
                 mirrorDraw = true; frontFace = .clockwise
                 drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true, standingOnly: true)
                 if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true) }
@@ -780,7 +811,7 @@ final class Renderer {
                 }
                 if let c = stage.complex, !skip.contains("complex"), sphereVisible(c.center, c.radius, mu.viewProj) {
                     drawMesh(e, c.mesh, matsIndex: complexMats, model: matrix_identity_float4x4, opaqueOnly: true)
-                    if !skip.contains("glints") { glintsDraw(e, c, beaconK: beaconK, pipe: mirrorGlintPipe) }
+                    if !skip.contains("glints") { glintsDraw(e, c, beaconK: beaconK, pipe: mirrorGlintPipe); unbind() }
                 }
                 frontFace = .counterClockwise; mirrorDraw = false
                 e.endEncoding()
@@ -806,6 +837,7 @@ final class Renderer {
             e.setVertexBytes(&lookU, length: MemoryLayout<LookU>.stride, index: 4)
             e.setFragmentTexture(shadowMap, index: 3); e.setFragmentTexture(stage.wetMask ?? dummy, index: 5); e.setFragmentTexture(wantMirror ? (mirrorTex ?? dummy) : dummy, index: 6)
             setEnv(e)
+            unbind()   // 0404: drawMesh's state is kept across its calls until something else sets state on the encoder
             if !skip.contains("static") { drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true) }
             if dressStatic, let p = dressing.props { drawMesh(e, p, matsIndex: dressMats, model: stageM, opaqueOnly: true) }
             if !skip.contains("parked") { parkedDraw(e, t: simT, shadow: false, cull: u.viewProj) }
@@ -816,18 +848,20 @@ final class Renderer {
             if complexOn, let c = stage.complex { drawMesh(e, c.mesh, matsIndex: complexMats, model: stageM, opaqueOnly: true) }
             if let dv { dv.drawWorld(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj, quality: max(0, 2 - shed)); setEnv(e) }
             else if !skip.contains("marks") { skids?.draw(e, frame: fb, look: &lookU) }
+            unbind()   // (the world's or the marks' own pipelines, buffers and textures)
             // The sky where nothing opaque stands (far plane, depth read).
             e.setCullMode(.none); e.setDepthStencilState(dsRead); e.setDepthBias(0, slopeScale: 0, clamp: 0); e.setRenderPipelineState(sky)
             e.setFragmentTexture(skyTex ?? dummy, index: 15); e.setFragmentTexture(skyTex != nil ? (skyLUT?.clouds ?? dummy) : dummy, index: 16)
             e.tris(3)
             if let dv { dv.drawWorldLate(e, frame: fb, look: &lookU, shadow: shadowMap, sky: skyTex ?? dummy, viewProj: u.viewProj); setEnv(e); e.setVertexBuffer(fb, offset: 0, index: 1); e.setFragmentBuffer(fb, offset: 0, index: 1) }
+            unbind()   // (the sky's state, and the late layers')
             if complexOn, let c = stage.complex, !skip.contains("translucent") {
                 // rocket.js's draw order: the lattice, the beams, then the lamps over them.
                 for (k, s) in c.mesh.submeshes.enumerated() where s.material.transparent {
                     if s.material.effect == 4 ? skip.contains("floodbeams") : skip.contains("lattice") { continue }
                     drawMesh(e, c.mesh, matsIndex: complexMats, model: stageM, opaqueOnly: false, from: k, to: k + 1)
                 }
-                if !skip.contains("glints") && !away { glintsDraw(e, c, beaconK: beaconK, pipe: glintPipe) }
+                if !skip.contains("glints") && !away { glintsDraw(e, c, beaconK: beaconK, pipe: glintPipe); unbind() }
             }
             if !skip.contains("translucent") {
                 if !away, !Launch.args.contains("-flat-sets"), let p = dressing.paint { drawMesh(e, p, matsIndex: paintMats, model: stageM, opaqueOnly: false, textures: dressing.textures) }
@@ -1166,6 +1200,16 @@ final class Renderer {
     }
 
     private var mirrorDraw = false
+    /// 0404: what drawMesh last set on the encoder being drawn, kept across its calls. Anything else that sets state between
+    /// drawMesh calls (the world, the sky, the marks, the glints, a new pass) calls unbind() after, and the next call sets
+    /// everything again. (Buffers 1, 3, 4 and textures 3, 5–8, 14 belong to the pass's setup, not to this.)
+    private struct Bound {
+        var pipe: MTLRenderPipelineState?, ds: MTLDepthStencilState?, cull = -1, bias = SIMD2<Float>(.nan, .nan)
+        var t0: MTLTexture?, t1: MTLTexture?, t2: MTLTexture?, t4: MTLTexture?
+        var vertices: MTLBuffer?, front: MTLWinding?
+    }
+    private var bound = Bound()
+    private func unbind() { bound = Bound() }
     /// Each mesh's shadow casters as one draw (0297): its opaque, lit submeshes' indices, made absolute, in one buffer. Depth
     /// alone doesn't care which material a triangle has, so the shadow pass draws a mesh once instead of once a submesh (a
     /// parked car's dozen). Built the first time a mesh casts; keyed by its index buffer (dents move vertices, never indices).
@@ -1192,21 +1236,20 @@ final class Renderer {
             var o = ObjectU(model: model, normal: matrix_identity_float4x4)   // (the shadow vertex reads the model alone)
             e.setVertexBytes(&o, length: MemoryLayout<ObjectU>.stride, index: 2)
             e.setVertexBuffer(m.vertices, offset: 0, index: 0)
-            e.setCullMode(.none)
-            RenderStats.draw(indices: c.count); RenderStats.binds += 3
+            // (cull mode: none, set once by the shadow pass, 0404)
+            RenderStats.draw(indices: c.count); RenderStats.binds += 2
             e.drawIndexedPrimitives(type: .triangle, indexCount: c.count, indexType: .uint32, indexBuffer: ib, indexBufferOffset: 0)
             return
         }
         var o = ObjectU(model: model, normal: model.inverse.transpose)
         e.setVertexBytes(&o, length: MemoryLayout<ObjectU>.stride, index: 2)
-        e.setVertexBuffer(m.vertices, offset: 0, index: 0)
-        e.setFrontFacing(frontFace)
-        var binds = 3
-        defer { RenderStats.binds += binds }
-        // The state each submesh asks for, set only when it differs from the one before (0297): a mesh's submeshes mostly share
-        // a pipeline, a depth state, a cull mode, a bias and the dummy textures. (Per call: what's drawn between calls sets its own.)
-        var lastPipe: MTLRenderPipelineState?, lastDS: MTLDepthStencilState?, lastCull = -1, lastBias = SIMD2<Float>(.nan, .nan)
-        var lastTex: (MTLTexture?, MTLTexture?, MTLTexture?, MTLTexture?) = (nil, nil, nil, nil)
+        var binds = 1, b = bound
+        defer { RenderStats.binds += binds; bound = b }
+        // The state each submesh asks for, set only when it differs from what's on the encoder (0297 within a call; 0404 across
+        // consecutive calls: the car's parts, the wheels and the parked row share their pipelines, depth state and dummy textures).
+        // `bound` is forgotten (unbind) at each pass and wherever other code sets state between drawMesh calls.
+        if b.vertices !== m.vertices { e.setVertexBuffer(m.vertices, offset: 0, index: 0); b.vertices = m.vertices; binds += 1 }
+        if b.front != frontFace { e.setFrontFacing(frontFace); b.front = frontFace; binds += 1 }
         let texs = textures ?? stage.textures, dummy = dummy   // a set's dressing brings its own (0273)
         func tex(_ i: Int?) -> MTLTexture { i.flatMap { texs[$0].texture } ?? dummy }
         let mats = stageMats[matsIndex]
@@ -1226,20 +1269,20 @@ final class Renderer {
                 pipe = M.additive ? additive : translucent ? (k < mats.count && mats[k].flags.w & SetSurface.water != 0 ? setWaterPipe : blend) : (M.doubleSided ? opaqueCullNone : opaque)
                 ds = translucent || !M.depthWrite ? dsRead : dsWrite
             }
-            if pipe !== lastPipe { e.setRenderPipelineState(pipe); lastPipe = pipe; binds += 1 }
-            if ds !== lastDS { e.setDepthStencilState(ds); lastDS = ds; binds += 1 }
+            if pipe !== b.pipe { e.setRenderPipelineState(pipe); b.pipe = pipe; binds += 1 }
+            if ds !== b.ds { e.setDepthStencilState(ds); b.ds = ds; binds += 1 }
             let cull = M.doubleSided ? 0 : 1
-            if cull != lastCull { e.setCullMode(M.doubleSided ? .none : .back); lastCull = cull; binds += 1 }
+            if cull != b.cull { e.setCullMode(M.doubleSided ? .none : .back); b.cull = cull; binds += 1 }
             let bias = M.polygonOffset.map { SIMD2($0.1 * 1e-5, $0.0) } ?? SIMD2<Float>(0, 0)
-            if bias != lastBias { e.setDepthBias(bias.x, slopeScale: bias.y, clamp: 0); lastBias = bias; binds += 1 }
+            if bias != b.bias { e.setDepthBias(bias.x, slopeScale: bias.y, clamp: 0); b.bias = bias; binds += 1 }
             var mu = mats[k]
             if let tint { mu.color = tint }
             e.setFragmentBytes(&mu, length: MemoryLayout<MaterialU>.stride, index: 2); binds += 1
             let t0 = tex(M.map), t1 = tex(M.roughnessMap), t2 = tex(M.emissiveMap), t4 = tex(M.alphaMap)
-            if t0 !== lastTex.0 { e.setFragmentTexture(t0, index: 0); lastTex.0 = t0; binds += 1 }
-            if t1 !== lastTex.1 { e.setFragmentTexture(t1, index: 1); lastTex.1 = t1; binds += 1 }
-            if t2 !== lastTex.2 { e.setFragmentTexture(t2, index: 2); lastTex.2 = t2; binds += 1 }
-            if t4 !== lastTex.3 { e.setFragmentTexture(t4, index: 4); lastTex.3 = t4; binds += 1 }
+            if t0 !== b.t0 { e.setFragmentTexture(t0, index: 0); b.t0 = t0; binds += 1 }
+            if t1 !== b.t1 { e.setFragmentTexture(t1, index: 1); b.t1 = t1; binds += 1 }
+            if t2 !== b.t2 { e.setFragmentTexture(t2, index: 2); b.t2 = t2; binds += 1 }
+            if t4 !== b.t4 { e.setFragmentTexture(t4, index: 4); b.t4 = t4; binds += 1 }
             RenderStats.draw(indices: s.indexCount)
             e.drawIndexedPrimitives(type: .triangle, indexCount: s.indexCount, indexType: .uint32, indexBuffer: m.indices,
                                     indexBufferOffset: s.indexStart * 4, instanceCount: 1, baseVertex: s.vertexStart, baseInstance: 0)
