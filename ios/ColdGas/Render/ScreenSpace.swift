@@ -8,11 +8,12 @@ import Metal
 import MetalFX
 #endif
 import simd
+import ColdGasQuality
 
-/// What the thermal and ProMotion governor (Track D) may turn, read by the renderer at each frame's start. Set it on the main
+/// What the one quality governor (Track D, QualityCenter → RenderQualityFeed) turns, read by the renderer at each frame's start. Set it on the main
 /// thread; a stale read costs one frame. `-gpu-skip taa,ao,contact,ssr` turns the same off for a bench's attribution.
 struct RenderQuality: Equatable {
-    /// The render scale (of the display's pixels), or nil for the renderer's own governor. Clamped to 0.5 … the thermal cap.
+    /// The render scale (of the display's pixels) the governor set (0432: QualityCenter); informational, the renderer reads the knobs.
     var renderScale: Float?
     /// Real's jitter and temporal resolve (MetalFX's temporal scaler, or the own TAA). Off: MSAA and the spatial scaler alone.
     var temporal = true
@@ -26,6 +27,21 @@ struct RenderQuality: Equatable {
     static let full = RenderQuality()
     static let lean = RenderQuality(renderScale: nil, temporal: true, ao: false, contactShadows: false, ssr: false)
     nonisolated(unsafe) static var current = RenderQuality.full
+}
+
+extension RenderQuality {
+    /// What the one governor's knobs allow (0432): AO and the contact shadows with `.ambientOcclusion`, SSR with
+    /// `.reflections`; the temporal resolve stays on until the bottom rungs (density 0.5: the last rung, or a critical phone).
+    /// The scale is the knobs' (the renderer reads `knobs.renderScale` itself; it's here so a reader sees the whole state).
+    init(_ k: QualityKnobs) {
+        self.init(renderScale: k.renderScale, temporal: k.density > 0.5, ao: k.effects.contains(.ambientOcclusion),
+                  contactShadows: k.effects.contains(.ambientOcclusion), ssr: k.effects.contains(.reflections))
+    }
+}
+/// Hands the governor's knobs to `RenderQuality.current` when they change (never per frame).
+final class RenderQualityFeed: QualityConsumer {
+    static let shared = RenderQualityFeed()
+    func apply(_ knobs: QualityKnobs) { RenderQuality.current = RenderQuality(knobs) }
 }
 
 /// ScreenSpace.metal's TemporalU, field for field.
