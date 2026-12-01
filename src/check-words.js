@@ -179,17 +179,21 @@ function untrue(text, allowed, none, card) {
 // drop from the headline the card's own event name, filler words and the words that only label a result ("performance",
 // "verdict", "landing"), and the same from the verdict ("Rough landing" is "rough"). Nothing left, or the verdict, is an echo. Only the headline is read this way: a judge
 // may say "Perfect 10." in a remark. Not part of untrue(): a streaming headline can't be an echo until it's done.
-const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'performance', 'verdict', 'landing']);
+const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'from', 'performance', 'verdict', 'landing']);
 const echoWords = (text) => String(text || '').toLowerCase().replace(/\bline[\s-]+up\b/g, 'lineup')
-  .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map((w) => (w === '10' ? 'ten' : w));
+  .replace(/\b10(?:\.0+)?(?:\s*\/\s*10)?\b/g, 'ten').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+const bareOf = (text, event) => echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).join(' ');
 export function echoesVerdict(headline, card) {
-  if (!headline || !card?.verdict) return false;
-  const event = courseOf(card), said = echoWords(headline);
-  if (!said.length) return false;
-  const bare = (ws) => ws.filter((w) => !ECHO_FILLER.has(w) && w !== event).join(' ');
-  const left = bare(said);
-  return !left || left === bare(echoWords(card.verdict));
+  if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
+  const event = courseOf(card), left = bareOf(headline, event);
+  return !left || left === bareOf(card.verdict, event);
 }
+// While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10")?
+const mayEcho = (shown, card) => {
+  if (!card?.verdict || !card.facts) return false;
+  const event = courseOf(card), left = bareOf(shown, event), verdict = bareOf(card.verdict, event);
+  return !left || verdict === left || verdict.startsWith(`${left} `);
+};
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
 // event the card isn't (0376). Truth only: an echoed headline (0382) is true, and faithfulWords decides what to show.
@@ -240,6 +244,12 @@ export function liveFaithful(words, card, brief = '', done = false) {
     const shown = done ? closed : closed.replace(/\bthe\s*$/i, '');
     const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
     out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
+  }
+  // 0382: a headline that is (or may still become) the verdict again is never typed onto the eyebrow; once it's closed
+  // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
+  if (out.headline) {
+    const closed = done || WORD_KEYS.slice(1).some((k) => words[k]);
+    if (closed ? echoesVerdict(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
   }
   return out;
 }

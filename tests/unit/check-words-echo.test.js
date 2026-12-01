@@ -3,7 +3,7 @@
 // nothing to the verdict is swapped for the game's own line (0379's stunt name), as 0282/0372/0376 swap an untrue one.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { checkWords, faithfulWords, replacedLine, echoesVerdict } from '../../src/check-words.js';
+import { checkWords, faithfulWords, liveFaithful, replacedLine, echoesVerdict } from '../../src/check-words.js';
 import { localWords } from '../../src/panel.js';
 import { EVENT_NAME } from '../../src/stunt-name.js';
 import { userPrompt } from '../../src/worker/ai/prompt.js';
@@ -120,5 +120,38 @@ describe('0382: the 2026-11-18 production sample', () => {
       expect(out.replaced, `${s.course} ${s.i} ${s.words.headline}`).toEqual(['headline']);
       expect(out.words.headline).toBe(localWords(card).headline);
     }
+  });
+});
+
+describe('0382: the docked phone sheet never types the echo while the call streams', () => {
+  const card = CARDS.show;
+  const live = (w, done = false) => liveFaithful({ headline: '', engineer: '', coordinator: '', designer: '', ...w }, card, userPrompt(card), done).headline;
+  it('every prefix of an echo is held, while it streams and once it is closed', () => {
+    const line = 'THE SHOW PERFECT TEN';
+    for (let i = 1; i <= line.length; i++) expect(live({ headline: line.slice(0, i) }), line.slice(0, i)).toBe('');
+    expect(live({ headline: line, engineer: 'Sink' })).toBe('');
+    expect(live({ headline: line }, true)).toBe('');
+    expect(live({ headline: 'A PERFECT TEN PERFORMANCE', engineer: 'Sink rate' })).toBe('');
+  });
+  it('a headline that says something types as before', () => {
+    expect(live({ headline: 'A FLAWLESS DISPLAY OF' })).toBe('A FLAWLESS DISPLAY');
+    expect(live({ headline: 'A Flawless Display of Control', engineer: 'x' })).toBe('A Flawless Display of');   // the last word waits for done, as ever
+    expect(live({ headline: 'A Flawless Display of Control', engineer: 'x' }, true)).toBe('A Flawless Display of Control');
+    expect(live({ headline: 'A PERFECT DESCENT' }, true)).toBe('A PERFECT DESCENT');
+  });
+});
+
+describe('0382: more ways to write the verdict again', () => {
+  it('"10/10", "10.0" and "from" read as the verdict', () => {
+    for (const l of ['Perfect 10/10', 'Perfect 10.0', 'A Perfect Ten From The Show', 'PERFECT 10 / 10']) expect(echoesVerdict(l, CARDS.show), l).toBe(true);
+  });
+  it('a card with no facts is never read (nothing to swap in)', () => {
+    expect(echoesVerdict('Perfect 10', { verdict: 'Perfect 10' })).toBe(false);
+  });
+  it('an echo beside an untrue remark: both swapped, the receipt names both', () => {
+    const card = CARDS.show;
+    const out = faithfulWords({ ...words('PERFECT TEN'), coordinator: 'A thirty-six second hang.' }, card, localWords, userPrompt(card));
+    expect(out.replaced).toEqual(['headline', 'coordinator']);
+    expect(replacedLine(2, out.reasons)).toMatch(/repeated the verdict or said what the run didn’t do$/);
   });
 });

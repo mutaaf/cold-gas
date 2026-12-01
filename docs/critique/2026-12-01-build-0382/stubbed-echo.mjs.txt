@@ -18,6 +18,9 @@ for (const [label, opts] of [['phone', { viewport: { width: 390, height: 844 }, 
   await page.goto('http://localhost:4175/coldgas/?gfx=low');
   await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120000 });
   const mode = await page.evaluate(() => {
+    window.__eyebrows = new Set();
+    const el = document.querySelector('[data-r-headline]');
+    new MutationObserver(() => window.__eyebrows.add(el.textContent)).observe(el, { subtree: true, childList: true, characterData: true });
     const g = window.__coldgas, S = g.S;
     g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
     for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
@@ -37,6 +40,8 @@ for (const [label, opts] of [['phone', { viewport: { width: 390, height: 844 }, 
   await page.waitForTimeout(500);
   const inspect = await page.locator('[data-receipt] .rc-inspect').textContent().catch(() => '');
   await page.locator('[data-receipt]').screenshot({ path: `${OUT}/${label}-receipt.png` }).catch(() => {});
+  const seen = await page.evaluate(() => [...window.__eyebrows]);
+  console.log(label, 'eyebrows seen:', JSON.stringify(seen), 'anyEcho=', seen.some((t) => /perfect\s*(ten|10)/i.test(t)));
   console.log(label, mode, JSON.stringify(r), 'inspectHasModelLine=', inspect.includes(HEAD), 'errors=', errors);
   await page.close();
 }
