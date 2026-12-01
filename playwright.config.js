@@ -172,6 +172,18 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // while 3/4 cost 32-52. 58:91:115:95 moves 4/4's first 28 tests (phone-frame..results-header) into 3/4: ≈ 52 / 52 on the
 // six-run mean, and the worst shard of each run ≈ 59 / 40 / 42 / 65 / 54 / 66 against 68 / 51 / 53 / 68 / 67 / 68+.
 // Shards 1 and 2 keep their lists (--list diffed). Weights are test counts now: update them when a file moves the total.
+// Main then cancelled e2e 3/4 at 35 min on e1cf476 (98 of 115 done) and 592861c (96 of 115), none failed, and its one green
+// run between them (e1b835f) took 33.3 min: three of four main runs put ≈ 66-81 worker-minutes in shard 3. Normalising those
+// four whole runs (263d424, e1cf476, e1b835f, 592861c) by each job's runner speed (0.67-1.31), 58:91:115:95 is ≈ 37 / 36 / 64 /
+// 45 at speed 1: shard 3's files are heavy, not unlucky (263d424's 22.5 min was a 0.67× runner). 78:97:85:100 cuts 78 / 97 /
+// 85 / 100 tests ≈ 43 / 46 / 46 / 47 at speed 1 (shard 2 starts at first-run, 3 at lifecycle, 4 at restart-lets-go), the
+// best file-boundary cut (exhaustive search), and the worst shard of each run ≈ 55 / 58 / 60 / 58 against 53 / 80 / 66 / 81.
+// That pricing was blind: on main every file always ran in the same job, so a job's speed and its files' cost can't be told
+// apart. #553's own run of 78:97:85:100 then cancelled 2/4 at 35 min twice (85 and 86 of 97, none failed; every shard-2 file
+// ≈ 1.65× its main mean on both runners, near identical) while 3/4 ran 17.6 min, 1/4 26.9 and 4/4 31.4 on its re-run. Pricing
+// each test at the worse of its main mean and its #553 time (≈ 253 worker-minutes against main's ≈ 187), 85:79:101:95 cuts
+// 85 / 79 / 101 / 95 tests ≈ 59 / 63 / 66 / 66 (≈ 46 / 37 / 58 / 47 on main's means; shard 2 starts at focus-trap,
+// 3 at lazy-retry, 4 at retry), the best file-boundary cut of that worst case. Luck, not headroom: proposal #456 is the cure.
 // Check a cut with `PWTEST_SHARD_WEIGHTS=a:b:c:d npx playwright test --list --shard=N/4`.
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
@@ -179,7 +191,7 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '58:91:115:95';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '85:79:101:95';
 
 export default defineConfig({
   testDir: 'tests/e2e',
