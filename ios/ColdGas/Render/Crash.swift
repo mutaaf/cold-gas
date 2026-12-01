@@ -50,6 +50,11 @@ final class Crash {
     /// own effects, so a replay damages it the same way): the glass's three states, the lamps per corner, the aero panels
     /// hanging then going, the drive unit smoking.
     private(set) var damage = CarDamage()
+    /// 0337: each parked vehicle's glass and lamps (ParkedDamage), from the hits on it; the renderer draws them. `parkedShapes`
+    /// (the renderer's, from the meshes) and `parkedModel` (body i's model matrix now) place a hit in its frame.
+    private(set) var parkedDamage: [ParkedDamage] = []
+    var parkedShapes: [ParkedShape] = [] { didSet { parkedDamage = Array(repeating: ParkedDamage(), count: parkedShapes.count); debugParked() } }
+    var parkedModel: ((Int) -> simd_float4x4)?
     private var smokeAcc: Float = 0
     // Flash
     private(set) var flashPos = SIMD3<Float>(), flashS: Float = 0, flashT: Float = 0
@@ -126,9 +131,50 @@ final class Crash {
         cursor = 0; lastTick = -1; cutDone = false; adopted = false; slowK = 1; slowT = 0; bigHits = 0; ventT = 0; grind = 0; bigT = -10; flashT = 0
         head = 1; tail = 1; headFail = 0; tailFail = 0; headDead = false; tailDead = false; hazardT = -1; hazard = false; glass = false
         pieces.reset(); car.reset(); damage.reset(); smokeAcc = 0
+        for i in parkedDamage.indices where parkedDamage[i].hits > 0 { parkedDamage[i] = ParkedDamage() }
+        debugParked()
         for j in 0..<Crash.NS { sLife[j] = 0 }
         for j in 0..<Crash.NC { cLife[j] = 0 }
         for j in 0..<Crash.NM { mLife[j] = 0; mAlpha[j] = 0 }
+    }
+
+    /// `-parked-wreck` (Debug, shots): every parked vehicle drawn damaged: alternately its +z side's glass crazed or shattered
+    /// (the other side the other way), its windscreen crazed, a front and a rear lamp out.
+    private func debugParked() {
+        #if DEBUG
+        guard Launch.args.contains("-parked-wreck") else { return }
+        for i in parkedDamage.indices {
+            parkedDamage[i].glass = i % 2 == 0 ? [.shattered, .crazed, .crazed, .intact] : [.crazed, .shattered, .crazed, .intact]
+            parkedDamage[i].lampOut = [true, false, false, true]
+            parkedDamage[i].hits = 1
+        }
+        #endif
+    }
+
+    /// 0337: a hit on parked body `i` at world `p`: its glass and lamps, and on a pane shattering its glass on the ground and the
+    /// crunch (its own seed, so the event's sparks and chips stay crash.js's).
+    private func parkedHit(_ i: Int, at p: SIMD3<Float>, speed v: Float, tick: Int) {
+        guard i < parkedDamage.count, i < parkedShapes.count, let m = parkedModel?(i) else { return }
+        let l = m.inverse * SIMD4(p, 1)
+        // (the mesh's frame is width x, up y, length z: ParkedDamage's is length, up, across)
+        let c = parkedDamage[i].apply(local: (l.z, l.y, l.x), speed: v, shape: parkedShapes[i])
+        if log { print(String(format: "CRASH parked %d along, up, across (%.2f, %.2f, %.2f) %.1f m/s → glass %@ lamps %@", i, l.z, l.y, l.x, v, parkedDamage[i].glass.map { "\($0.rawValue)" }.joined(), parkedDamage[i].lampOut.map { $0 ? "x" : "o" }.joined())) }
+        guard let k = c.shattered else { return }
+        let sh = parkedShapes[i]
+        // Where that pane is, in the world: mid-flank or mid-end, at the glass's height (about 1.1 m).
+        let side: Float = k == 0 ? -1 : 1, end: Float = (k == 2 ? 1 : -1) * sh.front
+        let lp: SIMD3<Float> = k < 2 ? SIMD3(sh.cx, 1.1, side * sh.halfW * 0.92) : SIMD3(sh.cx + end * sh.halfL * 0.45, 1.1, 0)
+        let ld: SIMD3<Float> = k < 2 ? SIMD3(0, 0, side) : SIMD3(end, 0, 0)
+        let w4 = m * SIMD4(lp.z, lp.y, lp.x, 1), o4 = m * SIMD4(ld.z, ld.y, ld.x, 0)
+        let w = SIMD3(w4.x, w4.y, w4.z), o = SIMD3(o4.x, o4.y, o4.z)
+        let s0 = seed
+        reseed(tick, 577 + i * 13 + k)
+        for _ in 0..<28 {
+            chip(w + SIMD3(sgn() * 0.5, sgn() * 0.2, sgn() * 0.5), o * (0.5 + rnd() * 2) + carVel * 0.25 + SIMD3(sgn() * 1.2, 0.4 + rnd() * 1.6, sgn() * 1.2),
+                 0.008 + rnd() * 0.018, rnd() < 0.8 ? 0xd8e4ec : 0x9fb3c0, true)
+        }
+        seed = s0
+        if audible { Sound.shared.crunch(severity: 0.7, glass: true, seed: tick * 17 + i) }
     }
 
     private func spark(_ p: SIMD3<Float>, _ v: SIMD3<Float>, _ heat: Float, _ life: Float) {
@@ -253,6 +299,7 @@ final class Crash {
             puff(SIMD3(p.x + cos(a) * 0.3, p.y + 0.12, p.z + sin(a) * 0.3), SIMD3(cos(a) * sp + t.x * 0.25, 0.15 + rnd() * 0.8 * (0.4 + sev), sin(a) * sp + t.z * 0.25),
                  0.7, 5 + 6 * sev, 2.2 + rnd() * 1.8, onGround ? 0.2 + 0.12 * sev : 0.12, SIMD3(c, c * 0.97, c * 0.93))
         }
+        if e.body >= 0 { parkedHit(Int(e.body), at: p, speed: v, tick: e.tick) }
         // Parts tear off: the hardest-hit end loses what hangs off it. The canopy crazes when the roof or a shoulder takes it hard.
         tearOff(part, v, sev, n)
         if glassy && v > 6 && !glass { glass = true; car.crazed = true }

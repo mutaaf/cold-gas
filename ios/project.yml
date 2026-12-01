@@ -61,6 +61,8 @@ targets:
         product: ColdGasWorld
       - package: ColdGasCore
         product: ColdGasAudio
+      - package: ColdGasCore
+        product: ColdGasQuality
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mutaafaziz.coldgas

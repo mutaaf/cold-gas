@@ -22,6 +22,8 @@ final class SoundFeed {
     private var bank = [0.0, 0.0], bankT = [-1.0, -1.0]
     private var airT = 0.0, wasAir = false, airVy = 0.0, landT = -10.0, clock = 0.0
     private var surf = (paved: 1.0, gravel: 0.0, grass: 0.0, wet: 0.0, concrete: 1.0)
+    /// 0339: what the tyres are on, as the ground's matter (GroundMatter: soaked soil is mud, high water is ice).
+    private(set) var matter = GroundMatter.concrete
     private var surfT = 0.0, ambT = 0.0, birdT = 2.0, seed = 1
     private var prevPos = SIMD2<Double>(0, 0), passT = -1.0
     private var trees = 0.0, coast = 0.0
@@ -42,6 +44,7 @@ final class SoundFeed {
     /// A fresh run or drive: nothing carries over.
     func reset() {
         for i in 0..<4 { prevComp[i] = 0; thumpT[i] = -1 }
+        matter = .concrete; surf = (1, 0, 0, 0, 1)
         bank[0] = 0; bank[1] = 0; airT = 0; wasAir = false; airVy = 0; surfT = 0; ambT = 0; nearT = 0; near.removeAll(keepingCapacity: true)
         prevPos = .zero; primed = false; landT = -10
         lastOrigin = .zero; onDeck = false
@@ -69,13 +72,18 @@ final class SoundFeed {
         surfT -= dt
         if surfT <= 0 {
             surfT = 0.1
-            let g = fd.world.ground(car.pos.x, car.pos.z)
-            let floor = g.floor || Site.onFloor(car.pos.x, car.pos.z)
+            // 0339: the land's own sample (its wetness and lying snow, as the grip and the ruts read them) into the matter.
+            let ls = fd.world.sample(car.pos.x, car.pos.z)
+            let floor = Site.onFloor(car.pos.x, car.pos.z)
             let was = surf.wet
-            surf = floor ? (1, 0, 0, 0, 1) : surfaceMix(g.surface)
+            matter = floor ? .concrete : GroundMatter.of(ls.snow > 0.5 && ls.surface == .grass ? .snow : ls.surface, wet: ls.wetness,
+                                                         freezing: ls.y > GroundMatter.snowLine)
+            surf = floor ? (1, 0, 0, 0, 1) : SoundFeed.mix(matter)
             if was < 0.5 && surf.wet > 0.5 && c.speed > 4 { Sound.shared.splash(min(1, c.speed / 20), seed: nextSeed()) }
         }
         c.paved = surf.paved; c.gravel = surf.gravel; c.grass = surf.grass; c.wet = max(surf.wet, fd.tyresWet); c.concrete = surf.concrete   // 0320: the sea's
+        let v = SoundFeed.voices(matter)
+        c.mud = max(v.mud, car.mud > 0 ? Double(car.mud) / 4 : 0); c.snow = v.snow; c.ice = v.ice   // (a roam through a set's mud patch too)
         c.deck = car.onWall ? 1 : 0
         lastOrigin = fd.origin; onDeck = car.onWall
         // A landing out in the world (the scored runs have their own touchdown).
@@ -242,8 +250,10 @@ final class SoundFeed {
         }
     }
 
-    private func surfaceMix(_ s: Surface) -> (paved: Double, gravel: Double, grass: Double, wet: Double, concrete: Double) {
-        switch s {
+    /// 0339: the bed's surface mix for a matter. Mud, snow and ice have their own voices (`voices`) over a little of the old
+    /// beds (mud's wet slap, snow's soft spray, ice's faint road roar), so a change of ground crossfades rather than cuts.
+    static func mix(_ m: GroundMatter) -> (paved: Double, gravel: Double, grass: Double, wet: Double, concrete: Double) {
+        switch m {
         case .concrete: return (1, 0, 0, 0, 1)
         case .asphalt: return (1, 0, 0, 0, 0)
         case .gravel: return (0.15, 1, 0, 0, 0)
@@ -251,9 +261,14 @@ final class SoundFeed {
         case .grass: return (0, 0.1, 1, 0, 0)
         case .dirt: return (0, 0.55, 0.6, 0, 0)
         case .sand: return (0, 0.2, 0.4, 0.5, 0)
-        case .snow: return (0, 0.45, 0.2, 0.6, 0)
+        case .mud: return (0, 0, 0.2, 0.25, 0)
+        case .snow: return (0, 0.05, 0, 0.15, 0)
+        case .ice: return (0.2, 0, 0, 0, 0)
         case .water: return (0, 0, 0, 1, 0)
         }
+    }
+    static func voices(_ m: GroundMatter) -> (mud: Double, snow: Double, ice: Double) {
+        (m == .mud ? 1 : 0, m == .snow ? 1 : 0, m == .ice ? 1 : 0)
     }
 
     // MARK: - The world round the listener
@@ -317,6 +332,7 @@ final class SoundFeed {
                 case .sign: kind = 1; mat = .sign
                 case .rail: kind = 2; mat = .rail
                 case .fence: kind = 1; mat = .wood
+                case .post: kind = 1; mat = .plastic   // 0424: the delineators are solids now
                 case .boulder: kind = 0; mat = .stone
                 }
                 near.append((s.x, s.y + 1.0, s.z, kind, mat))

@@ -36,7 +36,7 @@ final class RunSkids {
         d.colorAttachments[0].sourceAlphaBlendFactor = .zero; d.colorAttachments[0].destinationAlphaBlendFactor = .one
         d.depthAttachmentPixelFormat = depthFormat
         d.rasterSampleCount = samples
-        guard d.vertexFunction != nil, let p = try? device.makeRenderPipelineState(descriptor: d) else { return nil }
+        guard d.vertexFunction != nil, let p = (try? PipelineStats.time { try device.makeRenderPipelineState(descriptor: d) }) else { return nil }
         pipe = p
         let ds = MTLDepthStencilDescriptor(); ds.isDepthWriteEnabled = false; ds.depthCompareFunction = .lessEqual
         guard let dss = device.makeDepthStencilState(descriptor: ds) else { return nil }

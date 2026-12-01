@@ -4,6 +4,7 @@
 #   scripts/perf.sh <ColdGas.app> [out.txt]       on the simulator (make perf)
 #   LOOKS="real" SCENES="title show" …            a subset
 #   REPEAT=3                                      each cell that many times (the table keeps the median)
+#   PERF_ARGS="-gpu-timing"                       extra launch flags (0400: -gpu-timing splits the frame per pass on the simulator)
 # The simulator is "ColdGas iPhone" (SIM_ID overrides); it's shared with other sessions, so the run holds
 # /tmp/coldgas-sim.lock, installs a private copy of the .app, launches with -mute and shuts the simulator down after.
 # The simulator's GPU timings say nothing about a phone's: read CPU, draws, passes and memory here, GPU on a phone
@@ -38,6 +39,13 @@ scene_args() {
 t() { local s=$1; shift; "$@" & local p=$!; ( sleep "$s"; kill $p 2>/dev/null ) 2>/dev/null & local w=$!; wait $p 2>/dev/null; local rc=$?; kill $w 2>/dev/null; return $rc; }
 
 # PERF_LOCKED=1: the caller holds the lock (several runs in one session) and shuts the simulator down itself.
+# 0400: the lock is a file the Mac's tools hold with flock(2) (lockf(1), Python's fcntl.flock); a mkdir lock waited forever
+# beside one. If it's a file (or absent), run again under lockf, which shuts the simulator down after; a directory (an older
+# script's) is waited for as before.
+if [ -z "${PERF_LOCKED:-}" ] && [ ! -d "$LOCK" ]; then
+  lockf -k "$LOCK" env PERF_LOCKED=1 "$0" "$@"; rc=$?
+  xcrun simctl shutdown "$ID" 2>/dev/null; exit $rc
+fi
 if [ -z "${PERF_LOCKED:-}" ]; then
   until mkdir "$LOCK" 2>/dev/null; do echo "perf.sh: waiting for $LOCK"; sleep 10; done
   trap 'rmdir "$LOCK" 2>/dev/null; [ -d "$LOCK" ] || xcrun simctl shutdown "$ID" 2>/dev/null; true' EXIT
@@ -54,7 +62,7 @@ for look in $LOOKS; do
       xcrun simctl terminate "$ID" "$BID" 2>/dev/null || true
       # shellcheck disable=SC2046
       line=$(t $((SECS + 60)) xcrun simctl launch --console --terminate-running-process "$ID" "$BID" -mute -look "$look" \
-        -perf "$SECS" -perf-scene "$scene" $(scene_args "$scene") 2>&1 | grep -m1 '^PERF ')
+        -perf "$SECS" -perf-scene "$scene" $(scene_args "$scene") ${PERF_ARGS:-} 2>&1 | grep -m1 '^PERF ')
       [ -n "$line" ] || line="PERF scene=$scene look=$look failed=1"
       echo "$line" | tee -a "$OUT"
     done

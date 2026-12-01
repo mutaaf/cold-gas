@@ -1,12 +1,12 @@
 ---
 id: 0337
 title: The Lineup's row takes damage too: glass, lamps, panels
-status: proposed
+status: shipped
 priority: P2
 size: M
 lens: authenticity
 created: 2026-11-19
-pr: 
+pr: 558
 by: operator
 ---
 

@@ -25,10 +25,13 @@ let package = Package(
         .library(name: "ColdGasClient", targets: ["ColdGasClient"]),
         .library(name: "ColdGasWorld", targets: ["ColdGasWorld"]),
         .library(name: "ColdGasAudio", targets: ["ColdGasAudio"]),
+        .library(name: "ColdGasQuality", targets: ["ColdGasQuality"]),
     ],
     targets: [
         .target(name: "ColdGasCore", swiftSettings: [.swiftLanguageMode(.v5)]),
         .target(name: "ColdGasLayout", swiftSettings: [.swiftLanguageMode(.v5)]),
+        // The adaptive quality governor (0432): the knobs every pass reads, from frame times, heat and Low Power Mode. Pure.
+        .target(name: "ColdGasQuality", swiftSettings: [.swiftLanguageMode(.v5)]),
         .target(name: "ColdGasClient", dependencies: ["ColdGasCore", "ColdGasLayout"], swiftSettings: [.swiftLanguageMode(.v5)]),
         // Free Drive's world (docs/NATIVE-FREEDRIVE.md §4): pure, a function of its seed; never part of a scored run.
         .target(name: "ColdGasWorld", dependencies: ["ColdGasCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
@@ -44,7 +47,7 @@ let package = Package(
             name: "ColdGasCoreTests",
             dependencies: ["ColdGasCore"],
             path: "Tests",
-            exclude: ["ColdGasAudioTests", "ColdGasPhysicsTests", "ColdGasLayoutTests", "ColdGasClientTests", "ColdGasWorldTests"],
+            exclude: ["ColdGasAudioTests", "ColdGasPhysicsTests", "ColdGasLayoutTests", "ColdGasClientTests", "ColdGasWorldTests", "ColdGasQualityTests"],
             sources: ["ColdGasCoreTests"],
             resources: [.copy("Vectors")],
             swiftSettings: [.swiftLanguageMode(.v5)]
@@ -57,6 +60,7 @@ let package = Package(
         ),
         .testTarget(name: "ColdGasAudioTests", dependencies: ["ColdGasAudio"], path: "Tests/ColdGasAudioTests", swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "ColdGasLayoutTests", dependencies: ["ColdGasLayout"], path: "Tests/ColdGasLayoutTests", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(name: "ColdGasQualityTests", dependencies: ["ColdGasQuality"], path: "Tests/ColdGasQualityTests", swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "ColdGasWorldTests", dependencies: ["ColdGasWorld", "ColdGasCore"], path: "Tests/ColdGasWorldTests", swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "ColdGasClientTests", dependencies: ["ColdGasClient", "ColdGasLayout"], path: "Tests/ColdGasClientTests", swiftSettings: [.swiftLanguageMode(.v5)]),
     ] + engine
