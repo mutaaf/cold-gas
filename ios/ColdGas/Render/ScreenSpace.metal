@@ -161,20 +161,21 @@ fragment float2 cg_ao_fragment(PostOut in [[stage_in]], depth2d<float> depth [[t
                     float dist2 = dot(v, v);
                     float h = dot(v, N) * rsqrt(max(dist2, 1e-8));
                     float fall = saturate(1.0 - dist2 / (R * R));
-                    hmax = max(hmax, (h - 0.12) * fall);
+                    hmax = max(hmax, (h - 0.1) * fall);
                 }
                 occ += hmax;
             }
         }
-        occ = saturate(occ / 4.0 * 1.6);
+        occ = saturate(occ / 4.0 * 2.0);
     }
     float ao = 1.0 - occ;
     ao = mix(ao, 1.0, smoothstep(120.0, 220.0, L));
-    // Contact shadows: a short march toward the key light; what stands in the way within a hand's breadth darkens it.
+    // Contact shadows: a short march toward the key light; what stands in the way within a hand's breadth darkens it, less the
+    // further along the march it's met (a contact shadow is the shadow map's last centimetres, never a shadow of its own).
     float cs = 1.0;
     if (t.keyView.w > 0.5 && L < 45.0 && dot(N, t.keyView.xyz) > 0.05) {
         float3 Lv = t.keyView.xyz;
-        float reach = 0.35 + L * 0.012;
+        float reach = 0.18 + L * 0.006;
         float3 Pb = P + N * (0.02 + L * 0.0015);   // lift off the surface a hair (its own depth's quantisation)
         for (int k = 1; k <= 10; k++) {
             float3 r = Pb + Lv * reach * ((float(k) - 1.0 + noise) / 10.0);
@@ -184,7 +185,7 @@ fragment float2 cg_ao_fragment(PostOut in [[stage_in]], depth2d<float> depth [[t
             if (any(px < 0.0) || px.x > f.proj.z || px.y > f.proj.w) break;
             float Ls = ss_dist(depth.read(uint2(clamp(int2(px), int2(0), hi))), f);
             float gap = rz - Ls;
-            if (gap > 0.015 && gap < 0.25 + rz * 0.01) { cs = 0.0; break; }
+            if (gap > 0.01 && gap < 0.12 + rz * 0.006) { cs = (float(k) - 1.0) / 10.0; break; }
         }
         cs = mix(cs, 1.0, smoothstep(25.0, 45.0, L));
     }
@@ -237,8 +238,7 @@ fragment float4 cg_ssr_fragment(PostOut in [[stage_in]], depth2d<float> depth [[
     if (R.y < 0.0) return 0;
     float ndv = saturate(dot(-V, N));
     float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
-    float noise = ss_ign(float2(hp) + t.jitter.z * 3.1);
-    float stepT = 0.4 + Lv * 0.01, tPrev = 0, tCur = stepT * (0.5 + noise);
+        float stepT = 0.4 + Lv * 0.01, tPrev = 0, tCur = stepT;
     float hitT = -1; float2 hitUV = 0;
     for (int i = 0; i < 22 && tCur < t.ssr.y; i++) {
         float3 Q = P + R * tCur;
@@ -314,7 +314,7 @@ fragment float4 cg_screenlight_add_fragment(PostOut in [[stage_in]], texture2d<f
     constexpr sampler s(filter::linear, address::clamp_to_edge);
     float k = 0.5 / max(f.fogRange.z, 1e-3);   // the debug views: mid-grey through the exposure
     if (t.debug.x > 3.5) return float4(float3(float(react.read(p).r)) * k, 0);
-    if (t.debug.x > 2.5) { float2 m = float2(vel.read(p).xy); return float4(float3(saturate(0.5 + m.x / 32.0), saturate(0.5 + m.y / 32.0), saturate(length(m) / 16.0)) * k, 0); }
+    if (t.debug.x > 2.5) { float2 m = float2(vel.read(p).xy); return float4(float3(saturate(abs(m.x) / 8.0), saturate(abs(m.y) / 8.0), 0.0) * k, 0); }
     if (t.debug.x > 1.5) { float4 r = ssr.sample(s, in.uv); return float4(mix(float3(0.02, 0.02, 0.05), r.rgb, saturate(r.a * 4.0)), 0); }
     if (t.debug.x > 0.5) return float4(ss_occlusion(p, depth.read(p), ao, depth, f, t) * k, 0);
     if (t.ssr.x < 0.5) discard_fragment();
