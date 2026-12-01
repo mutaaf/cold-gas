@@ -28,7 +28,7 @@ final class SkyLUT {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = library.makeFunction(name: "cg_skylut_vertex"); d.fragmentFunction = library.makeFunction(name: f)
             d.colorAttachments[0].pixelFormat = .rgba16Float
-            return archive?.pipeline(d, name: f) ?? (try? device.makeRenderPipelineState(descriptor: d))
+            return archive?.pipeline(d, name: f) ?? ((try? PipelineStats.time { try device.makeRenderPipelineState(descriptor: d) }))
         }
         guard let t = tex(256, 64, mips: false), let m = tex(32, 32, mips: false), let v = tex(192, 108, mips: true), let c = tex(384, 192, mips: false),
               let tp = pipe("cg_skylut_trans_fragment"), let mp = pipe("cg_skylut_ms_fragment"), let vp = pipe("cg_skylut_view_fragment"),
@@ -51,7 +51,7 @@ final class SkyLUT {
             func pass(_ target: MTLTexture, _ pipe: MTLRenderPipelineState, _ set: (MTLRenderCommandEncoder) -> Void) {
                 let rp = MTLRenderPassDescriptor()
                 rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
-                guard let e = cmd.pass(rp) else { return }
+                guard let e = cmd.pass(rp, "sky") else { return }
                 e.setRenderPipelineState(pipe); set(e)
                 e.setFragmentBytes(&p, length: MemoryLayout<SkyParamsU>.stride, index: 0)
                 e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); e.endEncoding()
@@ -71,7 +71,7 @@ final class SkyLUT {
     private func cloudPass(_ cmd: MTLCommandBuffer, _ p: inout SkyParamsU) {
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = clouds; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
-        guard let e = cmd.pass(rp) else { return }
+        guard let e = cmd.pass(rp, "sky") else { return }
         e.setRenderPipelineState(cloudPipe); e.setFragmentTexture(view, index: 0)
         e.setFragmentBytes(&p, length: MemoryLayout<SkyParamsU>.stride, index: 0)
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); e.endEncoding()

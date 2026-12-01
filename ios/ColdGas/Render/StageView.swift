@@ -48,8 +48,16 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         if let which = Launch.value("-replay") { load(course: nil, vector: which) }
 
         // No GPU work off screen (iOS kills an app that encodes in the background); the run pauses as it loses the screen.
-        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.link?.isPaused = true; MainActor.assumeIsolated { PerfCenter.shared.paused() } }
-        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.lastFrame = 0; self?.link?.isPaused = false }
+        // 0405: off screen, the frame's own targets (redrawn from scratch every frame) are volatile: iOS may take their memory back
+        // without asking, before it would end the app; on the way back they're the app's again (contents don't matter).
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.link?.isPaused = true; MainActor.assumeIsolated { PerfCenter.shared.paused() }
+            if let r = self?.renderer { let mb = Double(r.targetsVolatile(true)) / 1048576; if PerfProbe.on || Launch.bench { print(String(format: "MEMORY background: %.1f MB of frame targets volatile", mb)) } }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.renderer?.targetsVolatile(false)
+            self?.lastFrame = 0; self?.link?.isPaused = false
+        }
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Game.shared.resignActive() } }
         NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in self?.renderer?.applyThermal() }
@@ -210,7 +218,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         InputLag.frame(target: update.targetPresentationTimestamp)
         MainActor.assumeIsolated { PerfCenter.shared.frame(present: update.targetPresentationTimestamp, cadence: r.cadence, scale: r.scale) }   // 0300
         if stats.firstFrame {
-            firstFrameAt = now; PerfProbe.launchMs = PerfProbe.sinceProcessStart()
+            firstFrameAt = now; PerfProbe.launchMs = PerfProbe.sinceProcessStart(); PipelineStats.firstFrame = true
             Ready.mark("frame")
         }
         if let pb {
@@ -218,18 +226,21 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
             pb.frame(target: update.targetPresentationTimestamp, cpu: tc1 - tc0, enc: tc1 - tcEnc)
             if pb.done {
                 perfBench = nil; perfDone = true
-                print(pb.perfLine(look: Look.current.rawValue, cadence: linkCadence, scale: r.scale, size: metal.drawableSize, gpuBytes: residentBytes()))
+                print(pb.perfLine(look: Look.current.rawValue, cadence: linkCadence, scale: r.scale, size: metal.drawableSize, gpuBytes: residentBytes(), timing: r.timing))
                 fflush(stdout)
                 Ready.mark("perf")
                 exit(0)
             }
         }
         if stats.frames % 60 == 0 {
-            NotificationCenter.default.post(name: .frameStats, object: String(format: "%.0f fps · %.2f ms cpu\n%d×%d px · render %.0f%% · MSAA 4× · MetalFX · %d Hz · %@", stats.fps, stats.cpuAvg, Int(metal.drawableSize.width), Int(metal.drawableSize.height), r.scale * 100, r.cadence, Look.current.title))
+            var line = String(format: "%.0f fps · %.2f ms cpu\n%d×%d px · render %.0f%% · MSAA 4× · MetalFX · %d Hz · %@", stats.fps, stats.cpuAvg, Int(metal.drawableSize.width), Int(metal.drawableSize.height), r.scale * 100, r.cadence, Look.current.title)
+            // 0400: under a measurement (-gpu-timing, -bench, -perf), the GPU's frame and its two biggest passes.
+            if r.timing.source != .off { line += String(format: "\nGPU %.2f ms (%@) · %@", r.timing.times.frameAvg, r.timing.source.rawValue, r.timing.times.top(2)) }
+            NotificationCenter.default.post(name: .frameStats, object: line)
         }
         if let b = bench {
             b.frame(target: update.targetPresentationTimestamp, cpu: (now - cpu0) * 1000)
-            if b.done { bench = nil; b.report(compiles: r.compilesAfterLaunch, launchMs: r.launchCompileMs, size: metal.drawableSize); if let fd = MainActor.assumeIsolated({ Game.shared.freeDrive }) { print("BENCH freedrive \(fd.statsLine)") }; print("BENCH look \(Look.current.rawValue) cadence \(r.cadence)"); print(String(format: "BENCH render-scale %.2f thermal %d lowpower %d · passes (ms) %@", r.scale, ProcessInfo.processInfo.thermalState.rawValue, ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0, r.passTimes.report())) }
+            if b.done { bench = nil; b.report(compiles: PipelineStats.summary.count, launchMs: r.launchCompileMs, size: metal.drawableSize); if let fd = MainActor.assumeIsolated({ Game.shared.freeDrive }) { print("BENCH freedrive \(fd.statsLine)") }; print("BENCH look \(Look.current.rawValue) cadence \(r.cadence)"); print(String(format: "BENCH render-scale %.2f thermal %d lowpower %d · passes (ms, %@) %@", r.scale, ProcessInfo.processInfo.thermalState.rawValue, ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0, r.timing.source.rawValue, r.passTimes.report())) }
         }
     }
 }

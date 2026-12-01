@@ -274,16 +274,57 @@ final class FreeDrive: DriveScene {
     static let matterOn = !Launch.args.contains("-matter-off")
     private var noted = false
 
-    /// The renderer attached (its device): the world's view is built once.
-    func attach(device: MTLDevice) {
-        if view == nil {
-            view = WorldView(device: device, world: world)
-            if view == nil { Report.error(.world, .error, "the drive's world view couldn't be built") }   // 0293
-            if FreeDrive.matterOn, let t = TraceField(device: device) { trace = t; matterLayer = MatterLayer(trace: t) }
+    /// 0403: the world's view, its traces and its water, built on a thread of their own as the drive starts (Game.startDrive),
+    /// so their pipelines, the props' meshes and the impostors' photographs never hold the main thread: that was a stall of
+    /// hundreds of ms on the way into every drive (a frozen frame; PerfProbe's `stall=`). `then` runs on the main thread once
+    /// they're made (or failed: attach reports that, as before).
+    private(set) var prepared = false
+    private(set) var preparing = false
+    private var built: (view: WorldView?, trace: TraceField?, water: WaterView?)?
+    func prepare(device: MTLDevice, then: @escaping () -> Void) {
+        guard !prepared, !preparing else { if prepared { then() }; return }
+        preparing = true
+        let world = world, sea = sea, matter = FreeDrive.matterOn
+        let box = Built()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let t0 = CACurrentMediaTime()
+            box.view = WorldView(device: device, world: world)
+            box.trace = matter ? TraceField(device: device) : nil
+            box.water = WaterView(device: device, sea: sea)
+            let ms = (CACurrentMediaTime() - t0) * 1000
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if PerfProbe.on || Launch.bench { print(String(format: "WORLD built off the main thread in %.0f ms", ms)) }
+                self.built = (box.view, box.trace, box.water); self.preparing = false; self.prepared = true
+                then()
+            }
         }
-        if water == nil {
-            water = WaterView(device: device, sea: sea)
-            if water == nil { Report.error(.world, .error, "the drive's water couldn't be built") }
+    }
+    private final class Built: @unchecked Sendable { var view: WorldView?, trace: TraceField?, water: WaterView? }
+
+    /// The renderer attached (its device): the world's view is built once (by prepare, or here if nothing prepared it).
+    func attach(device: MTLDevice) {
+        if let b = built {
+            built = nil
+            if view == nil {
+                view = b.view
+                if view == nil { Report.error(.world, .error, "the drive's world view couldn't be built") }   // 0293
+                if let t = b.trace { trace = t; matterLayer = MatterLayer(trace: t) }
+            }
+            if water == nil {
+                water = b.water
+                if water == nil { Report.error(.world, .error, "the drive's water couldn't be built") }
+            }
+        } else if !prepared {
+            if view == nil {
+                view = WorldView(device: device, world: world)
+                if view == nil { Report.error(.world, .error, "the drive's world view couldn't be built") }   // 0293
+                if FreeDrive.matterOn, let t = TraceField(device: device) { trace = t; matterLayer = MatterLayer(trace: t) }
+            }
+            if water == nil {
+                water = WaterView(device: device, sea: sea)
+                if water == nil { Report.error(.world, .error, "the drive's water couldn't be built") }
+            }
         }
         // The water is a layer of the world (0310, §9.4): it owns the sea, bakes its waves in the world's compute and draws
         // after the sky.

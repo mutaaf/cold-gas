@@ -27,7 +27,7 @@ final class WorldImpostors {
             return device.makeTexture(descriptor: d)
         }
         let zd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: WorldImpostors.viewW * WorldImpostors.views, height: WorldImpostors.viewH, mipmapped: false)
-        zd.usage = .renderTarget; zd.storageMode = .private
+        zd.usage = .renderTarget; zd.storageMode = .memoryless   // 0401: the bake's depth lives in tile memory only (never stored)
         let pv = MTLVertexDescriptor()
         for (i, (fmt, off)) in [(MTLVertexFormat.float3, 0), (.float3, 12), (.float2, 24), (.float3, 32)].enumerated() {
             pv.attributes[i].format = fmt; pv.attributes[i].offset = off; pv.attributes[i].bufferIndex = 0

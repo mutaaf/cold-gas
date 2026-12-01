@@ -7,6 +7,7 @@
 // Screens: the title (the reference run looping behind it), the countdown, the run, the results. The board and the
 // settings are sheets over the title or the results.
 import Foundation
+import Metal
 import QuartzCore
 import SwiftUI
 import simd
@@ -330,7 +331,15 @@ final class Game: ObservableObject {
         freeDrive = fd; driveSettled = false; driveImpacts = 0; driveDropped = 0
         controls.handbrake = false; driveFeel.reset(fd.chassis)
         SoundFeed.shared.reset()
-        stage?.load(course: c.id, track: fd.track)
+        // 0403: the drive's world (its view, water and traces) is built off the main thread first; the drive's renderer is shown
+        // once it's ready, and till then the screen before keeps drawing (as it does while a renderer is built).
+        if let dev = MTLCreateSystemDefaultDevice() {
+            stage?.prepare(course: c.id)   // the drive's renderer builds meanwhile, on its own thread
+            fd.prepare(device: dev) { [weak self, weak fd] in
+                guard let self, let fd, self.freeDrive === fd else { return }
+                self.stage?.load(course: c.id, track: fd.track)
+            }
+        } else { stage?.load(course: c.id, track: fd.track) }
         screen = .drive
         HapticPlayer.shared.apply(HapticContinuous())
     }
@@ -359,7 +368,11 @@ final class Game: ObservableObject {
     private func driveFrame(dt: Double) {
         guard let fd = freeDrive else { return }
         // The drive's renderer is built off the main thread on first use: hook it up once it's the one drawing.
-        if let r = stage?.renderer, r.courseKey == fd.course.id, r.drive !== fd { r.drive = fd; fd.attach(device: r.device) }
+        if let r = stage?.renderer, r.courseKey == fd.course.id, r.drive !== fd, !fd.preparing {
+            let t0 = CACurrentMediaTime()
+            r.drive = fd; fd.attach(device: r.device)
+            PerfProbe.noteStall((CACurrentMediaTime() - t0) * 1000)   // 0403: what hooking the drive up held the main thread for
+        }
         fd.handbrake = controls.handbrake && !paused
         if !paused { fd.frame(dt: min(dt, 0.1)); driveClock += dt }
         stage?.renderer?.liveTime = fd.liveTime

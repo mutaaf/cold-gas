@@ -45,12 +45,12 @@ final class TraceField {
         pd.vertexFunction = vf; pd.fragmentFunction = ff
         pd.colorAttachments[0].pixelFormat = .rgba8Unorm
         pd.label = "trace"
-        var made = try? device.makeRenderPipelineState(descriptor: pd)
+        var made = (try? PipelineStats.time { try device.makeRenderPipelineState(descriptor: pd) })
         if made == nil, let mf = lib.makeFunction(name: "cg_trace_fragment_max"), let c = pd.colorAttachments[0] {
             pd.fragmentFunction = mf
             c.isBlendingEnabled = true; c.rgbBlendOperation = .max; c.alphaBlendOperation = .max
             c.sourceRGBBlendFactor = .one; c.destinationRGBBlendFactor = .one; c.sourceAlphaBlendFactor = .one; c.destinationAlphaBlendFactor = .one
-            made = try? device.makeRenderPipelineState(descriptor: pd)
+            made = (try? PipelineStats.time { try device.makeRenderPipelineState(descriptor: pd) })
             inPlace = false
         }
         guard let sp = made else { Report.error(.world, .error, "the trace pipeline couldn't be built"); return nil }
@@ -94,7 +94,7 @@ final class TraceField {
             rp.colorAttachments[0].loadAction = clearNow[slot] ? .clear : .load
             rp.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
             rp.colorAttachments[0].storeAction = .store
-            guard let e = cmd.makeRenderCommandEncoder(descriptor: rp) else { continue }
+            guard let e = cmd.pass(rp, "trace") else { continue }
             e.label = "trace"
             e.setRenderPipelineState(stampPipe)
             e.setVertexBytes(&res, length: 4, index: 1)
