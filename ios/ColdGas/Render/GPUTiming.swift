@@ -95,7 +95,7 @@ final class GPUTiming: @unchecked Sendable {
         let k = used[slot]
         guard k < GPUTiming.maxPasses else { return }
         let base = (slot * GPUTiming.maxPasses + k) * 2
-        let a = d.sampleBufferAttachments[0]!
+        guard let a = d.sampleBufferAttachments[0] else { return }
         a.sampleBuffer = buffer
         a.startOfVertexSampleIndex = base; a.endOfVertexSampleIndex = MTLCounterDontSample
         a.startOfFragmentSampleIndex = MTLCounterDontSample; a.endOfFragmentSampleIndex = base + 1
@@ -106,7 +106,7 @@ final class GPUTiming: @unchecked Sendable {
         let k = used[slot]
         guard k < GPUTiming.maxPasses else { return }
         let base = (slot * GPUTiming.maxPasses + k) * 2
-        let a = d.sampleBufferAttachments[0]!
+        guard let a = d.sampleBufferAttachments[0] else { return }
         a.sampleBuffer = buffer
         a.startOfEncoderSampleIndex = base; a.endOfEncoderSampleIndex = base + 1
         names[slot].append(name); used[slot] = k + 1
