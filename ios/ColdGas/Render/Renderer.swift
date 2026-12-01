@@ -406,6 +406,29 @@ final class Renderer {
         heroBox = (SIMD3(blo.x - 0.12, min(blo.y, 0) - 0.05, blo.z - 0.12), SIMD3(bhi.x + 0.12, bhi.y + 0.05, bhi.z + 0.12))
         launchCompileMs = (CACurrentMediaTime() - t0) * 1000
         crash.configure(layout: st.layout, paints: st.paints)
+        // 0337: each parked vehicle's shape (its mesh's box, which end its white lamps are at) and its glass and lamp submeshes.
+        parkedSubs = st.parked.map { m in
+            func sub(_ n: String) -> Int { m.submeshes.firstIndex { $0.material.name == n } ?? -1 }
+            return (sub("glass"), sub("lamp_white"), sub("lamp_red"))
+        }
+        crash.parkedShapes = st.parked.enumerated().map { i, m in
+            let v = m.vertices.contents().bindMemory(to: Float.self, capacity: m.vertices.length / 4)
+            var lo = SIMD3<Float>(repeating: .greatestFiniteMagnitude), hi = -lo
+            for k in 0..<(m.vertices.length / 44) { let p = SIMD3(v[k * 11], v[k * 11 + 1], v[k * 11 + 2]); lo = simd_min(lo, p); hi = simd_max(hi, p) }
+            func meanX(_ si: Int) -> Float? {
+                guard si >= 0 else { return nil }
+                let sm = m.submeshes[si]
+                guard sm.vertexCount > 0 else { return nil }
+                var x: Float = 0
+                for k in sm.vertexStart..<(sm.vertexStart + sm.vertexCount) { x += v[k * 11] }
+                return x / Float(sm.vertexCount)
+            }
+            let cx = (lo.x + hi.x) / 2
+            let front: Float = (meanX(parkedSubs[i].white) ?? cx + 1) >= (meanX(parkedSubs[i].red) ?? cx - 1) ? 1 : -1
+            return ParkedShape(cx: cx, halfL: max(0.5, (hi.x - lo.x) / 2), halfW: max(0.4, max(abs(lo.z), abs(hi.z))), front: front, top: hi.y)
+        }
+        parkedBase = st.parked.indices.map { stageMats[2 + $0] }
+        crash.parkedModel = { [unowned self] i in self.parkedModel(i, t: self.lastDrawT) }
         if isDrive(course) {
             // A drive's car (0225): a full, glossy clear coat over the paint (the scored runs keep the web's satin), so the dusk
             // and the set's lights lie across its panels.
@@ -1141,9 +1164,52 @@ final class Renderer {
         return translate(SIMD3(0, 0, Float(SHOW_BOXES[min(i, SHOW_BOXES.count - 1)].cz))) * quarter
     }
 
+    /// 0337: each parked vehicle's glass and lamp submeshes, its materials as loaded, and whether they're drawn damaged now.
+    private var parkedSubs: [(glass: Int, white: Int, red: Int)] = []
+    private var parkedBase: [[MaterialU]] = []
+    private var parkedShown: [Bool] = []
+    /// A struck vehicle's glass and lamps by state (Shaders.metal's effects 11 and 12), its axes and middle where it stands now;
+    /// put back as loaded when it's whole again. Nothing for a vehicle never hit.
+    private func parkedMaterials(_ i: Int, model: simd_float4x4) {
+        guard i < parkedSubs.count, i < parkedBase.count else { return }
+        if parkedShown.count != parkedSubs.count { parkedShown = Array(repeating: false, count: parkedSubs.count) }
+        let d = i < crash.parkedDamage.count ? crash.parkedDamage[i] : ParkedDamage()
+        let subs = parkedSubs[i]
+        if !d.damaged {
+            guard parkedShown[i] else { return }
+            parkedShown[i] = false
+            if subs.glass >= 0 { stageMats[2 + i][subs.glass] = parkedBase[i][subs.glass] }
+            if subs.white >= 0 { stageMats[2 + i][subs.white] = parkedBase[i][subs.white] }
+            if subs.red >= 0 { stageMats[2 + i][subs.red] = parkedBase[i][subs.red] }
+            return
+        }
+        parkedShown[i] = true
+        guard i < crash.parkedShapes.count else { return }
+        let sh = crash.parkedShapes[i]
+        let lat4 = model * SIMD4<Float>(0, 0, 1, 0), fwd4 = model * SIMD4<Float>(sh.front, 0, 0, 0), mid4 = model * SIMD4<Float>(sh.cx, 0, 0, 1)
+        let lat = simd_normalize(SIMD2(lat4.x, lat4.z) + 1e-6), fwd = simd_normalize(SIMD2(fwd4.x, fwd4.z) + 1e-6)
+        if subs.glass >= 0 {
+            var u = parkedBase[i][subs.glass]
+            u.effectKind.x = 11
+            u.effect = SIMD4(Float(d.glass[0].rawValue), Float(d.glass[1].rawValue), Float(d.glass[2].rawValue), Float(d.glass[3].rawValue))
+            u.uvTransform = SIMD4(lat.x, lat.y, fwd.x, fwd.y)
+            stageMats[2 + i][subs.glass] = u
+        }
+        func lamps(_ k: Int, _ base: Int) {   // the white lamps' end (0, 1), the red's (2, 3)
+            guard k >= 0 else { return }
+            var u = parkedBase[i][k]
+            u.effectKind.x = 12
+            u.effect = SIMD4(d.lampOut[base] ? 1 : 0, d.lampOut[base + 1] ? 1 : 0, 0, 0)
+            u.uvTransform = SIMD4(lat.x, lat.y, mid4.x, mid4.z)
+            stageMats[2 + i][k] = u
+        }
+        lamps(subs.white, 0); lamps(subs.red, 2)
+    }
+
     private func parkedDraw(_ e: MTLRenderCommandEncoder, t: Double, shadow: Bool, cull: simd_float4x4? = nil) {
         for (i, m) in stage.parked.enumerated() {
             let model = parkedModel(i, t: t)
+            if !shadow { parkedMaterials(i, model: model) }
             if let cull { let p = model.columns.3; if !sphereVisible(SIMD3(p.x, p.y, p.z), 7, cull) { continue } }   // (the tallest vehicle reaches 6 m from its origin)
             drawMesh(e, m, matsIndex: 2 + i, model: model, opaqueOnly: true, shadow: shadow)
             if !shadow { drawMesh(e, m, matsIndex: 2 + i, model: model, opaqueOnly: false) }

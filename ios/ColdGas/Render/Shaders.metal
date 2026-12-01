@@ -409,6 +409,20 @@ fragment float4 cg_setwater_fragment(VOut in [[stage_in]], constant Frame& f [[b
                             : hazed(max(color, 0.0), toP / dist, dist, f.eye.xyz, look);
     return float4(max(color, 0.0), w.alpha);
 }
+// 0337: crazed glass's web: the nearest two of a jittered lattice's points (14 cm cells) in the pane's plane; a crack runs
+// where they're about as near (the cells' borders). Returns 1 on a crack, 0 in a cell, and the cell's own hash in `cell`.
+static float cg_h21(float2 p) { p = fract(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+static float cg_crazing(float2 q, float px, thread float& cell) {
+    float2 i = floor(q), fq = fract(q);
+    float d1 = 9, d2 = 9;
+    cell = 0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        float2 c = float2(x, y), h = float2(cg_h21(i + c), cg_h21(i + c + 17.3));
+        float d = length(c + h - fq);
+        if (d < d1) { d2 = d1; d1 = d; cell = h.x; } else if (d < d2) { d2 = d; }
+    }
+    return 1.0 - smoothstep(0.0, 0.05 + px, d2 - d1);
+}
 fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facing]], constant Frame& f [[buffer(1)]], constant Material& m [[buffer(2)]],
                                   constant Light* lights [[buffer(3)]], texture2d<float> map [[texture(0)]], texture2d<float> roughMap [[texture(1)]],
                                   texture2d<float> emiMap [[texture(2)]], depth2d<float> shadow [[texture(3)]], texture2d<float> alphaMap [[texture(4)]],
@@ -441,6 +455,19 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
     }
     float2 uv = in.uv * m.uvTransform.xy + m.uvTransform.zw;
     float4 base = m.color;
+    // 0337: a parked vehicle's damage (Renderer.parkedMaterials), pixels only. 12, its lamps: effect.xy whether the lamp on
+    // the −/+ side is out (uvTransform: the side's axis xz, the vehicle's middle xz, world). 11, its glass: effect the four
+    // panes' states (−z side, +z side, windscreen, rear; 0 whole, 1 crazed, 2 shattered), the pane found by the way the glass
+    // faces (uvTransform: the side axis xz, the forward axis xz).
+    float pane = 0, cc0 = m.pbr.z;
+    if (m.effectKind.x == 12) {
+        float side = dot(in.world.xz - m.uvTransform.zw, m.uvTransform.xy);
+        if ((side > 0 ? m.effect.y : m.effect.x) > 0.5) base.rgb = float3(0.010, 0.0095, 0.011);   // out: a dark, dead lens
+    } else if (m.effectKind.x == 11) {
+        float3 nw = normalize(in.nrm + 1e-6);
+        float la = dot(nw.xz, m.uvTransform.xy), lo = dot(nw.xz, m.uvTransform.zw);
+        pane = abs(la) >= abs(lo) ? (la > 0 ? m.effect.y : m.effect.x) : (lo > 0 ? m.effect.z : m.effect.w);
+    }
     if (m.effectKind.y) base.a *= alphaMap.sample(s, in.uv).g;   // three's alphaMap reads green
     if (m.flags.x) base *= f.style.x > 1.5 ? map.sample(s, uv, bias(1.5)) : map.sample(s, uv);   // 8-bit: the texture's broad tone, not its grain
     if (m.flags.w & 1u) base.rgb *= in.col;
@@ -458,6 +485,22 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
         float metal = m.pbr.x, wet = 0, setWet = 1;
         float coat = 0.0;
         if ((m.flags.w & 4u) && f.matter[0].w > 0.5) { float3 b3 = base.rgb; coat = carMatter(in.world, f.matter, f.style.x, b3, rough, metal); base.rgb = b3; }   // 0332: mud, dust, snow, water
+        if (pane > 0.5) {   // 0337: the pane crazed (milky, laced with cracks, its surface still glossy) or shattered (the frame dark and
+                            // empty, a few crazed shards left in it)
+            float2 t = normalize(float2(-n.z, n.x) + 1e-5);
+            float2 q = float2(dot(in.world.xz, t), in.world.y) / 0.14;
+            float cell;
+            float crack = cg_crazing(q, length(fwidth(q)) * (f.style.x > 1.5 ? 2.0 : 1.0), cell);
+            float3 milky = float3(0.32, 0.25, 0.17) * (0.55 + 0.3 * cell);
+            bool shard = pane > 1.5 && cell < 0.16;
+            if (pane < 1.5 || shard) {
+                base.rgb = mix(milky, float3(0.62, 0.6, 0.56), crack * 0.8);
+                rough = mix(0.45, 0.7, crack); metal = 0.05;
+            } else {
+                base.rgb = float3(0.014, 0.016, 0.02);
+                rough = 0.92; metal = 0.0; cc0 = 0.0;
+            }
+        }
         if (m.flags.w & 24u) {   // the sets' concrete and steel (0273, SetSurface.h)
             SetSurfaceOut so = setSurface(base.rgb, rough, in.world, n, m.flags.w & 24u, m.effect, detail, length(fwidth(in.world)));
             base.rgb = so.base; rough = so.rough; setWet = so.wetK;
@@ -473,12 +516,12 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
         if (f.style.x > 0.5) {   // Anime and 8-bit (0290): the ramp, not the BRDF
             color = drawnLight(n, V, in.world, base.rgb, metal, rough, sh, (m.flags.w & 4u) != 0, f, lights, look, env);
         } else {
-        color = brdf(n, V, normalize(f.keyDir.xyz), base.rgb, metal, rough, f.keyColor.rgb * f.keyDir.w * sh, m.pbr.z, m.pbr.w);
+        color = brdf(n, V, normalize(f.keyDir.xyz), base.rgb, metal, rough, f.keyColor.rgb * f.keyDir.w * sh, cc0, m.pbr.w);
         int nl = int(f.keyColor.w);
         for (int i = 0; i < nl; i++) {
             Light L = lights[i];
             if (L.params.z > 1.5) {   // a directional light beyond the key (the Lineup's rim): no shadow, no falloff
-                color += brdf(n, V, L.dirCos.xyz, base.rgb, metal, rough, L.colorIntensity.rgb * L.colorIntensity.w, m.pbr.z, m.pbr.w);
+                color += brdf(n, V, L.dirCos.xyz, base.rgb, metal, rough, L.colorIntensity.rgb * L.colorIntensity.w, cc0, m.pbr.w);
                 continue;
             }
             float3 d = L.posRange.xyz - in.world;
@@ -498,7 +541,7 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
             // run's opening. The lamps still light the set at full strength; on the car they read as a bright rake, never a blaze.
             if (m.flags.w & 4u) att = min(att, HERO_LUX / max(L.colorIntensity.w, 1e-3));
             if (L.posRange.w > 0) { float q = clamp(1.0 - pow(dist / L.posRange.w, 4.0), 0.0, 1.0); att *= q * q; }
-            color += brdf(n, V, l, base.rgb, metal, rough, L.colorIntensity.rgb * L.colorIntensity.w * att, m.pbr.z, m.pbr.w);
+            color += brdf(n, V, l, base.rgb, metal, rough, L.colorIntensity.rgb * L.colorIntensity.w * att, cc0, m.pbr.w);
         }
         // Indirect, as three's RE_IndirectDiffuse/Specular_Physical: the hemisphere (irradiance / π) and the environment (its
         // roughest mip is irradiance / π already), the specular through the split-sum DFG with its multiple-scattering term.
@@ -524,14 +567,14 @@ fragment float4 cg_stage_fragment(VOut in [[stage_in]], bool front [[front_facin
         float3 Fms = Fss * Favg / max(1.0 - Ems * Favg, 1e-3);
         float diel = 0.04 * fab.x + fab.y; float dielMs = (0.04 * fab.x + fab.y) * (0.04 + 0.96 * 0.047619) / max(1.0 - Ems * (0.04 + 0.96 * 0.047619), 1e-3) * Ems;
         color += base.rgb * (1.0 - metal) * (1.0 - (diel + dielMs)) * cosIrr + radiance * Fss + Fms * Ems * cosIrr;
-        if (m.pbr.z > 0) {   // the clear coat over it all
+        if (cc0 > 0) {   // the clear coat over it all
             float cr = max(clamp(m.pbr.w, 0.0, 1.0), 0.03);
             float3 cc = sky ? duskEnv(reflect(-V, n), cr, look) : look.hemiSky.w > 0 ? env.sample(envSampler, reflect(-V, n), level(cr * 5.0)).rgb * look.hemiSky.w : float3(0);
             float4 rc = cr * float4(-1.0, -0.0275, -0.572, 0.022) + float4(1.0, 0.0425, 1.04, -0.04);
             float ac = min(rc.x * rc.x, exp2(-9.28 * nv)) * rc.x + rc.y;
             float2 fc = float2(-1.04, 1.04) * ac + rc.zw;
             float Fcc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-            float ccK = m.pbr.z * (1.0 - coat);   // 0332: a coat of mud has no clear coat over it
+            float ccK = cc0 * (1.0 - coat);   // 0332: a coat of mud has no clear coat over it
             color = color * (1.0 - ccK * Fcc) + cc * (0.04 * fc.x + fc.y) * ccK;
         }
         }
