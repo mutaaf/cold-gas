@@ -6,13 +6,17 @@
 //   G  value noise, 8 cells a tile: mid variation, wear
 //   B  value noise, 32 cells a tile: grain, clumps, aggregate
 //   A  Worley cells, 12 a tile: the gap to the second-nearest point (0 on a cell's edge): cracks, stones, fractures
+import Foundation
 import Metal
 
 enum DetailTexture {
     static let size = 256
     private static var cache: [ObjectIdentifier: MTLTexture] = [:]
+    /// 0403: the world's view is built off the main thread now; one bake at a time.
+    private static let lock = NSLock()
 
     static func shared(_ device: MTLDevice) -> MTLTexture? {
+        lock.lock(); defer { lock.unlock() }
         let key = ObjectIdentifier(device)
         if let t = cache[key] { return t }
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: size, height: size, mipmapped: true)

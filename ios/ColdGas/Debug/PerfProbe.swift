@@ -52,6 +52,10 @@ enum PerfProbe {
     nonisolated(unsafe) static var worldLine = "-"
     /// Launch → first frame, set once by the stage view.
     nonisolated(unsafe) static var launchMs = 0.0
+    /// 0403: the longest single stall on the main thread from building something a frame needed (the drive's world hooked up),
+    /// over the whole process: `-perf`'s `stall=` (ms).
+    nonisolated(unsafe) static var stallMs = 0.0
+    static func noteStall(_ ms: Double) { stallMs = max(stallMs, ms); if on || Launch.bench { print(String(format: "STALL drive attach %.1f ms on the main thread", ms)) } }
 
     /// The main thread's busy time: a run-loop observer adds each stretch between waking and sleeping (main thread only).
     nonisolated(unsafe) private static var busy = 0.0, wokeAt = 0.0
@@ -70,10 +74,39 @@ enum PerfProbe {
 
 /// What the renderer encodes in a frame: draw calls, triangles (instances counted) and passes. Main thread only (the frame is
 /// encoded there); `-perf` reads it, nothing else does, and counting is a few adds.
+/// 0400: `binds` counts the encoder's state and binding calls in the stage's per-draw path (drawMesh: pipeline, depth state,
+/// cull, bias, winding, vertex/fragment bytes, buffers and textures; not the draw itself): the calls a material table or an
+/// argument buffer folds. `trafficBytes`: the render passes' attachment loads, stores and resolves, under a measurement only.
 enum RenderStats {
-    nonisolated(unsafe) static var draws = 0, tris = 0, passes = 0
-    static func reset() { draws = 0; tris = 0; passes = 0 }
+    nonisolated(unsafe) static var draws = 0, tris = 0, passes = 0, binds = 0, trafficBytes = 0
+    static func reset() { draws = 0; tris = 0; passes = 0; binds = 0; trafficBytes = 0 }
     @inline(__always) static func draw(indices: Int, instances: Int = 1) { draws += 1; tris += indices / 3 * instances }
+    /// The attachment traffic is added up only while something reads it (-perf, -bench, -gpu-timing): a few property reads a pass.
+    static let ledger = PerfProbe.on || Launch.bench || Launch.args.contains("-gpu-timing")
+    /// What a pass's attachments move through memory on a tile-based GPU: a load reads the attachment's level in, a store
+    /// writes it out, a resolve writes the resolve texture's level; memoryless moves nothing (the tile is the only copy).
+    static func traffic(_ d: MTLRenderPassDescriptor) -> Int {
+        var n = 0
+        func level(_ t: MTLTexture, _ mip: Int) -> Int {
+            guard t.storageMode != .memoryless else { return 0 }
+            return max(1, t.width >> mip) * max(1, t.height >> mip) * Renderer.bytesPerTexel(t.pixelFormat) * max(1, t.sampleCount)
+        }
+        func one(_ a: MTLRenderPassAttachmentDescriptor) {
+            guard let t = a.texture else { return }
+            let b = level(t, a.level), r = a.resolveTexture.map { level($0, a.resolveLevel) } ?? 0
+            if a.loadAction == .load { n += b }
+            switch a.storeAction {
+            case .store: n += b
+            case .storeAndMultisampleResolve: n += b + r
+            case .multisampleResolve: n += r
+            default: break
+            }
+        }
+        for i in 0..<8 { if let a = d.colorAttachments[i], a.texture != nil { one(a) } }
+        if d.depthAttachment.texture != nil { one(d.depthAttachment) }
+        if d.stencilAttachment.texture != nil { one(d.stencilAttachment) }
+        return n
+    }
 }
 
 extension MTLRenderCommandEncoder {
@@ -85,9 +118,25 @@ extension MTLRenderCommandEncoder {
     }
 }
 extension MTLCommandBuffer {
-    /// A counted render pass.
-    @inline(__always) func pass(_ d: MTLRenderPassDescriptor) -> MTLRenderCommandEncoder? {
+    /// A counted render pass, named for the GPU's timing (0400: GPUTiming samples its start and end where the GPU can) and,
+    /// under -gpu-labels, labelled for Metal System Trace.
+    @inline(__always) func pass(_ d: MTLRenderPassDescriptor, _ name: StaticString = "other") -> MTLRenderCommandEncoder? {
         RenderStats.passes += 1
-        return makeRenderCommandEncoder(descriptor: d)
+        if RenderStats.ledger { RenderStats.trafficBytes += RenderStats.traffic(d) }
+        GPUTiming.current?.attach(d, name)
+        let e = makeRenderCommandEncoder(descriptor: d)
+        if GPUTiming.labels { e?.label = name.description }
+        return e
+    }
+    /// A compute pass, timed like a render pass (0400).
+    @inline(__always) func computePass(_ name: StaticString) -> MTLComputeCommandEncoder? {
+        let e: MTLComputeCommandEncoder?
+        if let t = GPUTiming.current, t.source == .counters {
+            let d = MTLComputePassDescriptor()
+            t.attach(d, name)
+            e = makeComputeCommandEncoder(descriptor: d)
+        } else { e = makeComputeCommandEncoder() }
+        if GPUTiming.labels { e?.label = name.description }
+        return e
     }
 }

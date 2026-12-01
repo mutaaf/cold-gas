@@ -71,9 +71,9 @@ final class WorldCache {
         let ld = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Sint, width: WorldCache.leafGrid, height: WorldCache.leafGrid, mipmapped: false)
         ld.usage = .shaderRead; ld.storageMode = .shared
         guard let dt = device.makeTexture(descriptor: td), let li = device.makeTexture(descriptor: ld),
-              let bf = library.makeFunction(name: "cg_world_surface_bake"), let bp = try? device.makeComputePipelineState(function: bf) else { return nil }
+              let bf = library.makeFunction(name: "cg_world_surface_bake"), let bp = (try? PipelineStats.time { try device.makeComputePipelineState(function: bf) }) else { return nil }
         dummyTraces = dt; leafIndex = li; bakePipe = bp
-        clearPipe = library.makeFunction(name: "cg_world_trace_clear").flatMap { try? device.makeComputePipelineState(function: $0) }
+        clearPipe = library.makeFunction(name: "cg_world_trace_clear").flatMap { f in (try? PipelineStats.time { try device.makeComputePipelineState(function: f) }) }
         freeSlots = Array((0..<WorldCache.slots).reversed())
         // Resident once (Metal 3 on iOS 18: a residency set on the renderer's queue).
         let rd = MTLResidencySetDescriptor(); rd.label = "world"; rd.initialCapacity = 4
@@ -105,7 +105,7 @@ final class WorldCache {
 
     /// This frame's compute: the surfaces of the tiles that arrived, and any trace slices to clear. Before the frame's passes.
     func encode(_ cmd: MTLCommandBuffer) {
-        guard !bakes.isEmpty || !clears.isEmpty, let e = cmd.makeComputeCommandEncoder() else { return }
+        guard !bakes.isEmpty || !clears.isEmpty, let e = cmd.computePass("tiles") else { return }
         e.label = "world.bake"
         if !bakes.isEmpty {
             e.setComputePipelineState(bakePipe)

@@ -20,8 +20,9 @@
 // The ground's memory, read: the fragment finds its 16 m tile's layer in the table, samples the rut, berm and pressed channels
 // (R depth × depthScale m, G berm × bermScale m, B pressed, A the matter's tag / 255), and shades them into the land: the rut's
 // walls lit by their slope (a normal from the height across a texel), the soil compressed darker in its floor, a wet sheen in
-// mud, fresh soil on the berm, grass laid down paler and snow packed greyer. Not displaced (the terrain's near mesh is 4 m
-// between vertices: 0336). Its three looks:
+// mud, fresh soil on the berm, grass laid down paler and snow packed greyer. Displaced too since 0420 (0336): the near field's
+// rut levels (8 m tiles at 25 cm, 4 m at 12.5 cm, GPU-only, only where the atlas has a layer) lower each vertex by
+// `matter_heightAt`, so a mud rut has a lip in silhouette; the shading below still gives the walls their light. Its three looks:
 //   Real    soft, the slope's light and the soils' colours
 //   Anime   the depth in two flat bands, an ink line round the rut's lip (where its wall is steep)
 //   8-bit   nearest texels, the depth as one hard step: blocky tracks that the palette pass quantises with the land
@@ -34,6 +35,26 @@ struct WTrace {
     float4 scale;          // x: the tile (m); y: depth scale (m); z: berm scale (m); w: texels across
     ushort4 table[256];    // window × window entries (slot + 1, 0 none), four to an element
 };
+
+// 0420: the trace at a render-space point, for a vertex (the rut levels' heights, the grass laid down): the raw channels
+// (R depth, G berm, B pressed, A tag), 0 where no tyre has been. Bilinear (a vertex is never finer than the texel's 6.25 cm).
+static inline float4 matter_traceAt(float2 xz, constant WTrace& tr, texture2d_array<float> tex) {
+    if (tr.head.z == 0) return 0;
+    float2 tf = xz / tr.scale.x;
+    int2 rel = int2(floor(tf)) - tr.head.xy;
+    int W = tr.head.w;
+    if (any(rel < 0) || any(rel >= W)) return 0;
+    int idx = rel.y * W + rel.x;
+    uint sl = tr.table[idx >> 2][idx & 3];
+    if (sl == 0) return 0;
+    constexpr sampler lin(coord::normalized, filter::linear, address::clamp_to_edge);
+    return tex.sample(lin, fract(tf), sl - 1, level(0.0));
+}
+// The ground's height change there (m): the berm up, the rut down.
+static inline float matter_heightAt(float2 xz, constant WTrace& tr, texture2d_array<float> tex) {
+    float4 c = matter_traceAt(xz, tr, tex);
+    return c.g * tr.scale.z - c.r * tr.scale.y;
+}
 
 // GroundMatter's colours (Matter.swift), as the rut's compressed soil shows them (linear, the land's exposure).
 static inline float3 matter_soil(uint tag) {
