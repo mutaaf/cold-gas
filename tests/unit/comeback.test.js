@@ -101,6 +101,66 @@ describe('the daily in the funnel', () => {
   it('a run on another course is not a Daily run', async () => {
     expect(await counted(ref.card, 'wall')).toEqual({});
   });
+  // 0294: a wreck is not a missed Daily. It counts daily-wreck once, and neither done nor miss (nor the old daily-run).
+  const wrecked = (c = ref.card) => ({ ...c, verdict: 'Wrecked', total: 24.7, facts: { ...c.facts, crashed: true } });
+  it('a wreck on the Daily’s course counts daily-wreck once, and no done, miss or run', async () => {
+    expect(await counted(wrecked())).toEqual({ 'daily-wreck': 1 });
+  });
+  it('a wreck on another course counts nothing Daily', async () => {
+    expect(await counted(wrecked(), 'wall')).toEqual({});
+  });
+  it('daily-wreck is a funnel event', async () => {
+    const { PLAY_EVENTS } = await import('../../src/obs/signature.js');
+    expect(PLAY_EVENTS).toContain('daily-wreck');
+  });
+});
+
+// 0294: on every objective's day, a wreck on its course draws no Daily line, and the streak is untouched; a landed miss and a
+// met day are as before.
+describe('a wreck is not a missed Daily', () => {
+  const stub = () => ({ innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: () => null });
+  const days = async () => {
+    const { OBJECTIVES, objectiveFor, DAY_MS } = await import('../../src/daily.js');
+    const out = new Map();
+    for (let d = 20500; out.size < OBJECTIVES.length && d < 22000; d++) {
+      const o = objectiveFor(d * DAY_MS + 3_600_000);
+      if (!out.has(o.id)) out.set(o.id, { obj: o, ms: d * DAY_MS + 3_600_000 });
+    }
+    return [...out.values()];
+  };
+  const sheet = (ms, course, card) => {
+    const resultMount = stub(), store = new Map();
+    const ls = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    try {
+      const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => ms });
+      cb.results({ inputLog: ref.log, course }, card);
+    } finally { globalThis.localStorage = ls; }
+    return { line: resultMount.innerHTML, streak: store.get('coldgas_daily') ?? null };
+  };
+  it('every objective is covered', async () => {
+    const { OBJECTIVES } = await import('../../src/daily.js');
+    expect((await days()).length).toBe(OBJECTIVES.length);
+  });
+  it('a wrecked card on each objective’s course: no data-daily-line, no streak written', async () => {
+    for (const { obj, ms } of await days()) {
+      const card = { ...ref.card, verdict: 'Wrecked', total: 24.7, facts: { ...ref.card.facts, crashed: true, jumped: true } };
+      const s = sheet(ms, obj.course, card);
+      expect(s.line, obj.id).not.toContain('data-daily-line');
+      expect(s.streak, obj.id).toBe(null);
+    }
+  });
+  it('a landed miss still shows its "try again" line; a met day writes the streak', async () => {
+    const all = await days();
+    const mark = all.find((d) => d.obj.id === 'mark-show');
+    const miss = sheet(mark.ms, 'show', { ...ref.card, facts: { ...ref.card.facts, padMiss: 6 } });
+    expect(miss.line).toContain('data-daily-line');
+    expect(miss.line).toMatch(/Daily: .*off the mark/);
+    expect(miss.streak).toBe(null);
+    const met = sheet(mark.ms, 'show', ref.card);
+    expect(met.line).toContain('Daily ✓ complete · streak 1');
+    expect(met.streak).not.toBe(null);
+  });
   it('the new names are funnel events; an unknown one is still dropped', async () => {
     const { PLAY_EVENTS } = await import('../../src/obs/signature.js');
     expect(PLAY_EVENTS).toEqual(expect.arrayContaining(['daily-start', 'daily-miss', 'daily-done', 'daily-run']));
@@ -139,7 +199,8 @@ describe('the gas day’s miss line', () => {
   });
   it('a met gas Daily is unchanged', () => {
     expect(ref.card.facts.airPct).toBeGreaterThan(25);
-    expect(lineOf(ref.card, { device: 'touch', scheme: 'thumb' }).line).toMatch(/^Daily ✓ complete · streak \d+$/);
+    // the Daily's own line, then (0137) tomorrow's in its own
+    expect(lineOf(ref.card, { device: 'touch', scheme: 'thumb' }).line).toMatch(/^Daily ✓ complete · streak \d+Tomorrow · The \w+: /);
   });
 });
 
@@ -176,5 +237,94 @@ describe('the gas day’s title hint', () => {
     expect(mount.writes).toBe(w + 1);
     mount.handlers['[data-daily-play]']();
     expect(tips).toEqual(['Hold the pad from the tap to the ground']);
+  });
+});
+
+// 0137: once today's Daily is met, the sheet names tomorrow's (UTC), once, in one muted line: no countdown, no streak talk.
+describe('tomorrow’s Daily on the sheet', () => {
+  let lineup;   // the Lineup reference's card: a clean 360 near the mark, which meets a Lineup mark day by hand (daily-hand.spec.js)
+  beforeAll(() => {
+    const run = createRun('lineup'), ap = createAutopilot('lineup');
+    while (run.phase !== 'done') stepRun(run, ap(run));
+    lineup = scoreRun(run.t);
+  }, 60_000);
+  const MARK_DAY = Date.parse('2026-11-27T12:00:00Z');   // mark-show, and tomorrow (11-28) is mark-lineup
+  const stub = () => ({ innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: () => null });
+  // One device's localStorage for a sequence of sheets (the streak carries from one to the next).
+  const device = () => {
+    const store = new Map();
+    return (ms, course, card, how) => {
+      const resultMount = stub(), ls = globalThis.localStorage;
+      globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+      try {
+        const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => ms,
+          ...(how ? { how: (c, tier) => ({ ...how, tier, course: c }) } : {}) });
+        cb.results({ inputLog: ref.log, course }, card);
+      } finally { globalThis.localStorage = ls; }
+      const html = resultMount.innerHTML;
+      const next = html.match(/<p[^>]*data-daily-next[^>]*>([^<]*)<\/p>/);
+      const daily = html.match(/<p[^>]*data-daily-line[^>]*>([^<]*)<\/p>/);
+      return { html, next: next ? next[1] : null, daily: daily ? daily[1] : null };
+    };
+  };
+  it('the day is a mark-show day, tomorrow a Lineup day', async () => {
+    const { objectiveFor } = await import('../../src/daily.js');
+    expect(objectiveFor(MARK_DAY).id).toBe('mark-show');
+    expect(objectiveFor(MARK_DAY + 86_400_000).id).toBe('mark-lineup');
+  });
+  it('a met Daily: "Daily ✓ complete" as before, then tomorrow’s course and goal, in the player’s units', async () => {
+    const { objectiveFor, goalOf, courseName, DAY_MS } = await import('../../src/daily.js');
+    const tomorrow = objectiveFor(MARK_DAY + DAY_MS);
+    const s = device()(MARK_DAY, 'show', ref.card);
+    expect(s.daily).toBe('Daily ✓ complete · streak 1');
+    const goal = goalOf(tomorrow);
+    expect(s.next).toBe(`Tomorrow · ${courseName(tomorrow.course)}: ${goal[0].toLowerCase()}${goal.slice(1)}`);
+    // the line comes after the Daily's own, and says nothing about losing a streak, nor how long is left
+    expect(s.html.indexOf('data-daily-next')).toBeGreaterThan(s.html.indexOf('data-daily-line'));
+    expect(s.next).not.toMatch(/streak|lose|lost|miss|hours?\b|minutes?\b|\d+\s*h\b|don’t|before/i);
+  });
+  it('tomorrow is the next UTC day, also from a minute before midnight', async () => {
+    const { objectiveFor, courseName, DAY_MS } = await import('../../src/daily.js');
+    // 2026-12-05 is a mark-show day, 12-06 a skim-show day
+    for (const ms of [Date.parse('2026-12-05T00:00:30Z'), Date.parse('2026-12-05T23:59:00Z')]) {
+      const today = objectiveFor(ms), tomorrow = objectiveFor(ms + DAY_MS);
+      expect([today.id, tomorrow.id]).toEqual(['mark-show', 'skim-show']);
+      const s = device()(ms, 'show', ref.card);
+      expect(s.daily).toBe('Daily ✓ complete · streak 1');
+      expect(s.next).toBe(`Tomorrow · ${courseName(tomorrow.course)}: clear the roofs by under 4.9 ft and land clean`);
+    }
+  });
+  it('the goal is in the form tomorrow will be flown on this device (a Lineup day by hand)', async () => {
+    const { objectiveFor, goalOf, DAY_MS } = await import('../../src/daily.js');
+    // a day whose tomorrow is a Lineup day with a hand form
+    const ms = MARK_DAY;
+    const tomorrow = objectiveFor(ms + DAY_MS);
+    expect(tomorrow.hand).toBeTruthy();
+    const keys = { device: 'key', scheme: 'classic' }, thumb = { device: 'touch', scheme: 'thumb' };
+    const k = device()(ms, 'show', ref.card, keys), t = device()(ms, 'show', ref.card, thumb);
+    expect(k.next.toLowerCase()).toContain(goalOf(tomorrow, { ...keys, tier: 'assist', course: 'lineup' }).toLowerCase());
+    expect(t.next.toLowerCase()).toContain(goalOf(tomorrow, { ...thumb, tier: 'assist', course: 'lineup' }).toLowerCase());
+    expect(k.next).not.toBe(t.next);
+  });
+  it('not after a miss, a wreck or a run on another course', () => {
+    const miss = device()(MARK_DAY, 'show', { ...ref.card, facts: { ...ref.card.facts, padMiss: 6 } });
+    expect(miss.daily).toMatch(/^Daily: /);
+    expect(miss.next).toBe(null);
+    const wreck = device()(MARK_DAY, 'show', { ...ref.card, verdict: 'Wrecked', total: 24.7, facts: { ...ref.card.facts, crashed: true, jumped: true } });
+    expect(wreck.html).not.toContain('data-daily-next');
+    const other = device()(MARK_DAY, 'wall', ref.card);
+    expect(other.html).not.toContain('data-daily-next');
+  });
+  it('once: a second met run the same day says "complete" again but not tomorrow again; the next day it is back', async () => {
+    const { DAY_MS } = await import('../../src/daily.js');
+    const sheet = device();
+    expect(sheet(MARK_DAY, 'show', ref.card).next).not.toBe(null);
+    const again = sheet(MARK_DAY + 60_000, 'show', ref.card);
+    expect(again.daily).toBe('Daily ✓ complete · streak 1');
+    expect(again.next).toBe(null);
+    // 2026-11-28 (mark-lineup) met by hand the next day: its own tomorrow, once again
+    const next = sheet(MARK_DAY + DAY_MS, 'lineup', lineup, { device: 'key', scheme: 'classic' });
+    expect(next.daily).toBe('Daily ✓ complete · streak 2');
+    expect(next.next).toMatch(/^Tomorrow · The /);
   });
 });

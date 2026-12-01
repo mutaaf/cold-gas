@@ -3,7 +3,7 @@
 // numbers are stored as their IEEE 754 bit patterns (16 hex digits, big-endian), never as decimals.
 // Pure and deterministic: same bytes on every machine and every run (no Math.random, no clock).
 // scripts/vectors.mjs writes or checks the files; tests/unit/vectors.test.js checks a sample.
-import { createRun, stepRun, simulate, wallProgress, armAftermath, aftermathStep, SIM_VERSION, SURFACE_VERSION } from '../src/sim/run.js';
+import { createRun, stepRun, simulate, wallProgress, armAftermath, aftermathStep, SIM_VERSION, SURFACE_VERSION, simVersionOf } from '../src/sim/run.js';
 import { createAutopilot } from '../src/sim/autopilot.js';
 import { newInput, CAR } from '../src/sim/vehicle.js';
 const AIR_MASS = CAR.airMass;
@@ -20,7 +20,7 @@ import { localWords, boardRow, postMessage, rankLabel, LOCAL_WHY } from '../src/
 import { OBJECTIVES, EPOCH, objectiveIndex, dayKey, dayNumber, evaluate, missLine, titleHint, readStreak, streakNow, complete, goalOf } from '../src/daily.js';
 import { one, both, setUnits, getUnits, localize, toUS, fmtRoad, fmtSmall } from '../src/units.js';
 import { EDGE_DEFAULT } from '../src/ai/config.js';
-import { coach, readFlight, markMiss, markCost, sinkCost, namesMark, namesBraking, KEY_WORDS } from '../src/sim/coach.js';
+import { coach, readFlight, markMiss, markCost, sinkCost, namesMark, namesBraking, KEY_WORDS, LINEUP_LINE } from '../src/sim/coach.js';
 import { coachWords } from '../src/pointer.js';
 import { DRILLS, drillById, buildDrill, drillResult, drillCoach } from '../src/practice.js';
 
@@ -210,6 +210,21 @@ function lineupLane(opts, lane, boost = 0) {
     return inp;
   }, SURFACE_VERSION);
 }
+// 0370: a keys player on Assist who runs up at 27 km/h and presses LIFT 1.5 m past the line for 0.5 s, then ← 0.8 s and
+// LAND: the nose meets the first car on the way up, and the coach names the late press (coach.js liftAtZ).
+function lateLiftLineup(late = 1.5, speed = 7.6) {
+  let from = -1;
+  return fly('lineup', (run) => {
+    const c = run.car, inp = newInput(); inp.assist = 1;
+    if (from < 0 && c.pos.z >= LINEUP_LINE + late) from = run.tick;
+    inp.throttle = from < 0 && dhypot(c.vel.x, c.vel.z) < speed ? 1 : 0;
+    if (from >= 0 && run.tick < from + 120) inp.lift = 1;
+    if (from >= 0 && run.tick >= from + 120 && run.tick < from + 312) inp.roll = -1;
+    if (from >= 0 && run.tick >= from + 312 && run.phase === 'air') inp.level = 1;
+    if (run.phase === 'landed') inp.brake = 1;
+    return inp;
+  });
+}
 // The Show's reference with a roll held for `dur` s from `from` s into the flight: it drifts wide of the mark, into the
 // tank off the landing's left (0340).
 function showWide(roll, from, dur) {
@@ -244,6 +259,7 @@ export function runList() {
     { name: 'crash-show-carry5', course: 'show', log: auto('show', { carry: 5 }) },
     { name: 'crash-wall-early', course: 'wall', log: auto('wall', { releaseAt: 0.6 }) },
     { name: 'crash-lineup-rolls2', course: 'lineup', log: auto('lineup', { speed: 9, apex: 2.8, rolls: 2 }) },
+    { name: 'crash-lineup-late-lift', course: 'lineup', log: () => lateLiftLineup() },
   ];
   // The 32 naive Wall players (scripts/naive-players.mjs's grid).
   for (const approach of [4, 8, 12, 'floored']) for (const climbThrottle of [0.5, 1]) for (const releaseAt of [0.6, 0.85, 0.97, 1.01]) {
@@ -258,12 +274,14 @@ export function runList() {
   for (let trial = 0; trial < 6; trial++) { const f = proFuzz(trial); list.push({ name: `pro-fuzz-${trial}`, course: f.course, log: f.log }); }
   return [...list, ...SURFACE_RUNS];
 }
+// 0360: a Show run is stamped with the Show's version today (MARK_VERSION: the same wet set and bits, scored on the 2 m
+// bullseye), as a challenge or a ghost of it would be; the Lineup's are still SURFACE_VERSION's.
 // 0340: runs that meet the sets' water and mud, flown and replayed at SURFACE_VERSION (src/sim/run.js): the float, the
 // drag and the splash-down's slam, the wet tyre, the mud's grip, rolling resistance and sink, bit for bit in Swift.
 export const SURFACE_RUNS = [
-  { name: 'splash-show-wide', course: 'show', v: SURFACE_VERSION, log: () => showWide(1, 2, 1.2) },
-  { name: 'mud-show-long', course: 'show', v: SURFACE_VERSION, log: () => naiveShow({ climb: 4, releaseAt: 1.01, boost: 0.8 }, SURFACE_VERSION) },
-  { name: 'ref-show-dry-wet', course: 'show', v: SURFACE_VERSION, log: auto('show', {}, SURFACE_VERSION) },
+  { name: 'splash-show-wide', course: 'show', v: simVersionOf('show'), log: () => showWide(1, 2, 1.2) },
+  { name: 'mud-show-long', course: 'show', v: simVersionOf('show'), log: () => naiveShow({ climb: 4, releaseAt: 1.01, boost: 0.8 }, SURFACE_VERSION) },
+  { name: 'ref-show-dry-wet', course: 'show', v: simVersionOf('show'), log: auto('show', {}, SURFACE_VERSION) },
   { name: 'mud-lineup-runup', course: 'lineup', v: SURFACE_VERSION, log: () => lineupLane({}, (z) => (z < -28 ? -7.5 : 0)) },
   { name: 'splash-lineup-wide', course: 'lineup', v: SURFACE_VERSION, log: () => lineupLane({}, (z) => (z < -20 ? 0 : 9)) },
   { name: 'mud-lineup-long', course: 'lineup', v: SURFACE_VERSION, log: () => lineupLane({}, () => 0, 1.2) },
@@ -626,7 +644,7 @@ export function challengeVectors(flown) {
     ['clamped', { score: 12, log: [[0, 150, -250, ...zeros(CHANNELS - 2)]] }]]) {
     const log = o.log || tiny;
     cases.push({ name, course: 'wall', score: o.score, tier: o.tier ?? 'assist', initials: o.initials ?? '', simVersion: o.simVersion ?? SIM_VERSION, log,
-      payload: rPayload({ log, course: 'wall', score: o.score, tier: o.tier, initials: o.initials, simVersion: o.simVersion }) });
+      payload: rPayload({ log, course: 'wall', score: o.score, tier: o.tier, initials: o.initials, simVersion: o.simVersion ?? SIM_VERSION }) });
   }
   // Decoded, as decodeChallenge returns them (the score to one decimal, the log padded to 23, clamped to ±100).
   for (const c of cases) {
@@ -707,11 +725,13 @@ const CTXS = [{ device: 'touch', scheme: 'thumb', tier: 'assist' }, { device: 't
   { device: 'key', scheme: 'classic', tier: 'assist' }];   // 0218: the keys population the Lineup's hand form is measured on
 // Cards the runs don't reach, for the local lines' and the Daily's other branches: a real card with its facts bent.
 const BENDS = [['wrecked', { damagePct: 72 }], ['no-jump', { jumped: false, progressPct: 64 }], ['no-climb', { jumped: false, progressPct: 20 }],
-  ['contact', { contact: true }], ['flipped', { flipped: true }], ['crashed', { crashed: true }], ['fell-off', { fellOff: true }],
+  ['contact', { contact: true }], ['row-hit', { jumped: false, contact: true, crashed: true }], ['flipped', { flipped: true }], ['crashed', { crashed: true }], ['fell-off', { fellOff: true }],
   ['on-ramp', { landedOnRamp: true }], ['short', { crossedRow: false }], ['double', { rotations: 2, rollDeg: 731 }], ['zero-rot', { rotations: 0 }],
   ['soft', { sink: 0.6, wheelSpreadMs: 12 }], ['hard', { sink: 2.4, wheelSpreadMs: 180, airPct: 12 }], ['long-inverted', { invertedS: 1.4 }],
   ['near', { padMiss: 2.9, clearance: 1.2, airPct: 31, damagePct: 0 }], ['far', { padMiss: 9.6, clearance: 3.4, airPct: 22, damagePct: 4 }],
   ['double-far', { rotations: 2, rollDeg: 731, padMiss: 9.6 }]];   // 0198: the Lineup's 720 off the mark
+const VERDICT_BENDS = [['rolled-over', 'Rolled over'], ['crash', 'Crash'], ['short', 'Short of the row'], ['contact', 'Contact'],
+  ['clean', 'Clean'], ['rough', 'Rough landing'], ['survived', 'Survived'], ['no-trick', 'No trick']];
 const cardOf = (c) => ({ total: c.total, verdict: c.verdict, tier: c.tier, facts: c.facts });
 export function clientVectors(flown) {
   const r = xorshift(0x5eed0154), u = () => r() / U32;
@@ -740,6 +760,15 @@ export function clientVectors(flown) {
     if (['ref-show', 'ref-wall', 'ref-lineup'].includes(f.name)) for (const [bend, facts] of BENDS) cards.push([`${f.name}~${bend}`, f.course, { ...card, facts: { ...card.facts, ...facts } }]);
   }
   const words = cards.map(([name, course, card]) => [name, course, cardOf(card), localWords(card)]);
+  // 0379: a landed card whose verdict names a miss keeps the verdict as its headline; one whose verdict is a score band
+  // names the stunt. Words only (the verdict bends nothing else), so the native port's CAUSE check is pinned.
+  for (const f of flown.filter((x) => ['ref-show', 'ref-wall', 'ref-lineup'].includes(x.name))) {
+    const card = scoreRun(f.t);
+    for (const [bend, verdict] of VERDICT_BENDS) {
+      const c = { ...card, verdict };
+      words.push([`${f.name}~v-${bend}`, f.course, cardOf(c), localWords(c)]);
+    }
+  }
   // Everything with a unit in it, with each system leading (setUnits is the module's own state: put back after).
   const was = getUnits();
   const prose = [], goals = [], daily = [], readouts = [], handGoals = [], handDaily = [];

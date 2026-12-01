@@ -24,6 +24,9 @@ const ROLL_RATE = 4.6;          // rad/s, Assist/Pro full stick (src/sim/vehicle
 export const THUMB_WORD = 'Hold · Land';   // the one-thumb pad's own words in the air (src/thumb-words.js THUMB_WORDS.fly)
 // 0188: once LAND flies (auto-land, or the thumb held it once) a press changes nothing but the aim: the box says so.
 export const THUMB_LANDING = 'Landing';
+// 0378: once the crash sensor shuts the valves (src/sim/run.js, `car.valvesShut`) the car can't roll out, brake or land:
+// the box calls the wreck instead of an order, and the panel goes (update's `wrecked`).
+export const WRECK_WORD = 'Wrecked';
 
 export function createLandingHud({ scene, onStatus = null }) {
   const root = $('[data-descent]');
@@ -106,8 +109,9 @@ export function createLandingHud({ scene, onStatus = null }) {
   // `t`: sim time, s (the band's hold runs on it, so a pause doesn't count; without it, the raw band).
   // `land`: LAND is flying the descent (Assist: held, or auto-land), so a brake on its plan reads nominal;
   // `thumb`: the one-thumb pad is the only control, so the word names its action (0133).
-  function update(car, h, phase, t, land = false, thumb = false) {
-    const air = phase === 'air';
+  // `wrecked`: the valves are shut (0378): the descent has nothing left to fly, so the panel hides, as on the ground.
+  function update(car, h, phase, t, land = false, thumb = false, wrecked = false) {
+    const air = phase === 'air' && !wrecked;
     // The attitude indicator runs whenever you're live (on the wall it shows you're upside down).
     predict(car, h, pr, land);
     // An attitude indicator, as from the driver's seat: banked left (rollOut > 0), the world turns
@@ -134,7 +138,7 @@ export function createLandingHud({ scene, onStatus = null }) {
     }
     // What the band asks of you: roof up first, then the brake. On one thumb there's no roll or brake to
     // press, only the pad: the band asks for it (0133) until LAND flies, then says so (0188).
-    const word = stateWord(status, pr.upY, thumb, land);
+    const word = stateWord(status, pr.upY, thumb, land, wrecked);
     if (word !== last.word) { el.state.textContent = word; last.word = word; }
     const tg = Math.round(pr.profileSink * rateK() * 2);
     if (tg !== last.target) { el.target.textContent = (tg / 2).toFixed(1); last.target = tg; }
@@ -199,7 +203,9 @@ export function createLandingHud({ scene, onStatus = null }) {
 
 // The state box's word: what the band asks of you, roof up first, then the brake (keyboard, pad, classic
 // touch, Advanced). On one thumb, whatever it asks is the pad's own action (0133), until LAND flies (0188).
-export function stateWord(status, upY, thumb = false, land = false) {
+// A wreck (the valves shut, 0378) asks nothing: the box calls it.
+export function stateWord(status, upY, thumb = false, land = false, wrecked = false) {
+  if (wrecked) return WRECK_WORD;
   if (status === 'green') return 'On profile';
   if (thumb) return land ? THUMB_LANDING : THUMB_WORD;
   return upY < 0.85 ? 'Roll out · now' : status === 'amber' ? 'Brake' : 'Too fast';

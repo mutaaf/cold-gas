@@ -4,6 +4,7 @@
 import { COURSES, LINEUP } from './courses.js';
 import { CAR } from './vehicle.js';
 import { dhypot } from './dmath.js';
+import { WRECK_PCT } from './damage.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -101,10 +102,17 @@ function curve(x, pts) {
   }
   return pts[pts.length - 1][1];
 }
-// The Show's mark, read off the pad's painted rings (2 · 4 · 7 m, courses.js): full marks inside 3.5 m,
-// 0.85 at 5 m, under half at the outer ring's 7 m, a sliver at 12 m and nothing from 20. (Was a straight
-// line from 1 m to 20 m, which kept 74 % of the marks for a 6 m miss outside the 4 m ring.)
-export const SHOW_PRECISION = [[3.5, 1], [5, 0.85], [7, 0.45], [12, 0.15], [20, 0]];
+// The Show's mark (and the Wall's, 0182), read off the pad's painted rings (2 · 4 · 7 m, courses.js): full marks only
+// inside the 2 m bullseye, 0.9 by 2.1 m, 0.85 at the 4 m ring, 0.8 at 5 m, under half at the outer ring's 7 m, a sliver
+// at 12 m and nothing from 20. (Was a straight line from 1 m to 20 m, which kept 74 % of the marks for a 6 m miss
+// outside the 4 m ring; then, from 0121 to 0360, full marks out to 3.5 m, so the bullseye was decoration.)
+// 0360 (MARK_VERSION 34), measured on scripts/human-phone.mjs 300 --scheme=thumb populations (seed as the script's): a
+// careful thumb's touchdowns inside 2 m now score a median 1.7 above its 2–3.5 m ones (were 1.0 below: all of those were
+// at 2.1–2.2 m, and kept more gas), careful leads sloppy by 4.0 at the median (was 1.4), a thumb that never slides
+// 88.3 → 87.3. From 5 m out the curve is as it was. Full marks run to 2.05 m, where the card's 0.1 m reading (r1) still
+// says "2.0 m": a card that reads inside the ring is never marked down for the mark.
+export const SHOW_MARK_RING = 2;   // the painted bullseye (courses.js pad.rings[0]): what the words name
+export const SHOW_PRECISION = [[2.05, 1], [2.15, 0.9], [4, 0.85], [5, 0.8], [7, 0.45], [12, 0.15], [20, 0]];
 // Gas left on the Show: full marks from 45 % (the reference keeps 48 %).
 export const SHOW_GAS_FULL = 45;
 // Gas left on the Wall: full marks from 50 %.
@@ -113,7 +121,8 @@ export const WALL_GAS_FULL = 50;
 // Damage (src/sim/damage.js): every judge marks the car's integrity, each with their own weight
 // (the Engineer cares most: they have to fix it). 60 % or worse is a wreck, whatever else happened.
 export const DAMAGE_W = { engineer: 0.15, coordinator: 0.08, designer: 0.12 };
-export const WRECK_PCT = 60;
+// The wreck line itself lives with the damage model (src/sim/damage.js), since the sim's crash sensor reads it too (0361).
+export { WRECK_PCT };
 const damagePct = (t) => (t.damage ? t.damage.pct : 0);
 const withDamage = (s, j, c) => s * (1 - DAMAGE_W[j.id]) + DAMAGE_W[j.id] * c.damage;
 const damageFactsOf = (t) => ({ damagePct: damagePct(t), integrity: 100 - damagePct(t), damageZones: t.damage ? t.damage.zones : null });
@@ -294,12 +303,19 @@ function scoreLineup(t, opts = {}) {
       contact: t.contact, flipped: t.flipped, crashed, jumped, endReason: t.endReason, ...damageFactsOf(t),
       ...surfaceFactsOf(t),
     },
-    verdict: splash ? 'Splash' : wrecked && jumped ? 'Wrecked' : verdictOf(total, crashed, jumped, t),
+    // 0361: a wreck that hit the row is Wrecked whether or not it left the ground (the HUD said WRECKED): since its dead
+    // jets no longer throw it up, a car driven into the row at speed stays on its wheels, and it is no "No jump".
+    verdict: splash ? 'Splash' : wrecked && (jumped || rowHit(t) || t.contact) ? 'Wrecked' : verdictOf(total, crashed, jumped, t),
   };
 }
 
+// 0369: a car that left the ground and ended on the row (no wheel touchdown, so not `jumped`) jumped and hit the row: its
+// verdict is "Contact" (or "Wrecked"), never "No jump". The verdict only: its categories and `jumped` (the board's gate,
+// the landed paths) stay as they were, since the apex after a hit on the way up is the bounce, not the flight.
+const rowHit = (t) => t.airStartTick >= 0 && t.contact;
+
 function verdictOf(total, crashed, jumped, t) {
-  if (!jumped) return 'No jump';
+  if (!jumped && !rowHit(t)) return 'No jump';
   if (t.contact) return 'Contact';
   if (t.flipped) return 'Rolled over';
   if (crashed) return 'Crash';

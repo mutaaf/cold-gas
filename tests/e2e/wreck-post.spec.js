@@ -6,6 +6,8 @@ import { test, expect } from '@playwright/test';
 // network.spec.js 'double-click Post…', and the landed case here at both sizes). The crash is the Show reference as a jump of the
 // player's own, every input zeroed from the release + 0.125 s (wreck-hud.spec.js's: it ends flipped, Wrecked); the
 // sim is stepped from the test (liveStep), so the canvas isn't drawn.
+// 0294: a UTC day whose Daily is on the Show (mark-show; tests/unit/comeback.test.js asserts it), so the wreck is on its course.
+const SHOW_DAY = new Date(20770 * 86_400_000 + 3_600_000);
 test.describe.configure({ mode: 'parallel' });
 test.slow();   // a boot and a whole flight on software GL
 
@@ -22,6 +24,7 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, dry: true, card: { total: 35 }, course: 'show', tier: 'assist' }) });
     });
     await page.route(/\/api\/judge\/stream$/, (route) => route.abort());
+    await page.clock.setFixedTime(SHOW_DAY);   // 0294: today's Daily is on the Show, the wreck's course
     await page.goto('/coldgas/?gfx=low&course=show');
     await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
     const card = await page.evaluate(() => {
@@ -53,6 +56,13 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     await expect(page.locator('[data-r-post-btn]')).toBeHidden();
     expect(await page.evaluate(() => document.querySelector('.results')?.innerText || '')).not.toMatch(/would be #\d/);
     expect(drys).toBe(0);
+    // 0294: a wreck is not a missed Daily. No Daily line on the sheet, the streak untouched, and the funnel counts daily-wreck
+    // once, never daily-miss (or done, or the old daily-run).
+    await expect(page.locator('[data-daily-line]')).toHaveCount(0);
+    const daily = await page.evaluate(() => ({ streak: localStorage.getItem('coldgas_daily'), play: window.__coldgas.obs.payload().play }));
+    expect(daily.streak).toBe(null);
+    expect(daily.play['daily-wreck']).toBe(1);
+    expect(Object.keys(daily.play).filter((k) => /^daily-(miss|done|run)$/.test(k))).toEqual([]);
     // Home goes straight to the title: nothing unposted to ask about.
     await page.keyboard.press('KeyH');
     await expect.poll(() => page.evaluate(() => window.__coldgas.S.mode)).toBe('title');

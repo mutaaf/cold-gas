@@ -1,0 +1,3 @@
+show Perfect 10 | local headline: Perfect 10 | stunt: {"courseOf":"show","dareText":"Beat my 97.3 on The Show · over the row","landedCard":true,"stuntName":"The Show · over the row · on the mark"}
+wall Perfect 10 | local headline: Perfect 10 | stunt: {"courseOf":"wall","dareText":"Beat my 94.3 on The Wall · hang 5.2 s","landedCard":true,"stuntName":"The Wall · hang 5.2 s · stuck it"}
+lineup Stuck it | local headline: Stuck it | stunt: {"courseOf":"lineup","dareText":"Beat my 91.7 on The Lineup · 360 · over five","landedCard":true,"stuntName":"The Lineup · 360 · over five · on the mark"}

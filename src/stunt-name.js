@@ -16,7 +16,7 @@ const CAUSE = {
   'Short of the row': 'short of the row', 'No jump': 'no jump', Splash: 'into the tank',
 };
 const FINISH = { 'Perfect 10': 'stuck it', 'Stuck it': 'stuck it' };
-const ON_MARK = 2;   // m: the inner ring of every pad (src/sim/courses.js pad.rings[0])
+export const ON_MARK = 2;   // m: the inner ring of every pad (src/sim/courses.js pad.rings[0])
 
 // The event a card is from: the Show's and the Wall's cards say so; the Lineup's is the one with a height over the roofs.
 export const courseOf = (card) => card?.course || card?.facts?.course || (Number.isFinite(card?.facts?.apexOverRoof) ? 'lineup' : '');

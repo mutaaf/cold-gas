@@ -5,12 +5,11 @@
 // and to copying the link with a toast.
 import { one } from './units.js';
 import { TIERS } from './sim/judge.js';
-import { stuntName, dareText } from './stunt-name.js';
+import { stuntName, dareText, courseOf, EVENT_NAME } from './stunt-name.js';
 import { toast } from './toast.js';
 
 export const CARD_W = 1080, CARD_H = 1350;   // 4:5, what a phone's share targets show uncropped
 const BG = '#05070c', INK = '#f5f6f8', ICE = '#bfe6ff', SIGNAL = '#e8323c';
-const COURSE = { show: 'The Show', wall: 'The Wall', lineup: 'The Lineup' };
 const LEN = { us: 0, metric: 1 };
 // The verdict's colour is its state (judge.js's verdicts): a landing reads in ice, a run without
 // a trick in ink, anything that went wrong (a crash, contact, short, no climb...) in the signal red.
@@ -19,21 +18,25 @@ const verdictColor = (v) => (LANDED.has(v) ? ICE : v === 'No trick' ? INK : SIGN
 
 // The three numbers a card carries (label, value in the player's primary units). Pure.
 export function shareFacts(card) {
-  const f = card.facts || {};
+  const f = card.facts || {}, course = courseOf(card);
   const sink = ['Touchdown', one('rate', f.sink ?? 0, 1)];
-  if (f.course === 'show' || f.course === 'wall') {
+  if (course === 'show' || course === 'wall') {
     const out = [['Up the wall', one('len', f.height ?? 0, LEN)], ['Inverted', `${f.invertedS ?? 0} s`]];
-    if (f.course === 'show' && f.jumped && f.crossedRow && !f.contact) out[1] = ['Over the roofs', one('len', f.clearance ?? 0, LEN)];
+    if (course === 'show' && f.jumped && f.crossedRow && !f.contact) out[1] = ['Over the roofs', one('len', f.clearance ?? 0, LEN)];
     out.push(f.jumped ? sink : ['Peak', `${f.maxG ?? 0} g`]);
     return out;
   }
   return [['Roll', `${f.rollDeg ?? 0}°`], ['Apex', one('len', f.apex ?? 0, LEN)], sink];
 }
 
+// 0377: the event is read through courseOf (src/stunt-name.js), never card.facts.course: scoreLineup's card carries no
+// course, so a Lineup share said "on the range" and drew no label. "the range" is only for a card nothing can place.
 export function shareText(card) {
-  const f = card.facts || {};
-  return `COLD GAS ${card.total.toFixed(1)}: ${card.verdict} on ${COURSE[f.course] || 'the range'}. ${shareFacts(card).map(([k, v]) => `${k} ${v}`).join(' · ')}.`;
+  return `COLD GAS ${card.total.toFixed(1)}: ${card.verdict} on ${EVENT_NAME[courseOf(card)] || 'the range'}. ${shareFacts(card).map(([k, v]) => `${k} ${v}`).join(' · ')}.`;
 }
+
+/** The drawn card's event label, top right ("THE LINEUP"); empty for a card nothing can place. Pure. */
+export const eventLabel = (card) => (EVENT_NAME[courseOf(card)] || '').toUpperCase();
 
 const loadImage = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 const fontsReady = () => Promise.race([
@@ -108,8 +111,7 @@ function paint(g, card, url, mark, FH, pb = false) {
   // header: the mark and the wordmark; the event on the right
   if (mark) g.drawImage(mark, M, 62, 52, 52);
   text('COLD GAS', M + (mark ? 74 : 0), 98, '400 26px Michroma', INK, { spacing: 7 });
-  const f = card.facts || {};
-  text((COURSE[f.course] || '').toUpperCase(), W - M, 97, '400 20px "Geist Mono"', 'rgba(245,246,248,0.78)', { align: 'right', spacing: 5 });
+  text(eventLabel(card), W - M, 97, '400 20px "Geist Mono"', 'rgba(245,246,248,0.78)', { align: 'right', spacing: 5 });
 
   // 0260: the stunt as the headline (shrunk to the width), then the verdict (and a personal best), then the score
   const name = stuntName(card);

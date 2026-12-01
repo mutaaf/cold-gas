@@ -34,7 +34,9 @@ func curve(_ x: Double, _ pts: [(Double, Double)]) -> Double {
     for i in 1..<pts.count where x <= pts[i].0 { let (a, va) = pts[i - 1], (b, vb) = pts[i]; return va + ((vb - va) * (x - a)) / (b - a) }
     return pts[pts.count - 1].1
 }
-let SHOW_PRECISION: [(Double, Double)] = [(3.5, 1), (5, 0.85), (7, 0.45), (12, 0.15), (20, 0)]
+// 0360: full marks only inside the 2 m bullseye, to 2.05 m where the card still reads 2.0 (judge.js SHOW_PRECISION).
+let SHOW_MARK_RING = 2.0
+let SHOW_PRECISION: [(Double, Double)] = [(2.05, 1), (2.15, 0.9), (4, 0.85), (5, 0.8), (7, 0.45), (12, 0.15), (20, 0)]
 let SHOW_GAS_FULL = 45.0
 let DAMAGE_W: [String: Double] = ["engineer": 0.15, "coordinator": 0.08, "designer": 0.12]
 public let WRECK_PCT = 60.0
@@ -157,6 +159,7 @@ func scoreLineup(_ t: Telemetry) -> Card {
     let splash = t.splash == true
     let crashed = t.contact || t.flipped || !t.settledUpright || wrecked || splash
     let jumped = t.airStartTick >= 0 && t.touchTick >= 0
+    let rowHit = t.airStartTick >= 0 && t.contact
     let rollDeg = abs(t.rollAccum) * 180 / DMath.PI
     let rotations = jsRound(rollDeg / 360)
     let rollError = rotations > 0 ? abs(rollDeg - rotations * 360) : 360
@@ -190,8 +193,10 @@ func scoreLineup(_ t: Telemetry) -> Card {
     let total = r1(judges.reduce(0) { $0 + $1.1 } * 10 / 3)
     let verdict: String
     if splash { verdict = "Splash" }
-    else if wrecked && jumped { verdict = "Wrecked" }
-    else if !jumped { verdict = "No jump" }
+    // 0369 (judge.js rowHit): a car that left the ground and ended on the row jumped and hit it. The verdict only.
+    // 0361 (judge.js): a wreck that hit the row is Wrecked whether or not it left the ground.
+    else if wrecked && (jumped || rowHit || t.contact) { verdict = "Wrecked" }
+    else if !jumped && !rowHit { verdict = "No jump" }
     else if t.contact { verdict = "Contact" }
     else if t.flipped { verdict = "Rolled over" }
     else if crashed { verdict = "Crash" }

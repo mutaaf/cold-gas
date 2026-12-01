@@ -1,0 +1,2 @@
+desk1280-keys [{"t":0.1,"dt":0.1,"phase":"air","scheme":"classic","panel":false,"cue":"","pad":"Climb","step":""},{"t":0.3,"dt":0.3,"phase":"air","scheme":"classic","panel":false,"cue":"","pad":"Climb","step":""}] []
+phone-thumb-lineup [{"t":0.1,"dt":0.1,"phase":"air","scheme":"thumb","panel":false,"cue":"","pad":"Wrecked","step":""},{"t":0.3,"dt":0.3,"phase":"air","scheme":"thumb","panel":false,"cue":"","pad":"Wrecked","step":""}] []

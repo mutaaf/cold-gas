@@ -1,0 +1,59 @@
+// Production, phone 390x844 touch, first visit (coldgas_howto='new'). The Show on one thumb (Assist), held up the curl,
+// a tap on the ledge, then HELD FROM THE TAP to the ground (0374's population). In the air the thumb follows the sight's
+// amber dot: mode 'frame' moves onto it every frame; mode 'human' reads it every 0.1 s and moves there 0.25 s later.
+// Stepped in the page at 60 frames a second (virtual clock, as tests/e2e/thumb-aim-glide.spec.js). Logs canA's opening
+// height, the along-run dot over the descent, the card; screenshots mid-descent and the sheet.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT = 'shots', MODE = 'frame', URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await c.addInitScript(() => { if (!sessionStorage.getItem('fv')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('fv', '1'); } });
+await c.route('**/boxoffice/**', (r) => r.fulfill({ status: 200, body: '' }));
+await c.route('**/api/scores', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await c.route('**/api/obs', (r) => r.fulfill({ status: 204 }));
+await c.route(/googlesyndication|doubleclick|googleads|adservice|google\.com\/(pagead|recaptcha)/, (r) => r.abort());
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(URL + '?course=show');
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+const scheme = await p.evaluate(() => window.__coldgas.touch.get?.().scheme);
+await p.evaluate(() => { const g = window.__coldgas; g.touch.set('scheme', 'thumb'); g.setTier('assist', { persist: false }); g.startRun('jump'); });
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+await p.evaluate(() => window.__coldgas.skipCountdown());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live' && window.__coldgas.S.freezeT <= 0, null, { timeout: 60000 });
+await p.evaluate((MODE) => {
+  const g = window.__coldgas, S = g.S, DT = 1 / 60; const real = performance.now.bind(performance); let clock = real();
+  performance.now = () => clock; S.paused = true;
+  window.__st = { MODE, f: 0, rows: [], q: [], canAy: null, tapped: false };
+  window.__step = () => { clock += DT * 1000; g.liveStep(DT); window.__st.f++; };
+  g.thumb.down();
+  for (let f = 0; f < 3600 && S.mode === 'live' && S.run.phase !== 'air'; f++) {
+    const cv = S.run.car.vel;
+    if (!window.__st.tapped && S.run.phase === 'ramp' && S.run.t.progress >= 0.92 && Math.hypot(cv.x, cv.y, cv.z) < 0.3) { g.thumb.up(); window.__step(); g.thumb.down(); window.__st.tapped = true; }
+    window.__step();
+  }
+}, MODE);
+const shots = {};
+for (let i = 0; i < 1500; i++) {
+  const s = await p.evaluate(() => { const g = window.__coldgas, S = g.S, st = window.__st;
+    for (let k = 0; k < 2 && S.mode === 'live' && S.run.phase === 'air'; k++) {
+      window.__step();
+      const aim = document.querySelector('[data-thumb-aim]'); const on = aim?.hasAttribute('data-on');
+      const ex = Number(aim?.dataset.ex || 0), ey = Number(aim?.dataset.ey || 0);
+      const h = S.run.car.pos.y;
+      if (g.thumb.canA && st.canAy == null) st.canAy = +h.toFixed(2);
+      if (on) { if (st.MODE === 'frame') g.thumb.move(ex, -ey); else { if (st.f % 6 === 0) st.q.push({ at: st.f + 15, x: ex, y: -ey }); while (st.q.length && st.q[0].at <= st.f) { const w = st.q.shift(); g.thumb.move(w.x, w.y); } } }
+      if (st.f % 12 === 0) st.rows.push({ f: st.f, h: +h.toFixed(1), on, canA: !!g.thumb.canA, ex, ey });
+    }
+    return { mode: S.mode, phase: S.run?.phase, h: S.run?.car.pos.y, vy: S.run?.car.vel.y, z: S.run?.car.pos.z };
+  });
+  if (s.phase === 'air' && s.vy < 0 && s.h < 9 && !shots.mid) { shots.mid = 1; await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await p.screenshot({ path: `${OUT}/${MODE}-sight-mid-descent.png` }); }
+  if (s.phase === 'air' && s.vy < 0 && s.h < 4.5 && !shots.low) { shots.low = 1; await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await p.screenshot({ path: `${OUT}/${MODE}-sight-low.png` }); }
+  if (s.mode !== 'live' || (s.phase !== 'air' && shots.mid)) break;
+}
+await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let f = 0; f < 60 * 15 && S.mode === 'live'; f++) window.__step(); performance.now = performance.constructor.prototype.now.bind(performance); S.paused = false; g.thumb.up(); });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/${MODE}-sheet.png` });
+const out = await p.evaluate(() => { const S = window.__coldgas.S, c = S.card, st = window.__st; const sc = document.querySelector('[data-screen="results"]');
+  return { canAopenedAt_m: st.canAy, rows: st.rows.filter((r) => r.on), card: c && { total: c.total, verdict: c.verdict, padMiss: c.facts.padMiss, sink: c.facts.sink, cats: c.categories }, sheet: sc ? sc.innerText.replace(/\s+/g, ' ').slice(0, 900) : null }; });
+console.log(JSON.stringify({ MODE, schemeOnPhone: scheme, ...out, errs }, null, 1));
+await browser.close();

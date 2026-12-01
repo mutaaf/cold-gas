@@ -179,7 +179,9 @@ left in the tanks; on a wreck, combos that come from the physics.
    `SIM_VERSION` in `src/sim/run.js`. **The sets' water and mud (owner's call 2026-11-19, 0340)** are course data
    (`courses.js` `surfaces`: splash tanks, mud patches) on the Show and the Lineup only; a run on them is `SURFACE_VERSION`
    (33, `simVersionOf(course)`: the identity a challenge link and a ghost carry), the Wall's are still 32, and a v32 run on a
-   wet set replays on the set as it was (`courseAt`, `replayable`), to its bits (the 52 older run vectors are unchanged). Physical numbers live in `spec.js` with a source or an
+   wet set replays on the set as it was (`courseAt`, `replayable`), to its bits (the 52 older run vectors are unchanged). **The 2 m bullseye (0360)** is a scores-only bump: the Show and the Wall are `MARK_VERSION` (34), so a v32/v33
+   Show or Wall run (a challenge, a ghost) is stale; the Lineup stays 33. **A wreck shuts the valves (0361)**: every course is
+   `WRECK_VERSION` (35); a landed run is the same bits, and a run of the course's version before it still replays as it was flown. Physical numbers live in `spec.js` with a source or an
    ESTIMATE note; never tune the car to "feel" without saying what real quantity changed.
    `node scripts/physics-bench.mjs` (0–60, braking, cornering) and `node scripts/naive-players.mjs`
    (32 simple strategies must all land upright with Assist) are the realism and accessibility
@@ -363,6 +365,9 @@ src/input.js          keyboard + gamepad + touch → sim input (context: ground 
                         on Assist, ↑/↓ held across the take-off or the touchdown wait for a fresh press (0275)
 src/fold.js           a screen that folds (pure, 0105): the segments and the posture Chromium reports → rows | cols and the
                         hinge's edges (main.js syncFold: :root[data-fold], --fold-a/b; the scene above a horizontal fold)
+src/lift-off.js       the Lineup's lift-off on Assist keys, a pad and the touch buttons (pure, 0362): a LIFT pressed on the
+                        run-up burns to a projected apex of 7.25 m and stops, held or not; run by input.js sample(), so the log
+                        records the burn (no sim change); one thumb has its own (onethumb.js)
 src/hands.js          the driver's hands (pure): keys and sticks → wheel and pedals per tick (slower at speed),
                         stick shaping, reverse at a standstill; shared with the drive bench and tests
 src/driving.js        driving levels (pure, 0066): Easy / Standard / Advanced on the ground in every mode. Writes only

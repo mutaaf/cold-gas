@@ -4,6 +4,7 @@
 import { postRetry, fetchWithDeadline } from './net.js';
 import { ON_PORTAL } from './portal/flag.js';
 import { postLocal, readRows, boardRows, rankOf } from './portal/board.js';
+import { stuntName, landedCard, ON_MARK } from './stunt-name.js';
 
 // A portal build has no server (src/portal/offline.js): the board is this device's (src/portal/board.js), scored from
 // the run's own card. Off the portals none of this runs.
@@ -119,6 +120,14 @@ export function localMeta(reason) {
 }
 
 const pick = (arr, seed) => arr[Math.abs(Math.round(seed * 997)) % arr.length];
+// 0379: a landed card's own headline is what was flown (stunt-name.js: the event and the trick), never the verdict the
+// sheet already prints under it ("STUCK IT" over "Stuck it"). Of the finish, only "on the mark": the share card's
+// "stuck it" is the verdict again. A verdict that names a miss ("Rolled over") stays.
+const ownHeadline = (card) => {
+  if (!landedCard(card)) return card.verdict;
+  const miss = card.facts?.padMiss;
+  return stuntName(card, { short: true }) + (Number.isFinite(miss) && miss <= ON_MARK ? ' · on the mark' : '');
+};
 
 export function localWords(card) {
   const f0 = card.facts;
@@ -132,6 +141,11 @@ export function localWords(card) {
   if (card.facts.course === 'wall') return wallWords(card);
   if (card.facts.course === 'show') return showWords(card);
   const f = card.facts, s = f.sink + f.tiltDeg + f.padMiss;
+  // 0369: a car that left the ground and ended on the row before its wheels came down (verdict Contact, not No jump) hit
+  // the row; it is never told it never left the ground. Some of these rose over the roofs first: no word on the height.
+  if (!f.jumped && f.contact && card.verdict !== 'No jump') {
+    return { headline: 'Into the row', engineer: `Hull contact with the parked row${f.launchKmh > 0 ? ` after a take-off at ${f.launchKmh} km/h` : ''}, before the wheels came down. That ends the evaluation.`, coordinator: 'The row is there to be cleared, not hit. Go again.', designer: 'The row was the frame. You hit the frame.', source: 'local' };
+  }
   if (!f.jumped) {
     return { headline: 'No jump recorded', engineer: 'The car never left the ground long enough to measure. Nothing to grade.', coordinator: 'The ramp is right there. Hit it with intent and give me something.', designer: 'Restraint is a virtue. This was too much of it.', source: 'local' };
   }
@@ -152,7 +166,7 @@ export function localWords(card) {
   const designer = f.airPct > 40
     ? pick([`${f.airPct}% of the air still in the tanks. Nothing wasted, nothing missing.`, `Quiet, exact, ${f.airPct}% in reserve. That is how it should feel.`], s)
     : pick([`Effective, but ${f.airPct}% left in the tanks tells me it was loud in places.`, `The shape was right. The burn was heavy.`], s);
-  return muddy({ headline: card.verdict, engineer, coordinator, designer, source: 'local' }, f);
+  return muddy({ headline: ownHeadline(card), engineer, coordinator, designer, source: 'local' }, f);
 }
 // A set's mud (0340): a roll-out that ploughed through it gets the Designer's word on it (the time is the run's own).
 export const MUD_SAID = 0.5;
@@ -176,7 +190,7 @@ function wallWords(card) {
   const designer = f.airPct > 30
     ? `${f.airPct}% of the nitrogen left. Restraint, not panic.`
     : `${f.airPct}% gas left. Effective, but the burn was heavy.`;
-  return { headline: card.verdict, engineer, coordinator, designer, source: 'local' };
+  return { headline: ownHeadline(card), engineer, coordinator, designer, source: 'local' };
 }
 
 // The Show: the Wall's lines, plus the carry over the row.

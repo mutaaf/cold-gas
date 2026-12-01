@@ -167,6 +167,11 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // 16.1 min. Normalising four whole runs by each job's runner speed (runner factors 0.48-1.28), shard 1's 63 tests cost ≈ 68 at
 // speed 1: those files are heavy, not unlucky. 57:85:92:123 is ≈ 57 / 61 / 61.5 / 61.4 at speed 1, the most even cut (shard 2
 // starts at driving-levels, 3 at instruments, 4 at phone-frame). It would have passed two of those four runs; 63:90:98:106 none.
+// New tests since then drifted that cut to 58:91:87:123 tests, and 4/4 became the heavy one: ≈ 68 worker-minutes on four of
+// six main runs on 11-30 (34 min each), then cancelled at 35 min on f3a3f25 (92 of 123 done, none failed, a 1.36× runner),
+// while 3/4 cost 32-52. 58:91:115:95 moves 4/4's first 28 tests (phone-frame..results-header) into 3/4: ≈ 52 / 52 on the
+// six-run mean, and the worst shard of each run ≈ 59 / 40 / 42 / 65 / 54 / 66 against 68 / 51 / 53 / 68 / 67 / 68+.
+// Shards 1 and 2 keep their lists (--list diffed). Weights are test counts now: update them when a file moves the total.
 // Check a cut with `PWTEST_SHARD_WEIGHTS=a:b:c:d npx playwright test --list --shard=N/4`.
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
@@ -174,7 +179,7 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '57:85:92:123';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '58:91:115:95';
 
 export default defineConfig({
   testDir: 'tests/e2e',

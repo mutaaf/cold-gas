@@ -24,6 +24,11 @@ public let COACH_LINEUP_LIFT_HOLD = 0.5
 public let COACH_LINEUP_SPEED_SLACK = (3.0, 4.0)
 /// A LIFT press that ends this far (m) before the line is a tap on the run-up, not the lift.
 public let COACH_LINEUP_TAP_BEFORE = 5.0
+/// A LIFT press at the line that began more than this (m past COACH_LINEUP_LINE) late is named as late (0370, aim-words.js).
+public let COACH_LINEUP_LIFT_LATE = 1.25
+/// aim-words.js LINEUP_LIFT_HIGH, KICKFLIP_APEX (0362): Pro's lift-off burn past this peak (m) is named as a held LIFT.
+public let COACH_LINEUP_LIFT_HIGH = 12.0
+public let COACH_KICKFLIP_APEX = 8.0
 
 // MARK: - pointer.js: the words
 
@@ -88,6 +93,11 @@ public final class CoachFlight {
     /// press of LIFT at the line was held (s; -1 when LIFT was never pressed there; a press that ended more than
     /// COACH_LINEUP_TAP_BEFORE m short of the line doesn't count).
     public internal(set) var lineSpeed = -1.0, liftHeld = -1.0
+    /// Where the car met the row (0369, coach.js): height above the ground, climb (+ up) and speed along the ground on the
+    /// first tick of `t.contact`; contactH -1 when it never did.
+    public internal(set) var contactH = -1.0, contactVy = 0.0, contactSpeed = -1.0
+    /// Where that press of LIFT began (0370): m past the lift-off line (negative: before it); 0 when never pressed there.
+    public internal(set) var liftAtZ = 0.0
     /// The re-flown run's telemetry; set once the replay is over.
     public internal(set) var t: Telemetry!
     init(_ course: String) { self.course = course }
@@ -107,6 +117,8 @@ public final class CoachFlight {
         } else { kv.append(("touch", .z)) }
         b("wasInverted", wasInverted); n("gasAtTouch", gasAtTouch); n("pressureAtTouch", pressureAtTouch); n("apexTick", apexTick); n("landedTick", landedTick); n("levelHeld", levelHeld); n("airTicks", airTicks)
         n("lineSpeed", lineSpeed); n("liftHeld", liftHeld)
+        n("contactH", contactH); n("contactVy", contactVy); n("contactSpeed", contactSpeed)
+        n("liftAtZ", liftAtZ)
         return kv
     }
 }
@@ -118,17 +130,18 @@ public func readFlight(_ inputLog: [[Int]], _ courseId: String, fromTick: Int = 
     let course = COURSES[courseId] ?? COURSES[DEFAULT_COURSE]!
     let pr = Prediction(), u = V3(), fwd = V3()
     let f = CoachFlight(courseId)
-    var lastPhase: Phase? = nil, wasInverted = false, liftFrom = -1.0
+    var lastPhase: Phase? = nil, wasInverted = false, liftFrom = -1.0, liftFromZ = 0.0
     let start = Double(fromTick) + (fromTick > 0 ? 24 : 0)
     let lineZ = courseId == "lineup" ? COACH_LINEUP_LINE : .nan
     let run = try simulateReading(inputLog, courseId, simVersion: simVersion) { r, inp in
         let c = r.car, t = Double(r.tick)
         if courseId == "lineup" && t >= Double(fromTick) {
             if f.lineSpeed < 0 && c.pos.z >= lineZ { f.lineSpeed = DMath.dhypot(c.vel.x, c.vel.z) }
+            if f.contactH < 0 && r.t.contact { f.contactH = jsMax(0, c.pos.y - SPEC.comHeight); f.contactVy = c.vel.y; f.contactSpeed = DMath.dhypot(c.vel.x, c.vel.z) }
             if f.liftHeld < 0 {
-                if inp.lift > 0.5 && liftFrom < 0 { liftFrom = t }
+                if inp.lift > 0.5 && liftFrom < 0 { liftFrom = t; liftFromZ = c.pos.z - lineZ }
                 else if !(inp.lift > 0.5) && liftFrom >= 0 {
-                    if c.pos.z >= lineZ - COACH_LINEUP_TAP_BEFORE { f.liftHeld = (t - liftFrom) * DT }
+                    if c.pos.z >= lineZ - COACH_LINEUP_TAP_BEFORE { f.liftHeld = (t - liftFrom) * DT; f.liftAtZ = liftFromZ }
                     liftFrom = -1
                 }
             }
@@ -173,7 +186,7 @@ public func readFlight(_ inputLog: [[Int]], _ courseId: String, fromTick: Int = 
         }
     }
     let t = run.t, pad = course.pad!
-    if f.liftHeld < 0 && liftFrom >= 0 { f.liftHeld = (Double(run.tick) - liftFrom) * DT }   // still held at the end
+    if f.liftHeld < 0 && liftFrom >= 0 { f.liftHeld = (Double(run.tick) - liftFrom) * DT; f.liftAtZ = liftFromZ }   // still held at the end
     f.gasAtTouch = t.touchTick >= 0 ? (t.airAtTouch / CAR.airMass) * 100 : (t.airEnd / CAR.airMass) * 100
     f.touch = t.touchTick >= 0 ? CoachTouch(sink: t.sink, tilt: t.tiltDeg, x: t.lateral, z: t.landZ, padMiss: DMath.dhypot(t.lateral, t.landZ - pad.z), along: t.landZ - pad.z) : nil
     f.rollDeg = jsMax(abs(t.rollAccum), abs(t.pitchAccum)) * 180 / DMath.PI
@@ -273,7 +286,10 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
     let drill = fromTick > 0, scored = show && !drill
     // 0367: a crash and its card. A crash is never "Clean", and never told to try Pro (coachFinish).
     let crashed = card?.crashed ?? scoreRun(t).crashed
-    if courseId == "lineup" && !drill { coachLineupWrecks(t, f, COURSES[courseId]!, say, crashed, add, card?.tier ?? t.tier) }
+    if courseId == "lineup" && !drill {
+        coachLineupWrecks(t, f, COURSES[courseId]!, say, crashed, add, card?.tier ?? t.tier)
+        coachHeldLift(t, f, say, add, card?.tier ?? t.tier)
+    }
 
     if wall && t.airStartTick < 0 {
         // 0189: stopped short of the ledge (a thumb lifted on the climb) names the climb, not the release.
@@ -283,7 +299,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
                 "Keep holding \(say.drive) until you're upside down on the ledge.")
         }
         else { add("no-release", 10, "Never let go", "You hung \(s(r1(t.invertedTime))) s inverted but never released.", "On the ledge, tap \(say.release) to let go.") }
-        return coachFinish(out, f, card, crashed)
+        return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill)
     }
     if wall && f.releaseProgress < 0.95 && f.releaseTick >= 0 {
         add("early-release", 6, "Let go before the ledge", "Released \(s(jsRound(f.releaseProgress * 100))) % up the curl: the deck was still under you.", "Crawl all the way onto the inverted ledge, stop, then release.")
@@ -321,7 +337,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
                     "Hold \(assist ? say.land : say.lift) from \(needAt) m or higher: the BRAKE line on the descent tape.\(assist ? " Or hold it from the release and let it pace the fall." : "")")
             } else {
                 add("ran-out", brakeW(6), "Out of braking at the bottom", "You braked from \(s(r1(f.brakeH))) m but still touched down at \(s(r1(t.sink))) m/s with \(s(jsRound(f.gasAtTouch))) % gas\(brakePts).",
-                    f.gasAtTouch < 25 ? "The tanks blow down as they empty: below about 40 % the jets lose thrust. Boost less and brake once, hard, near the BRAKE line." : say.ranOut)
+                    f.gasAtTouch < 25 ? "The tanks blow down as they empty: below about 40 % the jets lose thrust. \(f.boostTicks > 0 ? "Boost less and brake once" : "Save the gas for the brake, then brake once"), hard, near the BRAKE line." : say.ranOut)
             }
         }
     }
@@ -359,9 +375,12 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
         add("gas", 3, "Nearly out of gas", "\(s(jsRound(f.gasAtTouch))) % left at touchdown.", "Shorter boosts and one hard, late brake use the least gas.")
     }
     if t.flipped && out.isEmpty { add("flipped", 8, "Rolled over", "The car ended on its roof.", "Touch down level, slowly: watch the sink band and the attitude dial.") }
-    return coachFinish(out, f, card, crashed)
+    return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill)
 }
 
+let COACH_INTO_ROW_H = 1.5
+/// coach.js CRASH_FIX: a crash with nothing else to name, and a Lineup crash whose run-up, press and hold were all in the band.
+let COACH_CRASH_FIX = "Run it again and follow the cues: each one calls its step as you reach it."
 /// coach.js lineupWrecks (0367): the Lineup's two wrecks, ahead of everything else on its card.
 func coachLineupWrecks(_ t: Telemetry, _ f: CoachFlight, _ course: Course, _ say: CoachWords, _ crashed: Bool, _ add: (String, Double, String, String, String) -> Void, _ tier: String) {
     let s = jsNumberString
@@ -372,19 +391,36 @@ func coachLineupWrecks(_ t: Telemetry, _ f: CoachFlight, _ course: Course, _ say
     let kmh = f.lineSpeed >= 0 ? jsRound(f.lineSpeed * 3.6) : -1
     // The one-thumb pad commits the lift itself past the line; on Advanced LIFT isn't a valve.
     let thumb = say.aim == COACH_AIM_THUMB, timed = !thumb && tier != "advanced"
+    // 0362: on Assist a press on the run-up is a lift-off command (src/lift-off.js): its hold is never named or asked for.
+    let holdTimed = timed && tier != "assist"
     let heldS = r1(f.liftHeld)
-    let held = !timed ? "" : f.liftHeld >= 0 ? "held \(say.lift) \(s(heldS)) s" : "never pressed \(say.lift)"
+    let held = !timed ? "" : f.liftHeld < 0 ? "never pressed \(say.lift)" : holdTimed ? "held \(say.lift) \(s(heldS)) s" : ""
     let atLine = kmh >= 0 ? "\(s(kmh)) km/h at the line" : "you never reached the line"
     let speedOff = !thumb && kmh >= 0 && (kmh < lo - COACH_LINEUP_SPEED_SLACK.0 || kmh > hi + COACH_LINEUP_SPEED_SLACK.1)
     let speedFix = !speedOff ? "" :
         kmh > hi ? "Ease off \(say.drive) before the line: between \(s(lo)) km/h and \(s(hi)) km/h, not \(s(kmh)) km/h. " : "Carry between \(s(lo)) km/h and \(s(hi)) km/h to the line, not \(s(kmh)) km/h. "
-    let shortHold = timed && !(f.liftHeld >= COACH_LINEUP_LIFT_HOLD - 0.05)
+    let shortHold = timed && (holdTimed ? !(f.liftHeld >= COACH_LINEUP_LIFT_HOLD - 0.05) : f.liftHeld < 0)
     let holdFix = thumb ? "Keep holding the pad through the line: it lifts you over the row, then rolls you."
+        : timed && !holdTimed ? "Press \(say.lift) at the line: it lifts you over the row, then roll."
         : "Hold \(say.lift) at the line for about \(s(COACH_LINEUP_LIFT_HOLD)) s\(shortHold && f.liftHeld >= 0 ? " (you held \(s(heldS)) s)" : ""), then roll."
-    let right = timed && kmh >= 0 && !speedOff && !shortHold
-    let fix = right ? "Your run-up and \(say.lift) were right: fly it the same again."
+    // 0370: a press that began past the line is named, with how far; a crash is never "right".
+    let late = timed && f.liftHeld >= 0 && f.liftAtZ > COACH_LINEUP_LIFT_LATE
+    let into = t.airStartTick >= 0 && t.contact && f.contactH >= 0 && f.contactH < COACH_INTO_ROW_H && f.contactVy >= 0
+    let lateFix = "Press \(say.lift) on the line, not \(s(r1(f.liftAtZ))) m past it\(into ? ": the nose met the first car on the way up" : ""). "
+        + (holdTimed ? "Hold it about \(s(COACH_LINEUP_LIFT_HOLD)) s\(shortHold ? " (you held \(s(heldS)) s)" : ""), then roll." : "Then roll.")
+    let right = timed && kmh >= 0 && !speedOff && !shortHold && !late
+    let fix = late ? speedFix + lateFix
+        : right && !crashed ? "Your run-up and \(say.lift) were right: fly it the same again."
+        : right ? COACH_CRASH_FIX
         : !speedFix.isEmpty || thumb || kmh >= 0 ? speedFix + holdFix : "Keep between \(s(lo)) km/h and \(s(hi)) km/h to the line. \(holdFix)"
     let heldPart = held.isEmpty ? "" : ", \(held)"
+    // 0369: under COACH_INTO_ROW_H and not yet falling as it met the row, the car went into it on the way up.
+    let lead = kmh >= 0 ? "You reached the line at \(s(kmh)) km/h\(held.isEmpty ? "" : " and \(held)"): the car" : !held.isEmpty ? "You \(held): the car" : "The car"
+    if into {
+        let up = f.contactH >= 0.1 ? " \(s(r1(f.contactH))) m up" : ", its wheels barely off the ground,"
+        add("no-lift", 10, "Into the row", "\(lead) went into the row\(up) at \(s(jsRound(f.contactSpeed * 3.6))) km/h, before it rose over the roofs.", fix)
+        return
+    }
     if neverUp {
         let under = r1(jsMax(0.1, course.tallest - apexH))
         add("no-lift", 10, "Never got over the roofs",
@@ -392,23 +428,47 @@ func coachLineupWrecks(_ t: Telemetry, _ f: CoachFlight, _ course: Course, _ say
             fix)
         return
     }
-    let lead = kmh >= 0 ? "You reached the line at \(s(kmh)) km/h\(held.isEmpty ? "" : " and \(held)"): the car" : !held.isEmpty ? "You \(held): the car" : "The car"
     add("row", 9.5, "Came down on the row", "\(lead) peaked \(s(r1(apexH))) m up and came down on the roofs.", fix)
 }
 
+/// coach.js heldLift (0362): on Pro a lift-off press that flew the car past COACH_LINEUP_LIFT_HIGH is the finding.
+func coachHeldLift(_ t: Telemetry, _ f: CoachFlight, _ say: CoachWords, _ add: (String, Double, String, String, String) -> Void, _ tier: String) {
+    let s = jsNumberString
+    if tier != "pro" || !(f.liftHeld > COACH_LINEUP_LIFT_HOLD + 0.05) || t.airStartTick < 0 { return }
+    let apexH = jsMax(0, t.apex - SPEC.comHeight)
+    if !(apexH > COACH_LINEUP_LIFT_HIGH) { return }
+    add("held-lift", 10.5, "Held LIFT too long", "You held \(say.lift) \(s(r1(f.liftHeld))) s from the line: the car climbed to \(s(r1(apexH))) m (the kickflip peaks near \(s(COACH_KICKFLIP_APEX)) m) and touched down with \(s(jsRound(f.gasAtTouch))) % gas.",
+        "Let go of \(say.lift) sooner: about \(s(COACH_LINEUP_LIFT_HOLD)) s at the line lifts you to the kickflip's height and leaves the gas for the brake.")
+}
+
+/// 0371 (aim-words.js ringMiss): an Assist card on the rings (the Show, the Wall) with Precision under 10 missed the 2 m
+/// bullseye, so its clean step is the ring: the card's padMiss, or -1 (Pro, Advanced, no card, the Lineup).
+public func coachRingMiss(_ card: Card?) -> Double {
+    guard let card, card.tier == "assist" else { return -1 }
+    func str(_ k: String) -> String? { if case .s(let x)? = card.flat.first(where: { $0.0 == k })?.1 { return x }; return nil }
+    func num(_ k: String) -> Double? { if case .n(let x)? = card.flat.first(where: { $0.0 == k })?.1 { return x }; return nil }
+    let course = str("course") ?? str("facts.course") ?? "lineup"   // a Lineup card carries no course
+    guard course == "show" || course == "wall", let p = num("categories.precision"), p < 10,
+          let miss = num("facts.padMiss"), miss.isFinite else { return -1 }
+    return miss
+}
+
 /// A card with no finding: "Clean", with the next step. A crash is never clean (0367): it reads its own verdict.
-func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashed: Bool = false) -> CoachResult {
+/// `ring` (0371): one thumb's words on a scored run (not a drill), as coach.js finish.
+func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashed: Bool = false, ring: Bool = false) -> CoachResult {
     // JS's sort is stable, Swift's only in practice: the index keeps ties in the order they were added.
     var out = found.enumerated().sorted { a, b in
         a.element.weight != b.element.weight ? a.element.weight > b.element.weight : a.offset < b.offset
     }.map(\.element)
     if out.isEmpty && crashed {
         let v = card?.verdict ?? "Crash"
-        out.append(CoachItem(id: "crash", weight: 0, title: v, detail: "\(v): the replay names no single cause.", fix: "Run it again and follow the cues: each one calls its step as you reach it."))
+        out.append(CoachItem(id: "crash", weight: 0, title: v, detail: "\(v): the replay names no single cause.", fix: COACH_CRASH_FIX))
     }
     if out.isEmpty {
+        let miss = ring ? coachRingMiss(card) : -1, s = jsNumberString
         out.append(CoachItem(id: "clean", weight: 0, title: "Clean", detail: card.map { "\($0.verdict): nothing big to fix." } ?? "Nothing big to fix.",
-                             fix: card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, the 2 m ring, more gas left."))
+                             fix: miss >= 0 ? "Land inside the \(s(SHOW_MARK_RING)) m ring for full marks: this one was \(s(r1(miss))) m from the mark."
+                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, the 2 m ring, more gas left."))
     }
     return CoachResult(items: Array(out.prefix(3)), flight: f)
 }
