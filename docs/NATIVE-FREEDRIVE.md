@@ -710,3 +710,94 @@ in `WorldWater.h`.
 
 On 0310 (the train that landed both): 0320's own edits to `Build.swift` (the seabed) and `World.metal` (`water_ground`) and its
 `DriveScene.encode` gave way to §9's seabed, hook and layer; the renderer's `world` pass carries the waves' bake.
+
+## 11 · The temporal pipeline and the screen-space light (0410–0419)
+
+The owner, 2026-11-30: "100x better and more realistic, using every iPhone Duo and iOS SDK efficiency pattern". Track B of
+four: image realism through time and the screen. `Render/ScreenSpace.swift` and `Render/ScreenSpace.metal`; the renderer
+calls them between its main pass and its lit air (`3c`), and at the end (`6`). Each is its own pipeline and pass, never a
+branch of the stage's or the world's uber-shaders (LESSONS), and no main-pass pipeline changed: no new attachment, no new
+binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw through it; nothing reaches the sim.
+
+### 11.1 What runs, per look
+
+| | Jitter + resolve | Motion + reactive | AO + contact | SSR (Free Drive) | Upscale |
+|---|---|---|---|---|---|
+| Real | Halton (2, 3) × 8 | yes | 85 % / 55 % | Fresnel × wetness | MetalFX temporal on a phone; else own TAA + spatial (simulator: + bilinear) |
+| Anime | none (the ink stays crisp) | for the AO's history | one cel band, cool | two flat bands, hard edge | MetalFX spatial |
+| 8-bit | none | none | none | none | whole blocks (unchanged) |
+
+### 11.2 The passes
+
+- **Jitter** (Real): `ScreenSpace.jittered` adds the Halton offset as a clip-space translation (as 8-bit's `snap`).
+  `FrameU.viewProj` is jittered; the motion and the AO use the unjittered `TemporalU.curVP`.
+- **motion**: every pixel from the resolved depth (`depthRes`, now resolved whenever a screen pass is on), this frame's
+  inverse view-projection and last frame's, moved into this frame's render space by the floating origin's shift
+  (`prevVP × translate(O_now − O_prev)`). The land, the roads, the GPU-culled indirect props, the grass and the water are
+  static, so this is their motion; the water's waves and the grass's wind are the resolve's neighbourhood clamp's job.
+- **objects** (same pass's second half, depth-tested against `depthRes`, no depth write): the car, its spinning and steering
+  wheels, its parts and torn-off pieces, the parked row, the Wall's searchlights, each mesh in one draw (its opaque triangles,
+  lamps included) with its last model matrix (`ScreenSpace.prevModel`: the mesh's nth draw this frame against last frame's;
+  shifted by the origin too). Not in it: Free Drive's loose things and its own GPU-animated props (a frame of camera-only
+  motion on a small object; the clamp catches it).
+- **reactive mask** (r8, second target of the same pass): the jets, the dust and a set's spray at 0.75, the sparks and the
+  flash at 1, each drawn again with its own vertex function and `cg_reactive_fragment`. The mist isn't (3 screens of overdraw;
+  soft enough not to trail).
+- **ao** (half size): the view position and a normal from the depth (the nearer side of each axis), two slices × two sides ×
+  four steps out to 1 m (≤ 64 px), the highest horizon's sine under a falloff; then the key light's **contact shadows**: 10
+  steps toward it over 0.18 m (+0.6 % of the distance) for pixels within 45 m that face it, fading with how far along the
+  march the occluder is met (a hard 0/1 over 0.35 m drew a hard-ended slab on the water beside the car).
+- **ao accum** (half size): depth-aware 3 × 3 blur, last frames' AO reprojected by the motion and clamped to this
+  neighbourhood's range ± 0.05, 20 % new a frame.
+- **ssr** (half size, Free Drive): where `world_landAt` says water (A > 0) or wet ground (B from 0.3, ≤ 55 %), a ray from
+  the eye reflected about the normal (water: up, 15 % of the depth's; ground: the depth's where it's flat), 22 growing steps
+  to 90 m and 4 refining, the hit read from this frame's HDR, × Fresnel (F0 0.02) × the wetness × edge and reach fades. A
+  miss adds nothing: the water's own reflection (the sky-view LUT, the mirrored skyline) is the fallback. The land comes
+  from the new `DriveScene.bindLand` (WorldGPU at 6, `surface` at 11, `leafIndex` at 13: §9.4's own indices).
+- **compose**: one pass over the HDR target, two blended draws: a multiply (AO × contact × (1 − the reflection's weight)),
+  then an add (the reflection × its weight). (The simulator refuses programmable blending; LESSONS.)
+- **taa** (no MetalFX temporal): on the tone-mapped frame at the render size: the nearest depth's motion in 3 × 3,
+  Catmull-Rom history, variance clipping (γ 1.25 at rest → 0.85 fast) inside the min/max box, in YCoCg; 10 % of this frame at
+  rest, 22 % past 40 px a frame, the reactive mask's share where higher. Two history textures, ping-ponged.
+- **MetalFX temporal** (a phone): `MTLFXTemporalScaler` with the jittered LDR frame, `depthRes`, the motion (render px, scale
+  1), the reactive mask (iOS 17.4+), `jitterOffset = −jitter` (header's wording; `-mfx-jitter-sign 1` flips it on a phone),
+  `reset` on cuts; it writes the drawable when it can (0297). Unsupported or refused: the own TAA, then the spatial scaler.
+- **Cuts** (`reset`): a new track, look, render or display size (a fold's posture, the governor's scale), the temporal switch,
+  or an eye that jumps > 6 m or turns > ≈ 20° in a frame.
+
+### 11.3 For the other tracks
+
+- **Track A (load/store, memoryless, argument buffers, GPU timers):** none of the new targets can be memoryless: each is read
+  by a later pass (velocity and reactive by the resolve and the AO's history; the AO, SSR and history targets across frames).
+  They're private, half size where they can be (AO, SSR), and made only for what's on (`ScreenSpace.ensure`); `idle()` lets
+  them go. The motion pass stores `depthRes` (it's read later); the compose pass loads the HDR target once. `-bench`'s split
+  command buffers name the passes `motion`, `ao`, `ssr`, `compose`, `taa` (PassTimes).
+- **Track C (terrain, props, materials):** nothing in your shaders changed. The motion is from depth, so new static geometry
+  needs nothing; a prop that animates on the GPU (beyond wind) would want an objects-pass draw.
+- **Track D (thermal / ProMotion governor):** `RenderQuality.current` (`renderScale`, `temporal`, `ao`, `contactShadows`,
+  `ssr`; `.full`, `.lean`), read at each frame's start. Frame interpolation (0413) is not adopted: see the ticket.
+
+### 11.4 Measured
+
+"ColdGas iPhone" simulator (iOS 27, Release), `-freedrive -bench -fd-km 3 -fd-pilot 25`, 2026-12-01; on = everything, off =
+`-gpu-skip taa,ao,ssr`. Per-pass ms from `-bench`'s split command buffers (PassTimes):
+
+| Look | | world | shadow | main | motion | ao | ssr | compose | bloom | film | taa | present | frame interval avg / p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Real | on | 0.23 | 0.12 | 0.18 | 0.05 | 0.04 | 0.02 | 0.02 | 0.09 | 0.02 | 0.03 | 0.03 | 24.9 / 33.3 ms |
+| Real | off | 0.27 | 0.13 | 0.24 | – | – | – | – | 0.12 | 0.05 | – | 0.04 | 25.2 / 33.3 ms |
+| Anime | on | 0.22 | 0.14 | 0.18 | 0.05 | 0.03 | 0.02 | 0.02 | 0.08 | 0.02 | – | 0.03 | 25.0 / 33.3 ms |
+| Anime | off | 0.24 | 0.15 | 0.20 | – | – | – | – | 0.13 | 0.03 | – | 0.04 | 25.1 / 33.3 ms |
+| 8-bit | on = off | 0.23 | 0.12 | 0.16 | – | – | – | – | – | 0.04 | – | 0.05 | 25.0 / 33.3 ms |
+
+Read with care: the simulator's GPU timestamps don't model a phone's GPU (the whole frame reads well under a millisecond,
+and run-to-run noise is ±0.05 ms, larger than some passes), so these say only that the new passes are each a small fraction of
+the main pass (together ≈ 0.16 ms against the main pass's 0.18 here) and that the frame's pacing didn't move (it's the
+simulator's, 25 ms either way). 8-bit runs none of them. The number that matters is a phone's: `make device-bench-freedrive`
+with and without `-gpu-skip taa,ao,ssr` (the owner runs it on a phone of their choosing), and `-gpu-skip metalfx` for the own
+TAA against MetalFX's temporal scaler. The governor (0280) already trades pixels first if they cost a phone more than that.
+
+The glare gate (0418), Debug, the passes on: Show / Wall / Lineup white97 max 0 / 0 / 0.017 % (≤ 0.5), car hot 0 / 0 / 0.07 %
+(≤ 0.5), carFloor 40 / 17 / 2 (≤ 60): all pass.
+
+Shots, before (main) and after, each look: docs/shots/0410/ (README there).
