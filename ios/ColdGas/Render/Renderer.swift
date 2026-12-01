@@ -161,6 +161,9 @@ final class Renderer {
     private var builtTemporal = false
     /// The objects pass of the motion vectors is drawing (drawMesh: last frame's model, one draw a mesh).
     private var velocityDraw = false
+    /// `knobs.shadowEvery` (0432): frames since the key light's map was drawn, and the box, map and origin it was drawn with.
+    private var shadowAge = 0, shadowVP = matrix_identity_float4x4, shadowOrigin = SIMD3<Double>()
+    private weak var shadowDrawnInto: MTLTexture?
     private var renderSize = (0, 0), outSize = (0, 0)
     var hingeOpen: Float = 1
     /// A live run's draw time (s of sim time), set by the game each frame (0154).
@@ -749,6 +752,12 @@ final class Renderer {
         let keyPos = dk != nil ? carPos + keyDir * 70 : carPos + stage.keyOffset
         let lv = lookAt(eye: keyPos, target: carPos, up: abs(keyDir.y) > 0.98 ? [0, 0, 1] : [0, 1, 0]), lp = ortho(-28, 28, -28, 28, 1, 140)
         u.lightViewProj = lp * lv
+        // 0432: the governor's `shadowEvery`: the key light's map is redrawn every n-th frame; between, the frame reads the map
+        // it has with the box it was drawn with (the world under it holds still; the car's own shadow trails by a frame). A new
+        // map, a moved floating origin or a different set always redraws.
+        let shadowDue = knobs.shadowEvery <= 1 || shadowAge + 1 >= knobs.shadowEvery || shadowDrawnInto !== shadowMap || shadowOrigin != O
+        if shadowDue { shadowAge = 0; shadowVP = u.lightViewProj; shadowDrawnInto = shadowMap; shadowOrigin = O }
+        else { shadowAge += 1; u.lightViewProj = shadowVP }
         u.eye = SIMD4(view.eye, Float(heroClock))
         u.keyDir = SIMD4(keyDir, dk?.intensity ?? stage.keyIntensity)
         u.keyColor = SIMD4(dk?.color ?? stage.keyColor, skip.contains("lights") || away ? 0 : Float(nLights))
@@ -819,7 +828,7 @@ final class Renderer {
         // 1. shadow
         let sp = MTLRenderPassDescriptor()
         sp.depthAttachment.texture = shadowMap; sp.depthAttachment.loadAction = .clear; sp.depthAttachment.clearDepth = 1; sp.depthAttachment.storeAction = .store
-        if !skip.contains("shadow"), let e = cmd.pass(sp, "shadow") {
+        if !skip.contains("shadow"), shadowDue, let e = cmd.pass(sp, "shadow") {
             e.setRenderPipelineState(shadowPipe); e.setDepthStencilState(dsShadow); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01); e.setCullMode(.none)
             e.setVertexBuffer(fb, offset: 0, index: 1)
             drawMesh(e, stage.staticMesh, matsIndex: 0, model: stageM, opaqueOnly: true, shadow: true)
@@ -1564,4 +1573,11 @@ func lookAt(eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>) -> simd_f
     let f = simd_normalize(target - eye), s = simd_normalize(simd_cross(f, up)), u = simd_cross(s, f)
     return simd_float4x4(columns: (SIMD4(s.x, u.x, -f.x, 0), SIMD4(s.y, u.y, -f.y, 0), SIMD4(s.z, u.z, -f.z, 0),
                                    SIMD4(-simd_dot(s, eye), -simd_dot(u, eye), simd_dot(f, eye), 1)))
+}
+
+/// 0432 x 0410: the screen-space passes' history (the own TAA, the AO's accumulation, MetalFX's temporal state) starts over when
+/// the stage view says so: a resize (a fold, a rotation), a renderer swap or a return from off screen. A governor scale change
+/// is a new render size, which ScreenSpace.ensure already treats as a cut.
+extension Renderer: TemporalHistory {
+    func resetHistory(_ why: HistoryReset) { screen?.invalidate() }
 }

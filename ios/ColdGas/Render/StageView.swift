@@ -66,6 +66,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
 
         // No GPU work off screen (iOS kills an app that encodes in the background); the run pauses as it loses the screen.
         // Heat and Low Power Mode go to the one governor (QualityCenter observes them itself).
+        MainActor.assumeIsolated { QualityCenter.shared.add(RenderQualityFeed.shared) }   // 0419 x 0432: B's passes follow its knobs
         // Inactive (Control Center, a banner, the app switcher): the link pauses and the frame's own targets are volatile (0405:
         // iOS may take that memory back without asking; nothing is rebuilt on return). In the background they're released
         // outright (0434: the idle renderers too), and the first frame back remakes them.
@@ -104,6 +105,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     private func show(_ r: Renderer) {
         if let old = renderer, old !== r { old.idle(); (r as AnyObject as? TemporalHistory)?.resetHistory(.resume) }
         renderer = r
+        MainActor.assumeIsolated { QualityCenter.shared.timing = r.timing }   // 0400 x 0432: the drawn renderer's pass timers
     }
     /// Start building `course`'s renderer if it isn't built or building (0302): the title's flight then overlaps the build.
     func prepare(course: String) { if renderers[course] == nil && pendingBuilds[course] == nil { build(course) { _ in } } }
@@ -273,7 +275,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         // 0430: the drawable follows the layout once the size has settled; nothing but the frame-sized targets is remade.
         if let s = settler.want(wantSize, force: forceSize) {
             #if DEBUG
-            poseMeter.resized(to: s, knobs: MainActor.assumeIsolated { QualityCenter.shared.knobs }, compiles: r.compilesAfterLaunch)
+            poseMeter.resized(to: s, knobs: MainActor.assumeIsolated { QualityCenter.shared.knobs }, compiles: PipelineStats.summary.count)
             #endif
             metal.drawableSize = CGSize(width: s.w, height: s.h)
             MainActor.assumeIsolated { QualityCenter.shared.panel(pixels: Double(s.pixels)) }
