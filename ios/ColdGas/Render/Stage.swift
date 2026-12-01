@@ -113,9 +113,15 @@ final class Stage {
               let j = try? JSONSerialization.jsonObject(with: jd) as? [String: Any] else { return nil }
         self.course = course
         let loader = MTKTextureLoader(device: device)
+        let ktx = KTXUpload(device: device)
         textures = (j["textures"] as? [[String: Any]] ?? []).map { t in
             var tex: MTLTexture? = nil
-            if let f = t["file"] as? String {
+            // 0402: the big opaque ones as ASTC 4 × 4 (scripts/bake-astc.swift: a quarter of the memory and of the bandwidth a
+            // sample, already flipped and mipmapped); the PNG where there's no .ktx, the device can't take it, or -no-astc.
+            if let f = t["file"] as? String, let k = ktx {
+                tex = k.load(dir.appendingPathComponent((f as NSString).deletingPathExtension + ".ktx"))
+            }
+            if tex == nil, let f = t["file"] as? String {
                 tex = try? loader.newTexture(URL: dir.appendingPathComponent(f), options: [
                     .SRGB: NSNumber(value: (t["srgb"] as? Bool) ?? false), .generateMipmaps: NSNumber(value: true),
                     // three's flipY (a canvas texture): the PNG's top row is v = 1 there; Metal's v = 0 is the top row.
@@ -125,6 +131,10 @@ final class Stage {
             // 0301: a short array in the stage's JSON is the default, not an index out of range.
             let rp = (t["repeat"] as? [Double]).flatMap { $0.count >= 2 ? $0 : nil } ?? [1, 1], of = (t["offset"] as? [Double]).flatMap { $0.count >= 2 ? $0 : nil } ?? [0, 0]
             return StageTexture(texture: tex, repeatUV: SIMD2(Float(rp[0]), Float(rp[1])), offset: SIMD2(Float(of[0]), Float(of[1])))
+        }
+        if PerfProbe.on || Launch.bench {
+            let n = textures.filter { $0.texture.map { Renderer.blockBytes($0.pixelFormat) != nil } ?? false }.count
+            print("STAGE \(course): \(n) of \(textures.count) textures ASTC")
         }
         let texIndex = Dictionary(uniqueKeysWithValues: (j["textures"] as? [[String: Any]] ?? []).enumerated().compactMap { i, t in (t["id"] as? String).map { ($0, i) } })
         func mesh(_ m: [String: Any]) -> StageMesh? {
@@ -266,6 +276,43 @@ final class Stage {
             }
         }
         return t
+    }
+}
+
+/// 0402: a KTX 1 file of ASTC 4 × 4 levels (scripts/bake-astc.swift writes them) into a private texture: the file's blocks in a
+/// shared buffer, one blit per level, waited for (a stage loads on its own thread). Its rows are already top-first and flipped
+/// where the stage asked, so nothing is flipped here. nil (and the caller loads the PNG) where the file's missing or isn't one
+/// of ours, or the device won't make the texture. -no-astc: always nil.
+struct KTXUpload {
+    let device: MTLDevice, queue: MTLCommandQueue
+    init?(device: MTLDevice) {
+        guard !Launch.args.contains("-no-astc"), let q = device.makeCommandQueue() else { return nil }
+        self.device = device; queue = q
+    }
+    func load(_ url: URL) -> MTLTexture? {
+        guard let d = try? Data(contentsOf: url, options: .mappedIfSafe), d.count > 68,
+              d.prefix(12) == Data([0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A]) else { return nil }
+        func u32(_ o: Int) -> Int { d.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: o, as: UInt32.self))) } }
+        let format: MTLPixelFormat
+        switch u32(28) { case 0x93D0: format = .astc_4x4_srgb; case 0x93B0: format = .astc_4x4_ldr; default: return nil }
+        let w = u32(36), h = u32(40), levels = u32(56), kv = u32(60)
+        guard u32(12) == 0x04030201, w > 0, h > 0, levels > 0, levels <= 16 else { return nil }
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: levels > 1)
+        td.mipmapLevelCount = levels; td.usage = .shaderRead; td.storageMode = .private
+        guard let tex = device.makeTexture(descriptor: td),
+              let buf = d.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: d.count, options: .storageModeShared) }),
+              let cb = queue.makeCommandBuffer(), let bl = cb.makeBlitCommandEncoder() else { return nil }
+        var off = 64 + kv, lw = w, lh = h
+        for level in 0..<levels {
+            guard off + 4 <= d.count else { bl.endEncoding(); return nil }
+            let size = u32(off), bw = (lw + 3) / 4, bh = (lh + 3) / 4
+            guard size == bw * bh * 16, off + 4 + size <= d.count else { bl.endEncoding(); return nil }
+            bl.copy(from: buf, sourceOffset: off + 4, sourceBytesPerRow: bw * 16, sourceBytesPerImage: size, sourceSize: MTLSize(width: lw, height: lh, depth: 1),
+                    to: tex, destinationSlice: 0, destinationLevel: level, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0))
+            off += 4 + ((size + 3) & ~3); lw = max(1, lw / 2); lh = max(1, lh / 2)
+        }
+        bl.endEncoding(); cb.commit(); cb.waitUntilCompleted()
+        return cb.status == .completed ? tex : nil
     }
 }
 
