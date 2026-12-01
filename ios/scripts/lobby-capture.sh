@@ -16,14 +16,14 @@ case $SET in
   duo)    TYPE=iPhone-Duo RT=iOS-27-1 FRAMES=${*:-flight wreck judges firstjump drive tabletop} ;;
   *) echo "set: iphone|ipad|duo"; exit 2 ;;
 esac
-VS='https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=rASAAoAEBTUFaBgAAxgGKyAHUAoDFAY4BhsgBPAO2AQRnhYYBc4bHAcoGA7UBBGiFhQE'
+VS='https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=rASMA0gEBTUFaBgAAxgGKyAHUAoDFAY4BhsgBPAO2AQRnhYYBc4bHAcoGA7UBBGiFhQE'
 spec() { # <frame> → file token settle args…
   case $1 in
     flight)    echo "01-flight frozen 1.5 -play -autopilot -course show -freeze 2700" ;;
     wreck)     echo "02-wreck frozen 1.5 -play -script crash-show-carry5 -freeze 3480" ;;
     judges)    echo "03-judges results 8 -play -autopilot" ;;
     firstjump) echo "04-firstjump frozen 1.5 -firstrun -play -freeze 1300" ;;
-    drive)     echo "05-drive drive 5 -freedrive -fd-km 3 -fd-cruise 25" ;;
+    drive)     echo "05-drive drive 5 -freedrive -fd-km 3" ;;  # parked: cruising, the sim never builds tiles as fast as the car meets them (no Ready)
     challenge) echo "06-challenge challenge 2 -open $VS" ;;
     touchdown) echo "07-touchdown frozen 1.5 -play -autopilot -course show -freeze 3400" ;;
     valves)    echo "08-valves frozen 1.5 -play -autopilot -course show -tier advanced -freeze 2700" ;;
