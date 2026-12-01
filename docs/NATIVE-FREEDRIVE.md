@@ -902,7 +902,7 @@ binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw
   needs nothing; a prop that animates on the GPU (beyond wind) would want an objects-pass draw.
 - **Track D (thermal / ProMotion governor):** `RenderQuality.current` (`renderScale`, `temporal`, `ao`, `contactShadows`,
   `ssr`; `.full`, `.lean`), read at each frame's start. Frame interpolation (0413) is not adopted: see the ticket.
-- **Wired on the train (#TRAIN, 0439).** One governor: `QualityCenter` (§4 of NATIVE.md); the renderer's own is gone.
+- **Wired on the train (#559, 0439).** One governor: `QualityCenter` (§4 of NATIVE.md); the renderer's own is gone.
   `RenderQualityFeed` sets `RenderQuality.current` from its knobs when they change (AO and contact with
   `.ambientOcclusion`, SSR with `.reflections`, the temporal resolve until the bottom rungs at density 0.5); `Renderer` is
   its `TemporalHistory` (`resetHistory` → `ScreenSpace.invalidate`: a resize, a renderer swap, a resume; a scale step is a
@@ -974,7 +974,7 @@ tile; `-world-classic` (WorldDetail.classic) is the world as it was, for A/B sho
   and it's laid back there asleep when the cell returns: felled trees, bays, signs and posts stay where they fell.
 - **The knobs (0428)** `WorldView.knobs` (`WorldDetail`): `fineLevels` 0…3, `rutLevels` 0…2, `material` 0…1, `sway`, `grass`.
   Track D's governor sets them; each takes effect next frame (a level less is tiles no longer asked for).
-  On the train (#TRAIN, 0439) `FreeDrive` is a `QualityConsumer`: `WorldDetail(knobs, base: .launch)`: `lodBias` 1 drops the
+  On the train (#559, 0439) `FreeDrive` is a `QualityConsumer`: `WorldDetail(knobs, base: .launch)`: `lodBias` 1 drops the
   0.5 m tiles and one rut level and thins the near grass to 0.8; the bottom rungs (density 0.5) keep one near level, no
   displaced ruts, 0310's material and no sway; never past `-world-classic`.
 

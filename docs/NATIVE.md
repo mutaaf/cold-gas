@@ -293,7 +293,7 @@ throttled phone: benches back to back heat it, and the numbers mean nothing abov
     buffer's start-to-end), `QualityCenter.shared.add(<QualityConsumer>)` (told when the knobs change, never per frame)
     or read `renderer.knobs` in the pass; a pass with history conforms to `TemporalHistory` and is reset on a resize, a
     renderer swap and a resume.
-  - **Plugged in (the train, #TRAIN, 0439):** A's `GPUTiming` is the `FrameTimeSource` (the drawn renderer's, set when it's
+  - **Plugged in (the train, #559, 0439):** A's `GPUTiming` is the `FrameTimeSource` (the drawn renderer's, set when it's
     shown); B's `RenderQuality.current` follows the knobs through `RenderQualityFeed` (AO + contact: `.ambientOcclusion`,
     SSR: `.reflections`, the temporal resolve until density 0.5) and `Renderer` is the `TemporalHistory`; C's
     `WorldDetail` follows them through `FreeDrive` (`lodBias`, density); the key light's map honours `shadowEvery` (the

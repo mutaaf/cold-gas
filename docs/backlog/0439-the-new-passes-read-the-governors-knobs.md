@@ -6,7 +6,7 @@ priority: P1
 size: M
 lens: performance
 created: 2026-11-30
-pr: TRAIN
+pr: 559
 by: operator
 ---
 
@@ -28,7 +28,7 @@ terrain LOD and scatter) must each read the same knobs instead of growing their 
 - [x] No knob reaches the sim, a tick or a collider (`node scripts/vectors.mjs --check`: 91 current; the consumers set
       render state only: RenderQuality, WorldView.knobs, the shadow pass)
 
-## Shipped (the train, #TRAIN)
+## Shipped (the train, #559)
 A: `GPUTiming` is the `FrameTimeSource`; the shadow pass honours `shadowEvery`. B: `RenderQualityFeed` (AO, contact, SSR,
 temporal) and `Renderer: TemporalHistory`. C: `FreeDrive: QualityConsumer` → `WorldDetail` (fine and rut levels, material,
 sway, grass from `lodBias` and `density`; instanced scatter keeps 0432's `worldQuality`). One governor.
