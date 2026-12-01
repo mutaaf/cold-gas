@@ -25,6 +25,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     private var forceSize = false
     /// Why the link is paused, if it is (0434).
     private var offscreen = (background: false, inactive: false)
+    private var pausedWhy = ""
     /// The last presentation target, for the hitch signpost (0436).
     private var lastTarget: CFTimeInterval = 0
     #if DEBUG
@@ -169,7 +170,12 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     private func updateRunning() {
         guard let l = link else { return }
         let run = window != nil && !isHidden && !offscreen.background && !offscreen.inactive
-        if run == !l.isPaused { return }
+        let why = "\(offscreen.background ? " background" : "")\(offscreen.inactive ? " inactive" : "")\(window == nil ? " no-window" : "")\(isHidden ? " hidden" : "")"
+        if run == !l.isPaused {
+            if !run && why != pausedWhy { pausedWhy = why; print("STAGE paused\(why)") }
+            return
+        }
+        pausedWhy = why
         l.isPaused = !run
         if run {
             lastFrame = 0; lastTarget = 0
@@ -178,7 +184,7 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
         } else {
             MainActor.assumeIsolated { PerfCenter.shared.paused() }
         }
-        print("STAGE \(run ? "drawing" : "paused")\(offscreen.background ? " background" : "")\(offscreen.inactive ? " inactive" : "")\(window == nil ? " no-window" : "")\(isHidden ? " hidden" : "")")
+        print("STAGE \(run ? "drawing" : "paused")\(why)")
         Signs.event("stage", run ? "drawing" : "paused")
     }
     override func didMoveToWindow() { super.didMoveToWindow(); updateRunning() }
@@ -186,14 +192,20 @@ final class StageView: UIView, CAMetalDisplayLinkDelegate {
     /// In the background (0434): the idle renderers and the drawn one's frame-sized targets go, so iOS keeps the app longer.
     /// They come back on the first frame (the pipelines, the meshes and the archive stay, so it's a few ms, once).
     private func releaseForBackground() {
-        let before = PerfCenter.footprint() ?? 0
+        let before = PerfCenter.footprint() ?? 0, gpuBefore = residentBytes()
         let n = renderers.count
         renderers = renderers.filter { $0.value === renderer }
         renderer?.releaseTargets()
-        // The GPU lets go when the frames in flight finish; read the footprint once it has.
+        let gpuAfter = residentBytes()
+        // A moment of background time so the frames in flight finish and their targets really go before iOS suspends the
+        // app (a main-queue timer alone wouldn't fire until it came back).
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "release-gpu") { UIApplication.shared.endBackgroundTask(task) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let after = PerfCenter.footprint() ?? 0
-            print(String(format: "MEMORY background: %.0f MB → %.0f MB (%d idle renderer(s) dropped, targets released)", Double(before) / 1e6, Double(after) / 1e6, max(0, n - 1)))
+            print(String(format: "MEMORY background: footprint %.0f MB → %.0f MB, Metal %.0f MB → %.0f MB (%d idle renderer(s) dropped, targets released)",
+                         Double(before) / 1e6, Double(after) / 1e6, Double(gpuBefore) / 1e6, Double(gpuAfter) / 1e6, max(0, n - 1)))
+            UIApplication.shared.endBackgroundTask(task)
         }
     }
     private func startLinkIfNeeded() { if link == nil { startLink() } }
