@@ -3,6 +3,7 @@
 // knob is cheap to turn: a level less is tiles no longer asked for (the cached ones age out of the LRU), a material tier is a
 // uniform, sway is a uniform. Nothing here is per object.
 import ColdGasWorld
+import ColdGasQuality
 
 struct WorldDetail: Equatable {
     /// Real levels under the 128 m leaf (0…3): 64 m at 2 m, 32 m at 1 m, 16 m at 0.5 m between vertices, each built once from
@@ -26,4 +27,18 @@ struct WorldDetail: Equatable {
     static let classic = WorldDetail(fineLevels: 0, rutLevels: 0, material: 0, sway: false, grass: 1)
     /// What a launch asks for: `-world-classic`, else everything.
     static var launch: WorldDetail { Launch.args.contains("-world-classic") ? .classic : WorldDetail() }
+}
+
+extension WorldDetail {
+    /// What the one governor's knobs allow (0432), never more than `base` (the launch's: `-world-classic` stays classic).
+    /// `lodBias` 1 drops the 0.5 m tiles and one rut level and thins the near grass; the bottom rungs (density 0.5) keep one
+    /// near level, no displaced ruts, 0310's material and no sway.
+    init(_ k: QualityKnobs, base: WorldDetail) {
+        let bottom = k.density <= 0.5, coarse = k.lodBias >= 1
+        self.init(fineLevels: min(base.fineLevels, bottom ? 1 : coarse ? 2 : TileSpec.fineLevels),
+                  rutLevels: min(base.rutLevels, bottom ? 0 : coarse ? 1 : 2),
+                  material: min(base.material, bottom ? 0 : 1),
+                  sway: base.sway && !bottom,
+                  grass: min(base.grass, coarse ? 0.8 : 1))
+    }
 }

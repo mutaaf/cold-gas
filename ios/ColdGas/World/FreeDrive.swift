@@ -13,6 +13,7 @@ import ColdGasCore
 import ColdGasPhysics
 import ColdGasWorld
 import ColdGasClient
+import ColdGasQuality
 
 /// What the renderer asks of a drive (Renderer.drive): the lens, the origin, the look, and the world's draw.
 protocol DriveScene: AnyObject {
@@ -344,6 +345,9 @@ final class FreeDrive: DriveScene {
             v.traced = { atlas.slot(of: $0, $1) != nil }
         }
         view?.origin = origin   // the drive may have moved its origin before the view existed
+        // 0428 x 0432: the world's detail follows the one governor's knobs (told when they change, never per frame).
+        let register = { [weak self] in guard let self else { return }; MainActor.assumeIsolated { QualityCenter.shared.add(self) } }
+        if Thread.isMainThread { register() } else { DispatchQueue.main.async(execute: register) }
     }
 
     // MARK: - The frame (Game.frame, before the draw)
@@ -938,5 +942,13 @@ final class FreeDrive: DriveScene {
         return String(format: "tiles %d · %.0fk tris · roads %d · props %d (%.0fk tris, %d shadow) · %.0f MB · missing %d · %.1f km out · origin (%.0f, %.0f) · marks %d · loose %d · roadside %d standing %d broken",
                       s.tiles, Double(s.tris) / 1000, s.roads, s.instances, Double(view?.props.drawn.tris ?? 0) / 1000, view?.props.drawn.shadow ?? 0, s.mb, s.missing, dist / 1000, origin.x, origin.z, view?.marks?.count ?? 0, view?.loose?.drawn ?? 0, streamer.standingCount, streamer.brokenCount)
             + String(format: " · fx %.0f µs · trace %d slots %d strokes %d dispatches · coat %.2f · hits %d glass %d health %.2f toe %.3f", effectsUs, trace?.live ?? 0, trace?.strokes ?? 0, trace?.dispatches ?? 0, dirt.most, damage.hits, damage.glass.rawValue, damage.health, damage.pull)
+    }
+}
+
+extension FreeDrive: QualityConsumer {
+    /// The governor's knobs as the world's detail (WorldDetail(_:base:)), never past the launch's (`-world-classic`).
+    func apply(_ knobs: QualityKnobs) {
+        let d = WorldDetail(knobs, base: .launch)
+        if view?.knobs != d { view?.knobs = d }
     }
 }
