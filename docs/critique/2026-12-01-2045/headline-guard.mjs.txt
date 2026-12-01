@@ -1,0 +1,36 @@
+// 0376 re-review: fly each course's reference in Node (createAutopilot), POST it to production /coldgas/api/judge/stream
+// as src/ai/stream.js does (edge provider), then pass the model's four remarks through the shipped client guard
+// (src/check-words.js faithfulWords, with src/panel.js localWords) exactly as src/main.js:1029 does.
+// Usage: node headline-guard.mjs <course> <n> [url]
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { parseWords } from '/home/user/cold-gas/src/worker/ai/prompt.js';
+import { faithfulWords, replacedLine } from '/home/user/cold-gas/src/check-words.js';
+import { localWords } from '/home/user/cold-gas/src/panel.js';
+const [,, course = 'lineup', n = '3', url = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+await initPhysics();
+const run = createRun(course); const ap = createAutopilot(course);
+while (run.phase !== 'done') stepRun(run, ap(run));
+const card = scoreRun(run.t, { assist: true });
+console.log(JSON.stringify({ course, total: card.total, verdict: card.verdict }));
+const SHOW = /\bthe\s+show\b/i, WALL = /\bthe\s+wall\b/i, LINE = /\bthe\s+lineup\b/i;
+for (let i = 0; i < +n; i++) {
+  const res = await fetch(`${url}api/judge/stream`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ log: run.inputLog, t: JSON.parse(JSON.stringify(run.t)), assist: true, course, provider: 'edge' }) });
+  const text = await res.text();
+  let tokens = '', model = '';
+  for (const block of text.split('\n\n')) {
+    const ev = /^event: (.+)$/m.exec(block)?.[1], data = /^data: (.+)$/m.exec(block)?.[1];
+    if (!ev || !data) continue; const d = JSON.parse(data);
+    if (ev === 'token') tokens += d.text ?? d.t ?? '';
+    if (ev === 'done') { model = d.model || model; if (d.raw && !tokens) tokens = d.raw; if (d.words) tokens ||= JSON.stringify(d.words); }
+  }
+  const w = parseWords(tokens);
+  if (!w.headline) { console.log(JSON.stringify({ i, status: res.status, raw: text.slice(0, 300) })); continue; }
+  const f = faithfulWords(w, card, localWords);
+  console.log(JSON.stringify({ i, status: res.status, model, modelHeadline: w.headline, shownHeadline: f.words.headline,
+    replaced: f.replaced, reasons: f.reasons, receipt: f.replaced.length ? replacedLine(f.replaced.length, f.reasons) : null,
+    shown: Object.fromEntries(Object.entries(f.words).filter(([k]) => ['headline','engineer','coordinator','designer'].includes(k))) }));
+}

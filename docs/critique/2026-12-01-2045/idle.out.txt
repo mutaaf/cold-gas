@@ -1,0 +1,30 @@
+show ended timeout at 90.00 s
+  10s drive z-6.0 y0.4 v0.00 off0
+  20s drive z-6.0 y0.4 v0.00 off0
+  30s drive z-6.0 y0.4 v0.00 off0
+  40s drive z-6.0 y0.4 v0.00 off0
+  50s drive z-6.0 y0.4 v0.00 off0
+  60s drive z-6.0 y0.4 v0.00 off0
+  70s drive z-6.0 y0.4 v0.00 off0
+  80s drive z-6.0 y0.4 v0.00 off0
+  90s done z-6.0 y0.4 v0.00 off0
+wall ended timeout at 90.00 s
+  10s drive z-6.0 y0.4 v0.00 off0
+  20s drive z-6.0 y0.4 v0.00 off0
+  30s drive z-6.0 y0.4 v0.00 off0
+  40s drive z-6.0 y0.4 v0.00 off0
+  50s drive z-6.0 y0.4 v0.00 off0
+  60s drive z-6.0 y0.4 v0.00 off0
+  70s drive z-6.0 y0.4 v0.00 off0
+  80s drive z-6.0 y0.4 v0.00 off0
+  90s done z-6.0 y0.4 v0.00 off0
+lineup ended timeout at 90.00 s
+  10s drive z-70.0 y0.4 v0.00 off0
+  20s drive z-70.0 y0.4 v0.00 off0
+  30s drive z-70.0 y0.4 v0.00 off0
+  40s drive z-70.0 y0.4 v0.00 off0
+  50s drive z-70.0 y0.4 v0.00 off0
+  60s drive z-70.0 y0.4 v0.00 off0
+  70s drive z-70.0 y0.4 v0.00 off0
+  80s drive z-70.0 y0.4 v0.00 off0
+  90s done z-70.0 y0.4 v0.00 off0
