@@ -1,0 +1,19 @@
+lineup runup {"phase":"drive","t":1.5,"y":0.4,"z":-62.2,"v":7.5,"hud":"","cue":"","pad":"DRIVE"}
+lineup liftoff {"phase":"air","t":10.27,"y":2.2,"z":3.8,"v":11.4,"hud":"","cue":"","pad":"DRIVE"}
+lineup inverted {"phase":"air","t":11.37,"y":8.1,"z":12.1,"v":7.6,"hud":"","cue":"","pad":"DRIVE"}
+lineup carry {"phase":"air","t":12.17,"y":6.6,"z":18.1,"v":8.5,"hud":"","cue":"","pad":"DRIVE"}
+lineup touchdown {"phase":"landed","t":13.63,"y":0.4,"z":29.1,"v":6.9,"hud":"","cue":"","pad":"DRIVE"}
+lineup result {"mode":"results","verdict":"Stuck it","total":91.7} 
+ camAtShare {"ndc":[0,0.44],"dist":8.2,"heightFrac":0.89} 
+ shareText "Beat my 91.7 on The Lineup · 360 · over five" 
+ errs []
+show climb {"phase":"ramp","t":2.68,"y":2.6,"z":7.1,"v":4.9,"hud":"","cue":"","pad":"CLIMB"}
+show hang {"phase":"air","t":10.45,"y":26.8,"z":-6.2,"v":8.6,"hud":"","cue":"","pad":"CLIMB"}
+show carry {"phase":"air","t":11.55,"y":18,"z":-14.6,"v":14.5,"hud":"","cue":"","pad":"CLIMB"}
+show brake {"phase":"air","t":13.05,"y":1.7,"z":-24.5,"v":4.9,"hud":"","cue":"","pad":"CLIMB"}
+show touchdown {"phase":"landed","t":14.28,"y":0.4,"z":-29.1,"v":4,"hud":"","cue":"","pad":"CLIMB"}
+show rollout {"phase":"done","t":15.18,"y":0.4,"z":-29.9,"v":0,"hud":"","cue":"","pad":"Climb"}
+show result {"mode":"results","verdict":"Perfect 10","total":97.3} 
+ camAtShare {"ndc":[0.24,-0.72],"dist":48.2,"heightFrac":0.11} 
+ shareText "COLD GAS 97.3: Perfect 10 on The Show. Up the wall 88 ft · Over the roofs 17 ft · Touchdown 2.6 ft/s." 
+ errs []

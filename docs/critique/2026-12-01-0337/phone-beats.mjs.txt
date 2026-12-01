@@ -1,0 +1,61 @@
+// Critic 2026-12-01 03:37: production, 390×844 touch, first visit (coldgas_howto='new'), Assist. Each course's reference
+// stepped 1/60 s with the director, shot at its beats; the real judge stream left on (what a player gets); the sheet's
+// eyebrow [data-r-headline] against [data-r-verdict]; then Share tapped with navigator.share stubbed, the card JPEG saved,
+// and the car projected through the camera at the moment of the tap (is the car in the card's 1080×860 window?).
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { writeFileSync } from 'node:fs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const BEATS = {
+  show: [['climb', 'ramp', 0.6], ['hang', 'air', 0.3], ['carry', 'air', 1.4], ['brake', 'air', 2.9], ['touchdown', 'landed', 0.05], ['rollout', 'landed', 1.2]],
+  wall: [['climb', 'ramp', 0.6], ['hang', 'air', 0.6], ['brake', 'air', 2.6], ['touchdown', 'landed', 0.05]],
+  lineup: [['runup', 'drive', 1.5], ['liftoff', 'air', 0.3], ['inverted', 'air', 1.4], ['carry', 'air', 2.2], ['touchdown', 'landed', 0.05]],
+};
+for (const course of ['lineup', 'show']) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => {
+    try { localStorage.setItem('coldgas_howto', 'new'); } catch {}
+    navigator.canShare = (d) => !!d;
+    navigator.share = async (d) => { const f = d.files?.[0]; const r = new FileReader(); r.onload = () => { window.__shared = { text: d.text, img: r.result }; }; r.readAsDataURL(f); };
+  });
+  await p.route('**/coldgas/api/scores**', (r) => r.abort());
+  await p.route('**/coldgas/api/obs**', (r) => r.abort());
+  await p.goto(URL + `?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${OUT}/b-${course}-00-title.png` });
+  await p.evaluate((course) => { const g = window.__coldgas, S = g.S; g.setTier('assist', { persist: false }); S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(course); g.skipCountdown(); }, course);
+  let k = 1;
+  for (const [name, ph, after] of BEATS[course]) {
+    const r = await p.evaluate(([ph, after]) => { const g = window.__coldgas, S = g.S; window.__ph ??= {}; 
+      for (let i = 0; i < 6000 && S.mode === 'live'; i++) { const R = S.run; if (R.phase === ph) { window.__ph[ph] ??= R.tick; if ((R.tick - window.__ph[ph]) / 240 >= after) break; } g.liveStep(1 / 60); }
+      const R = S.run, c = R.car; const txt = (q) => (document.querySelector(q)?.innerText || '').replace(/\s+/g, ' ').trim();
+      return { phase: R.phase, t: +(R.tick / 240).toFixed(2), y: +c.pos.y.toFixed(1), z: +c.pos.z.toFixed(1), v: +Math.hypot(c.vel.x, c.vel.y, c.vel.z).toFixed(1), hud: txt('[data-descent]:not([hidden])').slice(0, 90), cue: txt('[data-cue].on'), pad: txt('[data-thumb-act]') };
+    }, [ph, after]);
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await p.screenshot({ path: `${OUT}/b-${course}-${String(k++).padStart(2, '0')}-${name}.png` });
+    console.log(course, name, JSON.stringify(r));
+  }
+  const res = await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(1 / 30); S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; return { mode: S.mode, verdict: S.card?.verdict, total: S.card?.total }; });
+  // the judges' real call: wait for the eyebrow to settle (theatre ends) up to 40 s
+  await p.waitForFunction(() => { const h = document.querySelector('[data-r-headline]'); return h && h.textContent.trim() && !document.querySelector('[data-theatre]:not([hidden])'); }, null, { timeout: 40000 }).catch(() => {});
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: `${OUT}/b-${course}-${String(k++).padStart(2, '0')}-sheet.png` });
+  const sheet = await p.evaluate(() => { const t = (q) => (document.querySelector(q)?.textContent || '').replace(/\s+/g, ' ').trim();
+    return { eyebrow: t('[data-r-headline]'), verdict: t('[data-r-verdict]'), receipt: t('[data-r-receipt]') || t('.receipt') }; });
+  // where the car is at the moment Share is tapped (card window = canvas rows NDC +0.57..−0.36 on a portrait phone)
+  const cam = await p.evaluate(() => { const g = window.__coldgas, cam = g.camera, car = g.carRoot; cam.updateMatrixWorld(); car.updateMatrixWorld();
+    const pos = car.position.clone(); car.getWorldPosition(pos); const d = pos.distanceTo(cam.position); const q = pos.clone().project(cam);
+    return { ndc: [+q.x.toFixed(2), +q.y.toFixed(2)], dist: +d.toFixed(1), heightFrac: +Math.min(1, 4.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360))).toFixed(2) }; });
+  await p.locator('[data-screen="results"] [data-share]').first().tap().catch((e) => errs.push('share: ' + e.message));
+  await p.waitForFunction(() => window.__shared?.img, null, { timeout: 60000 }).catch(() => {});
+  const s = await p.evaluate(() => window.__shared);
+  if (s?.img) writeFileSync(`${OUT}/b-${course}-card.jpg`, Buffer.from(s.img.split(',')[1], 'base64'));
+  console.log(course, 'result', JSON.stringify(res), '\n sheet', JSON.stringify(sheet), '\n camAtShare', JSON.stringify(cam), '\n shareText', JSON.stringify(s?.text), '\n errs', JSON.stringify(errs));
+  await c.close();
+}
+await b.close();
