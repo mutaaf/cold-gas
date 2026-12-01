@@ -710,3 +710,64 @@ in `WorldWater.h`.
 
 On 0310 (the train that landed both): 0320's own edits to `Build.swift` (the seabed) and `World.metal` (`water_ground`) and its
 `DriveScene.encode` gave way to §9's seabed, hook and layer; the renderer's `world` pass carries the waves' bake.
+
+## 11 · The ground up close (0420–0428, Track C of "100x better", 2026-11-30)
+
+The owner, 2026-11-30: "100x better and more realistic … each object efficiently made with minimal re-renders and caching".
+Four tracks; this one (C) is the world's geometry, materials and matter. Everything here is unscored and cached once per
+tile; `-world-classic` (WorldDetail.classic) is the world as it was, for A/B shots.
+
+- **The near field (0420).** The quadtree goes on under the 128 m leaf: 64 m tiles at 2 m, 32 m at 1 m, 16 m at 0.5 m between
+  vertices (`TileSpec.fineLevels`, `TileKey.size` for negative levels), built by the same `FreeWorld.tile` from the exact
+  ground the car drives on, cached in WorldCache slots, geomorphed like every level. A river's banks, a ditch, a verge's cut
+  are drawn as they are within ≈ 35 / 70 / 140 m of the eye. CDLOD's distance is 3D now (`WorldView.dist3`, and the vertex
+  shader's morph), so a high camera doesn't pull the fine tiles in under it. The leaf stays the key for everything that
+  indexes by it (leafIndex, `world_landAt`, the traces); the finer tiles only draw.
+- **Ruts in the mesh (0420, 0336).** Where MATTER's atlas has a layer (`WorldView.traced`), a 16 m tile inside its split goes on
+  into two GPU-only levels, 8 m at 25 cm and 4 m at 12.5 cm (`cg_world_terrain_fine_vertex`: no vertex buffer, no cache slot).
+  Each vertex is the 16 m tile's own surface on its own triangles (so the finer grid needs no base morph: every finer
+  triangle lies inside one coarser one), lowered by the trace's depth and raised by its berm (`matter_heightAt`, the table and
+  layers now bound to the vertex stage too); the trace part morphs to the parent grid like any height and fades out between 14
+  and 26 m, inside the 16 m level's 35 m split, so a rut tile meets a real one without a step. Skirts on every tile.
+- **Grass on the near field.** Clumps on a world-anchored 0.7 m grid (global cell indices), each drawn by the one real tile at
+  or under the leaf its jittered point falls in, standing on that tile's own (finer) ground; laid flat and sunk into the rut
+  where a tyre pressed it; pushed out from under the car and bowed as it passes (0423).
+- **The land's material, tier 1 (0421)** `world_land2`: anti-tiled detail, height-blended layers (soil grain, rock strata and
+  cracks; snow in the hollows first; the wet creeping up the low grain), triplanar rock on steep faces, the wet margin (a film
+  of water at the edge, a tide line), a micro relief from screen derivatives (Real, ≤ 50 m), and per look: Anime keeps macro
+  tones in three steps and a third of the grain, 8-bit the macro steps only. `WorldGPU.spare.x` is the tier.
+- **Sway (0423).** `WDrive.sway` (the car's speed and heading) leans crowns and shrubs within 7 m away from its path (∝ v²);
+  `WDrive.hitPos/hitDir` hold the last four blows an item held (`DriveStreamer.Hold`: a trunk under its strength, a bend sign,
+  a delineator laid over), swung about the instance's foot in the props' vertex shader, damped. No CPU work per object.
+- **Delineators (0424)** are breakable roadside items: under 8.5 m/s they give way (no collider while the car's over them,
+  standing again 1.25 s after it's 3.2 m clear), faster they snap off as a 1.8 kg loose post.
+- **Debris stays down (0425).** A loose piece's resting pose is remembered when its prop cell is left (`lying`, ≤ 384 pieces)
+  and it's laid back there asleep when the cell returns: felled trees, bays, signs and posts stay where they fell.
+- **The knobs (0428)** `WorldView.knobs` (`WorldDetail`): `fineLevels` 0…3, `rutLevels` 0…2, `material` 0…1, `sway`, `grass`.
+  Track D's governor sets them; each takes effect next frame (a level less is tiles no longer asked for).
+
+### 11.1 Measured
+
+`make perf`-style runs on the "ColdGas iPhone" simulator, Release, 2026-12-01 (other agents' builds sharing the Mac, so the
+CPU tails are noisy: read the medians). "main" is main's build (54139295); "classic" and "full" are this branch's build with and
+without `-world-classic`, alternated twice in one session (the fairest A/B).
+
+| Scene, look | Build | Footprint MB (avg / peak) | Triangles a frame | Draws | Terrain tiles drawn | CPU p50 / p95 / p99 ms | Encode p50 / p95 ms | Frames over 8.3 ms CPU |
+|---|---|---|---|---|---|---|---|---|
+| freedrive, Real | main | 86 / 221 | 505,216 | 251 | 94 | 1.45 / 3.90 / 6.54 | 0.61 / 1.34 | 2 |
+| freedrive, Real | classic (×2) | 86 / 220 | 506,243 | 251 | 94 | 1.48 / 3.07–4.07 / 6.2 | 0.63 / 1.19–1.51 | 1, 1 |
+| freedrive, Real | full (×2) | 93–95 / 220 | 582,468–583,759 | 292 | 124–129 | 1.55 / 3.91–4.90 / 7.0–7.9 | 0.70 / 2.63–3.39 | 1, 2 |
+| freedrive, Anime | main → full | 88 → 95 | 505,235 → 580,230 | 251 → 292 | 94 → 129 | 1.48 / 3.84 → 1.68 / 6.69 | 0.63 / 1.46 → 0.78 / 5.11 | 3 → 8 (one run) |
+| freedrive, 8-bit | main → full | 87 → 91 | 505,190 → 579,116 | 244 → 284 | 94 → 125 | 1.46 / 2.99 → 1.62 / 6.25 | 0.56 / 1.18 → 0.74 / 4.81 | 2 → 6 (one run) |
+| stream 60 m/s, Real | classic (×2) | 87–92 | 527,068 | 243 | 100 | 0.65 / 0.94–1.46 | 0.55 / 0.84–1.26 | 0 |
+| stream 60 m/s, Real | full (×2) | 93–111 | 396,315–590,298 | 202–279 | 64–133 | 0.94–1.08 / 1.84–2.11 | 0.82–0.97 / 1.53–1.69 | 0 |
+
+- **What it costs.** ≈ 35 more terrain draws (the 64, 32 and 16 m tiles) and ≈ 77 k more triangles in view; +0.1 ms CPU median,
+  and the encode's tail roughly doubles on the simulator (its Metal translation charges per call; a phone's is a few µs a draw).
+  Twice the tile bakes (≈ 600 in the 10 s window at 25 m/s, on the utility queue, not the main thread). GPU memory: the same
+  37 MB cache (the near field lives in the same 512 slots), footprint +7 MB (tile data in flight). The rut levels draw nothing
+  when no tyre has pressed the ground (`fine:0` above); within a traced patch ≈ 16–48 small draws of 2 k triangles.
+- **The levers** are `knobs.fineLevels` (2 drops the 0.5 m tiles: ≈ half the extra draws) and `knobs.rutLevels`. The simulator's
+  GPU timings say nothing about a phone's: `make device-bench-freedrive` (the owner's) is the GPU gate.
+- The world's cached shadow draws the near field's tiles as their 128 m leaves (its texel is coarser than they are), so its
+  redraw costs what it did.

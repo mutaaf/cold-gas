@@ -238,8 +238,8 @@ static WSurf world_land2(float3 col, float scree, float3 n0, float2 w, float wy,
     a *= mix(1.0, 0.5, wetK);
     float film = smoothstep(0.75, 1.0, S.b) * smoothstep(0.55, 0.3, soilH) * (1.0 - snowK);
     s.rough = mix(s.rough, 0.38, smoothstep(0.5, 0.95, wetK));
-    s.rough = mix(s.rough, 0.08, film * fine);
-    s.spec = max(s.spec, film * 0.35 * fine);
+    s.rough = mix(s.rough, 0.22, film * fine);
+    s.spec = max(s.spec, film * 0.18 * fine);
     float tide = smoothstep(0.08, 0.18, S.b) * (1.0 - smoothstep(0.18, 0.3, S.b)) * (1.0 - snowK);
     a *= 1.0 - 0.25 * tide;
     s.albedo = a;
@@ -248,7 +248,7 @@ static WSurf world_land2(float3 col, float scree, float3 n0, float2 w, float wy,
     float h = mix(soilH * 0.6 + grain * 0.4, rockH, rockK) * mix(1.0, 0.3, snowK) * (1.0 - film);
     float3 dpdx = dfdx(p), dpdy = dfdy(p);
     float dhdx = dfdx(h), dhdy = dfdy(h);
-    float kb = style < 0.5 ? mix(0.05, 0.16, rockK) * (1.0 - smoothstep(25.0, 60.0, dist)) : 0.0;
+    float kb = style < 0.5 ? mix(0.012, 0.05, rockK) * (1.0 - smoothstep(20.0, 50.0, dist)) * (1.0 - wetK * 0.7) : 0.0;
     if (kb > 0.0) {
         float3 r1 = cross(dpdy, s.n), r2 = cross(s.n, dpdx);
         float dt = dot(dpdx, r1);

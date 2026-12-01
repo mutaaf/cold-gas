@@ -73,6 +73,8 @@ final class WorldView {
     private var fineDraws: [(key: TileKey, anc: TileKey, slot: Int)] = []
     /// The real tiles at the leaf or under it that carry grass this frame (drawn, or refined into rut tiles).
     private var grassTiles: [(TileKey, Tile)] = []
+    /// The leaves the world's cached shadow draws the land with (reused).
+    private var shadowLeaves = Set<TileKey>(minimumCapacity: 256)
     private var frame = 0
 
     // --- Roads ----------------------------------------------------------------------------------------------------
@@ -486,7 +488,14 @@ final class WorldView {
         props.encode(cmd, ring: ring, origin: origin, eye: eye, viewProj: viewProj, far: WorldView.skip.contains("props") ? 0 : WorldView.propR, car: car, keyDir: keyDir,
                      terrain: { [self] e in
                         // The land within the box: the drawn tiles of the two finest levels.
-                        for (k, t) in draws where k.level <= 1 && !WorldView.skip.contains("terrain") {
+                        // 0420: the near field's finer tiles cast as their 128 m leaf (a shadow map's texel is coarser than
+                        // they are), so the redraw costs what it did before.
+                        shadowLeaves.removeAll(keepingCapacity: true)
+                        func leafOf(_ k: TileKey) -> TileKey { k.level >= 0 ? k : TileKey(0, k.ix >> -k.level, k.iz >> -k.level) }
+                        for (k, _) in draws where k.level <= 1 { shadowLeaves.insert(leafOf(k)) }
+                        for f in fineDraws { shadowLeaves.insert(leafOf(f.anc)) }
+                        for k in shadowLeaves where !WorldView.skip.contains("terrain") {
+                            guard let t = tiles[k] else { continue }
                             var u = WTileU(offset: SIMD4(Float(k.x0 - origin.x), Float(-origin.y), Float(k.z0 - origin.z), Float(k.level)), morph: .zero)
                             e.setVertexBytes(&u, length: MemoryLayout<WTileU>.stride, index: 2)
                             e.setVertexBuffer(cache.slab, offset: t.slot * WorldCache.slabBytes, index: 0)
