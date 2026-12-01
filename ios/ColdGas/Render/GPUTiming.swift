@@ -167,7 +167,7 @@ final class PassTimes {
     func add(_ k: String, _ ms: Double) { lock.lock(); sum[k, default: 0] += ms; n[k, default: 0] += 1; lock.unlock() }
     func frame(_ ms: Double) { lock.lock(); frameSum += ms; frames += 1; lock.unlock() }
     /// Passes in the frame's order, then any other name seen (a layer's, the world's), each "name ms".
-    static let order = ["world", "shadow", "mirror", "main", "glow", "bloom", "film", "metalfx", "present"]
+    static let order = ["world", "shadow", "mirror", "main", "motion", "ao", "ssr", "compose", "glow", "bloom", "film", "taa", "metalfx", "present"]
     private func ordered() -> [(String, Double)] {
         let keys = PassTimes.order.filter { n[$0] != nil } + n.keys.filter { !PassTimes.order.contains($0) }.sorted()
         return keys.map { k in (k, sum[k, default: 0] / Double(max(1, n[k] ?? 1))) }

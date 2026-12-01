@@ -45,6 +45,9 @@ protocol DriveScene: AnyObject {
     var carLook: DriveCarLook { get }
     /// 0333: the car's damage as the drive's physics has it (the renderer draws the same), nil to let the crash keep its own.
     var carDamage: CarDamage? { get }
+    /// 0414: the land's surface for a screen-space pass's fragments (WorldGPU at buffer 6, `surface` at 11, `leafIndex` at 13,
+    /// as §9.4's table has them): where it's water or wet, for the reflections.
+    func bindLand(_ e: MTLRenderCommandEncoder)
 }
 /// The drive's key light: toward the light (unit), its colour (peak 1) × intensity, and the frame's exposure.
 struct DriveKey { var dir: SIMD3<Float>; var color: SIMD3<Float>; var intensity: Float; var exposure: Float }
@@ -846,6 +849,7 @@ final class FreeDrive: DriveScene {
     }
     var worldShadow: (map: MTLTexture, vp: simd_float4x4, on: Bool)? { view?.worldShadow }
     var residency: MTLResidencySet? { view?.residency }
+    func bindLand(_ e: MTLRenderCommandEncoder) { view?.bindLand(e) }
     func encodeWorld(_ cmd: MTLCommandBuffer, ring: Int, keyDir: SIMD3<Float>) {
         guard let v = view, let vp = lastViewProj else { return }
         var d = driveU()
