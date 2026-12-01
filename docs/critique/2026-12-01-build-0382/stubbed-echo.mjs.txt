@@ -1,0 +1,43 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const OUT = process.argv[2];
+const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
+const HEAD = 'A PERFECT TEN PERFORMANCE';
+const words = { headline: HEAD, engineer: 'Touchdown sink rate was excellent.', coordinator: 'That hang was pure nerve.', designer: 'Clean lines with gas to spare.', source: 'ai' };
+const raw = `HEADLINE: ${words.headline}\nENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
+const tokens = raw.match(/[\s-]?[^\s-]+/g);
+const body = ev('verify', { ticks: 2400, ms: 30, card: { total: 90 } })
+  + ev('prompt', { provider: 'edge', providerLabel: 'Free', vendor: 'Workers AI', model: '@cf/test/model', where: 'Cloudflare edge', system: 's', user: 'u', inTokensEst: 600 })
+  + tokens.map((t) => ev('token', { t })).join('')
+  + ev('done', { words, raw, inTokens: 600, outTokens: tokens.length, ttftMs: 300, totalMs: 900, tokensPerSec: 40, neurons: 13, costUsd: null });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+for (const [label, opts] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop', { viewport: { width: 1280, height: 720 } }]]) {
+  const page = await browser.newPage(opts);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/coldgas/api/judge/stream', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body }));
+  await page.addInitScript(() => { if (!localStorage.getItem('coldgas_howto')) localStorage.setItem('coldgas_howto', 'new'); });
+  await page.goto('http://localhost:4175/coldgas/?gfx=low');
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120000 });
+  const mode = await page.evaluate(() => {
+    const g = window.__coldgas, S = g.S;
+    g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return S.mode;
+  });
+  await page.waitForFunction(() => window.__coldgas.S.callMeta?.replaced?.length >= 0 && window.__coldgas.S.words?.source === 'ai', null, { timeout: 120000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  const r = await page.evaluate(() => ({ course: window.__coldgas.stage.course, eyebrow: document.querySelector('[data-r-headline]')?.textContent, verdict: document.querySelector('[data-r-verdict]')?.textContent, meta: window.__coldgas.S.callMeta?.replaced, note: document.querySelector('[data-rc-replaced]')?.textContent }));
+  await page.screenshot({ path: `${OUT}/${label}-sheet.png` });
+  const more = page.locator('[data-r-more]');
+  if (await more.isVisible().catch(() => false)) { await (label === 'phone' ? more.tap() : more.click()); await page.waitForTimeout(800); }
+  const sum = page.locator('[data-receipt] .rc-inspect summary');
+  await sum.scrollIntoViewIfNeeded().catch(() => {});
+  await (label === 'phone' ? sum.tap() : sum.click()).catch((e) => console.log('inspect', e.message));
+  await page.waitForTimeout(500);
+  const inspect = await page.locator('[data-receipt] .rc-inspect').textContent().catch(() => '');
+  await page.locator('[data-receipt]').screenshot({ path: `${OUT}/${label}-receipt.png` }).catch(() => {});
+  console.log(label, mode, JSON.stringify(r), 'inspectHasModelLine=', inspect.includes(HEAD), 'errors=', errors);
+  await page.close();
+}
+await browser.close();

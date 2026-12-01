@@ -1,7 +1,7 @@
 ---
 id: 0382
 title: The sheet's eyebrow never restates the verdict, whoever wrote it
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
@@ -52,24 +52,24 @@ first line of every sheet a returning player reads (focus 1, the score right aft
 - No change to the brief (`src/worker/`, frozen), the sim or the scorer.
 
 ## Acceptance criteria
-- [ ] **Unit test:** on the three reference cards (`createAutopilot`, Assist), each of these headlines is swapped. The
+- [x] **Unit test:** on the three reference cards (`createAutopilot`, Assist), each of these headlines is swapped. The
       eyebrow that's left contains the event's name, and isn't the verdict (case-insensitive).
       - Show: "THE SHOW PERFECT TEN", "THE SHOW PERFECT TEN VERDICT", "A PERFECT TEN PERFORMANCE", "PERFECT TEN FOR THE
         SHOW", "Perfect 10!".
       - Wall: "THE WALL PERFECT TEN", "PERFECT TEN ON THE WALL", "A PERFECT TEN ON THE WALL".
       - Lineup: "Stuck it on The Lineup", "THE LINEUP STUCK IT".
-- [ ] **Unit test:** these are kept unchanged on their cards. They're today's model lines that say something:
+- [x] **Unit test:** these are kept unchanged on their cards. They're today's model lines that say something:
       - "A FLAWLESS VERTICAL ASCENT" (Wall).
       - "A Flawless Display of Control" (Show).
       - "Perfect Landing On The Lineup" (Lineup).
-- [ ] **Unit test:** the receipt (`replacedLine`) names the new reason.
-- [ ] **On the page at 390×844 touch and 1280×720 keys,** with the judge stream stubbed to "A PERFECT TEN PERFORMANCE"
+- [x] **Unit test:** the receipt (`replacedLine`) names the new reason.
+- [x] **On the page at 390×844 touch and 1280×720 keys,** with the judge stream stubbed to "A PERFECT TEN PERFORMANCE"
       on the Show:
       - The eyebrow and the verdict differ.
       - The receipt says a remark was replaced.
       - Inspect the call still shows the model's line.
       - Screenshots go in the PR.
-- [ ] **No sim or scorer change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`),
+- [x] **No sim or scorer change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`),
       `npm test` is green, and naive 32/32 and 54/54. If the native port mirrors `faithfulWords`, regenerate the vectors
       in the same PR (`npm run vectors`).
 

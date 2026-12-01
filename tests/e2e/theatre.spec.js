@@ -191,7 +191,7 @@ for (const [w, h] of THEATRE_VIEWPORTS) {
 const SLIP = 'That thirty-six second hang under the ledge was pure nerve and absolute theater.';
 const slipped = () => {
   const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
-  const words = { headline: 'A Perfect Ten', engineer: 'Touchdown sink rate of 0.8 m/s was excellent.', coordinator: SLIP, designer: 'Clean lines with gas to spare.', source: 'ai' };
+  const words = { headline: 'A Flawless Display of Control', engineer: 'Touchdown sink rate of 0.8 m/s was excellent.', coordinator: SLIP, designer: 'Clean lines with gas to spare.', source: 'ai' };
   const raw = `HEADLINE: ${words.headline}\nENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
   // Tokens split as a model's do, mid-word: " thirty", "-six", " second" (the docked strip must never type "thirty").
   const tokens = raw.match(/[\s-]?[^\s-]+/g);
