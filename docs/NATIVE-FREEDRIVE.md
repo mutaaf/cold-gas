@@ -714,7 +714,34 @@ light's map) are volatile while the app is in the background and non-volatile ag
 is drawn over; nothing is rebuilt). Idle renderers drop theirs (0299) and a memory warning drops idle renderers (0293).
 The world's heap (§9.3) isn't volatile: its tiles are made once and would have to be rebuilt.
 
-**Measured and left out** (each with the number that decided it; PR for 0400–0405 has the tables):
+**Measured (simulator, Release, 2026-12-01; raw lines and A/B runs in docs/perf-2026-12-01-metal/).** Counts first (they
+don't move with the Mac's load):
+
+| look | scene | binds / frame | attachment MB / frame | Metal MB | main-thread compiles (ms) | drive attach stall ms |
+|---|---|---|---|---|---|---|
+| real | title | 1036 → 466 (−55 %) | 89.5 → 64.2 (−28 %) | 80 → 55 (−31 %) | 0 | – |
+| real | show | 1024 → 460 (−55 %) | 89.7 → 64.8 (−28 %) | 80 → 58 (−28 %) | 0 | – |
+| real | wall | 1034 → 449 (−57 %) | 89.5 → 64.7 (−28 %) | 73 → 53 (−27 %) | 0 | – |
+| real | lineup | 645 → 357 (−45 %) | 89.2 → 63.8 (−28 %) | 70 → 53 (−24 %) | 0 | – |
+| real | roam | 1114 → 482 (−57 %) | 92.3 → 65.4 (−29 %) | 105 → 72 (−31 %) | 24 (375) → 0 | 404 → 0 |
+| real | freedrive | 487 → 263 (−46 %) | 49.8 → 40.5 (−19 %) | 105 → 72 (−31 %) | 24 (300) → 0 | 467 → 0 |
+| real | cycle (3 drives) | 1099 → 500 (−55 %) | 97.1 → 69.4 (−29 %) | 85 → 59 (−31 %) | 64 (266) → 0 | 286 → 0 |
+| anime | show | 844 → 370 (−56 %) | 55.2 → 46.9 (−15 %) | 84 → 58 (−31 %) | 0 | – |
+| anime | freedrive | 487 → 263 (−46 %) | 59.4 → 49.9 (−16 %) | 105 → 72 (−31 %) | 24 (243) → 0 | 265 → 0 |
+| pixel | show | 844 → 370 (−56 %) | 20.8 → 20.6 (−1 %) | 44 → 27 (−39 %) | 0 | – |
+| pixel | freedrive | 487 → 263 (−46 %) | 21.1 → 20.9 (−1 %) | 64 → 41 (−36 %) | 24 (249) → 0 | 272 → 0 |
+
+Draws, triangles and passes are unchanged (14 / 12 / 11 / 4 a frame). 8-bit's attachments barely move: its frame is
+≈ 160 columns, and the rg11b10 change only halves a frame it hardly has. CPU (thread time, medians of three interleaved
+launches): title encode 0.82 → 0.42 ms (−49 %), CPU p50 0.83 → 0.43; the Show 0.92 → 0.93 encode, p50 1.61 → 1.67
+(flat); Free Drive p50 1.51 → 1.60, encode 0.66 → 0.70 (flat within the Mac's spread). Free Drive's CPU p95 is bimodal
+on this Mac in both builds (before 2.09 / 4.05 / 4.06 ms, after 4.12 / 4.02 / 3.27; `-no-bindcache` and `-hdr16
+-no-astc` the same), so it isn't a regression. GPU per pass with split buffers (the simulator's GPU is the Mac's: a
+proxy only): the Show 0.602 → 0.581 ms, main 0.130 → 0.109; Free Drive 0.768 → 0.759, main 0.192 → 0.167. The looks:
+the Lineup's held frame (the camera at rest) differs by a mean of 1.07–1.11 / 255 in all three looks (1.6–4.6 % of pixels past 8), as the JPEGs' own
+noise; the Show and the Wall move by their real-time cameras and searchlights (as in docs/PERF-2026-11-18.md).
+
+**Measured and left out** (each with the number that decided it):
 - *Argument buffers (Tier 2) for the stage's materials.* After 0404 what's left per stage draw is the material's 112 bytes
   (`setFragmentBytes`) and rarely a texture; an argument buffer would swap that for an offset and pull the textures into
   residency tracking, and change `cg_stage_fragment`'s bindings for all three looks (LESSONS: that shader is the

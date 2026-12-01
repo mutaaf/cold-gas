@@ -1210,6 +1210,8 @@ final class Renderer {
     }
     private var bound = Bound()
     private func unbind() { bound = Bound() }
+    /// `-no-bindcache`: every drawMesh call sets its state again (before 0404), for an A/B.
+    private static let bindCacheOff = Launch.args.contains("-no-bindcache")
     /// Each mesh's shadow casters as one draw (0297): its opaque, lit submeshes' indices, made absolute, in one buffer. Depth
     /// alone doesn't care which material a triangle has, so the shadow pass draws a mesh once instead of once a submesh (a
     /// parked car's dozen). Built the first time a mesh casts; keyed by its index buffer (dents move vertices, never indices).
@@ -1243,7 +1245,7 @@ final class Renderer {
         }
         var o = ObjectU(model: model, normal: model.inverse.transpose)
         e.setVertexBytes(&o, length: MemoryLayout<ObjectU>.stride, index: 2)
-        var binds = 1, b = bound
+        var binds = 1, b = Renderer.bindCacheOff ? Bound() : bound
         defer { RenderStats.binds += binds; bound = b }
         // The state each submesh asks for, set only when it differs from what's on the encoder (0297 within a call; 0404 across
         // consecutive calls: the car's parts, the wheels and the parked row share their pipelines, depth state and dummy textures).

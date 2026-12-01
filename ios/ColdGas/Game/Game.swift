@@ -334,6 +334,7 @@ final class Game: ObservableObject {
         // 0403: the drive's world (its view, water and traces) is built off the main thread first; the drive's renderer is shown
         // once it's ready, and till then the screen before keeps drawing (as it does while a renderer is built).
         if let dev = MTLCreateSystemDefaultDevice() {
+            stage?.prepare(course: c.id)   // the drive's renderer builds meanwhile, on its own thread
             fd.prepare(device: dev) { [weak self, weak fd] in
                 guard let self, let fd, self.freeDrive === fd else { return }
                 self.stage?.load(course: c.id, track: fd.track)
