@@ -82,7 +82,7 @@ tree, a fence bay, a sign, a post stay down for the drive (before, they stood ag
 | Cause | Effect | Was | Now |
 |---|---|---|---|
 | The car hits a parked vehicle | P: rocks on its springs, shoved (its own mass, CoM, suspension); V: dented where hit, chips in its own paint; A: struck metal | yes | kept |
-| A parked vehicle's glass, lamps, panels | — | — | gap (§5, 0337) |
+| A parked vehicle's glass, lamps | V: its glass by pane (each side, the windscreen, the rear screen) crazes over 5 m/s on a flank or from above (a roof landing takes the nearest pane), shatters over 9 m/s or on a second hit (dark, an empty frame, 28 flakes from the chip pool; A: the glass crunch); an end hit below the roof takes its corner's lamp over 4 m/s, both over 8 m/s, and crazes that end's screen over 10 m/s (holed over 14) | dents, chips | **new (0337, `ParkedDamage`, pixels and sound only, restored with the run)** |
 
 ### 1.6 Water (the WATER track's)
 
@@ -155,9 +155,9 @@ tree, a fence bay, a sign, a post stay down for the drive (before, they stood ag
 - **Displacement** (0336) shipped in 0420: the ruts are in the mesh near the eye. Still a gap: the wheels don't sink into them
   (the drive's ground is `FreeWorld.ground`), 0429.
 - **Ice you can see.** Ice is a material and a test; the world has no frozen water yet (WATER's lakes above the snow line).
-- **Other vehicles' glass, lamps and panels** (the Lineup's row is dented and chipped, nothing more). 0337.
+- ~~Other vehicles' glass and lamps~~ (0337): shipped. Their panels still only dent.
 - ~~Trees bending without snapping, poles and delineators~~ (0338): shipped in 0423 and 0424.
-- **Surface voices** for mud, snow and ice in the tyre audio (the bed has paved, gravel, grass and wet). 0339.
+- ~~Surface voices~~ (0339): shipped: mud churns and sucks, snow crunches (and creaks slow), ice hisses and scrapes sliding; SoundFeed reads `FreeWorld.sample` into `GroundMatter` ten times a second and crossfades the beds (Free Drive and roams).
 - **Rocks chipping, props scuffing the ground** (a dragged K-rail leaves no gouge).
 
 ## 6 · Measured
