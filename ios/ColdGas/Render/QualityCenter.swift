@@ -10,7 +10,10 @@ import ColdGasQuality
 final class QualityCenter {
     static let shared = QualityCenter()
     private(set) var governor: QualityGovernor
-    var knobs: QualityKnobs { governor.knobs }
+    var knobs: QualityKnobs { pinned ?? governor.knobs }
+    /// `-rung N` (benches, 0439): the knobs held at the full ladder's rung N (the effects' rungs too, even on the simulator),
+    /// whatever the frame costs, so each knob's pass cost shows in `-bench`'s pass times. Index past the end: the last rung.
+    private let pinned: QualityKnobs?
     /// Track A's timers, when they're in: preferred over the command buffer's start-to-end.
     weak var timing: FrameTimeSource?
     private var consumers: [WeakConsumer] = []
@@ -27,6 +30,11 @@ final class QualityCenter {
         let pinScale = Launch.value("-scale").flatMap(Float.init)
         let pinHz = Launch.value("-fps").flatMap(Int.init).map { $0 <= 60 ? 60 : 120 }
         governor = QualityGovernor(device: QualityCenter.deviceNow(), measuredEffects: measured, pinScale: pinScale, pinCadence: pinHz)
+        pinned = Launch.value("-rung").flatMap(Int.init).map { n in
+            let g = QualityGovernor(device: QualityCenter.deviceNow(), measuredEffects: true, pinScale: pinScale, pinCadence: pinHz)
+            return g.effective(max(0, min(n, g.ladder.count - 1)))
+        }
+        if let p = pinned { print("QUALITY pinned by -rung: \(p)") }
         let nc = NotificationCenter.default
         nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { QualityCenter.shared.deviceChanged() } }
         nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in MainActor.assumeIsolated { QualityCenter.shared.deviceChanged() } }
@@ -44,6 +52,7 @@ final class QualityCenter {
         let old = panelPixels
         panelPixels = pixels
         let before = knobs
+        if pinned != nil { return }
         if !seeded { seeded = true; governor.seed(pixels: pixels) } else if old != pixels { governor.panelChanged(from: old, to: pixels) }
         if knobs != before { changed(from: before, why: "panel \(Int(pixels)) px") }
     }
@@ -53,10 +62,12 @@ final class QualityCenter {
     func sample(gpuMs: Double) {
         // Track A's timers when they measure (their GPU time, the main thread's encode beside it); else the command buffer's.
         let s = timing?.lastFrame.map { FrameSample(gpuMs: $0.gpuMs ?? gpuMs, cpuMs: max($0.cpuMs, cpuMs)) } ?? FrameSample(gpuMs: gpuMs, cpuMs: cpuMs)
+        if pinned != nil { return }
         let before = knobs
         if governor.frame(s) { changed(from: before, why: String(format: "frame %.2f ms", s.ms)) }
     }
     private func deviceChanged() {
+        if pinned != nil { return }
         let before = knobs
         governor.update(device: QualityCenter.deviceNow())
         if knobs != before { changed(from: before, why: "thermal \(governor.device.thermal) low power \(governor.device.lowPower ? 1 : 0)") }
