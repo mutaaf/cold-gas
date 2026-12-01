@@ -2,7 +2,7 @@
 id: 0424
 title: Delineator posts lie down under a slow car, stand back up, and snap off under a fast one (0338's second half)
 status: shipped
-pr:
+pr: 558
 priority: P2
 size: S
 lens: authenticity

@@ -2,7 +2,7 @@
 id: 0425
 title: What you knock down stays down (debris kept where it rests, not re-simulated)
 status: shipped
-pr:
+pr: 558
 priority: P2
 size: S
 lens: authenticity

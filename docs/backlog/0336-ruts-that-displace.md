@@ -1,12 +1,12 @@
 ---
 id: 0336
 title: Ruts that displace the ground (a finer near-field mesh reads the trace)
-status: proposed
+status: shipped
 priority: P2
 size: M
 lens: authenticity
 created: 2026-11-19
-pr: 
+pr: 558
 by: operator
 ---
 

@@ -2,7 +2,7 @@
 id: 0420
 title: The near field is the ground the car drives on (finer CDLOD levels, ruts in silhouette)
 status: shipped
-pr:
+pr: 558
 priority: P1
 size: L
 lens: authenticity
