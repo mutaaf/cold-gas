@@ -173,13 +173,14 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // six-run mean, and the worst shard of each run ≈ 59 / 40 / 42 / 65 / 54 / 66 against 68 / 51 / 53 / 68 / 67 / 68+.
 // Shards 1 and 2 keep their lists (--list diffed). Weights are test counts now: update them when a file moves the total.
 // Check a cut with `PWTEST_SHARD_WEIGHTS=a:b:c:d npx playwright test --list --shard=N/4`.
+// 0383 added two share-moment tests (shard 4's file): 58:91:115:97 keeps all four shards' files exactly main's (--list diffed).
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
 // Four weights fit only a total of 4 (Playwright throws on any other), so a hand-run `--shard=1/2` stays even.
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '58:91:115:95';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '58:91:115:97';
 
 export default defineConfig({
   testDir: 'tests/e2e',

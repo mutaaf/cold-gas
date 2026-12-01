@@ -1,7 +1,7 @@
 ---
 id: 0383
 title: The share card's photo shows the car in the stunt, never an empty set or a parked door
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: engagement

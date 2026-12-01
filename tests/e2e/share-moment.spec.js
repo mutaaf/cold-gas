@@ -112,3 +112,79 @@ test('1280×720, no share sheet: the challenge is copied with the dare, and the 
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// 0383: the card's photo is the run's own moment: the car in the stunt, framed in the card's 1080×860 window, never the
+// results camera's empty set or a parked door. Each reference is flown on the page; Share draws the card; the car's box
+// (the body's 4.33 × 2.0 × 1.15 m around its centre of mass, src/sim/spec.js) is projected through the camera the card
+// used (`__coldgas.cardShot`) and must lie wholly in the window, 15–60 % of its height. The window is the card's own crop
+// of the frame (src/share-card.js), re-derived here. A redraw with the replay 10 s further on gives the same shot.
+const shot = (page) => page.evaluate(() => {
+  const g = window.__coldgas, c = g.cardShot();
+  if (!c) return null;
+  const { camera, pos, quat, w, h } = c;
+  const s = Math.max(1080 / w, 860 / h), W = w * s, H = h * s, ox = (1080 - W) / 2, oy = Math.min(0, (860 - H) * 0.4);
+  const win = { l: -ox / s, t: -oy / s, r: (1080 - ox) / s, b: (860 - oy) / s };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  for (let i = 0; i < 8; i++) {
+    const v = pos.clone().set(i & 1 ? 1.0 : -1.0, i & 2 ? 0.75 : -0.40, i & 4 ? 2.2 : -2.13).applyQuaternion(quat).add(pos).project(camera);
+    const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  // the car is upside down or in the air at that frame (0383: the stunt, not the car parked)
+  const f = g.S.run.frames[c.frame], up = 1 - 2 * (f[3] * f[3] + f[5] * f[5]);
+  return { frame: c.frame, box: [x0, y0, x1, y1], win, fill: (y1 - y0) / (win.b - win.t), y: f[1], up };
+});
+async function cardShots(page, tap) {
+  const out = {};
+  for (const course of ['show', 'wall', 'lineup']) {
+    await page.goto(`/coldgas/?gfx=low&course=${course}`);
+    await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
+    await fly(page);
+    await page.evaluate(() => { window.__shared = null; });
+    await tap(page.locator('[data-screen="results"] [data-share]'));
+    await page.waitForFunction(() => window.__shared && window.__coldgas.cardShot(), null, { timeout: 15_000 });
+    const soon = await shot(page);
+    // the sheet open 10 s longer: the replay (and the results camera) moved on; the card's shot is the same
+    await page.evaluate(() => { window.__coldgas.S.replayT += 600; });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.evaluate(() => window.__coldgas.redrawCard());
+    out[course] = { soon, late: await shot(page) };
+  }
+  return out;
+}
+const expectInWindow = (s) => {
+  expect(s).not.toBeNull();
+  const [x0, y0, x1, y1] = s.box, { l, t, r, b } = s.win;
+  expect(x0).toBeGreaterThanOrEqual(l); expect(x1).toBeLessThanOrEqual(r);
+  expect(y0).toBeGreaterThanOrEqual(t); expect(y1).toBeLessThanOrEqual(b);
+  expect(s.fill).toBeGreaterThanOrEqual(0.15); expect(s.fill).toBeLessThanOrEqual(0.6);
+  expect(s.y).toBeGreaterThan(5);   // in the air: off the ledge or over the row
+  expect(s.up).toBeLessThan(-0.85);   // wheels-up
+};
+
+test('0383 at 390×844 touch: each card shows the car in the stunt, inside the photo, whenever Share is tapped', async ({ browser }) => {
+  const page = await browser.newPage(PHONE);
+  const errors = await boot(page);
+  const shots = await cardShots(page, (b) => b.tap());
+  for (const [course, { soon, late }] of Object.entries(shots)) {
+    test.info().annotations.push({ type: `card-${course}`, description: JSON.stringify(soon) });
+    expectInWindow(soon);
+    expect(late).toEqual(soon);
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+test('0383 at 1280×720 keys: the same', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = await boot(page);
+  const shots = await cardShots(page, (b) => b.click());
+  for (const [course, { soon, late }] of Object.entries(shots)) {
+    test.info().annotations.push({ type: `card-${course}`, description: JSON.stringify(soon) });
+    expectInWindow(soon);
+    expect(late).toEqual(soon);
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+});
