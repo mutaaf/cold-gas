@@ -174,13 +174,20 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // Shards 1 and 2 keep their lists (--list diffed). Weights are test counts now: update them when a file moves the total.
 // Check a cut with `PWTEST_SHARD_WEIGHTS=a:b:c:d npx playwright test --list --shard=N/4`.
 // 0383 added two share-moment tests (shard 4's file): 58:91:115:97 keeps all four shards' files exactly main's (--list diffed).
+// Main on 8e55181 then cancelled e2e 3/4 (95 of 115 done) and 4/4 (78 of 97) at 35 min, none failed, while 1/4 ran 22.9 min
+// and 2/4 17.4; #567's run of the same tree cancelled the same two (1/4 32.0, 2/4 33.8). Priced per test on main's run
+// (unrun tests at their file's mean), 58:91:115:97 was 45.0 / 32.3 / 78.7 / 76.1 worker-minutes: shards 3 and 4 hold ≈ 39 min
+// of work on a normal runner, an overflow and not a slow runner. On each test's mean over both runs (≈ 259 worker-minutes)
+// 85:102:95:80 cuts 85 / 102 / 95 / 80 tests ≈ 66.6 / 66.4 / 65.0 / 60.9 (shard 2 starts at focus-trap, 3 at lift-ceiling,
+// 4 at smoke), ≈ 53.2 / 55.8 / 63.5 / 59.5 on main's runners and 80.0 / 77.0 / 66.4 / 62.0 on #567's slower ones, where no cut
+// fits (≈ 285 in all). Luck, not headroom: proposal #456 (ci.yml) is the cure.
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
 // Four weights fit only a total of 4 (Playwright throws on any other), so a hand-run `--shard=1/2` stays even.
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '58:91:115:97';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '85:102:95:80';
 
 export default defineConfig({
   testDir: 'tests/e2e',
