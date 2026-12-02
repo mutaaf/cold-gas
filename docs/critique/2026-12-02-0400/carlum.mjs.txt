@@ -1,0 +1,54 @@
+// Critic 2026-12-01 20:45: is the car white through the stunt? 390×844 phone, Assist, each course's reference stepped
+// 1/60 s with the director. At each beat (seconds from the START of a phase, one shared clock per course) the frame is
+// shot twice: as drawn, and with carRoot hidden. Pixels that differ by > 24 (sum of RGB) inside the car's projected mesh box are the car's (its lights' pools and floor reflections fall outside the box). Reported: how
+// many car pixels, their median luma (Rec.709, 0-255), and the share brighter than 140 (a lit white surface).
+// The real car is "Ano White", matte/satin (REVEAL_RESEARCH §4 line 415). argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { createRequire } from 'node:module';
+const sharp = createRequire('/home/user/cold-gas/package.json')('sharp');
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const BEATS = {
+  show: [['climb', 'ramp', 1.0], ['ledge', 'ramp', 7.2], ['release+0.2', 'air', 0.2], ['release+0.6', 'air', 0.6], ['release+1.0', 'air', 1.0], ['carry', 'air', 1.6], ['brake', 'air', 2.8], ['rolled-out', 'landed', 1.0]],
+  lineup: [['runup', 'drive', 3.0], ['liftoff+0.3', 'air', 0.3], ['inverted', 'air', 0.9], ['upright', 'air', 2.0], ['landed', 'landed', 0.5]],
+  wall: [['ledge-hang', 'ramp', 9.0], ['release+0.3', 'air', 0.3], ['brake', 'air', 2.4]],
+};
+const raw = async (buf) => (await sharp(buf).removeAlpha().raw().toBuffer());
+for (const course of ['show', 'lineup', 'wall']) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const p = await c.newPage();
+  await p.route('**/coldgas/api/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+  await p.goto(URL + `?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  await p.evaluate((course) => { const g = window.__coldgas, S = g.S; g.setTier('assist', { persist: false }); S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(course); g.skipCountdown(); window.__t0 = {}; }, course);
+  for (const [name, ph, after] of BEATS[course]) {
+    const r = await p.evaluate(([ph, after]) => { const g = window.__coldgas, S = g.S;
+      for (let i = 0; i < 9000 && S.mode === 'live'; i++) { const R = S.run; if (R.phase === ph) { window.__t0[ph] ??= R.tick; if ((R.tick - window.__t0[ph]) / 240 >= after) break; } g.liveStep(1 / 60); }
+      const R = S.run, k = R.car, q = k.quat; const up = 1 - 2 * (q.x * q.x + q.z * q.z); // body up · world up
+      return { phase: R.phase, t: +(R.tick / 240).toFixed(2), y: +k.pos.y.toFixed(1), upDot: +up.toFixed(2) };
+    }, [ph, after]);
+    if (r.phase !== ph) { console.log(course, name, 'MISSED', JSON.stringify(r)); continue; }
+    const frame = () => p.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+    await frame(); const a = await p.screenshot({ path: `${OUT}/${course}-${name}.png` });
+    // the box is read from the camera that drew this shot (the director moves it on each animation frame)
+    r.box = await p.evaluate(() => { const g = window.__coldgas;
+      // the car's screen box: every mesh's geometry box, 8 corners through matrixWorld and the camera
+      const cam = g.camera, root = g.carRoot, V = root.position.constructor; cam.updateMatrixWorld(); root.updateMatrixWorld(true);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      root.traverse((m) => { if (!m.isMesh || !m.visible || !m.geometry) return; const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (!gb) return;
+        for (let i = 0; i < 8; i++) { const v = new V(i & 1 ? gb.max.x : gb.min.x, i & 2 ? gb.max.y : gb.min.y, i & 4 ? gb.max.z : gb.min.z).applyMatrix4(m.matrixWorld).project(cam);
+          if (v.z > 1) continue; const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); } });
+      return [x0, y0, x1, y1].map(Math.round); });
+    await p.evaluate(() => { window.__coldgas.carRoot.visible = false; }); await frame(); const bb = await p.screenshot();
+    await p.evaluate(() => { window.__coldgas.carRoot.visible = true; }); await frame();
+    const A = await raw(a), B = await raw(bb); const lum = [];
+    const [bx0, by0, bx1, by1] = r.box;
+    for (let i = 0; i < A.length; i += 3) { const px = (i / 3) % 390, py = Math.floor(i / 3 / 390); if (px < bx0 || px > bx1 || py < by0 || py > by1) continue; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) lum.push(0.2126 * A[i] + 0.7152 * A[i + 1] + 0.0722 * A[i + 2]); }
+    lum.sort((x, y) => x - y);
+    const med = lum.length ? Math.round(lum[lum.length >> 1]) : null, white = lum.length ? +(lum.filter((v) => v > 140).length / lum.length).toFixed(2) : null;
+    console.log(course, name, JSON.stringify({ ...r, carPx: lum.length, medianLuma: med, shareOver140: white }));
+  }
+  await c.close();
+}
+await b.close();

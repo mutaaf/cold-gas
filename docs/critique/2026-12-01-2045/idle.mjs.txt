@@ -1,0 +1,9 @@
+// No input at all after Jump: where does the car go and when does the run end? (sim only, no Assist hands)
+import { createRun, stepRun, wallProgress } from '/home/user/cold-gas/src/sim/run.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const course of ['show', 'wall', 'lineup']) {
+  const run = createRun(course); const rows = [];
+  while (run.phase !== 'done') { stepRun(run, {}); if (run.tick % 2400 === 0) { const c = run.car; rows.push(`${run.tick / 240}s ${run.phase} z${c.pos.z.toFixed(1)} y${c.pos.y.toFixed(1)} v${Math.hypot(c.vel.x, c.vel.y, c.vel.z).toFixed(2)} off${run.offTicks}`); } }
+  console.log(course, 'ended', run.t.endReason, 'at', (run.tick / 240).toFixed(2), 's\n  ' + rows.join('\n  '));
+}

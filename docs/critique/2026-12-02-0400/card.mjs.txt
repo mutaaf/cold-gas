@@ -1,0 +1,45 @@
+// Critic 2026-12-02 04:00, 0383 re-review: production, 390×844 touch (and 1280×720), first visit, Assist. Each course's
+// reference (and a full-throttle wreck at the Wall) stepped to its sheet, then Share tapped D s after the sheet opened,
+// navigator.share stubbed and the card JPEG saved. The car's box (4.7 × 1.9 × 1.6 m around carRoot at the card's frame) is
+// projected through S.cardShot.camera into the card's window (share-card.js cardWindow): inside? what share of its height?
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { writeFileSync } from 'node:fs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const CASES = [['show', 1, 'phone'], ['show', 10, 'phone'], ['wall', 1, 'phone'], ['wall', 10, 'phone'], ['lineup', 1, 'phone'], ['lineup', 10, 'phone'], ['wall', 1, 'phone', 'wreck'], ['show', 1, 'desk'], ['lineup', 1, 'desk']];
+for (const [course, delay, dev, wreck] of CASES) {
+  const c = await b.newContext(dev === 'phone' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => {
+    try { localStorage.setItem('coldgas_howto', 'new'); } catch {}
+    navigator.canShare = (d) => !!d;
+    navigator.share = async (d) => { const f = d.files?.[0]; const r = new FileReader(); r.onload = () => { window.__shared = { text: d.text, img: r.result }; }; r.readAsDataURL(f); };
+  });
+  await p.route('**/coldgas/api/scores**', (r) => r.abort());
+  await p.route('**/coldgas/api/obs**', (r) => r.abort());
+  await p.route('**/coldgas/api/judge**', (r) => r.abort());
+  await p.goto(URL + `?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  const res = await p.evaluate(([course, wreck]) => { const g = window.__coldgas, S = g.S; g.setTier('assist', { persist: false }); S.holdLive = true; g.startRun('jump', true);
+    S.autopilot = wreck ? () => ({ throttle: 1, assist: 1 }) : g.createAutopilot(course); g.skipCountdown();
+    for (let i = 0; i < 20000 && !S.card; i++) g.liveStep(1 / 60); S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; return { mode: S.mode, verdict: S.card?.verdict, total: S.card?.total }; }, [course, wreck]);
+  await p.waitForTimeout(delay * 1000);
+  await p.locator('[data-screen="results"] [data-share]').first().click().catch((e) => errs.push('share: ' + e.message));
+  await p.waitForFunction(() => window.__shared?.img, null, { timeout: 60000 }).catch(() => {});
+  const s = await p.evaluate(() => window.__shared);
+  const tag = `${dev}-${course}${wreck ? '-wreck' : ''}-${delay}s`;
+  if (s?.img) writeFileSync(`${OUT}/${tag}.jpg`, Buffer.from(s.img.split(',')[1], 'base64'));
+  const box = await p.evaluate(() => { const g = window.__coldgas, k = g.S.cardShot; if (!k) return null; const cam = k.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const V = k.pos.constructor; const xs = [], ys = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const v = new V(sx * 0.95, sy * 0.8, sz * 2.35).applyQuaternion(k.quat).add(k.pos).project(cam); xs.push((v.x + 1) / 2); ys.push((1 - v.y) / 2); }
+    const fw = k.w, fh = k.h, s = Math.max(1080 / fw, 860 / fh), w = fw * s, h = fh * s, cx = (1080 - w) / 2, cy = Math.min(0, (860 - h) * 0.4);
+    const W = { l: -cx / w, t: -cy / h, r: (1080 - cx) / w, b: (860 - cy) / h };
+    const bx = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+    const f = g.S.run.frames[k.frame]; const upY = 1 - 2 * (f[3] * f[3] + f[5] * f[5]);
+    return { frame: k.frame, t: +((k.frame + 1) * 4 / 240).toFixed(2), carY: +k.pos.y.toFixed(1), upY: +upY.toFixed(2), inside: bx.l >= W.l && bx.r <= W.r && bx.t >= W.t && bx.b <= W.b, hFrac: +((bx.b - bx.t) / (W.b - W.t)).toFixed(2) }; });
+  console.log(tag, JSON.stringify({ res, box, text: s?.text, errs }));
+  await c.close();
+}
+await b.close();
