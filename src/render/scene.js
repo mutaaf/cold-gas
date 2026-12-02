@@ -11,6 +11,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RAMP, LINEUP, SHOW, FIXTURES } from '../sim/courses.js';
+import { FLOODS } from './stage-floods.js';
 import { makeParked, makeRoadster, lampWhite } from './cars.js';
 import { forgeRegistry } from './forge-registry.js';
 import { buildWall, nightSkyMaterial, bakeNightEnvironment, STARS } from './wall.js';
@@ -301,6 +302,13 @@ function horizon() {
   return g;
 }
 
+// A set flood (src/render/stage-floods.js): a spot and its target, physically based (candela, decay 2), no shadow.
+function stageFlood(f) {
+  const L = new THREE.SpotLight(f.color, f.candela, 0, f.angle, f.penumbra, 2);
+  L.position.set(...f.pos); L.target.position.set(...f.target);
+  return [L, L.target];
+}
+
 // The blue-hour range (the Lineup's look).
 function buildLineup(tier) {
   const group = new THREE.Group();
@@ -309,6 +317,8 @@ function buildLineup(tier) {
   const rim = new THREE.DirectionalLight(0x9ec5ff, 0.7);
   rim.position.set(30, 18, -40);
   group.add(rim);
+  // The +x pole's flood beside the Semi (0441): the three-quarter sees the car's +x flank as it comes down past it.
+  group.add(...stageFlood(FLOODS.lineup));
   const map = concreteTextures();
   map.repeat.set(60, 60);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: PALETTE.ground, map, roughness: 0.9, metalness: 0, envMapIntensity: 0.4 }));
@@ -391,6 +401,8 @@ function* buildShow(tier) {
   const glow = new THREE.PointLight(0xff1a28, 10, 14, 2);
   glow.position.set(0, 0.6, cz);
   look.group.add(glow);
+  // The flood on the carry (0441): the camera over the row sees the car's +x flank, which the key doesn't light.
+  look.group.add(...stageFlood(FLOODS.show));
   yield;
 
   // The set's water and mud (0340): the splash tank past the pad and its muddy apron.

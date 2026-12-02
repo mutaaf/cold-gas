@@ -43,3 +43,26 @@ export function lumPercentile(rgba, w, h, rect, p) {
   for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= k) return v; }
   return 255;
 }
+
+// carLight (0441): how lit the car is in a frame, from two shots of it: `drawn` as drawn and `hidden` with the car hidden.
+// The car's pixels are the ones inside `rect` (its projected box) that differ by more than `diff` (sum of |ΔRGB|) between
+// the two; a colour threshold can't tell a dark car from a dark sky (LESSONS 2026-12-01). Returns the count, their median
+// Rec. 709 luma and the share brighter than `over` (a lit white surface), or nulls when no pixel differs.
+export function carLight(drawn, hidden, w, h, rect, { diff = 24, over = 140 } = {}) {
+  const { x0, y0, x1, y1 } = clip(rect, w, h);
+  const hist = new Uint32Array(256);
+  let n = 0, lit = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * w + x) * 4;
+    if (Math.abs(drawn[i] - hidden[i]) + Math.abs(drawn[i + 1] - hidden[i + 1]) + Math.abs(drawn[i + 2] - hidden[i + 2]) <= diff) continue;
+    const l = 0.2126 * drawn[i] + 0.7152 * drawn[i + 1] + 0.0722 * drawn[i + 2];
+    hist[Math.min(255, Math.round(l))]++;
+    n++;
+    if (l > over) lit++;
+  }
+  if (!n) return { px: 0, medianLuma: null, shareOver: null };
+  const k = Math.ceil(n / 2);
+  let s = 0, med = 255;
+  for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= k) { med = v; break; } }
+  return { px: n, medianLuma: med, shareOver: lit / n };
+}
