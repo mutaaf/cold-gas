@@ -185,13 +185,17 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // 22.5 min, 3/4 19.8 and 4/4 18.3. On each test's mean over four whole runs (8e55181, #567, #568 and its 1/4 re-run)
 // 85:102:95:80 is 71.3 / 58.4 / 55.7 / 53.1; 62:108:104:88 cuts 62 / 111 / 102 / 87 tests ≈ 58.2 / 62.3 / 57.3 / 60.7
 // (shard 2 starts at endless, 3 at lifecycle-fold, 4 at segments). Still luck, not headroom: proposal #456 is the cure.
+// Its run then cancelled e2e 2/4 at 35 min (96 of 111 done, none failed; a 1.31× runner) while 1/4 ran 15.9 min, 3/4 25.4
+// and 4/4 26.1. On each test's mean over five whole runs, 62:108:104:88 is 52.8 / 66.3 / 55.2 / 58.6; 70:100:104:88 cuts
+// 70 / 103 / 102 / 87 tests ≈ 59.6 / 59.6 / 55.2 / 58.6 (shard 2 starts at first-landing, 3 at lifecycle-fold, 4 at
+// segments). Every shard drew a 1.3-1.5× runner on one of those runs: no cut holds that. Proposal #456 is the cure.
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
 // Four weights fit only a total of 4 (Playwright throws on any other), so a hand-run `--shard=1/2` stays even.
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '62:108:104:88';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '70:100:104:88';
 
 export default defineConfig({
   testDir: 'tests/e2e',
