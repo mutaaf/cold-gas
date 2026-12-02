@@ -1,0 +1,8 @@
+title mode at 14.5 s (SwiftShader)
+title {"words":"COLD GAS Ten thrusters. One roll. Stick the landing. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW MORE WAYS TO PLAY DAILY · DEC 1 · THE SHOW Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta","nWords":63,"btns":[{"t":"IPHONE BETA","y":20,"h":32,"w":121},{"t":"JUDGES · FREE","y":20,"h":32,"w":115},{"t":"Menu","y":20,"h":32,"w":80},{"t":"The Show","y":481,"h":44,"w":109},{"t":"The Wall","y":481,"h":44,"w":109},{"t":"The Lineup","y":481,"h":44,"w":109},{"t":"Jump THE SHOW","y":567,"h":56,"w":342},{"t":"How to play","y":752,"h":14,"w":60},{"t":"iPhone beta","y":752,"h":14,"w":60}]}
+first-03-noboost-climb {"mode":"results","phase":"done","t":90.5,"y":0.4,"z":-6,"v":0,"cue":"","pad":"Stopping"}
+first-04-noboost-fall {"mode":"results","phase":"done","t":90.5,"y":0.4,"z":-6,"v":0,"cue":"","pad":"Stopping"}
+first-05-noboost-end {"mode":"results","phase":"done","t":90.5,"y":0.4,"z":-6,"v":0,"cue":"","pad":"Stopping"}
+noboost sheet {"eyebrow":"FAILED ASCENT ON THE SHOW","verdict":"No climb","card":{"verdict":"No climb","total":11.7},"sheet":"FAILED ASCENT ON THE SHOW No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 68.3 to go Daily: 11.7, need 90 — try again NEXT RUN Hold all the way up Retry MORE What happened · the judges · post"} 
+ errs []
+desk {"verdict":"Perfect 10","total":97.3} {"eyebrow":"THE SHOW · OVER THE ROW · ON THE MARK","verdict":"Perfect 10","receipt":""} errs []

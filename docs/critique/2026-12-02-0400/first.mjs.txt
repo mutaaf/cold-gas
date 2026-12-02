@@ -1,0 +1,52 @@
+// Critic 2026-12-02 04:00: production, 390×844 touch, FIRST visit (coldgas_howto='new'). The title as a newcomer sees it,
+// then a deliberate crash on the Show: Pro tier, the reference flies the climb and the ledge, and every input is let go at
+// the first air tick (LESSONS 2026-11-23: on Assist a hands-off carry still lands). Stepped 1/60 s with the director.
+// Shots: title, climb, release, mid-fall, impact, the sheet, the replay, and the share card of the wreck.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { writeFileSync } from 'node:fs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {}
+  navigator.canShare = (d) => !!d;
+  navigator.share = async (d) => { const f = d.files?.[0]; const r = new FileReader(); r.onload = () => { window.__shared = { text: d.text, img: r.result }; }; r.readAsDataURL(f); }; });
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/01-title.png` });
+const title = await p.evaluate(() => document.querySelector('[data-screen="title"]')?.innerText.replace(/\s+/g, ' ').slice(0, 300));
+console.log('title', JSON.stringify(title));
+await p.evaluate(() => { const g = window.__coldgas, S = g.S; g.setTier('pro', { persist: false }); S.holdLive = true; g.startRun('jump', true); S.autopilot = g.createAutopilot('show'); g.skipCountdown(); });
+const step = (until) => p.evaluate((until) => { const g = window.__coldgas, S = g.S;
+  for (let i = 0; i < 20000 && S.mode === 'live'; i++) { const R = S.run;
+    if (R.phase === 'air' && S.autopilot) { S.autopilot = null; R.__air = R.tick; }
+    if (until === 'climb' && R.phase === 'ramp' && R.car.pos.y > 6) break;
+    if (until === 'release' && R.__air != null && R.tick - R.__air >= 48) break;
+    if (until === 'fall' && R.__air != null && R.tick - R.__air >= 360) break;
+    if (until === 'impact' && (R.phase === 'landed' || R.phase === 'done' || R.car.valvesShut)) { for (let k = 0; k < 6; k++) g.liveStep(1 / 60); break; }
+    g.liveStep(1 / 60); }
+  const R = S.run, c = R.car; const t = (q) => (document.querySelector(q)?.innerText || '').replace(/\s+/g, ' ').trim();
+  return { phase: R.phase, t: +(R.tick / 240).toFixed(2), y: +c.pos.y.toFixed(1), z: +c.pos.z.toFixed(1), shut: !!c.valvesShut, hud: t('[data-descent]:not([hidden])').slice(0, 80), cue: t('[data-cue].on'), pad: t('[data-thumb-act]') }; }, until);
+let k = 2;
+for (const u of ['climb', 'release', 'fall', 'impact']) { const r = await step(u); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await p.screenshot({ path: `${OUT}/0${k++}-${u}.png` }); console.log(u, JSON.stringify(r)); }
+const res = await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; const f = S.card?.facts || {};
+  return { mode: S.mode, verdict: S.card?.verdict, total: S.card?.total, crashed: !!f.crashed }; });
+await p.waitForFunction(() => { const h = document.querySelector('[data-r-headline]'); return h && h.textContent.trim() && !document.querySelector('[data-theatre]:not([hidden])'); }, null, { timeout: 40000 }).catch(() => {});
+await p.waitForTimeout(2500);
+await p.screenshot({ path: `${OUT}/06-sheet.png` });
+const sheet = await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 600));
+console.log('result', JSON.stringify(res), '\n sheet', JSON.stringify(sheet));
+await p.locator('[data-screen="results"] [data-share]').first().tap().catch((e) => errs.push('share: ' + e.message));
+await p.waitForFunction(() => window.__shared?.img, null, { timeout: 60000 }).catch(() => {});
+const s = await p.evaluate(() => window.__shared); if (s?.img) writeFileSync(`${OUT}/07-wreck-card.jpg`, Buffer.from(s.img.split(',')[1], 'base64'));
+const shot = await p.evaluate(() => { const k = window.__coldgas.S.cardShot; return k && { frame: k.frame, y: +k.pos.y.toFixed(1) }; });
+console.log('card', JSON.stringify(shot), JSON.stringify(s?.text));
+const rb = p.locator('[data-screen="results"] [data-replay]').first();
+if (await rb.count()) { await rb.tap().catch((e) => errs.push('replay: ' + e.message)); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/08-replay.png` }); }
+else console.log('no [data-replay] button');
+console.log('errs', JSON.stringify(errs));
+await b.close();

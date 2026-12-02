@@ -1,0 +1,9 @@
+phone-show-1s {"res":{"mode":"results","verdict":"Perfect 10","total":97.3},"box":{"frame":609,"t":10.17,"carY":27.4,"upY":-0.98,"inside":true,"hFrac":0.39},"text":"Beat my 97.3 on The Show · over the row","errs":[]}
+phone-show-10s {"res":{"mode":"results","verdict":"Perfect 10","total":97.3},"box":{"frame":609,"t":10.17,"carY":27.4,"upY":-0.98,"inside":true,"hFrac":0.39},"text":"Beat my 97.3 on The Show · over the row","errs":[]}
+phone-wall-1s {"res":{"mode":"results","verdict":"Perfect 10","total":94.3},"box":{"frame":795,"t":13.27,"carY":27.1,"upY":-0.97,"inside":true,"hFrac":0.39},"text":"Beat my 94.3 on The Wall · hang 5.2 s","errs":[]}
+phone-wall-10s {"res":{"mode":"results","verdict":"Perfect 10","total":94.3},"box":{"frame":795,"t":13.27,"carY":27.1,"upY":-0.97,"inside":true,"hFrac":0.39},"text":"Beat my 94.3 on The Wall · hang 5.2 s","errs":[]}
+phone-lineup-1s {"res":{"mode":"results","verdict":"Stuck it","total":91.7},"box":{"frame":657,"t":10.97,"carY":7.3,"upY":-1,"inside":true,"hFrac":0.32},"text":"Beat my 91.7 on The Lineup · 360 · over five","errs":[]}
+phone-lineup-10s {"res":{"mode":"results","verdict":"Stuck it","total":91.7},"box":{"frame":657,"t":10.97,"carY":7.3,"upY":-1,"inside":true,"hFrac":0.32},"text":"Beat my 91.7 on The Lineup · 360 · over five","errs":[]}
+phone-wall-fullthrottle-1s {"res":{"mode":"results","verdict":"Rough landing","total":68.3},"box":{"frame":276,"t":4.62,"carY":16.2,"upY":-0.2,"inside":true,"hFrac":0.37},"text":"Beat my 68.3 on The Wall","errs":[]}
+desk-show-1s {"res":{"mode":"results","verdict":"Perfect 10","total":97.3},"box":{"frame":609,"t":10.17,"carY":27.4,"upY":-0.98,"inside":true,"hFrac":0.39},"text":"Beat my 97.3 on The Show · over the row","errs":[]}
+desk-lineup-1s {"res":{"mode":"results","verdict":"Stuck it","total":91.7},"box":{"frame":657,"t":10.97,"carY":7.3,"upY":-1,"inside":true,"hFrac":0.36},"text":"Beat my 91.7 on The Lineup · 360 · over five","errs":[]}
