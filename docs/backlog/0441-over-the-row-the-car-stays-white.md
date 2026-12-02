@@ -100,3 +100,24 @@ carry over the row, and a card of that today would be a black car.
 - The car's size over the row (0118).
 - The share card's photo (0383).
 - The Wall's and the Lineup's run-ups, which already read white.
+
+## Builder note 2026-12-02 (parked: main went red mid-run, see #569)
+Cause, measured on a local build at 390×844 (the same two-shot probe): the carry camera stands abeam at +x
+(≈ 56, 14, −14) and sees the car's +x flank. The Show's key comes from −x (offset −18, 30, −22), and switching it
+off changes nothing at the carry (luma 16 → 15). Nothing lit the side the camera sees.
+
+This branch adds `src/render/stage-floods.js`: a +x flood over the Show's carry and one in the Lineup's +x pole head
+beside the Semi. The cones are fitted to the references' flights and kept off the Wall's curl, deck and ledge and
+off both pads. `tests/unit/stage-floods.test.js` is red on main.
+
+Branch numbers, 390×844, SwiftShader (white share / median luma):
+- **Show:** release+0.6 0.53 / 152, release+1.0 0.23 / 86, carry 0.33 / 93, brake 0.18 / 99, ledge 0.37 / 103.
+- **Lineup:** inverted 0.02 / 93 (P10 19), upright **0.30** / 78 (P10 8), run-up 0.21, landed 0.19.
+- **Wall:** ledge-hang 0.13, release+0.3 0.17, brake 0.23.
+
+Still to do before a PR:
+- 1440×900 and 844×390
+- 0187's red-share bars
+- flicker and `npm run audit`
+- screenshots
+- CHANGELOG
