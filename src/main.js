@@ -1365,7 +1365,7 @@ function syncScheme() {
 }
 const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;   // where it lifts (src/onethumb.js LIFT_EARLY)
 const thumbLast = { word: '', warn: null, arc: -1 };
-const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false };
+const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false, first: false };
 const padOut = { word: '', stage: '', warn: false };
 function syncThumb(run, c) {
   const stage_ = thumbStage(run, S.released);
@@ -1378,12 +1378,14 @@ function syncThumb(run, c) {
   pi.autoLand = c.autoLand; pi.lineup = lineup; pi.lifting = thumb.lifting; pi.rolled = thumb.rolled; pi.twice = thumb.twice; pi.offer = thumb.offer;
   pi.airborne = run.phase === 'air' || run.phase === 'drive'; pi.rolling = Math.abs(run.t.rollAccum) > 0.3; pi.green = landing.status() === 'green';
   pi.wrecked = c.valvesShut;   // 0378: the pad names the wreck and stops asking
+  pi.first = S.guide?.shown === 'go';   // 0366: a newcomer's idle run-up: "Hold to · Accelerate"
   const pad = padState(pi, padOut);
   const word = pad.word, warn = pad.warn;
   if (word !== thumbLast.word) {
     const [v, a] = padWords(word, lineup);
     thumbVerb.textContent = v; thumbAct.textContent = a;
     thumbPad.dataset.stage = pad.stage;
+    thumbPad.toggleAttribute('data-first', word === 'start');   // 0366: the longer word's size (styles.css)
     thumbLast.word = word;
   }
   if (warn !== thumbLast.warn) { thumbPad.toggleAttribute('data-warn', warn); thumbLast.warn = warn; }
