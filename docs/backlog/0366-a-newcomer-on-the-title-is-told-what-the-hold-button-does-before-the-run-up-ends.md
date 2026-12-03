@@ -31,8 +31,9 @@ Funnel number to move: `run-quit` per `run` for `visit-new` sessions.
       `tests/unit/thumb-first.test.js`, `tests/e2e/first-jump.spec.js`.)
 - [x] Under reduced motion no pulse; `npm run audit` clean at 390×844 and 1280×720; button stays ≥ 44 px.
       (The pulse is the guide's breathe from 0248, already on the pad from the first idle frame rather than after 3 s; under
-      reduced motion it is a still outline, animation `none` (asserted). The longer act word is set at 12 px, inside the
-      132 px pad with ≥ 6 px to spare, asserted at 390×844. Audit: CI.)
+      reduced motion it is a still outline, animation `none` (asserted). The longer act word is set in the text face at 13 px
+      (Michroma's capitals overran the 116 and 120 px pads); each line's box stays inside the circle on the 132, 116 and 120 px
+      pads, asserted at 390×844, 375×667 and 844×390. Audit: CI.)
 
 ## Test plan
 e2e with `coldgas_howto=new` asserting label text and the absence of the pulse class under reduced motion; unit none.

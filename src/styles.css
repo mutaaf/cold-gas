@@ -2267,6 +2267,7 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
 /* On the mark, a newcomer's one-thumb pad breathes while "Hold to go" is up (0248, absorbs 0144's nudge). */
 @keyframes guide-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 246, 248, 0.32); border-color: rgba(245, 246, 248, 0.55); } 50% { box-shadow: 0 0 0 12px rgba(245, 246, 248, 0); border-color: var(--ink); } }
 .thumb[data-guide] { animation: guide-breathe 1.8s var(--ease) infinite; }
-/* 0366: a newcomer's idle run-up says "Hold to · Accelerate": the longer act word set smaller to sit inside the pad. */
-.thumb[data-first] .thumb-act { font-size: 12px; letter-spacing: 0.02em; }
+/* 0366: a newcomer's idle run-up says "Hold to · Accelerate". Michroma's ten wide capitals overrun the 116 and 120 px pads
+   (short and landscape phones), so the longer act word is set in the text face, which fits every pad with room. */
+.thumb[data-first] .thumb-act { font: 500 13px/1.1 var(--text); letter-spacing: 0.1em; }
 @media (prefers-reduced-motion: reduce) { .thumb[data-guide] { animation: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(245, 246, 248, 0.45); } }

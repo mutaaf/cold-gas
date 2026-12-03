@@ -66,18 +66,27 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   S.holdLive = false;
   return { seen, padHeld, beat, aimCue, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
 }, { tap, obey });
-// 0366: the newcomer's longer words stay inside the 132 px pad, at ≥ 11 px, and the pad stays a ≥ 44 px target.
+// 0366: the newcomer's longer words stay inside the round pad (every corner of each line's box inside the circle, with
+// room for the border), at ≥ 11 px, and the pad stays a ≥ 44 px target. Measured on the 132 px pad (390×844), the 116 px
+// pad of a short phone (375×667) and the 120 px pad of a landscape phone (844×390), then the phone again.
 async function expectPadFits(page) {
-  const m = await page.evaluate(() => {
-    const pad = document.querySelector('[data-onethumb]').getBoundingClientRect();
-    const box = (sel) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(); return { l: r.left, r: r.right, px: parseFloat(getComputedStyle(el).fontSize), w: el.scrollWidth, cw: el.clientWidth }; };
-    return { pad: { l: pad.left, r: pad.right, w: pad.width, h: pad.height }, verb: box('[data-thumb-verb]'), act: box('[data-thumb-act]') };
-  });
-  expect(Math.min(m.pad.w, m.pad.h)).toBeGreaterThanOrEqual(44);
-  for (const t of [m.verb, m.act]) {
-    expect(t.px).toBeGreaterThanOrEqual(11);
-    expect(t.l).toBeGreaterThanOrEqual(m.pad.l + 6);
-    expect(t.r).toBeLessThanOrEqual(m.pad.r - 6);
+  for (const [width, height] of [[390, 844], [375, 667], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const m = await page.evaluate(() => {
+      const pad = document.querySelector('[data-onethumb]').getBoundingClientRect();
+      const cx = pad.left + pad.width / 2, cy = pad.top + pad.height / 2;
+      const line = (sel) => {
+        const el = document.querySelector(sel), r = el.getBoundingClientRect();
+        const dx = Math.max(Math.abs(r.left - cx), Math.abs(r.right - cx)), dy = Math.max(Math.abs(r.top - cy), Math.abs(r.bottom - cy));
+        return { px: parseFloat(getComputedStyle(el).fontSize), reach: Math.hypot(dx, dy) };
+      };
+      return { size: Math.min(pad.width, pad.height), verb: line('[data-thumb-verb]'), act: line('[data-thumb-act]') };
+    });
+    expect(m.size).toBeGreaterThanOrEqual(44);
+    for (const t of [m.verb, m.act]) {
+      expect(t.px).toBeGreaterThanOrEqual(11);
+      expect(t.reach, `${width}×${height}, a ${m.size} px pad`).toBeLessThanOrEqual(m.size / 2 - 4);
+    }
   }
 }
 const shown = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'), sel);
