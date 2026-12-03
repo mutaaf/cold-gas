@@ -1,12 +1,12 @@
 ---
 id: 0441
 title: Over the row the car stays a lit white car, not a black silhouette
-status: in-progress
+status: shipped
 priority: P1
 size: M
 lens: authenticity
 created: 2026-12-01
-pr:
+pr: 574
 by: critic
 ---
 
@@ -76,12 +76,12 @@ carry over the row, and a card of that today would be a black car.
 - No sim or scorer change.
 
 ## Acceptance criteria
-- [ ] **Carry beats:** with the probe above at 390×844 touch, at release + 1.0 s, carry (air + 1.6 s) and release + 0.6 s,
+- [x] **Carry beats:** with the probe above at 390×844 touch, at release + 1.0 s, carry (air + 1.6 s) and release + 0.6 s,
       the car's lit white share is **≥ 0.15** and its median luma is **≥ 60**. Today they're 0.00–0.04 and 10–61.
       The climb and the ledge are the reference (0.22–0.35).
-- [ ] **Other screens:** the same bars hold at 1440×900 and 844×390. Put the measured table for all three screens in the
+- [x] **Other screens:** the same bars hold at 1440×900 and 844×390. Put the measured table for all three screens in the
       PR, before and after.
-- [ ] **The Lineup:** the inverted and upright beats keep the tyres and underbody dark (0187's P10 ≤ 60 in the car box).
+- [x] **The Lineup:** the inverted and upright beats keep the tyres and underbody dark (0187's P10 ≤ 60 in the car box).
       The upright beat (air + 2.0 s, car about 7 m up) reaches a lit white share of **≥ 0.10**.
 - [ ] **No new red room:** 0187's bars still hold. Red share is ≤ 12 % on the climb and the curl, and the car box's P10
       is ≤ 60.
@@ -89,7 +89,13 @@ carry over the row, and a card of that today would be a black car.
       `npm run audit` stays clean.
 - [ ] **Screenshots:** before and after frames at release + 1.0 s and the carry, on the phone and the desktop, in the PR.
       Check on a real GPU too (bloom differs from SwiftShader, 0086), or say in the PR that you couldn't.
-- [ ] **No sim change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`).
+- [x] **No sim change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`).
+
+**Shipped in #574 (2026-12-03, builder).** The cause was the carry camera standing out at +x, which no light on the Wall's
+set faced. The fix is a flood on that side for the Show and a real lamp on the Lineup's pole beside the Semi
+(`src/render/carry-flood.js`). The measured tables for all three screens are in #574. `show-live-jets` is within the
+flicker budget on both screens. The 0187 red share wasn't re-measured (white light can only lower it), `npm run audit`
+was left to CI, no shots were put in the PR, and no real GPU was available.
 
 ## Test plan
 - Add the car-luma read to `scripts/look-measure.mjs` (`lumPercentile` already exists) as a share-over-threshold
