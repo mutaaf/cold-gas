@@ -1,0 +1,52 @@
+title "COLD GAS Ten thrusters. One roll. Stick the landing. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW MORE WAYS TO PLAY DAILY · DEC 3 · THE WALL Inspired by"
+pad {"x":212,"y":626,"width":132,"height":132}
+0.8 {"mode":"live","phase":"drive","t":1,"y":0.4,"z":-5.3,"v":3.4,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+3.0 {"mode":"live","phase":"drive","t":2,"y":0.4,"z":0,"v":5.5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+3.8 {"mode":"live","phase":"drive","t":2.4,"y":0.6,"z":2.2,"v":5.5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+6.0 {"mode":"live","phase":"ramp","t":3.4,"y":2.5,"z":7,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+7.0 {"mode":"live","phase":"ramp","t":3.8,"y":3.7,"z":8.6,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+9.3 {"mode":"live","phase":"ramp","t":4.7,"y":7.2,"z":11.4,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+10.0 {"mode":"live","phase":"ramp","t":5,"y":8.5,"z":12.1,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+12.3 {"mode":"live","phase":"ramp","t":5.9,"y":12.8,"z":13,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+13.3 {"mode":"live","phase":"ramp","t":6.3,"y":14.8,"z":13,"v":4.9,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+15.5 {"mode":"live","phase":"ramp","t":7.2,"y":19.1,"z":11.8,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+16.4 {"mode":"live","phase":"ramp","t":7.6,"y":20.8,"z":10.8,"v":4.9,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+18.6 {"mode":"live","phase":"ramp","t":8.6,"y":24.3,"z":7.3,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+19.5 {"mode":"live","phase":"ramp","t":9,"y":25.3,"z":5.6,"v":5,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+21.6 {"mode":"live","phase":"ramp","t":10,"y":26.5,"z":1.7,"v":2.7,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+22.4 {"mode":"live","phase":"ramp","t":10.4,"y":26.7,"z":0.8,"v":2.1,"pad":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+24.5 {"mode":"live","phase":"ramp","t":11.4,"y":27,"z":-1.1,"v":0.3,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+25.3 {"mode":"live","phase":"ramp","t":11.8,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+27.3 {"mode":"live","phase":"ramp","t":12.9,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+28.1 {"mode":"live","phase":"ramp","t":13.3,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+30.0 {"mode":"live","phase":"ramp","t":14.3,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+30.8 {"mode":"live","phase":"ramp","t":14.7,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+32.8 {"mode":"live","phase":"ramp","t":15.7,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+33.7 {"mode":"live","phase":"ramp","t":16.1,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+35.7 {"mode":"live","phase":"ramp","t":17.1,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+36.6 {"mode":"live","phase":"ramp","t":17.6,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+38.8 {"mode":"live","phase":"ramp","t":18.7,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+39.6 {"mode":"live","phase":"ramp","t":19.1,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+41.6 {"mode":"live","phase":"ramp","t":20.1,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+42.5 {"mode":"live","phase":"ramp","t":20.6,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+44.4 {"mode":"live","phase":"ramp","t":21.6,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+45.3 {"mode":"live","phase":"ramp","t":22,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+47.2 {"mode":"live","phase":"ramp","t":23,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+48.1 {"mode":"live","phase":"ramp","t":23.5,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+49.9 {"mode":"live","phase":"ramp","t":24.5,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+50.8 {"mode":"live","phase":"ramp","t":24.9,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+52.8 {"mode":"live","phase":"ramp","t":25.9,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+53.6 {"mode":"live","phase":"ramp","t":26.3,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+55.6 {"mode":"live","phase":"ramp","t":27.3,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+56.4 {"mode":"live","phase":"ramp","t":27.7,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+58.5 {"mode":"live","phase":"ramp","t":28.7,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+59.4 {"mode":"live","phase":"ramp","t":29.2,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+61.4 {"mode":"live","phase":"ramp","t":30.2,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+62.3 {"mode":"live","phase":"ramp","t":30.6,"y":27,"z":-1.1,"v":0,"pad":"LET GO","cue":"TAP TO LET GO","sheet":""}
+64.2 {"mode":"live","phase":"done","t":31.6,"y":27,"z":-1.1,"v":0,"pad":"STOPPING","cue":"TAP TO LET GO","sheet":""}
+65.0 {"mode":"live","phase":"done","t":31.89,"y":27,"z":-1.1,"v":0,"pad":"STOPPING","cue":"","sheet":""}
+67.9 {"mode":"results","phase":"done","t":31.89,"y":27,"z":-1.1,"v":0,"pad":"Stopping","cue":"","sheet":"STALLED ON THE WALL Stalled on the wall 21.2/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the"}
+touchdown->score readable (wall s) 3.6
+sheet "STALLED ON THE WALL Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"
+retry->live (s) 3.7
+errs []
