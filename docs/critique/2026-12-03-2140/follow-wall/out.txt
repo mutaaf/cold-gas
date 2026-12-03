@@ -1,0 +1,9 @@
+(tail of the Wall run, 390x844, current follow.mjs)
+{"ms":35642,"mode":"live","phase":"air","t":14.6,"y":7.7,"v":14.8,"verb":"","act":"","cue":"","padVis":true,"down":true}
+{"ms":42715,"mode":"live","phase":"landed","t":17,"y":0.4,"v":0.5,"verb":"","act":"STOPPING","cue":"","padVis":true,"down":true}
+{"ms":45278,"mode":"live","phase":"done","t":17.73,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+{"ms":51473,"mode":"results","phase":"done","t":17.73,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"new\">\n          <label class=\"r-post"}
+sheet {"text":"THE WALL · HANG 5.5 S Stuck it 85.7/ 100 BRONZE 72 SILVER 90 GOLD 94 New Bronze · Silver at 90 · 4.3 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 643 → 83 tok $0.000089 Daily ✓ complete · streak 1 Tomorrow · The Show: score 90 or more ..."}
+errs []
