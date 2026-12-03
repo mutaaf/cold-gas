@@ -2,7 +2,7 @@
 id: 0265
 title: A first-ever run-up shows the pad and one number, not four telemetry rows
 status: ready
-priority: P2
+priority: P1
 size: S
 lens: player-feel
 created: 2026-11-16
@@ -36,3 +36,5 @@ a returning context asserts all four from the start.
 
 ## Out of scope
 Removing rows for returning players; the pad; the how-to card.
+
+Scout 2026-12-03: seen again at 390×844 with `coldgas_howto = 'new'`: the run-up HUD is a four-row readout (SPEED, HEIGHT, G, GAS) plus MORE while the car waits for the hold. Promoted to P1 because the funnel's one new human visit (2026-12-01) left the title and the run-up is the next thing a newcomer sees.
