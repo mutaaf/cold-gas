@@ -1,0 +1,31 @@
+0.9 H {"mode":"live","phase":"drive","t":0.4,"y":0.4,"z":-6,"vy":0,"shut":false,"verb":"HOLD","act":"CLIMB","cue":"HOLD TO GOSKIP","sheet":""}
+2.3 H {"mode":"live","phase":"drive","t":1.3,"y":0.4,"z":-4.4,"vy":-0.1,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+3.9 H {"mode":"live","phase":"drive","t":2.1,"y":0.4,"z":0,"vy":0.3,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+5.5 H {"mode":"live","phase":"drive","t":2.8,"y":1,"z":3.8,"vy":1.6,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+7.2 H {"mode":"live","phase":"ramp","t":3.5,"y":2.5,"z":7,"vy":2.7,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+8.8 H {"mode":"live","phase":"ramp","t":4.2,"y":4.7,"z":9.7,"vy":3.7,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+10.5 H {"mode":"live","phase":"ramp","t":4.9,"y":7.6,"z":11.7,"vy":4.4,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+12.2 H {"mode":"live","phase":"ramp","t":5.6,"y":10.9,"z":12.8,"vy":4.8,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+13.9 H {"mode":"live","phase":"ramp","t":6.3,"y":14.3,"z":13,"vy":4.9,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+15.4 H {"mode":"live","phase":"ramp","t":7,"y":17.7,"z":12.3,"vy":4.7,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+17.0 H {"mode":"live","phase":"ramp","t":7.7,"y":20.8,"z":10.8,"vy":4.1,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+18.6 H {"mode":"live","phase":"ramp","t":8.4,"y":23.4,"z":8.5,"vy":3.2,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+20.3 H {"mode":"live","phase":"ramp","t":9.2,"y":25.5,"z":5.1,"vy":2,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+21.9 H {"mode":"live","phase":"ramp","t":9.9,"y":26.4,"z":2.3,"vy":0.7,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+23.4 H {"mode":"live","phase":"ramp","t":10.6,"y":26.7,"z":0.6,"vy":0.3,"shut":false,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","sheet":""}
+27.1 - {"mode":"live","phase":"ramp","t":11.3,"y":26.9,"z":-0.8,"vy":0.3,"shut":false,"verb":"TAP","act":"LET GO","cue":"TAP TO LET GO","sheet":""}
+28.5 H {"mode":"live","phase":"air","t":12.8,"y":27.3,"z":-3.1,"vy":-1.5,"shut":false,"verb":"HOLD","act":"LAND","cue":"LET IT ROLL","sheet":""}
+30.7 - {"mode":"live","phase":"air","t":13.6,"y":22.1,"z":-8.6,"vy":-11.4,"shut":false,"verb":"SLIDE","act":"AIM","cue":"","sheet":""}
+32.3 H {"mode":"live","phase":"air","t":14.4,"y":11.1,"z":-14.3,"vy":-13.3,"shut":false,"verb":"HOLD","act":"AIM","cue":"HOLD, SLIDE TO THE DOT","sheet":""}
+34.6 - {"mode":"live","phase":"air","t":15.2,"y":5.7,"z":-19.1,"vy":-0.5,"shut":false,"verb":"","act":"","cue":"HOLD, SLIDE TO THE DOT","sheet":""}
+37.0 H {"mode":"live","phase":"air","t":16.1,"y":4.1,"z":-24,"vy":-3.9,"shut":false,"verb":"HOLD","act":"AIM","cue":"HOLD, SLIDE TO THE DOT","sheet":""}
+39.6 - {"mode":"live","phase":"air","t":16.9,"y":1.6,"z":-28.2,"vy":-1.5,"shut":false,"verb":"","act":"","cue":"","sheet":""}
+41.0 - {"mode":"live","phase":"landed","t":17.8,"y":0.4,"z":-32.8,"vy":-0.5,"shut":false,"verb":"","act":"STOPPING","cue":"","sheet":""}
+43.9 - {"mode":"live","phase":"done","t":18.5,"y":0.4,"z":-33.9,"vy":0,"shut":false,"verb":"","act":"Stopping","cue":"","sheet":""}
+46.3 - {"mode":"live","phase":"done","t":18.77,"y":0.4,"z":-33.9,"vy":0,"shut":false,"verb":"","act":"Stopping","cue":"","sheet":""}
+48.0 - {"mode":"live","phase":"done","t":18.77,"y":0.4,"z":-33.9,"vy":0,"shut":false,"verb":"","act":"Stopping","cue":"","sheet":""}
+49.4 {"mode":"results","phase":"done","t":18.77,"y":0.4,"z":-33.9,"vy":0,"shut":false,"verb":"","act":"Stopping","cue":"","sheet":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Next jump The Wall Beat 87.3 Share Replay Home MORE"}
+touchdown->score readable (wall s) 6.0
+card {"verdict":"Stuck it","total":87.3,"height":26.9,"sink":1.3,"invertedS":5.8,"clearance":1.3,"crossedRow":true,"crashed":false,"contact":false}
+sheet "THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"
+errs []

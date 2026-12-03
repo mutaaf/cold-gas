@@ -1,0 +1,48 @@
+// Critic 2026-12-03 03:45: production, 390×844 touch, FIRST visit, REAL TIME, CDP touches. A player who does exactly what
+// the one-thumb pad says: every 150 ms read [data-thumb-verb] — HOLD → keep the thumb down, TAP → one tap (then up), else
+// thumb up. COURSE from argv (title default = the Show). Shots every ~1.5 s and on each new pad word; the sheet; Retry.
+// argv: OUT URL COURSE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', COURSE = ''] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await p.goto(URL + (COURSE ? `?course=${COURSE}` : ''), { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1000);
+await p.locator('[data-start]').tap();
+await p.waitForFunction(() => ['live', 'countdown'].includes(window.__coldgas.S.mode), null, { timeout: 20000 });
+const cdp = await c.newCDPSession(p);
+const box = await p.locator('[data-onethumb]').boundingBox();
+const pt = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+const down = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
+const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+let held = false, lastWord = '', k = 0, lastShot = 0, tLand = null, tScore = null; const w0 = Date.now();
+for (let i = 0; i < 1200; i++) {
+  await p.waitForTimeout(150);
+  const s = await p.evaluate(() => { const g = window.__coldgas, S = g.S, R = S.run, car = R?.car; const t = (q) => (document.querySelector(q)?.innerText || '').replace(/\s+/g, ' ').trim();
+    const res = document.querySelector('[data-screen="results"]');
+    return { mode: S.mode, phase: R?.phase, t: R ? +(R.tick / 240).toFixed(2) : null, y: car ? +car.pos.y.toFixed(1) : null, z: car ? +car.pos.z.toFixed(1) : null,
+      vy: car ? +car.vel.y.toFixed(1) : null, shut: !!car?.valvesShut, verb: t('[data-thumb-verb]'), act: t('[data-thumb-act]'), cue: t('[data-cue].on'),
+      sheet: res && res.getClientRects().length && !res.hidden ? t('[data-screen="results"]').slice(0, 160) : '' }; });
+  if (s.mode === 'live') {
+    const v = s.verb.toUpperCase();
+    if (v.startsWith('HOLD') && !held) { await down(); held = true; }
+    else if (v.startsWith('TAP')) { if (held) { await up(); held = false; } await down(); await p.waitForTimeout(60); await up(); }
+    else if (!v.startsWith('HOLD') && held) { await up(); held = false; }
+  }
+  const word = `${s.verb}|${s.act}|${s.phase}`;
+  const wall = (Date.now() - w0) / 1000;
+  if (word !== lastWord || wall - lastShot > 1.5) { await p.screenshot({ path: `${OUT}/${String(k++).padStart(2, '0')}-${s.phase}-${(s.act || s.mode).replace(/\W+/g, '_')}.png` }); lastShot = wall; console.log(wall.toFixed(1), held ? 'H' : '-', JSON.stringify(s)); lastWord = word; }
+  if (tLand == null && (s.phase === 'landed' || s.phase === 'done')) tLand = Date.now();
+  if (tScore == null && /\d+\.\d/.test(s.sheet)) { tScore = Date.now(); console.log(wall.toFixed(1), JSON.stringify(s)); break; }
+}
+if (held) await up();
+console.log('touchdown->score readable (wall s)', tLand && tScore ? ((tScore - tLand) / 1000).toFixed(1) : 'n/a');
+await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/90-sheet.png` });
+console.log('card', JSON.stringify(await p.evaluate(() => { const S = window.__coldgas.S, f = S.card?.facts || {}; return { verdict: S.card?.verdict, total: S.card?.total, height: f.height, sink: f.sink, invertedS: f.invertedS, clearance: f.clearance, crossedRow: f.crossedRow, crashed: f.crashed, contact: f.contact }; })));
+console.log('sheet', JSON.stringify(await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700))));
+console.log('errs', JSON.stringify(errs));
+await b.close();
