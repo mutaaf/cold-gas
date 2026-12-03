@@ -1,0 +1,17 @@
+// Critic 2026-12-03 21:40: does a CDP touch held 2 s, then lifted, click? (a real phone turns a 2 s hold into a long-press: contextmenu, no click)
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const p = await c.newPage();
+await p.setContent(`<button id=a style="position:absolute;left:100px;top:100px;width:200px;height:200px;touch-action:none">A</button><button id=b hidden style="position:absolute;left:100px;top:100px;width:200px;height:200px">B</button><script>window.ev=[];for(const t of ['pointerdown','pointerup','contextmenu','click','touchstart','touchend'])document.addEventListener(t,e=>ev.push(t+':'+e.target.id),true);</script>`);
+const cdp = await c.newCDPSession(p);
+for (const [hold, swap] of [[100, false], [2000, false], [2000, true]]) {
+  await p.evaluate(() => { ev.length = 0; a.hidden = false; b.hidden = true; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 200, id: 1 }] });
+  await p.waitForTimeout(hold);
+  if (swap) await p.evaluate(() => { a.hidden = true; b.hidden = false; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.waitForTimeout(400);
+  console.log(hold, swap, JSON.stringify(await p.evaluate(() => ev)));
+}
+await b.close();

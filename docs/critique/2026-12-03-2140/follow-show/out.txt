@@ -1,0 +1,15 @@
+howto null
+{"ms":233,"mode":"live","phase":"drive","t":0.6,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"HOLD TO GOSKIP","padVis":true,"down":false}
+{"ms":2739,"mode":"live","phase":"drive","t":1.6,"y":0.4,"v":5.5,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":8705,"mode":"live","phase":"ramp","t":4,"y":3.1,"v":5,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":27632,"mode":"live","phase":"ramp","t":11.2,"y":26.8,"v":2,"verb":"TAP","act":"LET GO","cue":"TAP TO LET GO","padVis":true,"down":true}
+{"ms":31629,"mode":"live","phase":"ramp","t":12.8,"y":27.3,"v":6.5,"verb":"HOLD","act":"LAND","cue":"","padVis":true,"down":false}
+{"ms":34220,"mode":"live","phase":"air","t":13.7,"y":21.2,"v":14.1,"verb":"SLIDE","act":"AIM","cue":"","padVis":true,"down":true}
+{"ms":36174,"mode":"live","phase":"air","t":14.5,"y":10.3,"v":14.3,"verb":"","act":"","cue":"HOLD, SLIDE TO THE DOT","padVis":true,"down":true}
+{"ms":43879,"mode":"live","phase":"air","t":16.8,"y":1.7,"v":5.7,"verb":"","act":"","cue":"","padVis":true,"down":true}
+{"ms":48385,"mode":"live","phase":"done","t":18.4,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+{"ms":56885,"mode":"results","phase":"done","t":18.79,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"new\">\n          <label class=\"r-post"}
+sheet {"text":"THE SHOW · OVER THE ROW Stuck it 86.7/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 3.3 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 620 → 85 tok $0.000087 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Wall Beat 86.7 Share Replay Home Initials Post WHAT HAPPENED Wide of the mark You landed 18 ft 5.4 m from the mark (14 ft 4.4 m left of it, 10 ft 3.2 m past): about 8 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows it onto the rings. The Engineer Chief Vehicle Engineer 8.6 Sink rate was acce The Coordinator Stun","card":{"verdict":"Stuck it","total":86.7}}
+errs []
