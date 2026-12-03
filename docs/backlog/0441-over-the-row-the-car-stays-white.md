@@ -1,7 +1,7 @@
 ---
 id: 0441
 title: Over the row the car stays a lit white car, not a black silhouette
-status: ready
+status: in-progress
 priority: P1
 size: M
 lens: authenticity

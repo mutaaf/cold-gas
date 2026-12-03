@@ -15,6 +15,7 @@ import { makeParked, makeRoadster, lampWhite } from './cars.js';
 import { forgeRegistry } from './forge-registry.js';
 import { buildWall, nightSkyMaterial, bakeNightEnvironment, STARS } from './wall.js';
 import { buildSurfaces } from './surfaces.js';
+import { carryFlood, POLE_FLOOD } from './carry-flood.js';
 import { sliver, sliverView, spreadAxes, spreadThin, spreadRing, DECAL, LAYER } from './sliver.js';
 
 const PAD = LINEUP.pad, START_Z = LINEUP.start.z, RUNOUT_Z = LINEUP.runout.zMax;
@@ -309,6 +310,7 @@ function buildLineup(tier) {
   const rim = new THREE.DirectionalLight(0x9ec5ff, 0.7);
   rim.position.set(30, 18, -40);
   group.add(rim);
+  group.add(...carryFlood(POLE_FLOOD));   // 0441: the pole beside the Semi lights the kickflip's flank the camera sees
   const map = concreteTextures();
   map.repeat.set(60, 60);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: PALETTE.ground, map, roughness: 0.9, metalness: 0, envMapIntensity: 0.4 }));
@@ -391,6 +393,11 @@ function* buildShow(tier) {
   const glow = new THREE.PointLight(0xff1a28, 10, 14, 2);
   glow.position.set(0, 0.6, cz);
   look.group.add(glow);
+  // The carry's flood (0441). The Wall's washes stand low at −z and rake up the curl, so over the row the car's flank
+  // that faces the carry camera (out at +x) had no light but the night env, and the white car read as a black shape
+  // for the stunt's climax. The reveal lit its set with white floods the whole way (REVEAL_RESEARCH §1): one stands
+  // out at +x, high, aimed through the carry, from the release under the ledge down to the brake over the pad.
+  look.group.add(...carryFlood());
   yield;
 
   // The set's water and mud (0340): the splash tank past the pad and its muddy apron.
