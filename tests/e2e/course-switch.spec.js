@@ -26,6 +26,9 @@ for (const gfx of ['low', 'mid']) test(`@heavy switching course compiles no new 
     await frames(page, 3);
     expect(await page.evaluate(() => window.__coldgas.stage.course)).toBe(id);
     expect(await programs(), `programs after switching to ${id}`).toBe(before);
+    // 0441: the Show's carry flood and the Lineup's pole lamp are in the drawn scene (and warmed, above), the Wall has neither
+    const floods = await page.evaluate(() => { const n = []; window.__coldgas.stage.scene.traverse((o) => { if (o.isSpotLight && /flood$/.test(o.name) && o.parent?.visible !== false) n.push(o.name); }); return n.sort(); });
+    expect(floods, `floods on ${id}`).toEqual({ show: ['carry-flood'], lineup: ['pole-flood'], wall: [] }[id]);
   }
   expect(errors).toEqual([]);
 });
