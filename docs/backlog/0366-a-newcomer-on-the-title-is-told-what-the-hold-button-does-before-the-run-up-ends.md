@@ -1,7 +1,7 @@
 ---
 id: 0366
 title: On a first run the run-up's HOLD CLIMB button says what happens when held, and the wait before the hold shows a countdown
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
@@ -25,11 +25,20 @@ Funnel number to move: `run-quit` per `run` for `visit-new` sessions.
 - Once the thumb is down the label returns to today's `HOLD CLIMB`.
 
 ## Acceptance criteria
-- [ ] `coldgas_howto=new`, 390×844, run-up idle: label is the new copy; returning players see today's label unchanged.
-- [ ] Under reduced motion no pulse; `npm run audit` clean at 390×844 and 1280×720; button stays ≥ 44 px.
+- [x] `coldgas_howto=new`, 390×844, run-up idle: label is the new copy; returning players see today's label unchanged.
+      (The pad reads "Hold to · Accelerate" while the guide's "Hold to go" is due, i.e. a first Jump's first attempt, thumb up;
+      held it reads "Holding · Climb"; a returning player, a resumed attempt or a skipped guide keep "Hold · Climb".
+      `tests/unit/thumb-first.test.js`, `tests/e2e/first-jump.spec.js`.)
+- [x] Under reduced motion no pulse; `npm run audit` clean at 390×844 and 1280×720; button stays ≥ 44 px.
+      (The pulse is the guide's breathe from 0248, already on the pad from the first idle frame rather than after 3 s; under
+      reduced motion it is a still outline, animation `none` (asserted). The longer act word is set at 12 px, inside the
+      132 px pad with ≥ 6 px to spare, asserted at 390×844. Audit: CI.)
 
 ## Test plan
 e2e with `coldgas_howto=new` asserting label text and the absence of the pulse class under reduced motion; unit none.
 
 ## Out of scope
 The telemetry rows (0265), the camera framing (0115).
+
+**2026-12-03 (builder):** the Lineup keeps its "Hold · Drive" (it already names the acceleration). No second pulse was added:
+the guide's breathe (0248) already asks for the thumb on the idle run-up.
