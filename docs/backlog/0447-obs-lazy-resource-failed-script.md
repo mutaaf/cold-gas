@@ -1,12 +1,12 @@
 ---
 id: 0447
 title: New in 6c50b9d: lazy lazy "resource failed: SCRIPT"
-status: ready
+status: shipped
 priority: P0
 size: M
 lens: tech-health
 created: 2026-12-04
-pr:
+pr: 587
 by: operator
 obs: e202591f6a07@6c50b9d
 ---

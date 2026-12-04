@@ -1,12 +1,12 @@
 ---
 id: 0446
 title: New in 6c50b9d: net fetch "fetch /boxoffice/e/i/v0/e/ network error"
-status: ready
+status: shipped
 priority: P0
 size: M
 lens: tech-health
 created: 2026-12-04
-pr:
+pr: 587
 by: operator
 obs: c0d39895c195@6c50b9d
 ---
