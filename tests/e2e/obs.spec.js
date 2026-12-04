@@ -107,7 +107,7 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   await page.waitForFunction(() => window.__coldgas.S.mode === 'title');
   let b = await leave();
   expect(b.reason).toBe('pagehide');
-  expect(b.play).toEqual({ 'run-quit': 1 });
+  expect(b.play).toEqual({ 'run-quit': 1, 'quit-runup': 1 });   // 0295: left on the run-up, and nothing else
   // R in the aftermath (the card is decided, the sheet not up yet): that run landed, it wasn't left.
   await page.evaluate(() => {
     const cg = window.__coldgas;
@@ -123,6 +123,17 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   expect(b.play['ctl-keys']).toBe(1);   // 0138: the landed card says how it was flown (keys, one tier), no cause
   expect(Object.keys(b.play).filter((k) => k.startsWith('fly-'))).toHaveLength(1);
   expect(Object.keys(b.play).filter((k) => k.startsWith('wreck-'))).toEqual([]);
+  expect(b.play['quit-runup']).toBe(1);   // 0295: the retry's run, left in its countdown
+  // 0295: Home after the release (the reference flies it up; the player leaves in the air): quit-air, once.
+  await page.evaluate(() => {
+    const cg = window.__coldgas;
+    cg.startRun('jump'); cg.S.autopilot = cg.createAutopilot(cg.stage.course); cg.skipCountdown();
+    for (let i = 0; i < 20000 && cg.S.run.phase !== 'air'; i++) cg.liveStep(1 / 60);
+  });
+  expect(await page.evaluate(() => ({ phase: window.__coldgas.S.run.phase, card: !!window.__coldgas.S.card }))).toEqual({ phase: 'air', card: false });
+  await page.evaluate(() => window.__coldgas.toTitle());
+  b = await leave();
+  expect(b.play).toEqual({ run: 1, 'run-quit': 1, 'quit-air': 1 });
   // The reference run left is never a player's quit; nor is a second Home from the title.
   await page.evaluate(() => { window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown(); window.__coldgas.toTitle(); window.__coldgas.toTitle(); });
   expect((await leave()).play).toEqual({});
@@ -132,7 +143,7 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   await page.locator('[data-howto-skip]').click();
   await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode));
   b = await leave();
-  expect(b.play).toMatchObject({ howto: 1, 'howto-skip': 1, run: 1, 'run-quit': 1 });
+  expect(b.play).toMatchObject({ howto: 1, 'howto-skip': 1, run: 1, 'run-quit': 1, 'quit-runup': 1 });   // a page close counts its phase once
   expect(b.play['run-landed'] ?? 0).toBe(0);
   expect((await leave()).play['run-quit'] ?? 0).toBe(0);   // once per run, however often the page hides
   // 0138: the landed run above (R in the aftermath, keys) said how it was flown; a wreck says what wrecked it too.

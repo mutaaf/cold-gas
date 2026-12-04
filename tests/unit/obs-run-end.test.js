@@ -8,7 +8,7 @@ import { coach } from '../../src/sim/coach.js';
 import { up } from '../../src/sim/vehicle.js';
 import { SPEC } from '../../src/sim/spec.js';
 import { COURSES } from '../../src/sim/courses.js';
-import { PLAY_EVENTS, CTL_EVENTS, FLY_EVENTS, WRECK_EVENTS, COURSE_EVENTS, wreckCause, wreckCauses, ctlOf, flyOf } from '../../src/obs/signature.js';
+import { PLAY_EVENTS, CTL_EVENTS, FLY_EVENTS, WRECK_EVENTS, COURSE_EVENTS, QUIT_EVENTS, wreckCause, wreckCauses, ctlOf, flyOf, quitPhase } from '../../src/obs/signature.js';
 import { createRunEnd } from '../../src/obs/run-end.js';
 import { cleanObs, OBS_LIMITS } from '../../src/worker/obs.js';
 
@@ -111,7 +111,7 @@ describe('0138: how it was flown, once per run', () => {
     end.settle(next, null, true, {}, true);                  // …and the page goes before the deferred re-fly: paid now, once
     flush();
     end.coached(run, [{ id: 'short' }]);
-    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'run-quit', 'wreck-brake', 'wreck-late-brake']);
+    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'run-quit', 'quit-runup', 'wreck-brake', 'wreck-late-brake']);
     expect(coached).toEqual([run]);
   });
 
@@ -143,7 +143,7 @@ describe('0138: how it was flown, once per run', () => {
     end.settle(a, card(false, 'pro'), true, { device: 'touch', scheme: 'classic' });
     end.start(b);
     end.settle(b, null, true, { device: 'pad' });
-    expect(plays).toEqual(['run-landed', 'ctl-classic', 'fly-pro', 'run-quit']);
+    expect(plays).toEqual(['run-landed', 'ctl-classic', 'fly-pro', 'run-quit', 'quit-runup']);
     expect(end.owed).toBe(false);
   });
 
@@ -221,7 +221,7 @@ describe('0276: which brake mistake, and which course', () => {
     end.settle(a, null, true, {}, true);
     end.start(b);
     end.settle(b, { tier: 'assist', facts: { crashed: false } }, true, {}, true);
-    expect(plays).toEqual(['run-quit', 'run-landed', 'ctl-keys', 'fly-assist']);
+    expect(plays).toEqual(['run-quit', 'quit-runup', 'run-landed', 'ctl-keys', 'fly-assist']);
   });
 
   it('the course names are play events, for each of the three courses', () => {
@@ -241,5 +241,58 @@ describe('0138: a dropped run', () => {
     end.drop();
     end.settle(run, null, true);
     expect(plays).toEqual([]);
+  });
+});
+
+describe('0295: in which phase a run was quit', () => {
+  // Real runs stepped in Node to each phase: the run-up (tick 0, and still on the ground), the Wall's curl, the air.
+  const to = (course, stop) => {
+    const run = createRun(course), ap = createAutopilot(course);
+    while (run.phase !== 'done' && !stop(run)) stepRun(run, ap(run));
+    return run;
+  };
+  const quitAt = (run) => {
+    const plays = [];
+    const end = createRunEnd((n) => plays.push(n), () => []);
+    end.start(run);
+    end.settle(run, null, true, { device: 'touch', scheme: 'thumb' }, true);
+    end.settle(run, null, true);   // the page going after Home: once per run
+    return plays;
+  };
+
+  it('names the phase from the run\'s own state, never a clock', () => {
+    expect(quitPhase(createRun('show'))).toBe('quit-runup');
+    expect(quitPhase(to('show', (r) => r.tick >= 240))).toBe('quit-runup');   // a second down the run-up
+    const climb = to('wall', (r) => r.phase === 'ramp' && r.tick - r.t.rampTick > 60);
+    expect(climb.phase).toBe('ramp');
+    expect(quitPhase(climb)).toBe('quit-climb');
+    for (const c of ['show', 'wall', 'lineup']) {
+      const air = to(c, (r) => r.phase === 'air');
+      expect(air.phase).toBe('air');
+      expect(quitPhase(air)).toBe('quit-air');
+    }
+    // Down and rolling out, the card not yet decided: still a quit after the release.
+    const down = to('show', (r) => r.phase === 'landed');
+    expect(quitPhase(down)).toBe('quit-air');
+    expect(quitPhase(null)).toBe('quit-runup');
+    for (const n of QUIT_EVENTS) expect(PLAY_EVENTS).toContain(n);
+    expect(QUIT_EVENTS).toEqual(['quit-runup', 'quit-climb', 'quit-air']);
+  });
+
+  it('a quit counts run-quit and exactly one phase, once; a decided card counts none', () => {
+    expect(quitAt(createRun('show'))).toEqual(['run-quit', 'quit-runup']);
+    expect(quitAt(to('wall', (r) => r.phase === 'ramp'))).toEqual(['run-quit', 'quit-climb']);
+    expect(quitAt(to('lineup', (r) => r.phase === 'air'))).toEqual(['run-quit', 'quit-air']);
+    const done = to('show', () => false), plays = [];
+    const end = createRunEnd((n) => plays.push(n), () => []);
+    end.start(done);
+    end.settle(done, scoreRun(done.t), true, { device: 'key' }, true);
+    expect(plays.filter((p) => p.startsWith('quit-') || p === 'run-quit')).toEqual([]);
+  });
+
+  it('the Worker takes the three names', () => {
+    const play = { 'quit-runup': 2, 'quit-climb': 1, 'quit-air': 3 };
+    const b = { v: 1, build: 'abc1234', dc: 'phone-lo', tier: 'high', scale: 0, first: true, errs: [], fr: null, rec: [], br: [], play: { ...play, 'quit-roof': 1 } };
+    expect(cleanObs(b).play).toEqual(play);
   });
 });
