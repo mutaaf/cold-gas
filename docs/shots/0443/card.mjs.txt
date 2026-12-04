@@ -1,0 +1,45 @@
+// 0443 probe: fly each reference to its sheet on a phone (390×844 touch) and at 1280×720, tap Share, save the card JPEG,
+// then redraw it with the car hidden and measure the car's pixels in the card's photo (0441's carLuma: pixels that
+// differ by > 24 inside the car's projected box; median Rec. 709 luma and the share brighter than 140).
+// node docs/shots/0443/card.mjs.txt OUT URL   (URL: a vite preview or production, ending /coldgas/)
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { carLuma } from '/home/user/cold-gas/scripts/look-measure.mjs';
+const sharp = createRequire('/home/user/cold-gas/package.json')('sharp');
+const [,, OUT, URL = 'http://localhost:4175/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const VIEWS = { phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }, desk: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 } };
+for (const [vn, opts] of Object.entries(VIEWS)) for (const course of ['show', 'wall']) {
+  const c = await b.newContext(opts), p = await c.newPage();
+  await p.addInitScript(() => { navigator.canShare = () => true; navigator.share = async (d) => { const f = d.files[0]; window.__card = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); }; });
+  await p.route('**/coldgas/api/**', (r) => r.abort());
+  await p.goto(`${URL}?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 120000 });
+  await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); S.holdLive = false; });
+  await p.waitForTimeout(1000);
+  const btn = p.locator('[data-screen="results"] [data-share]');
+  await (opts.hasTouch ? btn.tap() : btn.click());
+  await p.waitForFunction(() => window.__card, null, { timeout: 30000 });
+  const shown = await p.evaluate(() => window.__card);
+  const info = await p.evaluate(() => { const g = window.__coldgas, c = g.cardShot(), { camera, pos, quat, w, h } = c, f = g.S.run.frames[c.frame];
+    const s = Math.max(1080 / w, 860 / h), W = w * s, H = h * s, ox = (1080 - W) / 2, oy = Math.min(0, (860 - H) * 0.4);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    for (let i = 0; i < 8; i++) { const v = pos.clone().set(i & 1 ? 1.0 : -1.0, i & 2 ? 0.75 : -0.40, i & 4 ? 2.2 : -2.13).applyQuaternion(quat).add(pos).project(camera);
+      const px = ((v.x + 1) / 2 * w) * s + ox, py = ((1 - v.y) / 2 * h) * s + oy; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    return { frame: c.frame, y: +f[1].toFixed(1), z: +f[2].toFixed(1), up: +(1 - 2 * (f[3] * f[3] + f[5] * f[5])).toFixed(2), box: [x0, y0, x1, y1].map(Math.round) }; });
+  // the same card with the car hidden (placeReplay never touches its visibility), shared by a second tap
+  await p.evaluate(() => { window.__card = null; window.__coldgas.carRoot.visible = false; return window.__coldgas.redrawCard(); });
+  await (opts.hasTouch ? btn.tap() : btn.click());
+  await p.waitForFunction(() => window.__card, null, { timeout: 30000 });
+  const hidden = await p.evaluate(() => { window.__coldgas.carRoot.visible = true; return window.__card; });
+  const rgba = async (u) => sharp(Buffer.from(u.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const A = await rgba(shown), B = await rgba(hidden), [bx0, by0, bx1, by1] = info.box;
+  info.carLuma = carLuma(A.data, B.data, A.info.width, A.info.height, { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 });
+  const jpg = Buffer.from(shown.split(',')[1], 'base64');
+  writeFileSync(`${OUT}/${vn}-${course}-card.jpg`, jpg);
+  console.log(vn, course, JSON.stringify(info));
+  await c.close();
+}
+await b.close();

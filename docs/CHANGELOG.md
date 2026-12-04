@@ -644,3 +644,4 @@ The judges' brain and theatre:
 ## 0.1.0 — 2026-10-19
 
 First playable: deterministic 6-DOF sim with ten cold-gas nozzles, Assist/Pro flight computer, reference jump autopilot, six-category three-judge scoring, AI panel commentary via the Worker (server-verified by replay), D1 daily board, blue-hour range with procedural vehicles, keyboard/gamepad/touch, deep links `?play=jump|reveal`, `?board=today|all`, `?gfx=`.
+2026-12-04 · #0443 · The Show's share card is now the car flying over the parked row, not the same ledge photo the Wall sends
