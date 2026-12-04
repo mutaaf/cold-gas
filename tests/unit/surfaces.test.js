@@ -119,7 +119,7 @@ describe('surfaces: the physics', () => {
     expect(run.car.valvesShut).toBe(true);
     expect(card.facts.splashKmh).toBe(Math.round(run.t.splashSpeed * 3.6));
     expect(card.facts.splashKmh).toBeGreaterThan(15);
-    expect(localWords(card).headline).toBe('Splash');
+    expect(localWords(card).headline).toBe('The Show · into the tank');   // 0442: never the verdict again
     expect(card.total).toBeLessThanOrEqual(35);
   });
   it('the water floats a flooded car down and never blows up, however hard it goes in', () => {

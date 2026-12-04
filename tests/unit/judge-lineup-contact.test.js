@@ -100,7 +100,7 @@ describe('0369: what stays', () => {
     expect(run.t.airStartTick).toBe(-1);
     const card = scoreRun(run.t, { assist: true });
     expect(card.verdict).toBe('No jump');
-    expect(localWords(card).headline).toBe('No jump recorded');
+    expect(localWords(card).headline).toBe('The Lineup · never left the ground');
     expect(crashNote(card.facts, card.verdict)).toBe('No jump · not a mark yet');
   });
 
@@ -116,7 +116,7 @@ describe('0369: what stays', () => {
     card.tier = 'assist';
     expect(card.verdict).toBe('No jump');
     expect(crashNote(card.facts, card.verdict)).toBe('No jump · not a mark yet');
-    expect(localWords(card).headline).toBe('No jump recorded');
+    expect(localWords(card).headline).toBe('The Lineup · never left the ground');
     const top = coach(run.inputLog, 'lineup', card).items[0];
     expect(top.id).toBe('no-lift');
     expect(top.detail).toMatch(/^You never got off the ground/);
@@ -126,11 +126,11 @@ describe('0369: what stays', () => {
   it('a run that hits the row without a touchdown gets row words with its speed, never the ramp or restraint', () => {
     const facts = { course: 'lineup', jumped: false, contact: true, crashed: true, apex: 7.4, rollDeg: 368, launchKmh: 63, damagePct: 22, sink: 0, tiltDeg: 0, padMiss: 0 };
     const w = localWords({ verdict: 'Contact', facts });
-    expect(w.headline).toBe('Into the row');
+    expect(w.headline).toBe('The Lineup · into the row');
     expect(w.engineer).toContain('63 km/h');
     expect(`${w.engineer} ${w.coordinator} ${w.designer}`).not.toMatch(/ramp|Restraint|never left|height/);
     // A car driven into the row on its wheels is judged No jump, and keeps the no-jump lines.
-    expect(localWords({ verdict: 'No jump', facts: { ...facts, launchKmh: 0 } }).headline).toBe('No jump recorded');
+    expect(localWords({ verdict: 'No jump', facts: { ...facts, launchKmh: 0 } }).headline).toBe('The Lineup · never left the ground');
     // Without a take-off speed the line names none.
     expect(localWords({ verdict: 'Contact', facts: { ...facts, launchKmh: 0 } }).engineer).not.toMatch(/km\/h/);
   });
