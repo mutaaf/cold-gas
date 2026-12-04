@@ -1,0 +1,66 @@
+// Critic 2026-12-04 04:00: production, 1440×900 keys, returning player.
+// Part A: the Show flown by the reference autopilot with every valve shut from release + 0.125 s (LESSONS
+// 2026-10-23/10-27 crash recipe), in real frames: climb, hang, release, the fall, impact, sheet, replay.
+// Part B: a fresh Show run left from the air with the run's Home button; the obs POST bodies are captured
+// (route fulfilled 204, never reaching the funnel) after a forced hidden-page flush (LESSONS 2026-11-01).
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const p = await c.newPage(); const errs = [], bad = [], obsBodies = [];
+p.on('pageerror', (e) => errs.push(e.message));
+p.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => { const d = r.request().postData(); if (d) obsBodies.push(d); return r.fulfill({ status: 204, body: '' }); });
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/00-title.png` });
+// A: crash
+await p.evaluate(() => {
+  const g = window.__coldgas, S = g.S; g.startRun('show'); g.skipCountdown();
+  const ap = g.createAutopilot('show'); let rel = -1;
+  S.autopilot = function (run) { const out = ap(run); if (rel < 0 && run.phase === 'air') rel = run.tick;
+    if (rel >= 0 && run.tick > rel + 30) { for (const k of Object.keys(out)) if (typeof out[k] === 'number') out[k] = 0; else if (typeof out[k] === 'boolean') out[k] = false; }
+    return out; };
+  window.__trace = []; let last = -1;
+  (function tr() { const R = S.run; if (R && R.tick !== last) { last = R.tick; window.__trace.push([R.tick, R.phase, +R.car.pos.y.toFixed(2), +R.car.vel.y.toFixed(2)]); } if (S.mode !== 'results') requestAnimationFrame(tr); })();
+});
+const seen = new Set(); const t0 = Date.now();
+while (Date.now() - t0 < 240000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, R = S.run; return { mode: S.mode, phase: R?.phase, y: R ? +R.car.pos.y.toFixed(1) : 0, dmg: document.querySelector('[data-dmg]')?.dataset.state, t: R ? +(R.tick / 240).toFixed(2) : 0 }; });
+  const key = s.mode === 'results' ? 'results' : s.phase;
+  if (!seen.has(key)) { seen.add(key); console.log('A', JSON.stringify(s)); await p.screenshot({ path: `${OUT}/a-${String(seen.size).padStart(2, '0')}-${key}.png` }); }
+  if (s.phase === 'air' && !seen.has('fall') && s.y < 15) { seen.add('fall'); console.log('A fall', JSON.stringify(s)); await p.screenshot({ path: `${OUT}/a-fall.png` }); }
+  if (s.mode === 'results') break;
+  await p.waitForTimeout(100);
+}
+await p.waitForTimeout(4000);
+await p.screenshot({ path: `${OUT}/a-sheet.png` });
+const sheet = await p.evaluate(() => ({ text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 600), card: window.__coldgas.S.card && { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total },
+  buttons: [...document.querySelectorAll('[data-screen="results"] button')].filter((e) => e.offsetParent).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean) }));
+console.log('A sheet', JSON.stringify(sheet));
+const tr = await p.evaluate(() => window.__trace);
+const air = tr.filter((x) => x[1] === 'air');
+console.log('A trace: first air tick', air[0], 'last', air[air.length - 1], 'min vy', Math.min(...tr.map((x) => x[3])));
+// B: quit from the air
+await p.evaluate(() => { const g = window.__coldgas; g.S.autopilot = null; g.toTitle(); });
+await p.waitForTimeout(1500);
+obsBodies.length = 0;
+await p.evaluate(() => { const g = window.__coldgas, S = g.S; g.startRun('show'); g.skipCountdown(); S.autopilot = g.createAutopilot('show'); });
+await p.waitForFunction(() => window.__coldgas.S.run?.phase === 'air', null, { timeout: 180000 });
+await p.screenshot({ path: `${OUT}/b-air.png` });
+const homeBtns = await p.evaluate(() => [...document.querySelectorAll('button')].filter((e) => e.offsetParent && /home/i.test(e.getAttribute('aria-label') || e.title || e.innerText)).map((e) => e.outerHTML.slice(0, 140)));
+console.log('B home buttons', JSON.stringify(homeBtns));
+const home = p.locator('button[aria-label*="ome" i]:visible').first();
+await home.click();
+await p.waitForTimeout(1500);
+console.log('B after home', await p.evaluate(() => window.__coldgas.S.mode));
+await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+await p.waitForTimeout(2500);
+console.log('B obs bodies', obsBodies.length);
+for (const x of obsBodies) { const m = x.match(/(run-quit|quit-[a-z]+|run-landed|run-wrecked)/g); console.log('B body names', JSON.stringify(m), x.slice(0, 300)); }
+console.log('errs', JSON.stringify(errs));
+console.log('bad', JSON.stringify(bad));
+await b.close();

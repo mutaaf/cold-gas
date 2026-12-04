@@ -1,0 +1,15 @@
+howto null
+{"ms":230,"mode":"live","phase":"drive","t":0.6,"y":0.4,"v":0,"verb":"HOLD TO","act":"ACCELERATE","cue":"HOLD TO GOSKIP","padVis":true,"down":false}
+{"ms":8292,"mode":"live","phase":"drive","t":4,"y":0.4,"v":5.5,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":14853,"mode":"live","phase":"ramp","t":6.4,"y":3.1,"v":4.9,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":34994,"mode":"live","phase":"ramp","t":13.6,"y":26.8,"v":2,"verb":"TAP","act":"LET GO","cue":"TAP TO LET GO","padVis":true,"down":true}
+{"ms":39104,"mode":"live","phase":"ramp","t":15.2,"y":27.3,"v":6.4,"verb":"HOLD","act":"LAND","cue":"","padVis":true,"down":false}
+{"ms":40674,"mode":"live","phase":"air","t":15.9,"y":23.3,"v":12.4,"verb":"SLIDE","act":"AIM","cue":"","padVis":true,"down":true}
+{"ms":43649,"mode":"live","phase":"air","t":16.9,"y":10.4,"v":14.3,"verb":"","act":"","cue":"HOLD, SLIDE TO THE DOT","padVis":true,"down":true}
+{"ms":51012,"mode":"live","phase":"air","t":19.3,"y":1.6,"v":5.8,"verb":"","act":"","cue":"","padVis":true,"down":true}
+{"ms":55733,"mode":"live","phase":"done","t":20.9,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+{"ms":64853,"mode":"results","phase":"done","t":21.23,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"new\">\n          <label class=\"r-post"}
+sheet {"text":"THE SHOW STUCK THE LANDING Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 620 → 89 tok $0.000089 Daily: 87.3, need 90 · hold the pad in the air and slide onto the amber dot, following it down NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Wall Beat 87.3 Share Replay Home Initials Post WHAT HAPPENED Wide of the mark You landed 17 ft 5.3 m from the mark (13 ft 3.9 m left of it, 12 ft 3.6 m past): about 8 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows ","card":{"verdict":"Stuck it","total":87.3}}
+errs []
