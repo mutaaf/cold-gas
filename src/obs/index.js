@@ -242,7 +242,10 @@ function createObs() {
   // Only the root paths: anything under the game's own base is still ours.
   const isLoader = (url) => {
     if (!url) return false;
-    try { return /^\/(boxoffice|ads)\//.test(new URL(String(url), globalThis.location?.href).pathname); } catch { return false; }
+    try {
+      const u = new URL(String(url), globalThis.location?.href);
+      return /^\/(boxoffice|ads)\//.test(u.pathname) && (!globalThis.location?.origin || u.origin === globalThis.location.origin);
+    } catch { return false; }
   };
   o.isLoader = isLoader;
 

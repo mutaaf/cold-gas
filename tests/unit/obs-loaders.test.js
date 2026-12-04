@@ -13,7 +13,7 @@ function fakePage(fetchImpl) {
   vi.stubGlobal('document', { ...target, visibilityState: 'visible' });
   vi.stubGlobal('addEventListener', target.addEventListener);
   vi.stubGlobal('removeEventListener', () => {});
-  vi.stubGlobal('location', { href: 'https://mutaafaziz.com/coldgas/', hostname: 'mutaafaziz.com', search: '' });
+  vi.stubGlobal('location', { href: 'https://mutaafaziz.com/coldgas/', origin: 'https://mutaafaziz.com', hostname: 'mutaafaziz.com', search: '' });
   if (typeof globalThis.ErrorEvent !== 'function') vi.stubGlobal('ErrorEvent', class ErrorEvent {});
   vi.stubGlobal('fetch', fetchImpl);
   const fire = (type, e) => { for (const fn of handlers.get(type) || []) fn(e); };
@@ -63,6 +63,22 @@ describe('0446/0447: the owner-allowed loaders are not the game', () => {
     expect(msgs()).toEqual([]);
     fire('error', scriptFailed('https://mutaafaziz.com/coldgas/assets/theatre-AbCd1234.js'));
     expect(msgs()).toEqual(['resource failed: SCRIPT']);
+  });
+
+  it('reads a Request or a URL the same as a string, and a stylesheet the same as a script', async () => {
+    const { fire, msgs } = await boot(blocked);
+    globalThis.fetch(new Request('https://mutaafaziz.com/boxoffice/e/i/v0/e/', { method: 'POST' })).catch(() => {});
+    globalThis.fetch(new URL('/boxoffice/decide/', 'https://mutaafaziz.com/')).catch(() => {});
+    await settle();
+    fire('error', { type: 'error', target: { tagName: 'LINK', rel: 'stylesheet', href: 'https://mutaafaziz.com/boxoffice/static/toolbar.css' } });
+    expect(msgs()).toEqual([]);
+  });
+
+  it('only the root loaders on our own origin: a game path that merely contains the word, or another host, is still reported', async () => {
+    const { fire, msgs } = await boot(blocked);
+    globalThis.fetch('https://elsewhere.example/boxoffice/e/').catch(() => {});
+    await settle();
+    expect(msgs()).toHaveLength(1);
   });
 
   it('only the root loaders: a game path that merely contains the word is still reported', async () => {
