@@ -1,0 +1,16 @@
+show climb {"phase":"ramp","t":3.08,"y":3.7,"upDot":0.73,"box":[130,430,237,523],"carPx":6307,"medianLuma":66,"shareOver140":0.22}
+show ledge {"phase":"ramp","t":9.28,"y":26.3,"upDot":-0.98,"box":[172,277,286,341],"carPx":5361,"medianLuma":84,"shareOver140":0.35}
+show release+0.2 {"phase":"air","t":10.35,"y":27.2,"upDot":-0.87,"box":[185,237,305,324],"carPx":4045,"medianLuma":101,"shareOver140":0.01}
+show release+0.6 {"phase":"air","t":10.75,"y":25.2,"upDot":0.61,"box":[78,294,153,343],"carPx":3187,"medianLuma":56,"shareOver140":0.33}
+show release+1.0 {"phase":"air","t":11.15,"y":22.1,"upDot":0.99,"box":[128,349,198,378],"carPx":1949,"medianLuma":92,"shareOver140":0.25}
+show carry {"phase":"air","t":11.75,"y":15.4,"upDot":0.99,"box":[196,449,270,475],"carPx":1107,"medianLuma":81,"shareOver140":0.32}
+show brake {"phase":"air","t":12.95,"y":2,"upDot":0.98,"box":[116,379,290,539],"carPx":10091,"medianLuma":104,"shareOver140":0.25}
+show rolled-out MISSED {"phase":"done","t":15.18,"y":0.4,"upDot":1}
+lineup runup {"phase":"drive","t":3,"y":0.4,"upDot":1,"box":[55,414,335,623],"carPx":34984,"medianLuma":107,"shareOver140":0.18}
+lineup liftoff+0.3 {"phase":"air","t":10.27,"y":2.2,"upDot":1,"box":[163,401,353,552],"carPx":26322,"medianLuma":108,"shareOver140":0.15}
+lineup inverted {"phase":"air","t":10.87,"y":6.8,"upDot":-0.88,"box":[177,388,353,469],"carPx":12230,"medianLuma":85,"shareOver140":0.12}
+lineup upright {"phase":"air","t":11.97,"y":7.2,"upDot":0.98,"box":[169,388,348,462],"carPx":7688,"medianLuma":92,"shareOver140":0.3}
+lineup landed {"phase":"landed","t":14.08,"y":0.4,"upDot":1,"box":[-9,341,381,508],"carPx":46016,"medianLuma":118,"shareOver140":0.21}
+wall ledge-hang {"phase":"ramp","t":12.52,"y":27,"upDot":-0.99,"box":[202,274,315,336],"carPx":3943,"medianLuma":48,"shareOver140":0.13}
+wall release+0.3 {"phase":"air","t":13.52,"y":26.2,"upDot":-0.73,"box":[107,359,301,485],"carPx":10434,"medianLuma":59,"shareOver140":0.15}
+wall brake {"phase":"air","t":15.62,"y":3.2,"upDot":0.99,"box":[89,381,324,577],"carPx":27635,"medianLuma":107,"shareOver140":0.23}

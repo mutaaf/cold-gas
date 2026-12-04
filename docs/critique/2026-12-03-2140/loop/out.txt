@@ -1,0 +1,7 @@
+lap 1 from touchdown (ms) {"done":2077,"results":7725,"sheetShown":7725,"scoreVisible":7725}
+ card {"v":"Perfect 10","total":97.3}
+ retry button "Retry"
+ retry → live with pad (ms) 5989 event null
+lap 2 from touchdown (ms) {"done":1789,"results":7382,"sheetShown":7382,"scoreVisible":7382}
+ card {"v":"Perfect 10","total":97.3}
+errs []
