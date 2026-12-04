@@ -94,12 +94,14 @@ describe('0382: the receipt says why', () => {
 
 describe('0382: an echo is swapped only for a line that says more', () => {
   const bend = (card, facts, verdict) => ({ ...card, verdict, facts: { ...card.facts, ...facts } });
-  it('a wreck\'s own headline is "Wrecked" too, so "WRECKED!" is kept and nothing is receipted', () => {
+  // 0442: a wreck's own headline was "Wrecked" too, so "WRECKED!" was kept. The game's line now says where it happened.
+  it('a wreck\'s own headline says more than "Wrecked", so "WRECKED!" is swapped for it', () => {
     const card = bend(CARDS.lineup, { damagePct: 66 }, 'Wrecked');
-    expect(localWords(card).headline).toBe('Wrecked');
+    expect(localWords(card).headline).toBe('The Lineup · written off on landing');
     const out = faithfulWords(words('WRECKED!'), card, localWords, userPrompt(card));
-    expect(out.replaced).toEqual([]);
-    expect(out.words.headline).toBe('WRECKED!');
+    expect(out.replaced).toEqual(['headline']);
+    expect(out.reasons).toEqual(['echo']);
+    expect(out.words.headline).toBe('The Lineup · written off on landing');
   });
   it('a rough Show landing that echoes is swapped for the stunt', () => {
     const card = bend(CARDS.show, { padMiss: 9 }, 'Rough landing');

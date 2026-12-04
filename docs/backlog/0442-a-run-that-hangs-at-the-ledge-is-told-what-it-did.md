@@ -1,12 +1,12 @@
 ---
 id: 0442
 title: A run that hangs at the ledge and never lets go is told what it did, once
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-03
-pr:
+pr: 583
 by: critic
 ---
 
