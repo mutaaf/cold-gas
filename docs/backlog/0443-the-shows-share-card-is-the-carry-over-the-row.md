@@ -1,12 +1,12 @@
 ---
 id: 0443
 title: The Show's share card is the car over the row, not the ledge hang the Wall sends too
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-03
-pr:
+pr: 584
 by: critic
 ---
 

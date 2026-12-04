@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-04 · #0443 · (#584) The Show's share card now shows the Show: your white car in the air over the parked row, braking toward the pad, with the Semi under it. Before, it sent the same upside-down ledge photo as the Wall. The Wall's and the Lineup's cards, and a wreck's, are unchanged.
 2026-12-04 · #0442 · (#583) A run that climbs to the ledge and never lets go now gets a sheet that says so: "THE SHOW · HUNG AT THE LEDGE" over "Stalled on the wall" (it printed the result twice), and the judges name the hang and the missing release ("Let go at the ledge") instead of telling a player who held all the way to "commit to the climb". Every other result the game words itself (a wreck, a splash, no climb, short of the row…) now names the event and what happened, and never repeats the verdict under it.
 2026-12-04 · #0295 · (#581) Behind the scenes: when a run is left before its scorecard, the game now counts whether it was left on the run-up, on the climb or in the air, so the next fix goes where players actually give up. Nothing changes in play.
 2026-12-03 · #0366 · (#578) On a first Jump with one thumb, the pad on the idle run-up now reads "Hold to · Accelerate", saying the hold is what gets the car moving; once your thumb is down it says "Holding · Climb" as before.

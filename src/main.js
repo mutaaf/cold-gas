@@ -12,7 +12,7 @@ import { createStage } from './render/scene.js';
 import { createPlumes } from './render/plumes.js';
 import { createDirector } from './render/director.js';
 import { aimCard, saveCamera, restoreCamera } from './render/card-shot.js';
-import { cardFrame } from './card-moment.js';
+import { cardFrame, overRow } from './card-moment.js';
 import { landingImpact } from './render/impact.js';
 import { createCrash } from './render/crash.js';
 import { createSurfaceFx } from './render/surfaces.js';
@@ -1926,18 +1926,19 @@ let shareCard = null;
 // camera and the jets' mist are put back as soon as the frame is copied, and the live frame redrawn, so the screen never
 // shows the card's shot. `S.cardShot` keeps the frame and the camera it used (the e2e projects the car through it).
 let cardSaved = null;
-const CARD_ROW = 1.4;   // m: the Lineup's row kept in the card's picture under the roll (its roofs stand 1.4–4.1 m)
+const CARD_ROW = 1.4;   // m: the parked row kept in the card's picture under the car: the Lineup's roll, the Show's carry (0443; roofs 1.4–4.1 m)
 const cardVel = new THREE.Vector3();
 function cardShot() {
   const run = S.run, fr = run?.frames;
   if (!fr?.length || !S.card || !late.cardWindow || (S.mode !== 'results' && S.mode !== 'replay')) return stage.render(S.time, S.mode);
-  const i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts });
+  const course = COURSES[run.course], i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts, course });
+  const carry = !S.card.facts?.crashed && overRow(fr[i], course);   // 0443: the Show's carry over the row (never a wreck)
   cardSaved = { cam: saveCamera(camera), mist: plumes.points.visible };
   const p = placeReplay(i);
   const a = fr[Math.max(0, i - 1)], b = fr[Math.min(fr.length - 1, i + 1)];
   cardVel.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(30);
   plumes.update(0, S.time, p.thr, cardVel, 0);   // the jets as they were at that frame (dt 0: no new mist)
-  aimCard(camera, { pos: carRoot.position, quat: carRoot.quaternion, vel: cardVel }, late.cardWindow(canvas.width, canvas.height), { below: run.course === 'lineup' && carRoot.position.y > 3 ? CARD_ROW : null });
+  aimCard(camera, { pos: carRoot.position, quat: carRoot.quaternion, vel: cardVel }, late.cardWindow(canvas.width, canvas.height), { below: carry || (run.course === 'lineup' && carRoot.position.y > 3) ? CARD_ROW : null });
   S.cardShot = { frame: i, camera: camera.clone(), pos: carRoot.position.clone(), quat: carRoot.quaternion.clone(), w: canvas.width, h: canvas.height };
   plumes.points.visible = false;
   stage.render(S.time, S.mode);
