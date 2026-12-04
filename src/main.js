@@ -1932,7 +1932,7 @@ function cardShot() {
   const run = S.run, fr = run?.frames;
   if (!fr?.length || !S.card || !late.cardWindow || (S.mode !== 'results' && S.mode !== 'replay')) return stage.render(S.time, S.mode);
   const course = COURSES[run.course], i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts, course });
-  const carry = overRow(fr[i], course);   // 0443: the Show's carry over the row
+  const carry = !S.card.facts?.crashed && overRow(fr[i], course);   // 0443: the Show's carry over the row (never a wreck)
   cardSaved = { cam: saveCamera(camera), mist: plumes.points.visible };
   const p = placeReplay(i);
   const a = fr[Math.max(0, i - 1)], b = fr[Math.min(fr.length - 1, i + 1)];

@@ -139,6 +139,13 @@ describe('0443: the Show\'s card is the carry over the row', () => {
     expect(cardFrame(tilted, run.t, { course: SHOW })).toBe(cardFrame(tilted, run.t, {}));
   });
 
+  it('a Show written off after it crossed the row is its impact, never the carry', () => {
+    const run = refs.show, t = { ...run.t, contactTick: run.t.touchTick };   // the reference's carry, then a hit at touchdown
+    const i = cardFrame(run.frames, t, { crashed: true, impacts: run.impacts, course: SHOW });
+    expect(Math.abs(frameTick(i) - t.contactTick)).toBeLessThanOrEqual(FRAME_EVERY);
+    expect(i).not.toBe(cardFrame(run.frames, run.t, { course: SHOW }));
+  });
+
   it('the Wall, the Lineup and a wreck keep the frame they had (0383)', () => {
     expect(frameOf('wall', refs.wall)).toBe(795);
     expect(frameOf('lineup', refs.lineup)).toBe(657);

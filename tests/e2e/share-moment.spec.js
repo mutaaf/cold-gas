@@ -173,7 +173,7 @@ const expectInWindow = (s, course) => {
   if (course === 'show') {
     // 0443: the Show's own picture, the car upright over the parked row with the row under it, not the ledge hang
     expect(s.up).toBeGreaterThanOrEqual(0.9);
-    expect(s.y).toBeLessThanOrEqual(18);
+    expect(s.y).toBeGreaterThanOrEqual(6); expect(s.y).toBeLessThanOrEqual(18);
     expect(s.row).toBeGreaterThanOrEqual(3);
   } else expect(s.up).toBeLessThan(-0.85);   // wheels-up
 };
