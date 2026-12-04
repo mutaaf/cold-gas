@@ -1,0 +1,3 @@
+card {"verdict":"Stalled on the wall","total":22,"jumped":false,"progressPct":95,"entryKmh":20,"height":26.6,"t":32.1}
+words {"eyebrow":"STALLED ON THE WALL","verdict":"Stalled on the wall","sheet":"STALLED ON THE WALL Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"}
+errs []
