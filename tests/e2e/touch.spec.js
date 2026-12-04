@@ -7,7 +7,7 @@ const ready = (page) => page.waitForFunction(() => !!window.__coldgas?.stage, nu
 const live = (page) => page.waitForFunction(() => window.__coldgas.S.mode === 'live' && window.__coldgas.S.freezeT <= 0, null, { timeout: 30_000 });
 const ch = (page, name) => page.evaluate((name) => window.__coldgas.inputKeys.indexOf(name) + 1, name);
 
-test('one-thumb: hold to climb, tap to let go on the ledge, hold to land', async ({ browser }) => {
+test('one-thumb: the pad is the scheme, a touch off it is nudged, a hold climbs', async ({ browser }) => {
   const page = await browser.newPage(PHONE);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -54,6 +54,25 @@ test('one-thumb: hold to climb, tap to let go on the ledge, hold to land', async
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...at, id: 1 }] });
   await page.waitForFunction(() => window.__coldgas.S.run.car.pos.z > -5.5, null, { timeout: 30_000 });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
+// Split from the test above (main red on eb35da5): one boot folded four checks into ≈ 1.1-1.5 min green against
+// CI's 90 s budget, so a 1.36× runner timed it out. Same assertions, each boot with its own budget.
+test('one-thumb: on the ledge a tap lets go and a hold lands; a tapped thumb is never asked to Land', async ({ browser }) => {
+  const page = await browser.newPage(PHONE);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low');
+  await ready(page);
+  await page.evaluate(() => { window.__coldgas.setTier('assist'); window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); });
+  const pad = page.locator('[data-onethumb]');
+  await expect(pad).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await live(page);
+  const box = await pad.boundingBox();
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   // The ledge (the drill hangs there): the pad says tap, and a tap lets go.
   await page.evaluate(() => window.__coldgas.startDrill('ledge'));
   await live(page);
