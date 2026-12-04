@@ -190,6 +190,7 @@ function createObs() {
         // A modulepreload hint that failed is the same fault as the import it was warming, which
         // reports itself (vite:preloadError): one failed chunk, one report.
         if (e.target.tagName === 'LINK' && /modulepreload/i.test(e.target.rel || '')) return;
+        if (isLoader(e.target.src || e.target.href)) return;   // a blocked Box Office / Marquee script (0447)
         o.error('lazy', new Error(`resource failed: ${e.target.tagName || '?'}`), 'lazy');
         return;
       }
@@ -235,6 +236,18 @@ function createObs() {
   const isLazy = (err) => /dynamically imported module|Importing a module script failed|error loading dynamically imported|preload/i.test(err?.message || '');
   const classify = (err) => (isTrap(err) ? 'physics' : moduleOf(err?.stack));
   o.isTrap = isTrap;
+  // The owner-allowed same-origin loaders (AGENTS.md §3.3): Box Office's /boxoffice/ (analytics, its uploads and lazy
+  // scripts) and Marquee's /ads/. They are other services beside the game, which never waits on them; a content
+  // blocker or a dropped upload there is not the game's fault and nothing for the self-heal to do (0446, 0447).
+  // Only the root paths: anything under the game's own base is still ours.
+  const isLoader = (url) => {
+    if (!url) return false;
+    try {
+      const u = new URL(String(url), globalThis.location?.href);
+      return /^\/(boxoffice|ads)\//.test(u.pathname) && (!globalThis.location?.origin || u.origin === globalThis.location.origin);
+    } catch { return false; }
+  };
+  o.isLoader = isLoader;
 
   // Every fetch: a network failure or a 5xx is recorded by route (path only: never the query,
   // never a header, so a BYOK key in `x-cg-key` can't reach the log). Behaviour is unchanged.
@@ -249,6 +262,7 @@ function createObs() {
     };
     const wrapped = function (input, init) {
       const p = raw.call(this, input, init);
+      if (isLoader(typeof input === 'string' ? input : input?.url ?? String(input))) return p;
       p.then((res) => {
         const r = route(input);
         if (res.status >= 500) noteFetch(r, res.status);
