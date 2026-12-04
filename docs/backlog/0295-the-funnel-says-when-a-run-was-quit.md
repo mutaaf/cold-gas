@@ -1,7 +1,7 @@
 ---
 id: 0295
 title: The funnel says in which phase a run was quit: before the first hold, on the climb, or in the air
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
@@ -31,10 +31,15 @@ file as 0276, so build after it (or rebase).
 - `run-quit` itself stays, counted as today.
 
 ## Acceptance criteria
-- [ ] Home or Restart pressed during the run-up counts `run-quit` and `quit-runup`, and no other phase name.
-- [ ] The same press after launch on the climb counts `quit-climb`; in the air, `quit-air`; a page close mid-run counts its phase once.
-- [ ] A run that reaches its card counts no quit name; once per run.
-- [ ] No behaviour change for the player; works at 390×844 touch and 1280×720 keys.
+- [x] Home or Restart pressed during the run-up counts `run-quit` and `quit-runup`, and no other phase name.
+- [x] The same press after launch on the climb counts `quit-climb`; in the air, `quit-air`; a page close mid-run counts its phase once.
+- [x] A run that reaches its card counts no quit name; once per run.
+- [x] No behaviour change for the player; works at 390×844 touch and 1280×720 keys.
+
+**Builder, 2026-12-04:** shipped. `quitPhase(run)` (src/obs/signature.js) reads `run.phase`: `drive` (the countdown,
+the run-up) → `quit-runup`; `ramp` (the curl, on the Wall and the Show) → `quit-climb`; `air`, and `landed` / `done`
+before the card is decided (the touchdown's roll-out) → `quit-air`. `run-quit` is counted as before. The e2e covers the
+run-up (Home, a page close) and the air; the climb is covered by the unit test on real Wall runs (shard minutes are tight).
 
 ## Test plan
 Unit on the phase function over a run at tick 0, mid-climb, and post-release. e2e: start a run, press Home at
