@@ -27,16 +27,18 @@ test('one-thumb: the pad is the scheme, a touch off it is nudged, a hold climbs'
   await live(page);
   const off = { x: 195, y: 420 };
   expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-onethumb], button'), off)).toBe(false);
-  // The pulse lives 400 ms: a mutation observer keeps a mark of it, so a slow frame can't hide it from the poll.
+  // The pulse lives 400 ms and the cue 2 s (NUDGE_CUE, wall clock): mutation observers keep a mark of each, so a slow
+  // runner's poll can't start after the window and miss them.
   const was = await page.evaluate(() => {
-    const { S } = window.__coldgas, el = document.querySelector('[data-onethumb]');
-    window.__nudged = false;
+    const { S } = window.__coldgas, el = document.querySelector('[data-onethumb]'), cue = document.querySelector('[data-cue]');
+    window.__nudged = false; window.__cued = false;
     new MutationObserver(() => { if (el.hasAttribute('data-nudge')) window.__nudged = true; }).observe(el, { attributes: true, attributeFilter: ['data-nudge'] });
+    new MutationObserver(() => { if (cue.textContent === 'Hold the pad') window.__cued = true; }).observe(cue, { childList: true, subtree: true, characterData: true });
     return { log: S.run.inputLog.length, z: S.run.car.pos.z, n: S.nudge.n };
   });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...off, id: 9 }] });
   await page.waitForFunction(() => window.__nudged, null, { timeout: 10_000 });
-  await expect(page.locator('[data-cue]')).toHaveText('Hold the pad');
+  await page.waitForFunction(() => window.__cued, null, { timeout: 10_000 });
   await page.waitForTimeout(500);
   const held = await page.evaluate(() => { const { S, thumb } = window.__coldgas; return { log: S.run.inputLog.length, z: S.run.car.pos.z, n: S.nudge.n, held: thumb.held, on: document.querySelector('[data-onethumb]').classList.contains('on') }; });
   expect(held).toMatchObject({ log: was.log, n: was.n + 1, held: false, on: false });
