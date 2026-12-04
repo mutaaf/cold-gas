@@ -1,0 +1,28 @@
+// Critic 2026-12-03 03:45: production, 390×844 touch, first visit. The thumb holds the one-thumb pad from GO and never lets
+// go (CDP touch held), the sim stepped 1/60 s in short evaluates (so the pad's per-frame work still runs between them).
+// Reads the stall's card facts and every word on its sheet, MORE opened. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.locator('[data-start]').tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 20000 });
+const cdp = await c.newCDPSession(p); const bx = await p.locator('[data-onethumb]').boundingBox();
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bx.x + bx.width / 2, y: bx.y + bx.height / 2, id: 1 }] });
+for (let i = 0; i < 400; i++) { const m = await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let k = 0; k < 15 && S.mode === 'live'; k++) g.liveStep(1 / 60); return S.mode; }); if (m !== 'live') break; await p.waitForTimeout(5); }
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 });
+await p.waitForTimeout(4000);
+const card = await p.evaluate(() => { const S = window.__coldgas.S, f = S.card.facts; return { verdict: S.card.verdict, total: S.card.total, jumped: f.jumped, progressPct: f.progressPct, entryKmh: f.entryKmh, height: f.height, t: +(S.run.tick / 240).toFixed(1) }; });
+const more = p.locator('[data-screen="results"] details summary').first(); if (await more.count()) await more.tap().catch(() => {});
+await p.waitForTimeout(1500);
+const words = await p.evaluate(() => ({ eyebrow: document.querySelector('[data-r-headline]')?.innerText, verdict: document.querySelector('[data-r-verdict]')?.innerText,
+  sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ') }));
+await p.screenshot({ path: `${OUT}/stall-more.png`, fullPage: true });
+console.log('card', JSON.stringify(card)); console.log('words', JSON.stringify(words)); console.log('errs', JSON.stringify(errs));
+await b.close();

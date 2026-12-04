@@ -1,0 +1,17 @@
+howto null
+{"ms":231,"mode":"live","phase":"drive","t":0.6,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"HOLD TO GOSKIP","padVis":true,"down":false}
+{"ms":2956,"mode":"live","phase":"drive","t":1.7,"y":0.4,"v":5.6,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":6573,"mode":"live","phase":"ramp","t":3.3,"y":1.4,"v":5.2,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","padVis":true,"down":true}
+{"ms":23470,"mode":"live","phase":"ramp","t":11.3,"y":26.8,"v":2,"verb":"TAP","act":"LET GO","cue":"TAP TO LET GO","padVis":true,"down":true}
+{"ms":26652,"mode":"live","phase":"air","t":12.9,"y":27.3,"v":6.7,"verb":"HOLD","act":"LAND","cue":"LET IT ROLL","padVis":true,"down":false}
+{"ms":27358,"mode":"live","phase":"air","t":13.3,"y":25.6,"v":9.6,"verb":"SLIDE","act":"AIM","cue":"LET IT ROLL","padVis":true,"down":true}
+{"ms":28051,"mode":"live","phase":"air","t":13.7,"y":21.9,"v":13.5,"verb":"SLIDE","act":"AIM","cue":"","padVis":true,"down":true}
+{"ms":30792,"mode":"live","phase":"air","t":14.7,"y":8.9,"v":12.4,"verb":"","act":"","cue":"HOLD, SLIDE TO THE DOT","padVis":true,"down":true}
+{"ms":37722,"mode":"live","phase":"air","t":17.1,"y":1.4,"v":5.6,"verb":"","act":"","cue":"","padVis":true,"down":true}
+{"ms":39838,"mode":"live","phase":"landed","t":17.9,"y":0.4,"v":4.5,"verb":"","act":"STOPPING","cue":"","padVis":true,"down":true}
+{"ms":42866,"mode":"live","phase":"done","t":18.7,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+{"ms":48018,"mode":"results","phase":"done","t":18.9,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<div class=\"actions top-actions-row\">\n        <!-- 0257: after a landing, the next jump first, then beat this score, the"}
+after the lift: {"more":"false","scrollY":0,"under":"<div class=\"actions top-actions-row\">\n        <!-- 0257: after a landing, the next jump first, then beat this score, the"}
+sheet {"text":"THE SHOW SUCCESSFUL STUNT Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post","card":{"verdict":"Stuck it","total":87.3}}
+errs []

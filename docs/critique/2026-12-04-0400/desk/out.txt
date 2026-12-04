@@ -1,0 +1,15 @@
+A {"mode":"live","phase":"drive","y":0.4,"dmg":"ok","t":0.1}
+A {"mode":"live","phase":"ramp","y":1.2,"dmg":"ok","t":2.1}
+A {"mode":"live","phase":"air","y":27.4,"dmg":"ok","t":10.2}
+A fall {"mode":"live","phase":"air","y":14.1,"dmg":"ok","t":11.6}
+A {"mode":"live","phase":"landed","y":1.5,"dmg":"wreck","t":12.92}
+A {"mode":"live","phase":"done","y":0.8,"dmg":"wreck","t":13.78}
+A {"mode":"results","phase":"done","y":0.8,"dmg":"wreck","t":14.29}
+A sheet {"text":"TOTAL DISASTER DURING THE SHOW Wrecked 23.0/ 100 Flown in Assist · Pro pays ×1.08, Advanced ×1.15 Judged by gemma-4-26b-a4b-it Cloudflare ORD 82 tok ASSIST ON rolls you out, levels and brakes Retry R Share Replay Home H The Engineer Chief Vehicle Engineer 1.9 Touchdown tilt of 144.8 degrees and a 9.2 ft/s (2.8 m/s) sink rate caused a complete roll over. The Coordinator Stunt Coordinator 2.8 Such a terrifying drop onto a parked vehicle ruined the drama of that beautiful climb. The Designer Head of Design 2.2 Excessive nitrogen remains in the tanks despite the catastrophic failure to clear the p","card":{"verdict":"Wrecked","total":23},"buttons":["ASSIST ON rolls you out, levels and brakes","Retry R","Share","Replay","Home H"]}
+A trace: first air tick [ 2448, 'air', 27.4, -0.58 ] last [ 3078, 'air', 1.64, -2.72 ] min vy -20.47
+B home buttons ["<button class=\"quick quick-home\" data-home=\"\" aria-label=\"Home (H)\" title=\"Home (H)\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4"]
+B after home title
+B obs bodies 1
+B body names null {"v":1,"build":"9f9c7d7","dc":"desktop-lo","tier":"high","scale":0,"errs":[],"fr":{"h":[0,0,0,0,1,0,0,1,0,1,0,3,297],"n":303,"hitch":301,"low":101,"drop":46302,"sim":2.23,"ren":15},"rec":[],"br":[],"auto":true,"play":{"visit-new":1},"first":true}
+errs []
+bad []

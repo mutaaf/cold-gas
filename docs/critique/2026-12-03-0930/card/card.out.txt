@@ -1,0 +1,2 @@
+phone-show-1s {"res":{"mode":"results","verdict":"Perfect 10","total":97.3},"box":{"frame":609,"t":10.17,"carY":27.4,"upY":-0.98,"inside":true,"hFrac":0.39},"text":"Beat my 97.3 on The Show · over the row","errs":[]}
+phone-wall-1s {"res":{"mode":"results","verdict":"Perfect 10","total":94.3},"box":{"frame":795,"t":13.27,"carY":27.1,"upY":-0.97,"inside":true,"hFrac":0.39},"text":"Beat my 94.3 on The Wall · hang 5.2 s","errs":[]}

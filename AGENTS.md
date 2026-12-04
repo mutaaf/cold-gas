@@ -76,7 +76,8 @@ left in the tanks; on a wreck, combos that come from the physics.
     signature/build/day, `obs_frames` histograms per device class/tier, `obs_evt` counters, `obs_ex`
     exemplar stacks; month-long retention). No IPs, user agents or headers stored. It also carries
     the players' funnel as counts (`obs.play`, PLAY_EVENTS in src/obs/signature.js: visits new and
-    returning, runs, landed/wrecked or quit (left before the card, once per run, 0130), and on a decided card how it was
+    returning, runs, landed/wrecked or quit (left before the card, once per run, 0130; with where it was left: `quit-runup`, `quit-climb` on the
+    curl (the Wall's and the Show's) or `quit-air` after the release, from the run's phase, 0295), and on a decided card how it was
     flown (`ctl-thumb|classic|keys|pad`, `fly-assist|pro|advanced`) and a wreck's cause (`wreck-*`, the coach's first finding;
     src/obs/run-end.js, 0138; a brake wreck also counts the coach's own id, `wreck-no-brake|late-brake|late-land`, beside
     `wreck-brake`, which stays for one release, 0276), its course (`on-show|wall|lineup` and `landed-<course>` or

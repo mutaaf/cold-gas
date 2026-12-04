@@ -126,10 +126,15 @@ export const FLY_EVENTS = ['fly-assist', 'fly-pro', 'fly-advanced'];
 export const WRECK_EVENTS = ['wreck-short', 'wreck-brake', 'wreck-ran-out', 'wreck-roll', 'wreck-flipped', 'wreck-fell-off', 'wreck-climb', 'wreck-release', 'wreck-other',
   'wreck-no-brake', 'wreck-late-brake', 'wreck-late-land', 'wreck-lift'];
 const RUN_COURSES = ['show', 'wall', 'lineup'];
+// 0295: a run left before its card also says where: on the run-up (`drive`: the countdown too, and a Lineup hop under
+// 0.15 s that settles back), on the curl (`ramp`: the Wall's and the Show's), or after the release (`air`, and the
+// touchdown's roll-out before the card is decided). From the run's own phase, never a clock; numbers only.
+export const QUIT_EVENTS = ['quit-runup', 'quit-climb', 'quit-air'];
+export const quitPhase = (run) => run?.phase === 'ramp' ? 'quit-climb' : ['air', 'landed', 'done'].includes(run?.phase) ? 'quit-air' : 'quit-runup';
 export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COURSES.map((c) => `${k}-${c}`));
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
   'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
-  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS];
+  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
 // curl's side; the release; the Lineup's lift that never got over the roofs. Anything else (the mark, the gas, clean, no coach) is `other`.

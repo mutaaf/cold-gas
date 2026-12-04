@@ -1,7 +1,7 @@
 // 0379: when the game's own headline stands (the panel is local, or a remark was swapped under 0282/0372/0376), a landed
 // card's sheet names the stunt (stunt-name.js, what the share card headlines) instead of repeating the verdict: the sheet
-// read "STUCK IT" over "Stuck it". Every other local headline (splash, wreck, contact, no jump, a flip…) is its own line
-// already and stays exactly as it was.
+// read "STUCK IT" over "Stuck it". 0442: every other local headline (splash, wreck, contact, no jump, a flip…) is the
+// event and what happened, never the verdict again (tests/unit/stall-words.test.js sweeps every branch).
 import { describe, it, expect } from 'vitest';
 import { localWords } from '../../src/panel.js';
 import { faithfulWords, checkWords } from '../../src/check-words.js';
@@ -67,28 +67,29 @@ describe('0379: a landed card\'s local headline is the stunt, not the verdict', 
   });
 });
 
-describe('0379: every other local headline is unchanged', () => {
+describe('0442: every other local headline is the event and what happened', () => {
   const L = CARDS.lineup, S = CARDS.show, W = CARDS.wall;
   const cases = [
-    ['splash', bend(S, { splash: true, splashKmh: 40 }), 'Splash'],
-    ['wrecked', bend(L, { damagePct: 66 }), 'Wrecked'],
-    ['lineup into the row', bend(L, { jumped: false, contact: true }, 'Contact'), 'Into the row'],
-    ['lineup no jump', bend(L, { jumped: false, contact: false }, 'No jump'), 'No jump recorded'],
-    ['lineup contact', bend(L, { contact: true }, 'Contact'), 'Contact with the lineup'],
-    ['lineup flipped', bend(L, { flipped: true, crashed: true }, 'Crash'), 'Over the bar, off its wheels'],
-    ['wall off the side', bend(W, { fellOff: true }, 'Fell off the wall'), 'Off the side of the deck'],
-    ['wall stalled', bend(W, { jumped: false, progressPct: 80 }, 'Stalled on the wall'), 'Stalled on the wall'],
-    ['wall no climb', bend(W, { jumped: false, progressPct: 20 }, 'No climb'), 'No climb'],
-    ['wall on the deck', bend(W, { landedOnRamp: true }, 'Came down on the deck'), 'Came down on the deck'],
-    ['wall down', bend(W, { crashed: true }, 'Crash'), 'Down, not done'],
-    ['show contact', bend(S, { contact: true }, 'Contact'), 'Contact with the row'],
-    ['show short', bend(S, { crossedRow: false }, 'Short of the row'), 'Short of the row'],
+    ['splash', bend(S, { splash: true, splashKmh: 40 }), 'The Show · into the tank'],
+    ['wrecked', bend(L, { damagePct: 66 }), 'The Lineup · written off on landing'],
+    ['lineup into the row', bend(L, { jumped: false, contact: true }, 'Contact'), 'The Lineup · into the row'],
+    ['lineup no jump', bend(L, { jumped: false, contact: false }, 'No jump'), 'The Lineup · never left the ground'],
+    ['lineup contact', bend(L, { contact: true }, 'Contact'), 'The Lineup · clipped the row'],
+    ['lineup flipped', bend(L, { flipped: true, crashed: true }, 'Crash'), 'The Lineup · over the bar, off its wheels'],
+    ['wall off the side', bend(W, { fellOff: true }, 'Fell off the wall'), 'The Wall · off the side of the deck'],
+    ['wall stalled', bend(W, { jumped: false, progressPct: 80 }, 'Stalled on the wall'), 'The Wall · stopped at 80% of the curl'],
+    ['wall stalled at the ledge', bend(W, { jumped: false, progressPct: 95 }, 'Stalled on the wall'), 'The Wall · hung at the ledge'],
+    ['wall no climb', bend(W, { jumped: false, progressPct: 20 }, 'No climb'), 'The Wall · stopped at 20% of the curl'],
+    ['wall on the deck', bend(W, { landedOnRamp: true }, 'Came down on the deck'), 'The Wall · let go too low'],
+    ['wall down', bend(W, { crashed: true }, 'Crash'), 'The Wall · down, not done'],
+    ['show contact', bend(S, { contact: true }, 'Contact'), 'The Show · onto the roofs'],
+    ['show short', bend(S, { crossedRow: false }, 'Short of the row'), 'The Show · didn’t carry the row'],
   ];
   for (const [name, card, want] of cases) it(name, () => expect(localWords(card).headline).toBe(want));
 
-  it('a verdict that names what went wrong stays the headline (never a stunt name over a miss)', () => {
+  it('a verdict that names what went wrong is said as what happened (never a stunt name over a miss, never the verdict)', () => {
     const rolled = bend(L, {}, 'Rolled over');
-    expect(localWords(rolled).headline).toBe('Rolled over');
+    expect(localWords(rolled).headline).toBe('The Lineup · off its wheels at the end');
   });
 });
 

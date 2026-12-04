@@ -1,0 +1,32 @@
+// 0442 page check: hold GO (thumb on 390x844 touch, or ↑ at 1280x720) from the start, never let go; read the sheet.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, MODE = 'phone', URL = 'http://localhost:4173/coldgas/'] = process.argv;
+const phone = MODE !== 'desktop';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext(MODE === 'wide' ? { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+if (phone) await p.locator('[data-start]').tap(); else await p.locator('[data-start]').click();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30000 });
+let cdp;
+if (phone) {
+  cdp = await c.newCDPSession(p); const bx = await p.locator('[data-onethumb]').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bx.x + bx.width / 2, y: bx.y + bx.height / 2, id: 1 }] });
+} else await p.keyboard.down('ArrowUp');
+for (let i = 0; i < 400; i++) { const m = await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let k = 0; k < 15 && S.mode === 'live'; k++) g.liveStep(1 / 60); return S.mode; }); if (m !== 'live') break; await p.waitForTimeout(5); }
+if (phone) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await p.keyboard.up('ArrowUp');
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 });
+await p.waitForTimeout(4000);
+const card = await p.evaluate(() => { const S = window.__coldgas.S, f = S.card.facts; return { verdict: S.card.verdict, total: S.card.total, jumped: f.jumped, progressPct: f.progressPct, height: f.height, invertedS: f.invertedS }; });
+await p.screenshot({ path: `${OUT}/stall-${MODE}-sheet.png` });
+await p.evaluate(() => document.querySelector('[data-r-more]')?.click());
+await p.waitForFunction(() => document.querySelector('[data-r-headline]')?.innerText !== 'THE PANEL', null, { timeout: 90000 }).catch(() => {});
+await p.waitForTimeout(6000);
+const words = await p.evaluate(() => ({ eyebrow: document.querySelector('[data-r-headline]')?.innerText, verdict: document.querySelector('[data-r-verdict]')?.innerText,
+  sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ') }));
+await p.screenshot({ path: `${OUT}/stall-${MODE}-more.png`, fullPage: true });
+console.log('card', JSON.stringify(card)); console.log('words', JSON.stringify(words)); console.log('errs', JSON.stringify(errs));
+await b.close();
