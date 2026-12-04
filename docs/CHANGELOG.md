@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-04 · #0295 · (#581) Behind the scenes: when a run is left before its scorecard, the game now counts whether it was left on the run-up, on the climb or in the air, so the next fix goes where players actually give up. Nothing changes in play.
 2026-12-03 · #0366 · (#578) On a first Jump with one thumb, the pad on the idle run-up now reads "Hold to · Accelerate", saying the hold is what gets the car moving; once your thumb is down it says "Holding · Climb" as before.
 2026-12-03 · #0441 · (#574) The car stays a white car over the row: on the Show a flood out on the camera's side lights it from the release under the ledge down to the brake (it read as a black shape for the whole carry), and on the Lineup the floodlight pole beside the Semi is now a real lamp on the kickflip.
 2026-12-01 · #0383 · (#563) The picture on a shared card is now your car in the stunt: upside down coming off the Show's and the Wall's ledge, wheels-up over the Lineup's row (or the moment of impact, on a wreck), framed in the card's photo whatever the replay behind the sheet was showing when you tapped Share. Before, a phone's card could show an empty set, the car parked, or a close-up of a door.
