@@ -9,13 +9,16 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const DESKTOP = { viewport: { width: 1280, height: 720 } };
 const COLUMN = { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true };
 
+// 0341: a returning device's landed bests (the medal store, src/medals.js): the title's line reads them per course.
+const BESTS = { 'show:assist': 71.4, 'wall:pro': 88.2 };
+
 async function boot(page, { landed = false } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript((landed) => {
+  await page.addInitScript(([landed, bests]) => {
     localStorage.setItem('coldgas_howto', 'new');   // an automated browser is otherwise a returning player
-    if (landed) localStorage.setItem('coldgas_landings', '1');
-  }, landed);
+    if (landed) { localStorage.setItem('coldgas_landings', '1'); localStorage.setItem('coldgas_medals', JSON.stringify(bests)); }
+  }, [landed, BESTS]);
   await page.goto('/coldgas/?gfx=low');
   await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
   await page.waitForSelector('[data-title-extra] .xc-daily', { state: 'attached' });
@@ -98,6 +101,7 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['1280x720', DESKTOP], ['32
     }
     expect(overlaps(m.out)).toEqual([]);
     expect(m.titleTop).toBeGreaterThanOrEqual(m.barBottom - 1);   // the title never rises under the top bar
+    await expect(page.locator('[data-title-pb]')).toBeHidden();   // 0341: a fresh device has no best to beat
 
     // One WebGL page at a time: a second boot beside a live 1280x720 title missed its physics wait on a CI runner (#413).
     expect(errors).toEqual([]);
@@ -106,6 +110,8 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['1280x720', DESKTOP], ['32
     const errors2 = await boot(back, { landed: true });
     const r = await measure(back);
     expect(r.flag).toBe(false);
+    expect(r.titleTop).toBeGreaterThanOrEqual(r.barBottom - 1);   // 0341: the best's row never lifts the title under the bar
+    expect(overlaps(r.out)).toEqual([]);
     // Today's whole card (a 568 px tall column has no room for it at all: its fit steps it out, as before 0264).
     if (ctx.viewport.height >= 700) expect(r.card).toMatchObject({ head: true, goal: true, play: true });
     for (const sel of ['beta', 'judges']) {
@@ -114,6 +120,31 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['1280x720', DESKTOP], ['32
       expect(q.box.h, sel).toBe(full.box.h);   // the same touch target
       expect(q.box.w, sel).toBeLessThanOrEqual(full.box.w + 0.5);
     }
+    // 0341: the best landed on the picked course, one quiet line beside the event's, inside the screen; it follows the
+    // course tabs (the Wall's best is Pro's, named: nothing on Assist there), and the Lineup, never landed, has none.
+    const pb = back.locator('[data-title-pb]');
+    const line = async () => back.evaluate(() => {
+      const el = document.querySelector('[data-title-pb]'), r = el.getBoundingClientRect(), rows = el.getClientRects().length;
+      const fs = Math.min(...[el, ...el.querySelectorAll('*')].map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      const d = document.querySelector('[data-course-desc]').getBoundingClientRect();
+      return { text: el.innerText.replace(/\s+/g, ' ').trim(), descW: d.width, left: r.left, right: r.right, h: r.height, rows, fs, lineH: document.querySelector('#course-line').getBoundingClientRect().height };
+    });
+    let l = await line();
+    // The Assist control already names the tier the next run flies: a phone leaves it off so the event's line keeps its room.
+    expect(l.text).toMatch(vw > 400 ? /^Your best 71\.4 · Assist$/i : vw > 360 ? /^Your best 71\.4$/i : /^Best 71\.4$/i);
+    expect(l.descW).toBeGreaterThanOrEqual(Math.min(150, vw * 0.4));   // the event's own line is still read
+    expect(l.left).toBeGreaterThanOrEqual(-0.5);
+    expect(l.right).toBeLessThanOrEqual(vw + 0.5);
+    expect(l.rows).toBe(1);
+    expect(l.h).toBeLessThan(24);   // one line, not wrapped
+    expect(l.fs).toBeGreaterThanOrEqual(11);
+    await back.locator('.courses [data-course="wall"]').click();
+    l = await line();
+    expect(l.text).toMatch(vw > 360 ? /^Your best 88\.2 · Pro$/i : /^Best 88\.2 · Pro$/i);   // another tier is always named
+    expect(l.descW).toBeGreaterThanOrEqual(Math.min(150, vw * 0.4));
+    expect(l.right).toBeLessThanOrEqual(vw + 0.5);
+    await back.locator('.courses [data-course="lineup"]').click();
+    await expect(pb).toBeHidden();
     expect(errors2).toEqual([]);
     await back.close();
   });

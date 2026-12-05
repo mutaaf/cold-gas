@@ -1336,6 +1336,10 @@ body:is(:not([data-mode]), [data-mode='title']) .beta-chip { display: inline-fle
 .cl-pb { flex: none; font: 500 11px/1 var(--text); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(245, 246, 248, 0.7); white-space: nowrap; }
 .cl-pb b { margin-left: 6px; font: 400 14px/1 var(--mono); letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cl-pb[hidden] { display: none; }
+/* 0341: on a phone the tier is said only when it isn't the one the next run flies (the Assist control says that), so the
+   event's line keeps its room; in a 320 px column it says "Best" (a row under it would lift the title under the bar). */
+@media (max-width: 400px) { .cl-pb [data-title-pb-t][data-same="true"] { display: none; } }
+@media (max-width: 360px) { .cl-pb-your { display: none; } }
 .title .cta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .jump-btn { height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px 0 28px;
   font: 600 18px/1 var(--text); letter-spacing: 0.01em; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.35); }

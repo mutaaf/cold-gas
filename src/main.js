@@ -40,7 +40,7 @@ import { thumbStage, THUMB } from './onethumb.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
-import { showMedals, hideMedals, getMedals } from './medals.js';
+import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine } from './guide.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
@@ -646,7 +646,7 @@ function finishRun() {
   // 0260: a personal best on this event and tier (the medal store's best before this run), for the share card.
   if (!S.autopilot) { const prior = getMedals(run.course, S.card.tier).best; S.pb = landedCard(S.card) && (prior == null || S.card.total > prior); } else S.pb = false;
   // 0121: medals (src/medals.js) for your own runs, not the reference's.
-  if (S.autopilot) hideMedals(); else showMedals(run.course, S.card.tier, S.card.total);
+  if (S.autopilot) hideMedals(); else showMedals(run.course, S.card.tier, S.card.total, document, { landed: landedCard(S.card) });   // 0341: only a landing is a best
   pointerBox.hidden = true;
   if (!S.autopilot) {
     // Run n, and how it stands against your best on this device (before this run counts).
@@ -1979,20 +1979,22 @@ on('[data-share]', () => {
 // Event picker on the title (also ?course=wall|lineup; the Show is the default).
 const courseBtns = document.querySelectorAll('.courses [data-course]');
 // The picked event in one line under the picker (every viewport: a newcomer picks by what it is, not its
-// name), Jump names it, and your best on it (this device's best run, the ghost's record: src/ghost.js).
+// name), Jump names it, and your best on it (0341: the best landed on this device, from the medal store: the selected
+// tier's, else the best tier's, named; src/medals.js titleBest; hidden on a fresh device).
 const courseDesc = document.querySelector('[data-course-desc]'), startEvent = document.querySelector('[data-start-event]');
-const titlePb = document.querySelector('[data-title-pb]'), titlePbV = document.querySelector('[data-title-pb-v]');
+const titlePb = document.querySelector('[data-title-pb]'), titlePbV = document.querySelector('[data-title-pb-v]'), titlePbT = document.querySelector('[data-title-pb-t]');
 function syncTitlePb() {
-  const best = S.ghosts[stage.course];
-  titlePb.hidden = !(best && !best.ref);
-  if (!titlePb.hidden) titlePbV.textContent = best.total.toFixed(1);
+  const best = titleBest(stage.course, S.tier);
+  titlePb.hidden = !best;
+  if (best) { titlePbV.textContent = best.total.toFixed(1); titlePbT.textContent = ` · ${TIERS[best.tier].label}`; titlePbT.dataset.same = String(best.tier === S.tier); }
 }
+S.titlePbSync = syncTitlePb;   // setTier: the line follows the tier the next run flies
 function syncCourseBtns() {
   let picked = null;
   courseBtns.forEach((b) => { const on = b.dataset.course === stage.course; b.setAttribute('aria-checked', String(on)); if (on) picked = b; });
   if (picked) { unitText(courseDesc, picked.dataset.desc); startEvent.textContent = picked.querySelector('b').textContent; }
   syncTitlePb();
-  ghostLoaded(stage.course).then(() => syncTitlePb(), () => {});
+  ghostLoaded(stage.course).catch(() => {});
 }
 courseBtns.forEach((b) => b.addEventListener('click', () => selectCourse(b.dataset.course)));
 function selectCourse(id) {
@@ -2037,6 +2039,7 @@ function setTier(tier, { auto = false, persist = true } = {}) {
     syncRookie();
   }
   S.assist = S.tier === 'assist';
+  S.titlePbSync?.();   // 0341
   const t = TIERS[S.tier];
   tierBtn.dataset.tier = S.tier;
   if (!inRun()) ui.screens.hud.dataset.tier = S.tier;
