@@ -160,7 +160,7 @@ function paint(g, card, url, mark, FH, pb = false) {
 
   // the address: the challenge itself where the run carries one (0260)
   text(printedAddress(url), M, H - 52, '400 18px "Geist Mono"', 'rgba(245,246,248,0.55)', { spacing: 2 });
-  text('Stick the landing.', W - M, H - 52, '400 20px "Geist Variable"', 'rgba(245,246,248,0.55)', { align: 'right' });
+  text('Stick it, or wreck it.', W - M, H - 52, '400 20px "Geist Variable"', 'rgba(245,246,248,0.55)', { align: 'right' });
 }
 
 // A link that carries the run (`#vs=`, src/challenge.js) is a rematch: the words are the dare (0260: "Beat my 82.4 on
