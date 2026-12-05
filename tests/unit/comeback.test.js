@@ -92,11 +92,11 @@ describe('the daily in the funnel', () => {
   });
   it('a met Daily counts daily-done, and no miss', async () => {
     expect(ref.card.facts.padMiss).toBeLessThanOrEqual(3);   // the reference lands on the mark
-    expect(await counted(ref.card)).toEqual({ 'daily-done': 1 });
+    expect(await counted(ref.card)).toEqual({ 'daily-done': 1, 'daily-done-mark-show': 1 });
   });
   it('a missed Daily counts daily-miss, and still daily-run for one release', async () => {
     const card = { ...ref.card, facts: { ...ref.card.facts, padMiss: 6 } };
-    expect(await counted(card)).toEqual({ 'daily-miss': 1, 'daily-run': 1 });
+    expect(await counted(card)).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
   });
   it('a run on another course is not a Daily run', async () => {
     expect(await counted(ref.card, 'wall')).toEqual({});
@@ -112,6 +112,57 @@ describe('the daily in the funnel', () => {
   it('daily-wreck is a funnel event', async () => {
     const { PLAY_EVENTS } = await import('../../src/obs/signature.js');
     expect(PLAY_EVENTS).toContain('daily-wreck');
+  });
+});
+
+// 0384: done and miss also say which Daily it was (daily-done-<id> / daily-miss-<id>), so a miss rate can be read per goal.
+// The ids come from src/daily.js's OBJECTIVES; a Daily that isn't a counted event fails here.
+describe('the funnel names which Daily was met or missed', () => {
+  const daysOf = async () => {
+    const { OBJECTIVES, objectiveFor, DAY_MS } = await import('../../src/daily.js');
+    const out = new Map();
+    for (let d = 20500; out.size < OBJECTIVES.length && d < 22000; d++) {
+      const o = objectiveFor(d * DAY_MS + 3_600_000);
+      if (!out.has(o.id)) out.set(o.id, { obj: o, ms: d * DAY_MS + 3_600_000 });
+    }
+    expect(out.size).toBe(OBJECTIVES.length);   // every Daily is reached, so none is skipped silently
+    return [...out.values()];
+  };
+  const countedAt = async (ms, course, card) => {
+    const { obs } = await import('../../src/obs/index.js');
+    obs.sendEnabled = false;
+    obs.flush('test', { force: true });
+    createComeback({ mount: null, resultMount: null, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => ms })
+      .results({ inputLog: ref.log, course }, card);
+    const p = { ...obs.payload().play };
+    obs.flush('test', { force: true });
+    return p;
+  };
+  it('every Daily id is a counted event, both ways, and nothing else is', async () => {
+    const { OBJECTIVES } = await import('../../src/daily.js');
+    const { PLAY_EVENTS, DAILY_EVENTS } = await import('../../src/obs/signature.js');
+    const want = OBJECTIVES.flatMap((o) => [`daily-done-${o.id}`, `daily-miss-${o.id}`]);
+    expect([...DAILY_EVENTS].sort()).toEqual([...want].sort());
+    for (const n of want) expect(PLAY_EVENTS, n).toContain(n);
+  });
+  it('a landed card on each Daily plays exactly one of done-<id> / miss-<id>, beside done / miss', async () => {
+    const { evaluate } = await import('../../src/daily.js');
+    const missed = { ...ref.card, total: 40, facts: { ...ref.card.facts, padMiss: 9, contact: true } };
+    let met = 0, miss = 0;
+    for (const { obj, ms } of await daysOf()) {
+      for (const card of [ref.card, missed]) {
+        const ok = evaluate(obj, card, obj.course).ok;
+        const want = ok ? { 'daily-done': 1, [`daily-done-${obj.id}`]: 1 } : { 'daily-miss': 1, 'daily-run': 1, [`daily-miss-${obj.id}`]: 1 };
+        expect(await countedAt(ms, obj.course, card), obj.id).toEqual(want);
+        ok ? met++ : miss++;
+      }
+    }
+    expect(met).toBeGreaterThan(0);
+    expect(miss).toBeGreaterThan(0);
+  });
+  it('a wreck on each Daily counts daily-wreck only, no done-<id> or miss-<id>', async () => {
+    const card = { ...ref.card, verdict: 'Wrecked', total: 24.7, facts: { ...ref.card.facts, crashed: true, jumped: true } };
+    for (const { obj, ms } of await daysOf()) expect(await countedAt(ms, obj.course, card), obj.id).toEqual({ 'daily-wreck': 1 });
   });
 });
 

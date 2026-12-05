@@ -131,10 +131,15 @@ const RUN_COURSES = ['show', 'wall', 'lineup'];
 // touchdown's roll-out before the card is decided). From the run's own phase, never a clock; numbers only.
 export const QUIT_EVENTS = ['quit-runup', 'quit-climb', 'quit-air'];
 export const quitPhase = (run) => run?.phase === 'ramp' ? 'quit-climb' : ['air', 'landed', 'done'].includes(run?.phase) ? 'quit-air' : 'quit-runup';
+// 0384: done and miss also name the Daily (daily-done-<id> / daily-miss-<id>) so the miss rate reads per goal. The ids are
+// src/daily.js's OBJECTIVES ids, listed here because this file is the Worker's allow-list and the boot chunk's, and
+// daily.js would bring the judge and the coach's words into both; tests/unit/comeback.test.js fails if they drift.
+export const DAILY_IDS = ['mark-show', 'gas-show', 'soft-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'scratch-show'];
+export const DAILY_EVENTS = ['done', 'miss'].flatMap((k) => DAILY_IDS.map((id) => `daily-${k}-${id}`));
 export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COURSES.map((c) => `${k}-${c}`));
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
   'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
-  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS];
+  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
 // curl's side; the release; the Lineup's lift that never got over the roofs. Anything else (the mark, the gas, clean, no coach) is `other`.
