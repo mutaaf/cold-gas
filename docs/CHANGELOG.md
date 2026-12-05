@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-05 · #0341 · (#591) When you come back, the title shows your best on the event you've picked, in one quiet line beside its description: "Your best 71.4", with the flight tier named when it isn't the one you're about to fly. It follows the event tabs, only a landed run counts, and nothing appears until you've landed one.
 2026-12-04 · #0446–0447 · (#587) Behind the scenes: when a content blocker stops the site's analytics, the game no longer reports it as a game error, so the health digest only flags real faults. Nothing changes in play.
 2026-12-04 · #0443 · (#584) The Show's share card now shows the Show: your white car in the air over the parked row, braking toward the pad, with the Semi under it. Before, it sent the same upside-down ledge photo as the Wall. The Wall's and the Lineup's cards, and a wreck's, are unchanged.
 2026-12-04 · #0442 · (#583) A run that climbs to the ledge and never lets go now gets a sheet that says so: "THE SHOW · HUNG AT THE LEDGE" over "Stalled on the wall" (it printed the result twice), and the judges name the hang and the missing release ("Let go at the ledge") instead of telling a player who held all the way to "commit to the climb". Every other result the game words itself (a wreck, a splash, no climb, short of the row…) now names the event and what happened, and never repeats the verdict under it.
