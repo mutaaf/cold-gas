@@ -4,13 +4,13 @@
 //
 // Pure: the pick is a hash of the UTC day and the run's own length in ticks, never random per frame, so a sheet redrawn
 // shows the same letters and tests are stable, while two players' runs on the same day rarely share them. Nothing is
-// stored until the player posts. Our own words only (AGENTS.md §3.7): stunt-crew shorthand, no brand, team or company,
+// stored until the player taps Post. Our own words only (AGENTS.md §3.7): stunt-crew shorthand, no brand, team or company,
 // nothing rude (tests/unit/callsigns.test.js checks every entry).
 export const CALLSIGNS = Object.freeze([
-  'KRW', 'NOZ', 'VLV', 'LFT', 'RLL', 'SKD', 'DST', 'HSS', 'BRN', 'THR',
-  'APX', 'PAD', 'CRL', 'LDG', 'ROL', 'SPN', 'ARC', 'FLR', 'GLD', 'DRP',
-  'HNG', 'KCK', 'LIP', 'MRK', 'PSI', 'VNT', 'BLW', 'CLR', 'TRQ', 'YAW',
-  'PCH', 'FIN', 'DFT', 'RVT', 'SKM', 'TUK', 'BAR', 'LDR', 'HOP', 'JET',
+  'KRW', 'NOZ', 'VLV', 'LFT', 'RLL', 'SKD', 'DST', 'HSS', 'BRN', 'TIP',
+  'APX', 'PAD', 'CRL', 'LDG', 'ROL', 'SPN', 'ARC', 'FLR', 'RIM', 'DRP',
+  'SET', 'KCK', 'LIP', 'HUB', 'PSI', 'VNT', 'TOW', 'CLR', 'TRQ', 'YAW',
+  'LOB', 'FIN', 'DFT', 'RVT', 'SKM', 'TUK', 'BAR', 'LDR', 'HOP', 'JET',
 ]);
 
 const DAY_MS = 86_400_000;

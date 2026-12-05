@@ -1,6 +1,6 @@
 // Post to the board from the results (audit 2026-10-30): beside Retry, reachable without scrolling on a
-// phone. "Post · ABC" once initials are remembered on this device, the three letters right there the first
-// time; the rank inline once it's on ("Posted · #3 today"). And the one question before an unposted board
+// phone. "Post · ABC" with the initials remembered on this device, else three suggested letters (0364, below);
+// the rank inline once it's on ("Posted · #3 today"). And the one question before an unposted board
 // jump is thrown away: Home on the results (the top bar, the sheet, the theatre's bar, H) asks once,
 // inline, "Leave without posting?" Leave / Post. No browser dialogs.
 //
@@ -57,12 +57,15 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     if (!picks.has(run)) picks.set(run, callsignFor(run));
     return picks.get(run);
   };
-  const current = () => stored() || suggested(ctx().run);
+  // The letters last posted from this page: what a blocked localStorage can't remember for the next run.
+  let lastPosted = '';
+  const mine = () => stored() || lastPosted;
+  const current = () => mine() || suggested(ctx().run);
 
   const unposted = () => { const c = ctx(); return !!(c.eligible && c.run && postedRun !== c.run); };
   // Draw the control for the sheet on screen.
   function sync() {
-    const c = ctx(), ini = stored() || suggested(c.run);
+    const c = ctx(), own = mine(), ini = own || suggested(c.run);
     form.hidden = !c.eligible;
     form.dataset.state = !c.eligible ? '' : postedRun === c.run ? 'posted' : postingRun === c.run ? 'posting' : ini && !editing ? 'known' : 'new';
     const known = form.dataset.state === 'known' || form.dataset.state === 'posting';
@@ -73,9 +76,11 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     const rank = dryFor === c.run ? dryLabel : '';
     // "today" is dropped on a 320–360 px column (CSS), where the whole label would overflow the button.
     rankEl.replaceChildren(...(rank ? [` · ${rank.replace(/ today$/, '')}`, dayEl] : []));
-    btn.setAttribute('aria-label', `${known ? `Post to today’s board as ${ini.split('').join(' ')}` : 'Post to today’s board'}${rank ? `: ${rank}` : ''}`);
+    btn.setAttribute('aria-label', `${known ? `Post to today’s board as ${ini.split('').join(' ')}${own ? '' : ' (suggested letters)'}` : 'Post to today’s board'}${rank ? `: ${rank}` : ''}`);
     edit.hidden = form.dataset.state !== 'known';
-    leavePost.textContent = ini ? `Post · ${ini}` : 'Post';
+    // The question's Post sends what the button would: the open field's letters while it's open.
+    const leaveIni = field.hidden ? ini : clean(input.value);
+    leavePost.textContent = leaveIni.length === 3 ? `Post · ${leaveIni}` : 'Post';
   }
   // A new sheet: fresh message, the field closed, the question not yet asked.
   function reset() { msg.textContent = ''; editing = false; hideLeave(); sync(); askRank(); }
@@ -102,7 +107,7 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     if (postingRun === run) return;   // one request in flight: a double click (or Enter twice) posts once
     const initials = field.hidden ? current() : clean(input.value);
     if (initials.length !== 3) { msg.textContent = 'Three letters.'; editing = true; sync(); input.focus({ preventScroll: true }); return; }
-    store(initials); input.value = initials; editing = false;
+    store(initials); lastPosted = initials; input.value = initials; editing = false;
     postingRun = run;
     msg.textContent = 'Posting…';
     sync();
@@ -115,10 +120,9 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     sync();
   }
   form.addEventListener('submit', (e) => { e.preventDefault(); post(); });
-  input.addEventListener('input', () => { const v = clean(input.value); if (v !== input.value) input.value = v; });
+  input.addEventListener('input', () => { const v = clean(input.value); if (v !== input.value) input.value = v; if (!leave.hidden) sync(); });
   // Change: the field opens on the letters shown, selected, so typing replaces them (a suggestion or this device's own).
   edit.addEventListener('click', () => { input.value = current(); editing = true; sync(); input.focus(); input.select(); });
-  input.addEventListener('focus', () => input.select());
 
   // --- Leave without posting? ---
   function hideLeave() { leave.hidden = true; leaveThen = null; }

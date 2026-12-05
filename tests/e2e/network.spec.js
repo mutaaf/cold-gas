@@ -240,15 +240,21 @@ test('Home asks once before an unposted board jump is left; Escape stays', async
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.locator('.results .top-actions-row [data-home]').click();
   await expect(page.locator('[data-leave]')).toBeVisible();
+  // 0364: nothing remembered yet, so the question's Post names the button's suggested letters, the ones it would send.
+  const shown = (await page.locator('[data-r-post-ini]').textContent()).slice(3);
+  expect(shown).toMatch(/^[A-Z]{3}$/);
+  await expect(page.locator('[data-leave-post]')).toHaveText(`Post · ${shown}`);
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.keyboard.press('Escape');   // closes the question, stays
   await expect(page.locator('[data-leave]')).toBeHidden();
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.keyboard.press('KeyH');      // asked once already: H goes
   expect(await page.evaluate(() => window.__coldgas.S.mode)).toBe('title');
-  // A second jump: the question, then Leave.
+  // A second jump: the question, then Leave. (0364: initials remembered on this device win over any suggestion.)
+  await page.evaluate(() => localStorage.setItem('coldgas_initials', 'XYZ'));
   await flyJump();
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
+  await expect(page.locator('[data-r-post-btn]')).toHaveText(/^Post · XYZ/);
   await page.locator('.results .top-actions-row [data-home]').click();
   await page.locator('[data-leave-go]').click();
   expect(await page.evaluate(() => window.__coldgas.S.mode)).toBe('title');

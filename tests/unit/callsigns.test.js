@@ -6,9 +6,10 @@ import { CALLSIGNS, suggestCallsign, callsignFor } from '../../src/callsigns.js'
 import { BRANDS } from '../../src/build/quest-schema.js';
 
 // Three-letter strings a callsign must never be: makes and marques, broadcasters, companies, and the rude or hateful.
-const NEVER = new Set(('BMW KIA GMC RAM AMC AMG BYD NIO TVR VAZ UAZ ZIL GAZ JAC SEAT MINI ' +
-  'ABC BBC CBS CNN HBO NBC FOX ESPN KFC UPS DHL IBM AMD HTC SNK SEGA EA ' +
-  'ASS ARS FUK FUC FCK FKU KKK NIG NGR FAG GAY SEX CUM TIT TTS DIE KYS WTF STFU NAZ SS SSS POO PEE PIS XXX JEW GOD HOE SUX SUK DIK DIC COK GUN WAR KIL').split(' '));
+// (Tickers and short names count: MRK, THR, PCH, GLD, GAP were swapped out in review, and HNG, BLW read as slang.)
+const NEVER = new Set(('BMW KIA GMC RAM AMC AMG BYD NIO TVR VAZ UAZ ZIL GAZ JAC ' +
+  'ABC BBC CBS CNN HBO NBC FOX KFC UPS DHL IBM AMD HTC SNK MRK THR PCH GLD GAP ' +
+  'ASS ARS FUK FUC FCK FKU KKK NIG NGR FAG GAY SEX CUM TIT TTS DIE KYS WTF NAZ SSS POO PEE PIS XXX JEW GOD HOE SUX SUK DIK DIC COK GUN WAR KIL HNG BLW').split(' '));
 
 describe('callsigns (0364)', () => {
   it('has about forty, all different, each three capitals', () => {
@@ -18,6 +19,7 @@ describe('callsigns (0364)', () => {
   });
 
   it('never names a brand, a company or anything rude', () => {
+    for (const w of NEVER) expect(w).toMatch(/^[A-Z]{3}$/);   // the blocklist is the same shape as a callsign
     for (const c of CALLSIGNS) {
       expect(BRANDS.test(c), c).toBe(false);
       expect(NEVER.has(c), c).toBe(false);
