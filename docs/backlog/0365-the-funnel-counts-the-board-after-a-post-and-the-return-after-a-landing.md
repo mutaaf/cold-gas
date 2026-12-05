@@ -1,8 +1,8 @@
 ---
 id: 0365
 title: The funnel says whether a posted player opens the board and whether a landed player returns the next UTC day
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: engagement
 created: 2026-11-24
@@ -15,6 +15,8 @@ The funnel reads 4 `visit-return` in 14 days against 17 `visit-new` (24 %), and 
 a returning visit followed a landing, a Post or a Daily, so no retention ticket can be aimed. 0303 counts what is pressed
 on the card; this adds the two missing links, as counts only (no ids, no cookies beyond the existing local flags).
 Funnel number to move: it moves none by itself; it makes `visit-return` per `run-landed` readable.
+
+**Scout, 2026-12-05: promoted to ready.** Funnel this week: 1 human session on 12-04 (3 runs, 1 retry, 0 posts, 0 shares), 1 on 12-01 and 12-04 each a `visit-new`; 3 `visit-return` against 4 `visit-new` in 14 days. With one or two people a day, only a counted link from landing to return can tell us what brings anyone back.
 
 ## What
 - `src/main.js` / `src/obs`: when a visit is counted `visit-return`, also count exactly one of `return-after-landed`,
