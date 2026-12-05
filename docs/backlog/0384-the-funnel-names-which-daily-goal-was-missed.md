@@ -1,12 +1,12 @@
 ---
 id: 0384
 title: The funnel says which Daily goal was missed, so a 12-in-14 miss rate can be read as one hard goal or all of them
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-01
-pr:
+pr: 595
 by: scout
 ---
 
@@ -26,10 +26,13 @@ the digest's `players` block the way `COURSE_EVENTS` are (check what the Worker'
 frozen: if it must change, say so in the PR and stop at the `src/` side).
 
 ## Acceptance criteria
-- [ ] A landed run on the Daily's course counts exactly one of `daily-done-<id>` / `daily-miss-<id>`, beside the existing `daily-done` / `daily-miss`.
-- [ ] A wreck counts neither (0294 stands: `daily-wreck`).
-- [ ] The id set is derived from `src/daily.js`; a unit test fails if a Daily id is not a counted event.
-- [ ] No new network call or host; counts only; existing funnel events unchanged.
+- [x] A landed run on the Daily's course counts exactly one of `daily-done-<id>` / `daily-miss-<id>`, beside the existing `daily-done` / `daily-miss`.
+- [x] A wreck counts neither (0294 stands: `daily-wreck`).
+- [x] The id set is derived from `src/daily.js`; a unit test fails if a Daily id is not a counted event.
+  (Builder: the ids are listed in `src/obs/signature.js` (`DAILY_IDS`), not imported: that file is the Worker's allow-list and in
+  the boot chunk, and `src/daily.js` brings the judge and the coach's words with it. `tests/unit/comeback.test.js` fails CI the
+  moment the two lists differ, so a new Daily can't go uncounted, but it is a second edit.)
+- [x] No new network call or host; counts only; existing funnel events unchanged.
 
 ## Test plan
 Unit: for each objective, a met card and a missed card play the right pair of events and a wreck plays `daily-wreck` only

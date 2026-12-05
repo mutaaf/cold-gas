@@ -280,6 +280,7 @@ export function createComeback(o) {
       // before daily-miss existed; it is still counted on a miss for one release so the digest's history reads on.
       if (r.ok) obs.play('daily-done');
       else { obs.play('daily-miss'); obs.play('daily-run'); }
+      obs.play(`daily-${r.ok ? 'done' : 'miss'}-${obj.id}`);   // 0384: which Daily, so the miss rate reads per goal
       let text, next = '';
       if (r.ok) {
         const before = loadStreak(), s = complete(before, now());
