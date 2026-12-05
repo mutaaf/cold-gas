@@ -1,0 +1,12 @@
+00-title-first "COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW Watch the reference Practice Board CONTROLS One-thumb ASSIST On LEARN How to fly MORE WAYS TO PLAY DAILY · DEC 5 · THE SHOW Land within 11.5 ft of the mark Start a streak today Play today’s Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta"
+run {"course":"show","tier":"assist","verdict":"Perfect 10","total":97.3}
+after Home tap, mode results
+confirm []
+toTitle() → title
+show-title-back "COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs YOUR BEST 97.3 Jump THE SHOW Watch the reference Practice Board CONTROLS One-thumb ASSIST On LEARN How to fly MORE WAYS TO PLAY DAILY · DEC 5 · THE SHOW ✓ DONE Land within 11.5 ft of the mark 1-day streak Play again Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta"
+run {"course":"lineup","tier":"assist","verdict":"Stuck it","total":91.7}
+after Home tap, mode results
+confirm ["Total 91.7/100, verdict \"Stuck it\".\nJudges: The Engineer 9.5, The Coordinator 8.8, The Designer 9.2.\nCategories (0-10): height 7.6, rotation 8.4, clearance 9.7, landing 10, precision 9.9, efficiency 8.9, damage 10.\nLaunch 28 km/h; apex 8.1 m (3.9 m over the semi); roll 360 degrees (1 rotation).\nClosest clearance over the roofs 1.3 m.\nTouchdown sink 0.8 m/s, tilt 0.2 degrees, heading 0 degrees, four wheels within 8 ms; 0.9 m from the mark.\nAir left 58%.\nDamage sensor: 0% damage, 100% intact."]
+toTitle() → title
+lineup-title-back "COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup No ramp · lift over five EVs · 360° roll YOUR BEST 91.7 Jump THE LINEUP Watch the reference Practice Board CONTROLS One-thumb ASSIST On LEARN How to fly MORE WAYS TO PLAY DAILY · DEC 5 · THE SHOW ✓ DONE Land within 11.5 ft of the mark 1-day streak Play again Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta"
+errs []
