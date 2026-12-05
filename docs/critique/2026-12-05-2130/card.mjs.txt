@@ -1,0 +1,50 @@
+// Critic 2026-12-05 21:30, 0443 re-review: production. Each reference flown to its sheet (Assist, stepped), Share tapped
+// D s after the sheet opened, the card JPEG saved, then redrawn with the car hidden and the car's pixels measured
+// (0441's carLuma, as docs/shots/0443/card.mjs). Adds what 0443's criteria ask that its own probe didn't print: the parked
+// row's five roof centres (SHOW_BOXES, from the course data) projected through S.cardShot.camera into the card's window,
+// counted inside it and below the car's box centre. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { carLuma } from '/home/user/cold-gas/scripts/look-measure.mjs';
+import { SHOW_BOXES } from '/home/user/cold-gas/src/sim/courses.js';
+const sharp = createRequire('/home/user/cold-gas/package.json')('sharp');
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const ROW = SHOW_BOXES.map((b) => [0, b.h, b.cz]);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const VIEWS = { phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }, desk: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 } };
+for (const [vn, course, delay] of [['phone', 'show', 1], ['phone', 'show', 10], ['phone', 'wall', 1], ['desk', 'show', 1]]) {
+  const opts = VIEWS[vn]; const c = await b.newContext(opts), p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} navigator.canShare = () => true; navigator.share = async (d) => { const f = d.files[0]; window.__card = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); }; });
+  await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+  await p.goto(`${URL}?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  const res = await p.evaluate(() => { const g = window.__coldgas, S = g.S; g.setTier('assist', { persist: false }); S.holdLive = true; g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 20000 && !S.card; i++) g.liveStep(1 / 60); S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; return { verdict: S.card?.verdict, total: S.card?.total }; });
+  await p.waitForTimeout(delay * 1000);
+  const btn = p.locator('[data-screen="results"] [data-share]').first();
+  await (opts.hasTouch ? btn.tap() : btn.click());
+  await p.waitForFunction(() => window.__card, null, { timeout: 60000 });
+  const shown = await p.evaluate(() => window.__card);
+  const info = await p.evaluate((ROW) => { const g = window.__coldgas, c = g.cardShot(), { camera, pos, quat, w, h } = c, f = g.S.run.frames[c.frame];
+    const s = Math.max(1080 / w, 860 / h), W = w * s, H = h * s, ox = (1080 - W) / 2, oy = Math.min(0, (860 - H) * 0.4);
+    camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    const px = (v) => [((v.x + 1) / 2 * w) * s + ox, ((1 - v.y) / 2 * h) * s + oy];
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) { const [a, bb] = px(pos.clone().set(i & 1 ? 1.0 : -1.0, i & 2 ? 0.75 : -0.40, i & 4 ? 2.2 : -2.13).applyQuaternion(quat).add(pos).project(camera)); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, bb); y1 = Math.max(y1, bb); }
+    const cy = (y0 + y1) / 2; const row = ROW.map(([x, y, z]) => px(pos.clone().set(x, y, z).project(camera)).map(Math.round));
+    const rowIn = row.filter(([a, bb]) => a >= 0 && a <= 1080 && bb >= 0 && bb <= 860).length, rowBelow = row.filter(([a, bb]) => a >= 0 && a <= 1080 && bb >= 0 && bb <= 860 && bb > cy).length;
+    return { frame: c.frame, posVsFrame: [+pos.y.toFixed(2), +f[1].toFixed(2), +pos.z.toFixed(2), +f[2].toFixed(2)], y: +f[1].toFixed(1), z: +f[2].toFixed(1), up: +(1 - 2 * (f[3] * f[3] + f[5] * f[5])).toFixed(2),
+      box: [x0, y0, x1, y1].map(Math.round), hFrac: +((y1 - y0) / 860).toFixed(2), inside: x0 >= 0 && x1 <= 1080 && y0 >= 0 && y1 <= 860, row, rowIn, rowBelow }; }, ROW);
+  await p.evaluate(() => { window.__card = null; window.__coldgas.carRoot.visible = false; return window.__coldgas.redrawCard(); });
+  await (opts.hasTouch ? btn.tap() : btn.click());
+  await p.waitForFunction(() => window.__card, null, { timeout: 60000 });
+  const hidden = await p.evaluate(() => { window.__coldgas.carRoot.visible = true; return window.__card; });
+  const rgba = async (u) => sharp(Buffer.from(u.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const A = await rgba(shown), B = await rgba(hidden), [bx0, by0, bx1, by1] = info.box;
+  info.carLuma = carLuma(A.data, B.data, A.info.width, A.info.height, { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 });
+  writeFileSync(`${OUT}/${vn}-${course}-${delay}s.jpg`, Buffer.from(shown.split(',')[1], 'base64'));
+  console.log(vn, course, `${delay}s`, JSON.stringify({ res, ...info, errs }));
+  await c.close();
+}
+await b.close();

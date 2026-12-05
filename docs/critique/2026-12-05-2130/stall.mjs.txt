@@ -1,0 +1,43 @@
+// Critic 2026-12-05 21:30, 0442 re-review: production, first visit, 390×844: a CDP touch holds the one-thumb pad from GO
+// and never lets go. Twice: with the judges live, and with /api/judge aborted (the game's own words, 0442's fix).
+// (A first pass also held ArrowUp at 1280×720; that run let go and landed Rough 71.7, see stall.out.txt.) The sim is stepped 1/60 s in short
+// evaluates (the page's per-frame work runs between them), as #573's stall.mjs. Reads the card's facts and every word on
+// the sheet with MORE / What happened open. Only scores and obs POSTs are stubbed (LESSONS 2026-11-26). argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const run of ['phone', 'phone-local']) {
+  const dev = 'phone';
+  const c = await b.newContext(dev === 'phone' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+  await p.route('**/coldgas/api/scores**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+  await p.route('**/coldgas/api/obs**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+  if (run === 'phone-local') await p.route('**/coldgas/api/judge**', (r) => r.abort());
+  await p.goto(URL, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  const course = await p.evaluate(() => window.__coldgas.stage.course);
+  if (dev === 'phone') await p.locator('[data-start]').tap(); else await p.locator('[data-start]').click();
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 20000 });
+  let cdp;
+  if (dev === 'phone') { cdp = await c.newCDPSession(p); const bx = await p.locator('[data-onethumb]').boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bx.x + bx.width / 2, y: bx.y + bx.height / 2, id: 1 }] }); }
+  else await p.keyboard.down('ArrowUp');
+  let shot = false;
+  for (let i = 0; i < 500; i++) { const m = await p.evaluate(() => { const g = window.__coldgas, S = g.S; for (let k = 0; k < 15 && S.mode === 'live'; k++) g.liveStep(1 / 60); return { mode: S.mode, t: S.run?.tick / 240 }; });
+    if (!shot && m.t > 20) { await p.screenshot({ path: `${OUT}/${run}-hang.jpg`, type: 'jpeg', quality: 82 }); shot = true; }
+    if (m.mode !== 'live') break; await p.waitForTimeout(5); }
+  if (dev === 'phone') await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await p.keyboard.up('ArrowUp');
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 });
+  await p.waitForTimeout(5000);
+  const card = await p.evaluate(() => { const S = window.__coldgas.S, f = S.card.facts; return { verdict: S.card.verdict, total: S.card.total, jumped: f.jumped, progressPct: f.progressPct, entryKmh: f.entryKmh, height: f.height, t: +(S.run.tick / 240).toFixed(1) }; });
+  await p.screenshot({ path: `${OUT}/${run}-sheet.jpg`, type: 'jpeg', quality: 82 });
+  for (const sel of ['[data-r-more]']) { const L = p.locator(sel); for (let k = 0; k < await L.count(); k++) { const el = L.nth(k); if (await el.isVisible()) await (dev === 'phone' ? el.tap() : el.click()).catch(() => {}); await p.waitForTimeout(600); } }
+  await p.waitForTimeout(1500);
+  const words = await p.evaluate(() => ({ eyebrow: document.querySelector('[data-r-headline]')?.innerText, verdict: document.querySelector('[data-r-verdict]')?.innerText,
+    sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ') }));
+  await p.screenshot({ path: `${OUT}/${run}-more.jpg`, type: 'jpeg', quality: 82, fullPage: true });
+  console.log(run, course, 'card', JSON.stringify(card)); console.log(run, 'words', JSON.stringify(words)); console.log(run, 'errs', JSON.stringify(errs));
+  await c.close();
+}
+await b.close();
