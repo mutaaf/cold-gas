@@ -190,11 +190,20 @@ test('double-click Post posts once, with the run\'s telemetry and no score', asy
   // (On a desktop the theatre plays beside the sheet; Post is reachable while it does.)
   const btn = page.locator('[data-r-post-btn]');
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveText('Post · would be #1 today', { timeout: 10_000 });
+  // 0364: nothing remembered on this device, so the button carries the crew's three suggested letters.
+  await expect(btn).toHaveText(/^Post · [A-Z]{3} · would be #1 today$/, { timeout: 10_000 });
+  const suggestion = (await btn.textContent()).slice(7, 10);
   expect(drySent).toMatchObject({ course: 'show', dry: true });
   expect(drySent).not.toHaveProperty('total');
   expect(drySent).not.toHaveProperty('initials');
-  await page.locator('#initials').fill('abc');
+  // Change opens the field on the suggestion, selected: typing replaces it.
+  await page.locator('[data-r-post-edit]').click();
+  const input = page.locator('#initials');
+  await expect(input).toBeFocused();
+  expect(await input.evaluate((el) => [el.value, el.selectionStart, el.selectionEnd])).toEqual([suggestion, 0, 3]);
+  await page.keyboard.type('abc');
+  await expect(input).toHaveValue('ABC');
+  await expect(btn).toHaveText('Post · would be #1 today');
   await btn.dblclick();
   await expect(page.locator('[data-r-submit-msg]')).toHaveText('Posted · #3 today', { timeout: 10_000 });
   await expect(btn).toBeHidden();

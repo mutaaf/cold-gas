@@ -73,7 +73,8 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
   });
 }
 
-// The other side (0141 unchanged): the same reference flown clean as the player's own jump keeps Post and its rank.
+// The other side (0141 unchanged): the same reference flown clean as the player's own jump keeps Post and its rank, and
+// (0364) on fresh storage that Post is one tap with three suggested letters.
 // Ticket 0272, folded in here so the suite's test count (and CI's shard cut) stays put: first a run that never leaves the
 // wall (the Show with nothing held: "No climb", ≈ 12 points). It is no mark: the run line is neutral ("No jump · not a mark
 // yet"), never the "first mark" pill, and it isn't kept as this device's best. So the landed reference flown next reads
@@ -83,9 +84,12 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    const sent = [];
     await page.route(/\/api\/scores$/, (route) => {
       if (route.request().method() !== 'POST') return route.continue();
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, dry: true, card: { total: 90 }, course: 'show', tier: 'assist' }) });
+      const body = route.request().postDataJSON();
+      if (body?.dry !== true) sent.push(body);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, ...(body?.dry === true ? { dry: true } : {}), card: { total: 90 }, course: 'show', tier: 'assist' }) });
     });
     await page.route(/\/api\/judge\/stream$/, (route) => route.abort());
     await page.goto('/coldgas/?gfx=low&course=show');
@@ -123,6 +127,33 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     expect(await line()).toEqual({ state: 'first', text: 'Your first mark on this event' });
     await expect(page.locator('[data-r-post-btn]')).toBeVisible();
     await expect(page.locator('[data-r-post-rank]')).toContainText('would be #1', { timeout: 10_000 });
+    // 0364: a first Post is one tap. Fresh storage (nothing remembered on this device): the button already carries three
+    // suggested letters, the field stays shut (no keyboard), and one tap posts them, counted once, and remembers them.
+    const before = await page.evaluate(() => {
+      const input = document.querySelector('#initials');
+      window.__iniFocused = false;
+      input.addEventListener('focus', () => { window.__iniFocused = true; });
+      return {
+        stored: localStorage.getItem('coldgas_initials'), focused: document.activeElement === input,
+        field: !document.querySelector('[data-r-post-field]').hidden, edit: !document.querySelector('[data-r-post-edit]').hidden,
+        ini: document.querySelector('[data-r-post-ini]').textContent,
+      };
+    });
+    expect(before.stored).toBe(null);
+    expect(before.focused).toBe(false);
+    expect(before.field).toBe(false);
+    expect(before.edit).toBe(true);   // Change: type your own instead
+    expect(before.ini).toMatch(/^ · [A-Z]{3}$/);
+    const suggestion = before.ini.slice(3);
+    await page.locator('[data-r-post-btn]').click();
+    await expect(page.locator('[data-r-submit-msg]')).toHaveText('Posted · #1 today', { timeout: 10_000 });
+    expect(sent.length).toBe(1);
+    expect(sent[0].initials).toBe(suggestion);
+    const after = await page.evaluate(() => ({
+      stored: localStorage.getItem('coldgas_initials'), focused: window.__iniFocused,
+      post: window.__coldgas.obs.payload().play.post,
+    }));
+    expect(after).toEqual({ stored: suggestion, focused: false, post: 1 });
     expect(errors).toEqual([]);
     await page.close();
   });
