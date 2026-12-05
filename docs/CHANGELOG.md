@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-05 · #0364 · (#592) Your first Post is one tap: after a landed jump the button already reads "Post · RLL", three letters the crew suggests for that run, so you can go on the board without typing. Tap Change to use your own letters instead; once you've posted, your letters are remembered and always used.
 2026-12-05 · #0341 · (#591) When you come back, the title shows your best on the event you've picked, in one quiet line beside its description: "Your best 71.4", with the flight tier named when it isn't the one you're about to fly. It follows the event tabs, only a landed run counts, and nothing appears until you've landed one.
 2026-12-04 · #0446–0447 · (#587) Behind the scenes: when a content blocker stops the site's analytics, the game no longer reports it as a game error, so the health digest only flags real faults. Nothing changes in play.
 2026-12-04 · #0443 · (#584) The Show's share card now shows the Show: your white car in the air over the parked row, braking toward the pad, with the Semi under it. Before, it sent the same upside-down ledge photo as the Wall. The Wall's and the Lineup's cards, and a wreck's, are unchanged.

@@ -1,12 +1,12 @@
 ---
 id: 0364
 title: A first Post is one tap: three suggested letters are already in the field, selected, so typing replaces them
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-11-24
-pr:
+pr: 592
 by: scout
 ---
 
@@ -31,10 +31,18 @@ Funnel number to move: `post` per `run-landed` (today 0 of 21).
 - No change to `src/worker/`, to eligibility (`postEligible`) or to the wreck rule (no Post on a crash).
 
 ## Acceptance criteria
-- [ ] Fresh storage, 390×844 touch, after a landed board jump: the form shows a three-letter suggestion, no keyboard is raised, and one tap on Post sends it (`post` counted once, row shown as "Posted · #n").
-- [ ] Typing in the field replaces the suggestion; `Change` still works; stored initials from an earlier session win over any suggestion.
-- [ ] A suggestion is always `/^[A-Z]{3}$/` and never a real-brand or offensive string (unit test over the whole list against the repo's existing word filter).
-- [ ] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
+- [x] Fresh storage, 390×844 touch, after a landed board jump: the form shows a three-letter suggestion, no keyboard is raised, and one tap on Post sends it (`post` counted once, row shown as "Posted · #n").
+- [x] Typing in the field replaces the suggestion; `Change` still works; stored initials from an earlier session win over any suggestion.
+- [x] A suggestion is always `/^[A-Z]{3}$/` and never a real-brand or offensive string (unit test over the whole list against the repo's existing word filter).
+- [x] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
+
+**Builder, 2026-12-05 (#592):** the suggestion takes the remembered-initials layout ("Post · RLL", field shut, `Change`
+beside it), the layout the audits already pass with a returning poster, rather than a prefilled open field: nothing to focus, so
+no keyboard. `Change` opens the field on the letters shown, selected, so typing replaces them. The pick is
+`src/callsigns.js` (40 crew callsigns, FNV-1a of the UTC day and the run's ticks, fixed per run while its sheet is up); nothing
+is stored until a post. `BRANDS` is now exported from `src/build/quest-schema.js` so the unit test checks every callsign with it,
+plus a list of three-letter marques, companies and rude strings. Note: on a player's first three runs the calm sheet (0199)
+still keeps Post under More; that is unchanged here.
 
 ## Test plan
 Unit: suggestion list shape and filter; deterministic for a fixed day/run. e2e (extend `tests/wreck-post.spec.js` style): fresh storage, land, one tap, assert the request body's `initials` and that no `input:focus` happened.

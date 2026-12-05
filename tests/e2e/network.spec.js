@@ -190,11 +190,20 @@ test('double-click Post posts once, with the run\'s telemetry and no score', asy
   // (On a desktop the theatre plays beside the sheet; Post is reachable while it does.)
   const btn = page.locator('[data-r-post-btn]');
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveText('Post · would be #1 today', { timeout: 10_000 });
+  // 0364: nothing remembered on this device, so the button carries the crew's three suggested letters.
+  await expect(btn).toHaveText(/^Post · [A-Z]{3} · would be #1 today$/, { timeout: 10_000 });
+  const suggestion = (await btn.textContent()).slice(7, 10);
   expect(drySent).toMatchObject({ course: 'show', dry: true });
   expect(drySent).not.toHaveProperty('total');
   expect(drySent).not.toHaveProperty('initials');
-  await page.locator('#initials').fill('abc');
+  // Change opens the field on the suggestion, selected: typing replaces it.
+  await page.locator('[data-r-post-edit]').click();
+  const input = page.locator('#initials');
+  await expect(input).toBeFocused();
+  expect(await input.evaluate((el) => [el.value, el.selectionStart, el.selectionEnd])).toEqual([suggestion, 0, 3]);
+  await page.keyboard.type('abc');
+  await expect(input).toHaveValue('ABC');
+  await expect(btn).toHaveText('Post · would be #1 today');
   await btn.dblclick();
   await expect(page.locator('[data-r-submit-msg]')).toHaveText('Posted · #3 today', { timeout: 10_000 });
   await expect(btn).toBeHidden();
@@ -231,15 +240,21 @@ test('Home asks once before an unposted board jump is left; Escape stays', async
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.locator('.results .top-actions-row [data-home]').click();
   await expect(page.locator('[data-leave]')).toBeVisible();
+  // 0364: nothing remembered yet, so the question's Post names the button's suggested letters, the ones it would send.
+  const shown = (await page.locator('[data-r-post-ini]').textContent()).slice(3);
+  expect(shown).toMatch(/^[A-Z]{3}$/);
+  await expect(page.locator('[data-leave-post]')).toHaveText(`Post · ${shown}`);
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.keyboard.press('Escape');   // closes the question, stays
   await expect(page.locator('[data-leave]')).toBeHidden();
   expect(['results', 'replay']).toContain(await page.evaluate(() => window.__coldgas.S.mode));
   await page.keyboard.press('KeyH');      // asked once already: H goes
   expect(await page.evaluate(() => window.__coldgas.S.mode)).toBe('title');
-  // A second jump: the question, then Leave.
+  // A second jump: the question, then Leave. (0364: initials remembered on this device win over any suggestion.)
+  await page.evaluate(() => localStorage.setItem('coldgas_initials', 'XYZ'));
   await flyJump();
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
+  await expect(page.locator('[data-r-post-btn]')).toHaveText(/^Post · XYZ/);
   await page.locator('.results .top-actions-row [data-home]').click();
   await page.locator('[data-leave-go]').click();
   expect(await page.evaluate(() => window.__coldgas.S.mode)).toBe('title');
