@@ -6,7 +6,7 @@ priority: P1
 size: S
 lens: engagement
 created: 2026-11-24
-pr:
+pr: 592
 by: scout
 ---
 
@@ -36,7 +36,7 @@ Funnel number to move: `post` per `run-landed` (today 0 of 21).
 - [x] A suggestion is always `/^[A-Z]{3}$/` and never a real-brand or offensive string (unit test over the whole list against the repo's existing word filter).
 - [x] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
 
-**Builder, 2026-12-05 (#PRNUM):** the suggestion takes the remembered-initials layout ("Post · RLL", field shut, `Change`
+**Builder, 2026-12-05 (#592):** the suggestion takes the remembered-initials layout ("Post · RLL", field shut, `Change`
 beside it), the layout the audits already pass with a returning poster, rather than a prefilled open field: nothing to focus, so
 no keyboard. `Change` opens the field on the letters shown, selected, so typing replaces them. The pick is
 `src/callsigns.js` (40 crew callsigns, FNV-1a of the UTC day and the run's ticks, fixed per run while its sheet is up); nothing
