@@ -57,6 +57,14 @@ const measure = (page) => page.evaluate(() => {
     out,
     card: card && { h: card.getBoundingClientRect().height, head: vis(card.querySelector('.xc-k')), goal: vis(card.querySelector('.xc-goal')),
       streak: vis(card.querySelector('.xc-streak')), play: vis(card.querySelector('[data-daily-play]')), label: card.getAttribute('aria-label') },
+    // A short column steps the tagline aside: it is measured shown there too, at that width (a 320 px phone that is tall enough shows it).
+    tagline: (() => {
+      const el = document.querySelector('.title .tagline'), shown = vis(el);
+      if (!shown) el.style.setProperty('display', 'block', 'important');
+      const lines = Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      el.style.removeProperty('display');
+      return { text: el.textContent.trim(), shown, lines };
+    })(),
     titleTop: document.querySelector('[data-screen="title"]').getBoundingClientRect().top,
     barBottom: Math.max(...[...document.querySelectorAll('.top-actions > *')].filter(vis).map((e) => e.getBoundingClientRect().bottom)),
   };
@@ -101,6 +109,10 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['1280x720', DESKTOP], ['32
     }
     expect(overlaps(m.out)).toEqual([]);
     expect(m.titleTop).toBeGreaterThanOrEqual(m.barBottom - 1);   // the title never rises under the top bar
+    // 0444: the one sentence every visitor reads names both outcomes (Wreck Club: the crash is the punchline), in no more
+    // lines than the old "Stick the landing." took at this width: one (a 568 px column still steps it aside, as before).
+    expect(m.tagline.text).toMatch(/stick it.*wreck it/i);
+    expect(m.tagline.lines).toBe(1);
     await expect(page.locator('[data-title-pb]')).toBeHidden();   // 0341: a fresh device has no best to beat
 
     // One WebGL page at a time: a second boot beside a live 1280x720 title missed its physics wait on a CI runner (#413).

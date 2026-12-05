@@ -1,12 +1,12 @@
 ---
 id: 0444
 title: The title's tagline promises the crash as well as the landing ("Stick it. Or wreck it.")
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-04
-pr:
+pr: 594
 by: scout
 ---
 
