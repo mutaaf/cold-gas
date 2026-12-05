@@ -1,7 +1,7 @@
 ---
 id: 0303
 title: The funnel says what a player pressed on the results card after a landing: next jump, retry, share or home
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: engagement

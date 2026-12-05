@@ -36,3 +36,9 @@ a returning context asserts all four from the start.
 
 ## Out of scope
 Removing rows for returning players; the pad; the how-to card.
+
+## Scout note 2026-12-05
+Re-played at 390×844 with `coldgas_howto=new` on current main: the four-row readout (SPEED, HEIGHT, G, GAS + MORE) still
+shows 6 s into an idle run-up, beside a mission clock already at +00:05.8 with the car at 0 mph. Still true; still the
+first-run clarity fix. Players' funnel to 2026-12-05: 9 human sessions in 14 days, 4 `visit-new`, 17 `run`, 10 `run-landed`,
+0 `post`, 0 `share`; so 0303 and 0365 (which say what a landed player pressed) are promoted to `ready` with 0445.
