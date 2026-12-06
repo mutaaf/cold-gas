@@ -556,7 +556,7 @@ function startRunNow(kind = 'jump', quick = false) {
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
   const fresh = kind === 'jump' && firstRun();
-  // 0265: a newcomer's run-up shows one number, the speed, in the HUD's line; the rest comes up at launch (syncRunup).
+  // 0265: a newcomer's run-up shows one number, the speed, in the HUD's line; the rest comes up at launch (liveStep's phase change).
   ui.screens.hud.toggleAttribute('data-runup', fresh);
   setMode('countdown'); S.countT = 0; S.countLen = fresh ? FIRST_COUNT : quick ? 1 : 3; S.countWord = fresh ? 'Go' : 'Ready'; S.acc = 0; S.card = null; S.words = null; S.prevPhase = '';
   S.impacts = 0; S.impact = null;

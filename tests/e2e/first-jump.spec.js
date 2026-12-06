@@ -137,7 +137,7 @@ test('phone, one thumb: each hint at its beat and gone once done, then the first
     for (let i = 0; i < 10; i++) g.liveStep(0.05);
     g.S.holdLive = false;
     return [window.padText(), window.stripShown()];
-  })).toEqual([['Hold', 'Climb'], expect.arrayContaining(['spd', 'alt', 'g', 'n2'])]);   // 0265: and the whole line from the start
+  })).toEqual([['Hold', 'Climb'], ['spd', 'alt', 'g', 'n2']]);   // 0265: and the whole line from the start
   await page.evaluate(() => window.__coldgas.toTitle());
   await expect(page.locator('[data-screen="title"]')).not.toHaveAttribute('data-first', '');
   expect(errors).toEqual([]);
