@@ -6,7 +6,7 @@ priority: P2
 size: S
 lens: player-feel
 created: 2026-11-16
-pr:
+pr: 603
 by: scout
 ---
 
