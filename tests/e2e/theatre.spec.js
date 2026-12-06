@@ -338,9 +338,11 @@ for (const c of ECHO_CASES) {
     await expect.poll(() => page.evaluate(() => window.__coldgas.S.words?.headline), { timeout: 60_000 }).toBe(own);
     await expect(page.locator('[data-r-headline]')).toHaveText(own, { timeout: 60_000 });
     await expect(page.locator('[data-r-verdict]')).toHaveText(c.verdict);
-    // The calm first-visit sheet keeps the receipt under More.
-    if (c.phone && await page.locator('[data-r-more]').isVisible()) await page.locator('[data-r-more]').tap();
+    // The calm first-visit sheet keeps the receipt under More; a returning sheet shows it. Either way the player sees it.
+    const more = page.locator('[data-r-more]');
+    if (c.phone && await more.isVisible()) await more.tap();
     await expect(page.locator('[data-rc-replaced]')).toHaveText(ECHO_REPLACED, { timeout: 60_000 });
+    await expect(page.locator('[data-rc-replaced]')).toBeVisible();
     // Never typed, not even its first words ("THE LINEUP STUCK" may become the echo).
     const seen = await page.evaluate(() => [...window.__eyebrows]);
     expect(seen.filter((t) => /STUCK|DELIVERS|PERFECT TEN/.test(t)), seen.join(' | ')).toEqual([]);

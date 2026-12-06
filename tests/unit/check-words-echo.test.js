@@ -176,6 +176,13 @@ describe('0448: a headline that holds the verdict is swapped, not only one that 
     ['THE SHOW STALLS ON WALL', B.stall],
     ['THE SHOW STALL FAILURE', B.stall],
     ['ROUGH LANDING AFTER', B.rough],
+    // Self-review: "it" on either side, a possessive event name, "-es" and irregular verbs.
+    ['THE SHOW STUCK IT CLEAN', B.stuck],
+    ["THE SHOW'S PERFECTION", B.perfect],
+    ['THE SHOW’S PERFECT 10 RUN', B.perfect],
+    ['THE SHOW STICKS THE LANDING', B.stuck],
+    ['THE LINEUP CRASHES', bend(CARDS.lineup, { crashed: true }, 'Crash')],
+    ['THE LINEUPS STUCK THE LANDING', CARDS.lineup],
   ];
   for (const [line, card] of SWAP) {
     it(`swapped: "${line}" over "${card.verdict}"`, () => {
@@ -202,6 +209,20 @@ describe('0448: a headline that holds the verdict is swapped, not only one that 
       expect(faithfulWords(words(line), card, localWords, userPrompt(card)).replaced).toEqual([]);
     });
   }
+  it('on the Lineup a streaming "LINE" waits for its next word (it may be "LINE UP"), so a shown line is never taken back', () => {
+    const card = CARDS.lineup, line = 'A BOLD LINE UP STUCK IT';
+    const live = (h) => liveFaithful({ headline: h, engineer: '', coordinator: '', designer: '' }, card, userPrompt(card)).headline;
+    const seen = [];
+    for (let i = 1; i <= line.length; i++) seen.push(live(line.slice(0, i)));
+    for (let i = 1; i < seen.length; i++) if (seen[i - 1]) expect(seen[i].startsWith(seen[i - 1]), `${seen[i - 1]} → ${seen[i]}`).toBe(true);
+  });
+  it('no local headline is an echo of its own verdict, on any branch', () => {
+    const VERDICTS = ['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Survived', 'Rolled over', 'Crash', 'Contact', 'Wrecked', 'Splash', 'No jump', 'Short of the row', 'Fell off the wall', 'Stalled on the wall', 'No climb', 'Came down on the deck', 'No trick'];
+    for (const [id, card] of Object.entries(CARDS)) for (const verdict of VERDICTS) {
+      const c = bend(card, {}, verdict), own = localWords(c).headline;
+      expect(echoesVerdict(own, c), `${id} ${verdict}: ${own}`).toBe(false);
+    }
+  });
   it('the docked strip never types "THE SHOW STUCK THE LANDING", while it streams or once closed', () => {
     const card = B.stuck, line = 'THE SHOW STUCK THE LANDING';
     const live = (w, done = false) => liveFaithful({ headline: '', engineer: '', coordinator: '', designer: '', ...w }, card, userPrompt(card), done).headline;
