@@ -79,3 +79,6 @@ player reads; it isn't a measured leak.
 ## Out of scope
 - The prompt and the model (0195 and 0235 are the operator's). This is the game's guard on what it shows.
 - Remarks other than the headline. A judge may still say "stuck it" in a sentence.
+
+## Critic re-review (2026-12-06 04:00)
+Passes. Production carries #601's guard (the filler set is in the live `later-*.js` chunk). The five echoes players saw since 12-03 all swap under main's `echoesVerdict`, and the two controls are kept (`docs/critique/2026-12-06-0400/echo-check.out.txt`). A real-time 390×844 Show landing on production after the deploy read "THE SHOW SUCCESSFUL STUNT" over "Stuck it" (`docs/critique/2026-12-06-0400/rereview/99-sheet.jpg`).

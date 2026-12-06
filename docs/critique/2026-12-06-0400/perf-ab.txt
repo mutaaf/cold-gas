@@ -1,0 +1,9 @@
+# perf A/B, same box, vite preview (uncompressed, so absolute numbers sit above production's), scripts/perf.mjs <url> <label> 2
+## old = 4bff09a (12-04 04:00 critique's main)
+desktop runs [fcp, usable, firstFrame]: [[520,1090,8379],[1452,2130,8426]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[15901,22638,22269],[16144,22602,22261]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[912,7123,12859],[916,7085,13261]]
+## new = 494162c (main today; production's entry hash)
+desktop runs [fcp, usable, firstFrame]: [[152,918,7476],[1464,2005,8036]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[15864,22517,22302],[16132,22794,22268]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[932,7048,13055],[900,7039,12565]]
