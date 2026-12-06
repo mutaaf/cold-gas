@@ -284,3 +284,68 @@ test('0282 phone 390×844, first visit: the calm sheet never types the wrong num
   expect(errors).toEqual([]);
   await page.close();
 });
+
+// 0448: a model eyebrow that only adds a verb to the verdict ("THE SHOW STUCK THE LANDING" over "Stuck it", production
+// 2026-12-03..05) is the verdict twice: the sheet shows the game's own line there, the receipt says why, and the docked
+// strip never types the echo. The reference Lineup reads "Stuck it" and the reference Show "Perfect 10".
+const ECHO_REPLACED = '1 remark replaced with the game’s own line: it only repeated the verdict';
+const echoed = (headline) => {
+  const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
+  const words = { headline, engineer: 'Touchdown sink rate of 0.8 m/s was excellent.', coordinator: 'Pure nerve over the row.', designer: 'Clean lines with gas to spare.', source: 'ai' };
+  const raw = `HEADLINE: ${words.headline}\nENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
+  const tokens = raw.match(/[\s-]?[^\s-]+/g);
+  return ev('verify', { ticks: 2400, ms: 30, card: { total: 90 } })
+    + ev('prompt', { provider: 'edge', providerLabel: 'Free', vendor: 'Workers AI', model: '@cf/test/model', where: 'Cloudflare edge', system: 's', user: 'u', inTokensEst: 600 })
+    + tokens.map((t) => ev('token', { t })).join('')
+    + ev('done', { words, raw, inTokens: 600, outTokens: tokens.length, ttftMs: 300, totalMs: 900, tokensPerSec: 40, neurons: 13, costUsd: null });
+};
+const watchEyebrow = (page) => page.evaluate(() => {
+  window.__eyebrows = new Set();
+  const el = document.querySelector('[data-r-headline]');
+  const note = () => window.__eyebrows.add(el.textContent);
+  new MutationObserver(note).observe(el, { subtree: true, childList: true, characterData: true });
+});
+const ECHO_CASES = [
+  { name: '390×844 touch, the Lineup', course: 'lineup', verdict: 'Stuck it', headline: 'THE LINEUP STUCK THE LANDING', phone: true },
+  { name: '1280×720 keys, the Show', course: 'show', verdict: 'Perfect 10', headline: 'THE SHOW DELIVERS PERFECT TEN', phone: false },
+];
+for (const c of ECHO_CASES) {
+  test(`0448 ${c.name}: "${c.headline}" over "${c.verdict}" is swapped for the game's own line`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const page = await browser.newPage(c.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
+    await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: echoed(c.headline) }));
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`/coldgas/?gfx=low&course=${c.course}`);
+    await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+    await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
+    await watchEyebrow(page);
+    const mode = await page.evaluate(() => {
+      const g = window.__coldgas, S = g.S;
+      g.startRun('jump', true);
+      S.autopilot = g.createAutopilot(g.stage.course);
+      g.skipCountdown();
+      for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+      S.autopilot = null;
+      for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+      return S.mode;
+    });
+    expect(mode).toBe('results');
+    const card = await page.evaluate(() => window.__coldgas.S.card);
+    expect(card.verdict).toBe(c.verdict);
+    await expect.poll(() => page.evaluate(() => window.__coldgas.S.callMeta?.replaced), { timeout: 120_000 }).toEqual(['headline']);
+    const own = localWords(card).headline;
+    await expect.poll(() => page.evaluate(() => window.__coldgas.S.words?.headline), { timeout: 60_000 }).toBe(own);
+    await expect(page.locator('[data-r-headline]')).toHaveText(own, { timeout: 60_000 });
+    await expect(page.locator('[data-r-verdict]')).toHaveText(c.verdict);
+    // The calm first-visit sheet keeps the receipt under More.
+    if (c.phone && await page.locator('[data-r-more]').isVisible()) await page.locator('[data-r-more]').tap();
+    await expect(page.locator('[data-rc-replaced]')).toHaveText(ECHO_REPLACED, { timeout: 60_000 });
+    // Never typed, not even its first words ("THE LINEUP STUCK" may become the echo).
+    const seen = await page.evaluate(() => [...window.__eyebrows]);
+    expect(seen.filter((t) => /STUCK|DELIVERS|PERFECT TEN/.test(t)), seen.join(' | ')).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`0448-${c.course}.png`) });
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+}

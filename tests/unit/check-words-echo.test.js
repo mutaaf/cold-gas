@@ -157,3 +157,61 @@ describe('0382: more ways to write the verdict again', () => {
     expect(replacedLine(2, out.reasons)).toMatch(/repeated the verdict or said what the run didn’t do$/);
   });
 });
+
+// 0448: an eyebrow that only adds a verb or another form of the verdict's word is the verdict twice too. Production's
+// first-visit Show landings read "THE SHOW STUCK THE LANDING" over "Stuck it" (docs/critique/2026-12-05-2130/
+// echo-check.out.txt, 5 of 5 kept). Tested as "holds the verdict", not "equals it" (LESSONS 2026-11-30).
+describe('0448: a headline that holds the verdict is swapped, not only one that equals it', () => {
+  const bend = (card, facts, verdict) => ({ ...card, verdict, facts: { ...card.facts, ...facts } });
+  const B = {
+    stuck: bend(CARDS.show, {}, 'Stuck it'),
+    perfect: CARDS.show,
+    stall: bend(CARDS.show, { jumped: false, progressPct: 95 }, 'Stalled on the wall'),
+    rough: bend(CARDS.show, { padMiss: 9 }, 'Rough landing'),
+  };
+  const SWAP = [
+    ['THE SHOW STUCK THE LANDING', B.stuck],
+    ['THE SHOW DELIVERS PERFECT TEN', B.perfect],
+    ['THE SHOW PERFECTION', B.perfect],
+    ['THE SHOW STALLS ON WALL', B.stall],
+    ['THE SHOW STALL FAILURE', B.stall],
+    ['ROUGH LANDING AFTER', B.rough],
+  ];
+  for (const [line, card] of SWAP) {
+    it(`swapped: "${line}" over "${card.verdict}"`, () => {
+      expect(echoesVerdict(line, card)).toBe(true);
+      const out = faithfulWords(words(line), card, localWords, userPrompt(card));
+      expect(out.replaced).toEqual(['headline']);
+      expect(out.reasons).toEqual(['echo']);
+      expect(out.words.headline).toBe(localWords(card).headline);
+      expect(echoesVerdict(out.words.headline, card)).toBe(false);
+    });
+  }
+  const KEEP = [
+    ['A FLAWLESS DISPLAY OF CONTROL', B.perfect],
+    ['A FLAWLESS VERTICAL ASCENT', CARDS.wall],
+    ['A FLAWLESS VERTICAL ASCENT', B.perfect],
+    ['PERFECT LANDING ON THE LINEUP', CARDS.lineup],
+    ['A MASTERFUL HIGH STAKES FLIGHT', B.stuck],
+    ['A MASTERFUL HIGH STAKES FLIGHT', CARDS.lineup],
+    ['A PERFECT DESCENT', B.perfect],
+  ];
+  for (const [line, card] of KEEP) {
+    it(`kept: "${line}" over "${card.verdict}"`, () => {
+      expect(echoesVerdict(line, card)).toBe(false);
+      expect(faithfulWords(words(line), card, localWords, userPrompt(card)).replaced).toEqual([]);
+    });
+  }
+  it('the docked strip never types "THE SHOW STUCK THE LANDING", while it streams or once closed', () => {
+    const card = B.stuck, line = 'THE SHOW STUCK THE LANDING';
+    const live = (w, done = false) => liveFaithful({ headline: '', engineer: '', coordinator: '', designer: '', ...w }, card, userPrompt(card), done).headline;
+    for (let i = 1; i <= line.length; i++) expect(live({ headline: line.slice(0, i) }), line.slice(0, i)).toBe('');
+    expect(live({ headline: line, engineer: 'Sink' })).toBe('');
+    expect(live({ headline: line }, true)).toBe('');
+    // A line that says more still types, once it has said it.
+    expect(live({ headline: 'A MASTERFUL HIGH STAKES FLIGHT', engineer: 'x' }, true)).toBe('A MASTERFUL HIGH STAKES FLIGHT');
+    // One added word may still become "DELIVERS PERFECT TEN", so it waits for a second.
+    expect(live({ headline: 'A MASTERFUL HIGH' })).toBe('');
+    expect(live({ headline: 'A MASTERFUL HIGH STAKES' })).toBe('A MASTERFUL HIGH');
+  });
+});
