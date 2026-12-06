@@ -1,0 +1,16 @@
+howto null
+{"ms":194,"mode":"countdown","phase":"drive","t":0,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":false}
+{"ms":4947,"mode":"live","phase":"drive","t":0.7,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"HOLD THE PAD TO CLIMB","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":false}
+{"ms":6738,"mode":"live","phase":"drive","t":1.6,"y":0.4,"v":4.5,"verb":"HOLDING","act":"CLIMB","cue":"CLIMBING · LET GO TO STOP","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":true}
+{"ms":10257,"mode":"live","phase":"ramp","t":3.4,"y":1.4,"v":5.2,"verb":"HOLDING","act":"CLIMB","cue":"UP THE CURL ON SUCTION","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":true}
+{"ms":26305,"mode":"live","phase":"ramp","t":11.8,"y":27,"v":1.6,"verb":"TAP","act":"LET GO","cue":"ON THE LEDGE · TAP TO LET GO","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":true}
+{"ms":29120,"mode":"live","phase":"air","t":13.4,"y":27.3,"v":6.7,"verb":"HOLD","act":"LAND","cue":"CARRYING YOU OVER THE ROW","runup":false,"cells":"sink,g,n2,pitch","padVis":true,"down":false}
+{"ms":29709,"mode":"live","phase":"air","t":13.8,"y":25.6,"v":9.6,"verb":"SLIDE","act":"AIM","cue":"CARRYING YOU OVER THE ROW","runup":false,"cells":"sink,g,n2,pitch","padVis":true,"down":true}
+{"ms":31701,"mode":"live","phase":"air","t":14.8,"y":14.2,"v":16.4,"verb":"","act":"","cue":"","runup":false,"cells":"sink,g,n2,pitch","padVis":true,"down":true}
+{"ms":42286,"mode":"live","phase":"landed","t":18.8,"y":0.4,"v":1.2,"verb":"","act":"STOPPING","cue":"","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":true,"down":true}
+{"ms":43902,"mode":"live","phase":"done","t":19.3,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"spd,alt,g,n2,pitch","padVis":false,"down":true}
+{"ms":49001,"mode":"results","phase":"done","t":19.39,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<div class=\"sheet\">\n      <p class=\"eyebrow\" data-r-headline=\"\" data-u-src=\"THE SHOW SUCCESSFUL\">THE SHOW SUCCESSFUL</p>"}
+after the lift: {"more":"false","scrollY":0,"under":"<div class=\"sheet\">\n      <p class=\"eyebrow\" data-r-headline=\"\" data-u-src=\"THE SHOW SUCCESSFUL STUNT\">THE SHOW SUCCESSF"}
+sheet {"text":"THE SHOW SUCCESSFUL STUNT Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it Cloudflare ORD 77 tok Daily ✓ complete · streak 1 Tomorrow · The Wall: touch down at 2.6 ft/s or softer NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Wall N Beat 87.3 R Share Replay Home H Post · PAD Change WHAT HAPPENED Wide of the mark You landed 17 ft 5.2 m from the mark (13 ft 4.1 m left of it, 11 ft 3.3 m past): about 7 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows it on","card":{"verdict":"Stuck it","total":87.3}}
+errs []

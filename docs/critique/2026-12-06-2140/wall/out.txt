@@ -1,0 +1,15 @@
+howto null
+{"ms":158,"mode":"countdown","phase":"drive","t":0,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":false}
+{"ms":3103,"mode":"live","phase":"drive","t":0.2,"y":0.4,"v":0,"verb":"HOLD","act":"CLIMB","cue":"GO","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":false}
+{"ms":4620,"mode":"live","phase":"drive","t":1.1,"y":0.4,"v":3.7,"verb":"HOLDING","act":"CLIMB","cue":"CLIMBING · LET GO TO STOP","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":8625,"mode":"live","phase":"ramp","t":3.3,"y":2.1,"v":5,"verb":"HOLDING","act":"CLIMB","cue":"UP THE CURL ON SUCTION","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":23450,"mode":"live","phase":"ramp","t":11.1,"y":26.9,"v":2,"verb":"TAP","act":"LET GO","cue":"ON THE LEDGE · TAP TO LET GO","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":26384,"mode":"live","phase":"ramp","t":12.7,"y":27.2,"v":4.4,"verb":"HOLD","act":"LAND","cue":"HOLD TO LAND: IT ROLLS YOU OUT AND BRAKES","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":false}
+{"ms":27010,"mode":"live","phase":"air","t":13.1,"y":25.3,"v":8.5,"verb":"SLIDE","act":"AIM","cue":"HOLD TO LAND: IT ROLLS YOU OUT AND BRAKES","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":28205,"mode":"live","phase":"air","t":13.9,"y":15.9,"v":14.9,"verb":"","act":"","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":35524,"mode":"live","phase":"done","t":17.4,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":false,"down":true}
+{"ms":40743,"mode":"results","phase":"done","t":17.58,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"known\">\n          <label class=\"r-po"}
+after the lift: {"more":"false","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"known\">\n          <label class=\"r-po"}
+sheet {"text":"THE WALL SUCCESSFUL LANDING Stuck it 86.7/ 100 BRONZE 72 SILVER 90 GOLD 94 New Bronze · Silver at 90 · 3.3 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 641 → 81 tok $0.000088 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Lineup Beat 86.7 Share Replay Home Post · RLL Change WHAT HAPPENED Off the mark You landed 20 ft 6.1 m from the mark: about 10 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows it onto the rings. The Engineer Chief Vehicle Engineer 8.6 Sink rate of 2.6 f The Coordinator Stunt Coordinator 8.9 Hanging upside do ","card":{"verdict":"Stuck it","total":86.7}}
+errs []
