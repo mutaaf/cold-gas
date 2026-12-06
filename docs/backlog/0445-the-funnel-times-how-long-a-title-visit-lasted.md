@@ -1,8 +1,8 @@
 ---
 id: 0445
 title: The funnel says how long a visit sat on the title before it left (under 3 s, 3 to 10 s, over 10 s)
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: engagement
 created: 2026-12-04
