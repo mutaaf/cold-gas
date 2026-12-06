@@ -1,0 +1,8 @@
+{"headline":"THE SHOW STUCK THE LANDING","verdict":"Stuck it","swapped":true,"where":"2026-12-03-2140/follow, 2026-12-04-0400/idle-show, 2026-12-05-2130/follow"}
+{"headline":"THE SHOW DELIVERS PERFECT TEN","verdict":"Perfect 10","swapped":true,"where":"2026-12-05-2130/back (show-after-home.jpg)"}
+{"headline":"THE SHOW PERFECTION","verdict":"Perfect 10","swapped":true,"where":"2026-12-05-2130/headline-probe i=5"}
+{"headline":"THE SHOW STALLS ON WALL","verdict":"Stalled on the wall","swapped":true,"where":"2026-12-05-2130/stall"}
+{"headline":"THE SHOW STALL FAILURE","verdict":"Stalled on the wall","swapped":true,"where":"2026-12-05-2130/stall pass 1"}
+{"headline":"THE SHOW STUCK IT","verdict":"Stuck it","swapped":true,"where":"control: a bare echo"}
+{"headline":"A FLAWLESS DISPLAY OF CONTROL","verdict":"Perfect 10","swapped":false,"where":"control: 0382 keeps it"}
+{"headline":"PERFECT LANDING ON THE LINEUP","verdict":"Stuck it","swapped":false,"where":"control: 0382 keeps it"}
