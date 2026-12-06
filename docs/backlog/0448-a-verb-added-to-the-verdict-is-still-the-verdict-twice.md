@@ -1,12 +1,12 @@
 ---
 id: 0448
 title: A model eyebrow that only adds a verb or a stem to the verdict is still the verdict twice
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-05
-pr:
+pr: 601
 by: critic
 ---
 
@@ -51,7 +51,7 @@ player reads; it isn't a measured leak.
 - No sim, scorer, worker or prompt change.
 
 ## Acceptance criteria
-- [ ] **Unit (`tests/unit/check-words*.test.js` or the 0382 file):** on the bent reference cards for each verdict
+- [x] **Unit (`tests/unit/check-words*.test.js` or the 0382 file):** on the bent reference cards for each verdict
       named, these are swapped and the sheet shows the game's own line:
   - "THE SHOW STUCK THE LANDING" (Stuck it)
   - "THE SHOW DELIVERS PERFECT TEN" (Perfect 10)
@@ -59,17 +59,17 @@ player reads; it isn't a measured leak.
   - "THE SHOW STALLS ON WALL" (Stalled on the wall)
   - "THE SHOW STALL FAILURE" (Stalled on the wall)
   - "ROUGH LANDING AFTER" (Rough landing)
-- [ ] **Unit:** these are kept, because each says something beyond the verdict:
+- [x] **Unit:** these are kept, because each says something beyond the verdict:
   - "A FLAWLESS DISPLAY OF CONTROL" and "A FLAWLESS VERTICAL ASCENT" (Perfect 10)
   - "PERFECT LANDING ON THE LINEUP" (Stuck it)
   - "A MASTERFUL HIGH STAKES FLIGHT" (Stuck it)
   - every 0382 keep-row that already exists
-- [ ] **Unit:** all 0382 swap rows still swap. Over the 40-odd model headlines recorded in `docs/critique/` since
+- [x] **Unit:** all 0382 swap rows still swap. Over the 40-odd model headlines recorded in `docs/critique/` since
       11-18, list the ones that flip from kept to swapped in the PR body.
-- [ ] **Page, 390×844 touch:** stub the judge stream to "THE SHOW STUCK THE LANDING" on a Show landing that reads
+- [x] **Page, 390×844 touch:** stub the judge stream to "THE SHOW STUCK THE LANDING" on a Show landing that reads
       "Stuck it". The eyebrow differs from the verdict, and the receipt says a remark was replaced. Same check at
       1280×720. Screenshots go in the PR.
-- [ ] **No sim change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`), `npm test`
+- [x] **No sim change:** `ref-hash` is bit-identical (show `6b2cb98b`, wall `f1b9fab`, lineup `4fc4af6b`), `npm test`
       is green, naive 32/32 and 54/54. If the native port mirrors `echoesVerdict`, run `npm run vectors`.
 
 ## Test plan

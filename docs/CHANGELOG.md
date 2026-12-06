@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-06 · #0448 · (#601) The line above your result no longer says the result again in other words: "THE SHOW STUCK THE LANDING" over "Stuck it" or "THE SHOW DELIVERS PERFECT TEN" over "Perfect 10" now reads as the event and what you flew ("THE SHOW · OVER THE ROW · ON THE MARK"), and the receipt says the judges' line was replaced because it only repeated the verdict.
 2026-12-05 · #0384 · (#596) Behind the scenes: when a Daily is finished, the game now counts which Daily it was, met or missed, so the next change to the Daily goes to the goal players actually miss. Nothing changes in play.
 2026-12-05 · #0444 · (#594) The title now says what the game is in one line: "Ten thrusters. One roll. Stick it, or wreck it." The crash counts as much as the landing, and the share card says the same.
 2026-12-05 · #0364 · (#592) Your first Post is one tap: after a landed jump the button already reads "Post · RLL", three letters the crew suggests for that run, so you can go on the board without typing. Tap Change to use your own letters instead; once you've posted, your letters are remembered and always used.
