@@ -1,0 +1,30 @@
+// Critic 2026-12-05 21:30: production, 390×844 touch, a RETURNING player (no coldgas_howto override; Playwright counts
+// as returning, src/main.js howtoSeen). Taps Jump on the Show, flies the Assist reference stepped to the sheet, taps
+// Home, and reads the title (0341: one line with their best on the course, 0444: the promise line). Then the same for
+// the Lineup chip. Scores/obs POSTs aborted. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+const title = async (tag) => { await p.waitForTimeout(2500); await p.screenshot({ path: `${OUT}/${tag}.jpg`, type: 'jpeg', quality: 82 });
+  console.log(tag, JSON.stringify((document => 0, await p.evaluate(() => (document.querySelector('[data-screen="title"]')?.innerText || '').replace(/\s+/g, ' '))))); };
+await title('00-title-first');
+for (const course of ['show', 'lineup']) {
+  if (course !== 'show') { await p.locator(`[data-course="${course}"]`).first().tap(); await p.waitForTimeout(1500); }
+  await p.locator('[data-start]').tap();
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live' || window.__coldgas.S.mode === 'countdown', null, { timeout: 20000 }).catch(() => {});
+  const r = await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 20000 && !S.card; i++) g.liveStep(1 / 60); S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(1 / 30); S.holdLive = false; return { course: g.stage.course, tier: S.tier, verdict: S.card?.verdict, total: S.card?.total }; });
+  console.log('run', JSON.stringify(r));
+  await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/${course}-sheet.jpg`, type: 'jpeg', quality: 82 });
+  await p.locator('[data-screen="results"] [data-home]:visible').first().tap();
+  await p.waitForTimeout(3000); const m = await p.evaluate(() => window.__coldgas.S.mode); console.log('after Home tap, mode', m);
+  if (m !== 'title') { await p.screenshot({ path: `${OUT}/${course}-after-home.jpg`, type: 'jpeg', quality: 82 }); console.log('confirm', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('[data-screen="results"] *')].filter((e) => e.offsetParent && /post|leave|keep|throw|lose|sure/i.test(e.textContent || '') && e.children.length === 0).map((e) => e.textContent.trim()).slice(0, 12)))); }
+  if (m !== 'title') { await p.evaluate(() => window.__coldgas.toTitle()); await p.waitForTimeout(1500); console.log('toTitle() →', await p.evaluate(() => window.__coldgas.S.mode)); }
+  await title(`${course}-title-back`);
+}
+console.log('errs', JSON.stringify(errs)); await b.close();
