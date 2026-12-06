@@ -1618,6 +1618,9 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
 :root[data-hud='compact'] .hud .h-strip > :is(.h-pitch, .r-fan), :root[data-hud='compact'] .hud:not([data-air]) .h-strip > .r-sink,
 :root[data-hud='compact'] .hud[data-air] .h-strip > [data-ch='spd'] { display: none; }
 :root[data-hud='compact'] .hud .h-strip > .h-cell > .h-lbl { flex: 0 0 100%; }
+/* 0265: a newcomer's run-up (no landed Jump on this device yet) shows the speed alone in the line: height, G and the
+   gas are zero or still until the car leaves the ground, and they come up at launch. More still opens the full set. */
+:root[data-hud='compact'] .hud[data-runup] .h-strip > .h-cell:not([data-ch='spd']) { display: none; }
 /* The damage cell (0072): the full set has the vehicle panel; the line shows the state word and the %
    only once the car is hurt, in G's place (the line never grows), in the panel's colours. */
 .hud .h-strip > .r-dmg { display: none; }
