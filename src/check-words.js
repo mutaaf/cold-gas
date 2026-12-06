@@ -177,22 +177,47 @@ function untrue(text, allowed, none, card) {
 // 0382: a headline that adds nothing to the verdict. The sheet prints the verdict right under its eyebrow, so "A PERFECT
 // TEN PERFORMANCE" over "Perfect 10" says the result twice. Read both without case or punctuation, "10" as "ten", and
 // drop from the headline the card's own event name, filler words and the words that only label a result ("performance",
-// "verdict", "landing"), and the same from the verdict ("Rough landing" is "rough"). Nothing left, or the verdict, is an echo. Only the headline is read this way: a judge
-// may say "Perfect 10." in a remark. Not part of untrue(): a streaming headline can't be an echo until it's done.
-const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'from', 'performance', 'verdict', 'landing']);
-const echoWords = (text) => String(text || '').toLowerCase().replace(/\bline[\s-]+up\b/g, 'lineup')
+// "verdict", "landing", "failure"), and the same from the verdict ("Rough landing" is "rough", "Stuck it" is "stuck").
+// 0448: an echo is a headline that HOLDS the verdict, not only one equal to it. Words are compared by stem (a trailing
+// -s, -ed, -ing or -ion off: "stalls", "stalled" and "perfection" read "stall", "stall", "perfect"), and a headline
+// that shares a verdict word is an echo when at most one word differs between them, counting both the headline's
+// words the verdict hasn't ("delivers" in "THE SHOW DELIVERS PERFECT TEN") and the verdict's the headline hasn't ("ten"
+// in "THE SHOW PERFECTION"). "THE SHOW STUCK THE LANDING" over "Stuck it" is an echo; "A PERFECT DESCENT" over
+// "Perfect 10" (two differ) and "A FLAWLESS DISPLAY OF CONTROL" (shares none) say something. Nothing left is an echo too.
+// Only the headline is read this way: a judge may say "Perfect 10." in a remark. Not part of untrue(): a streaming
+// headline can't be an echo until it's done.
+const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'from', 'it', 'performance', 'verdict', 'landing', 'failure']);
+const echoWords = (text) => String(text || '').toLowerCase().replace(/['’]s\b/g, '').replace(/\bline[\s-]+up\b/g, 'lineup')
   .replace(/\b10(?:\.0+)?(?:\s*\/\s*10)?\b/g, 'ten').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-const bareOf = (text, event) => echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).join(' ');
+// The verdicts' irregular verbs, read as the verdict's own form ("STICKS THE LANDING" is "stuck").
+const ECHO_ALIAS = { stick: 'stuck', sticks: 'stuck', sticking: 'stuck', fall: 'fell', falls: 'fell', falling: 'fell', fallen: 'fell', come: 'came', comes: 'came', coming: 'came' };
+const stem = (word) => {
+  const w = ECHO_ALIAS[word] ?? word;
+  const es = /^(.{3,}(?:sh|ch|x|ss|z))es$/.exec(w);   // "crashes", "splashes"
+  const m = es ?? (w.endsWith('ss') ? null : /^(.{3,}?)(?:ion|ing|ed|s)$/.exec(w));
+  const s = m ? m[1] : w;
+  return s.length > 3 && s.endsWith('e') ? s.slice(0, -1) : s;   // "survive", "survived" and "survives" read alike
+};
+// Possessives and plurals of the event's name ("THE SHOW'S", "LINEUPS") are the event's name.
+const stemsOf = (text, event) => new Set(echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).map(stem).filter((w) => w !== event));
+// The headline's words the verdict hasn't, the verdict's the headline hasn't, and how many they share.
+function echoDiff(headline, card) {
+  const event = courseOf(card), h = stemsOf(headline, event), v = stemsOf(card.verdict, event);
+  let shared = 0, extra = 0;
+  for (const w of h) if (v.has(w)) shared++; else extra++;
+  return { h: h.size, shared, extra, missing: v.size - shared };
+}
 export function echoesVerdict(headline, card) {
   if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
-  const event = courseOf(card), left = bareOf(headline, event);
-  return !left || left === bareOf(card.verdict, event);
+  const d = echoDiff(headline, card);
+  return !d.h || (d.shared > 0 && d.extra + d.missing <= 1);
 }
-// While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10")?
+// While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10",
+// "THE SHOW DELIVERS" of "THE SHOW DELIVERS PERFECT TEN")? Words still to come can supply the verdict's, never take
+// back one the headline has already added, so it can while at most one added word is on screen.
 const mayEcho = (shown, card) => {
   if (!card?.verdict || !card.facts) return false;
-  const event = courseOf(card), left = bareOf(shown, event), verdict = bareOf(card.verdict, event);
-  return !left || verdict === left || verdict.startsWith(`${left} `);
+  return echoDiff(shown, card).extra <= 1;
 };
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
@@ -241,7 +266,8 @@ export function liveFaithful(words, card, brief = '', done = false) {
     if (!out[k]) continue;
     const closed = done ? out[k] : out[k].replace(/\S*$/, '');
     // 0376: "on the" may become "on the Show"; hold a trailing "the" until its next word lands.
-    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '');
+    // 0448: on the Lineup, "line" may become "line up" (the event's name), so it waits for its next word too.
+    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '').replace(courseOf(card) === 'lineup' ? /\bline\s*$/i : /$^/, '');
     const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
     out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
   }
