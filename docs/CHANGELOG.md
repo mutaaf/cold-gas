@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-06 · #0265 · (#603) Your first Jump on a phone is calmer: on the run-up the instrument line shows one number, your speed, with height, G and the gas coming up the moment the car leaves the ground. Once you have landed a jump the full line is there from the start, and More still opens every instrument.
 2026-12-06 · #0448 · (#601) The line above your result no longer says the result again in other words: "THE SHOW STUCK THE LANDING" over "Stuck it" or "THE SHOW DELIVERS PERFECT TEN" over "Perfect 10" now reads as the event and what you flew ("THE SHOW · OVER THE ROW · ON THE MARK"), and the receipt says the judges' line was replaced because it only repeated the verdict.
 2026-12-05 · #0384 · (#596) Behind the scenes: when a Daily is finished, the game now counts which Daily it was, met or missed, so the next change to the Daily goes to the goal players actually miss. Nothing changes in play.
 2026-12-05 · #0444 · (#594) The title now says what the game is in one line: "Ten thrusters. One roll. Stick it, or wreck it." The crash counts as much as the landing, and the share card says the same.

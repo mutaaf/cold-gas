@@ -1,12 +1,12 @@
 ---
 id: 0265
 title: A first-ever run-up shows the pad and one number, not four telemetry rows
-status: ready
+status: shipped
 priority: P2
 size: S
 lens: player-feel
 created: 2026-11-16
-pr:
+pr: 603
 by: scout
 ---
 
@@ -24,9 +24,9 @@ HEIGHT, G and GAS appear when the car leaves the ramp (they are live then) and e
 players. No sim, scorer or layout change for returning players; the MORE toggle still works.
 
 ## Acceptance criteria
-- [ ] With `coldgas_howto=new` at 390×844, during the run-up only SPEED is visible in the left readout; the other rows
+- [x] With `coldgas_howto=new` at 390×844, during the run-up only SPEED is visible in the left readout; the other rows
   appear at launch.
-- [ ] A returning player's HUD is pixel-identical to today's.
+- [x] A returning player's HUD is pixel-identical to today's.
 - [ ] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
 - [ ] Moves: `run-landed` per `run` for first visits.
 
@@ -36,3 +36,11 @@ a returning context asserts all four from the start.
 
 ## Out of scope
 Removing rows for returning players; the pad; the how-to card.
+
+**Builder, 2026-12-06:** "newcomer" is `firstRun()` (no landed Jump on this device, the same test as the guide, 0247/0248),
+not `howtoSeen`: since 0247 a first Jump flies without the how-to card, so `howtoSeen` no longer marks the first run-up.
+`startRun` sets `.hud[data-runup]` on a newcomer's Jump; the first phase past `drive`/`ramp` clears it (the Wall's climb
+is still the run-up). CSS hides every line cell but SPEED under it, in the compact line only (a phone's default): More
+opens the full set as always, and a desktop's full HUD is unchanged. In the air the line is a returning player's
+(SINK · G · N₂; the tape has the height). Test: `tests/e2e/first-jump.spec.js` (folded into the existing flights, no new
+tests).
