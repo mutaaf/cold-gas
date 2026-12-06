@@ -556,7 +556,8 @@ function startRunNow(kind = 'jump', quick = false) {
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
   const fresh = kind === 'jump' && firstRun();
-  // 0265: a newcomer's run-up shows one number, the speed, in the HUD's line; the rest comes up at launch (liveStep's phase change).
+  // 0265: a newcomer's run-up shows one number, the speed, in the HUD's line; the rest comes up as the car leaves the flat
+  // (0449: on the Show and the Wall at the curl's foot, so the climb and the hang show the height and the G).
   ui.screens.hud.toggleAttribute('data-runup', fresh);
   setMode('countdown'); S.countT = 0; S.countLen = fresh ? FIRST_COUNT : quick ? 1 : 3; S.countWord = fresh ? 'Go' : 'Ready'; S.acc = 0; S.card = null; S.words = null; S.prevPhase = '';
   S.impacts = 0; S.impact = null;
@@ -1181,7 +1182,7 @@ function liveStep(dt) {
   if (padOn) pad.sync(c.throttles);
   if (run.phase !== S.prevPhase) {
     if (run.phase === 'air' && !reducedMotion) director.shake(0.15);
-    if (run.phase !== 'drive' && run.phase !== 'ramp') ui.screens.hud.removeAttribute('data-runup');   // 0265: launched
+    if (run.phase !== 'drive') ui.screens.hud.removeAttribute('data-runup');   // 0265, 0449: off the flat (the curl's foot, or the Lineup's lift-off)
     S.prevPhase = run.phase;
   }
   // Touchdown, once per run (keyed on the sim's touch tick, so a fast-forward that steps past the

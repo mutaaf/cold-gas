@@ -1,7 +1,7 @@
 ---
 id: 0449
 title: A newcomer's climb and hang show the height and the G, the numbers the real broadcast showed
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity

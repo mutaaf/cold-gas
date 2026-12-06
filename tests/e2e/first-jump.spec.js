@@ -43,10 +43,20 @@ const PAD_TEXT = `() => [document.querySelector('[data-thumb-verb]').textContent
 const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ tap, obey }) => {
   const g = window.__coldgas, S = g.S, th = g.thumb;
   const seen = [], cue = document.querySelector('[data-cue]'), sight = document.querySelector('[data-thumb-aim]');
-  let aimCue = '', aiming = false, every = 0, waited = 0, rampStrip = null, airStrip = null;
+  let aimCue = '', aiming = false, every = 0, waited = 0, rampStrip = null, ledge = null, airStrip = null;
+  const driveStrips = new Set();
   const note = () => {
-    // 0265: the line on the climb (the run-up's last phase), and at the first frame off it.
-    if (S.run.phase === 'ramp') rampStrip = window.stripShown();
+    // 0265: the line on the flat run-up shows the speed alone. 0449: from the first frame on the curl (the climb, the
+    // hang) the whole line is up, and the height reads in the HUD's own unit at the ledge; then the air's line.
+    if (S.run.phase === 'drive') driveStrips.add(window.stripShown().join(','));
+    if (!rampStrip && S.run.phase === 'ramp') rampStrip = window.stripShown();
+    if (!ledge && S.run.phase === 'ramp' && S.run.car.pos.y >= 25) {
+      // The HUD's height at the ledge, in the unit it shows. Its number glides on the wall clock (src/ui.js) and this loop
+      // steps the sim faster than that: hold the car here for 0.5 s of frames (dt 0 steps no tick) so the glide arrives.
+      for (let i = 0; i < 5; i++) { const t = performance.now() + 110; while (performance.now() < t) { /* a frame */ } g.liveStep(0); }
+      const alt = +document.querySelector('[data-alt]').textContent, unit = document.querySelector('[data-ch="alt"] [data-u="len"]').textContent;
+      ledge = { alt, unit, strip: window.stripShown() };
+    }
     if (!airStrip && S.run.phase === 'air') airStrip = window.stripShown();
     const s = S.guide?.shown || '';
     if (s && seen.at(-1) !== s) seen.push(s);
@@ -70,7 +80,7 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   const beat = { shown: !beatEl.hidden, first: beatEl.hasAttribute('data-first'), verdict: beatEl.querySelector('[data-beat-verdict]').textContent, eyebrow: beatEl.querySelector('[data-beat-eyebrow]').textContent };
   for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   S.holdLive = false;
-  return { seen, padHeld, beat, aimCue, rampStrip, airStrip, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
+  return { seen, padHeld, beat, aimCue, driveStrips: [...driveStrips], rampStrip, ledge, airStrip, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
 }, { tap, obey });
 // 0366: the newcomer's longer words stay inside the round pad (every corner of each line's box inside the circle, with
 // room for the border), at ≥ 11 px, and the pad stays a ≥ 44 px target. Measured on the 132 px pad (390×844), the 116 px
@@ -109,7 +119,11 @@ test('phone, one thumb: each hint at its beat and gone once done, then the first
   await expectPadFits(page);
   const run = await flyThumb(page);
   expect(run.padHeld).toEqual(['Holding', 'Climb']);
-  expect(run.rampStrip).toEqual(['spd']);
+  expect(run.driveStrips).toEqual(['spd']);
+  expect(run.rampStrip).toEqual(['spd', 'alt', 'g', 'n2']);   // 0449: the climb and the hang show the height and the G
+  expect(run.ledge?.strip).toEqual(['spd', 'alt', 'g', 'n2']);
+  expect(run.ledge).toMatchObject({ unit: 'ft' });
+  expect(run.ledge.alt).toBeGreaterThanOrEqual(80);   // the ledge, 25 m up, reads on the HUD as it did on the broadcast
   expect(run.airStrip).toEqual(['sink', 'g', 'n2']);   // the line in the air, as a returning player's (the tape has the height)
   expect(run.seen.slice(0, 3)).toEqual(['keep', 'tap', 'roll']);
   expect(run.seen.every((s) => ['keep', 'tap', 'roll', 'land', 'aim'].includes(s))).toBe(true);
