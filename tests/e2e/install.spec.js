@@ -112,6 +112,8 @@ test('Share hands the share sheet a 1080 × 1350 card of the run (a JPEG since 0
   await page.goto('/coldgas/?gfx=low');
   await expect(page.locator('[data-start]')).toBeVisible();
   await page.locator('[data-reveal]').click();
+  // The run starts once the stage is ready (0053): fast-forward it, not the title.
+  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => window.__coldgas.fastForward());
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 20_000 });
   await page.locator('[data-screen="results"] [data-share]').click();
@@ -131,6 +133,8 @@ test('without a share sheet, Share copies the link and says so', async ({ page, 
   await page.goto('/coldgas/?gfx=low');
   await expect(page.locator('[data-start]')).toBeVisible();
   await page.locator('[data-reveal]').click();
+  // The run starts once the stage is ready (0053): fast-forward it, not the title.
+  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => window.__coldgas.fastForward());
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 20_000 });
   await page.locator('[data-screen="results"] [data-share]').click();
