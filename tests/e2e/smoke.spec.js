@@ -14,9 +14,9 @@ test('boots, flies the reference jump, and judges it', async ({ page }) => {
   await expect(page.locator('[data-start]')).toBeVisible();
 
   await page.locator('[data-reveal]').click();
-  // A start waits for the stage (0053: its boot drains the GPU between tasks, so the click is answered at once and the
-  // run follows when the stage is ready; before, the click itself waited behind a frozen first frame).
-  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 20_000 });
+  // A start waits for the engine and the stage (0053: the title no longer freezes behind its first frame, so the click is
+  // answered at once and the run follows; before, the click itself waited, frozen. Under CI load that is 30–40 s).
+  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => window.__coldgas.fastForward());
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 20_000 });
   await expect(page.locator('[data-screen="results"]')).toBeVisible();
@@ -52,7 +52,7 @@ test('phone layout: touch controls visible and nothing overlaps the title CTA', 
   await page.goto('/coldgas/?gfx=low');
   await expect(page.locator('[data-start]')).toBeInViewport();
   await page.locator('[data-start]').tap();
-  await expect(page.locator('[data-touch]')).toBeVisible({ timeout: 20_000 });   // after the stage is ready (0053)
+  await expect(page.locator('[data-touch]')).toBeVisible({ timeout: 60_000 });   // after the engine and the stage are in (0053)
   // One-thumb is the touch default on the Show; classic shows only what each phase uses, all in reach.
   await expect(page.locator('[data-onethumb]')).toBeInViewport();
   await page.evaluate(() => { window.__coldgas.touch.set('scheme', 'classic'); window.__coldgas.touch.sync(); });
@@ -172,9 +172,9 @@ test('the reveal touchdown lands once: one mist burst, cues scaled by its sink r
   await page.waitForFunction(() => !!window.__coldgas, null, { timeout: 60_000 });
   const before = await page.evaluate(() => window.__coldgas.plumes.bursts());
   await page.locator('[data-reveal]').click();
-  // A start waits for the stage (0053: its boot drains the GPU between tasks, so the click is answered at once and the
-  // run follows when the stage is ready; before, the click itself waited behind a frozen first frame).
-  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 20_000 });
+  // A start waits for the engine and the stage (0053: the title no longer freezes behind its first frame, so the click is
+  // answered at once and the run follows; before, the click itself waited, frozen. Under CI load that is 30–40 s).
+  await expect(page.locator('[data-screen="hud"]')).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => window.__coldgas.fastForward());
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 20_000 });
   const hit = await page.evaluate(() => {
