@@ -744,33 +744,38 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
 
   // Compile every material in the scene, hidden ones too (the ghost, idle plumes), so nothing
   // stalls the first frame or the first time it appears. Never waits more than 4 s.
-  function precompile() {
+  // Show every hidden object for one synchronous step (a compile, a warm-up pass); the returned function hides them again.
+  function revealHidden() {
     const hidden = [];
     scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    return () => { for (const o of hidden) o.visible = false; };
+  }
+  // until: the time (performance.now) past which it stops waiting; still(): false once the work should stop (a run began).
+  function precompile(until = performance.now() + 4000, still = () => true) {
+    const programs = renderer.info.programs, from = programs?.length ?? 0;
+    const hide = revealHidden();
     let done, late = false;
-    try { done = compileFor(scene); } finally { for (const o of hidden) o.visible = false; }
+    try { done = compileFor(scene); } finally { hide(); }
     // Then let the GPU's queue (the bake, every compile; compileAsync can't wait for them without
     // KHR_parallel_shader_compile) drain behind a fence, and settle each program's first use in a task of its own, so
     // the first frame doesn't wait for all of it in one task (0053, src/render/settle.js).
-    const stopped = () => late;
+    const stopped = () => late || performance.now() > until || !still();
     const drained = done
       .then(() => drainGPU(renderer.getContext(), { sleep: gpuSleep, stopped }))
-      .then(() => settlePrograms(renderer.info.programs, { yieldTask: nextTask, stopped }));
-    return Promise.race([drained, new Promise((r) => setTimeout(r, 4000))]).finally(() => { late = true; });
+      .then(() => settlePrograms(renderer.info.programs, { yieldTask: nextTask, stopped, from }));
+    return Promise.race([drained, new Promise((r) => setTimeout(r, Math.max(0, until - performance.now())))]).finally(() => { late = true; });
   }
   // The first frame drawn once out of sight, a pass per task with the GPU drained between them (0053,
   // src/render/settle.js): what precompile can't reach (the post passes' programs, the shadow map's depth programs,
   // a software rasterizer's pipelines) is made here, so the first visible frame isn't one long task. It waits on the
-  // GPU for at most 4 s; past that every pass is still drawn, without waiting, so the first frame never compiles.
-  async function warmFrame() {
+  // GPU until `until` (4 s after precompile's own); past that every pass is still drawn, without waiting, so the first
+  // frame never compiles.
+  async function warmFrame(until) {
     if (!composer) return;
-    let late = false;
-    const cap = setTimeout(() => { late = true; }, 4000);
     const gl = renderer.getContext();
     if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
-    try {
-      await warmPasses(composer, renderer, { drain: () => drainGPU(gl, { sleep: gpuSleep, stopped: () => late }) });
-    } finally { clearTimeout(cap); }
+    const stopped = () => performance.now() > until;
+    await warmPasses(composer, renderer, { drain: () => drainGPU(gl, { sleep: gpuSleep, stopped }), reveal: revealHidden });
   }
   // compileAsync, keyed the way the frame will draw: three picks a program's tone mapping and output colour
   // space from the bound render target, and the composer tiers draw the scene into the composer's HalfFloat
@@ -789,9 +794,12 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
       await nextTask();
       scene.environment = envFor(stage.course);
       await nextTask();
-      await precompile();
+      // Waiting on the GPU before the first frame (0053): up to 4 s for the compile, then up to 4 s for the warm-up.
+      // The page answers input all along; one shared 4 s let SwiftShader's compile drain take it all, and the warm-up's
+      // passes then ran back to back: a 2.1 s task after usable again, and no gain in tapToRun.
+      await precompile(performance.now() + 4000);
       await aaPass;
-      await warmFrame();
+      await warmFrame(performance.now() + 4000);
     } catch (err) {
       console.warn('stage warm-up', err);
     }
@@ -863,7 +871,7 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
     const was = { group: current.group, sky: sky.material, env: scene.environment, fog: scene.fog };
     scene.remove(was.group); scene.add(look.group);
     sky.material = skies[id]; scene.environment = envFor(id); scene.fog = look.look.fog;
-    try { return precompile(); } finally {
+    try { return precompile(performance.now() + 4000, () => !external && stage.warmGate()); } finally {
       scene.remove(look.group); scene.add(was.group);
       sky.material = was.sky; scene.environment = was.env; scene.fog = was.fog;
     }

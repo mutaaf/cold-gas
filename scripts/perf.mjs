@@ -12,7 +12,7 @@
 //   fcp / lcp        first (largest) contentful paint, ms
 //   titleVisible     the Jump button is on screen
 //   usable           the Jump button is on screen AND wired (main.js finished)
-//   firstFrame       the 3D canvas presented its first frame (first draw to the screen, not to a target)
+//   firstFrame       the 3D canvas presented its first visible frame (the rAF after #stage fades in, `.on`)
 //   longN/Max/Sum    main-thread long tasks (> 50 ms)
 //   longAfterUsable  the longest of them that started once the Jump was usable (0053: a tap waits behind it)
 //   jsKB / totalKB   bytes over the wire (encoded), nReq requests
@@ -40,16 +40,14 @@ const INIT = `
   window.__perf = { longtasks: [], firstDraw: 0, firstFrame: 0 };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.longtasks.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch {}
   try { new PerformanceObserver((l) => { const e = l.getEntries(); window.__perf.lcp = e[e.length - 1].startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
-  for (const C of [WebGLRenderingContext, WebGL2RenderingContext]) for (const fn of ['drawElements', 'drawArrays']) {
-    const orig = C.prototype[fn];
-    C.prototype[fn] = function (...a) {
-      if (!window.__perf.firstDraw && this.canvas && this.canvas.id === 'stage' && this.getParameter(this.FRAMEBUFFER_BINDING) === null) {
-        window.__perf.firstDraw = performance.now();
-        requestAnimationFrame(() => { window.__perf.firstFrame = performance.now(); });
-      }
-      return orig.apply(this, a);
-    };
-  }
+  // The first frame the player sees: the stage's canvas fades in (\`.on\`, src/render/scene.js render()) at the end of the
+  // frame that draws it. Not the first draw to the canvas: since 0053 the boot draws the post passes once out of sight.
+  new MutationObserver(() => {
+    const c = document.getElementById('stage');
+    if (window.__perf.firstDraw || !c || !c.classList.contains('on')) return;
+    window.__perf.firstDraw = performance.now();
+    requestAnimationFrame(() => { window.__perf.firstFrame = performance.now(); });
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
   const poll = () => {
     const btn = document.querySelector('[data-start]');
     const vis = btn && btn.getBoundingClientRect().width > 0 && !btn.closest('[hidden]');
@@ -148,6 +146,9 @@ for (const [name, p] of Object.entries(PROFILES)) {
       // Warm repeat visit: populate the cache with one cached load, then count what a reload fetches.
       await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
       counting = false;
+      // Let the cold load's own fetches end first (the backdrop's and the film's chunks follow the first frame): a
+      // reload that cuts one off can leave it counted as open, and the reload never reaches networkidle.
+      await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
       await page.reload({ waitUntil: 'networkidle' });
       warm = 0;
       await page.reload({ waitUntil: 'networkidle' });

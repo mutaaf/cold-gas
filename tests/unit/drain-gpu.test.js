@@ -91,6 +91,20 @@ describe('warmPasses', () => {
     expect(c.writeBuffer.id).toBe('B');
   });
 
+  it('reveals around each pass, in the same task, and puts it back even when a pass throws', async () => {
+    const log = [];
+    const c = fakeComposer(['scene', 'bloom'], log);
+    const r = fakeRenderer(log);
+    const reveal = () => { log.push('reveal'); return () => log.push('hide'); };
+    await warmPasses(c, r, { drain: async () => { log.push('drain'); }, reveal });
+    expect(log.filter((x) => !x.startsWith('target'))).toEqual(['reveal', 'scene B<-A', 'hide', 'drain', 'reveal', 'bloom A<-B screen', 'hide', 'drain']);
+    const log2 = [];
+    const c2 = fakeComposer(['scene'], log2);
+    c2.passes[0].render = () => { throw new Error('lost'); };
+    await expect(warmPasses(c2, fakeRenderer(log2), { drain: async () => {}, reveal: () => () => log2.push('hide') })).rejects.toThrow('lost');
+    expect(log2).toContain('hide');
+  });
+
   it('stops when told to and still puts the target back', async () => {
     const log = [];
     const c = fakeComposer(['scene', 'bloom', 'output'], log);
@@ -143,6 +157,11 @@ describe('settlePrograms', () => {
     let stop = false;
     await settlePrograms(['a', 'b'].map((n) => fakeProgram(log, n)), { yieldTask: async () => { stop = true; }, stopped: () => stop });
     expect(log).toEqual(['a']);
+  });
+  it('from an index: only the programs a compile just added', async () => {
+    const log = [];
+    await settlePrograms(['a', 'b', 'c'].map((n) => fakeProgram(log, n)), { yieldTask: async () => {}, from: 2 });
+    expect(log).toEqual(['c']);
   });
   it('no list: none', async () => { await expect(settlePrograms(null, { yieldTask: async () => {} })).resolves.toBe(0); });
 });
