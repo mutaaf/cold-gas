@@ -6,7 +6,7 @@ priority: P1
 size: S
 lens: performance
 created: 2026-10-21
-pr: 424
+pr: 614
 by: operator
 ---
 
@@ -83,7 +83,7 @@ the title's first frame. Don't retry it without a real-phone A/B.
 Still open: the first title frame's long task (7.4 s at 4× on SwiftShader, `usable` → `stage.ready`), which every
 tap waits behind, and a real-device tapToRun.
 
-**Builder, 2026-12-07 (#PRNUM): the first title frame is no longer one long task; tapToRun 7.7 → 5.0 s.**
+**Builder, 2026-12-07 (#614): the first title frame is no longer one long task; tapToRun 7.7 → 5.0 s.**
 A trace of the 5.2 s first frame (SwiftShader, which has no `KHR_parallel_shader_compile`): 2.3 s in three's first use
 of the precompiled programs, which waited on the GPU's whole queue (the environment bake and every compile;
 compileAsync resolves at once without the extension), 12 programs compiled inside the frame (the shadow map's depth
