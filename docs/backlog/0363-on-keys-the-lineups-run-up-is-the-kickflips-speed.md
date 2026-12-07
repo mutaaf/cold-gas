@@ -1,7 +1,7 @@
 ---
 id: 0363
 title: On keys and a pad, a held ↑ runs up to the Lineup at the kickflip's speed, not 32 m/s into the row
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -56,3 +56,22 @@ z 0, plus the press grid above. Extend 0362's `scripts/naive-lineup.mjs` gate wi
 ## Out of scope
 - The held LIFT's height (0362).
 - The Show's and the Wall's run-ups (they have ramps and their own speeds).
+
+## Builder note 2026-12-07 (blocked by the Daily, not by its code; back to `proposed`)
+The code is done and parked as draft PR #524 (an Assist run-up limit on the Lineup's lane: a held ↑ settles at
+8.0 m/s at the line; 8 of 8 presses at z −6…+1 clear the row; Pro > 25 m/s; ref-hash bit-identical; vectors added).
+Every acceptance box above is met there. It can't merge, because it turns a Daily into a gift:
+- `node scripts/daily-reach.mjs 150` (seed 12345) on main `42e0495` today: the keys `hand` form of roll-lineup ("Roll a
+  full turn over the row and land clean") is met by **109/150, 73 %**. 0218's "no gift" bar is 30–70 %, so main already
+  breaches it (0362's one-burn lift-off took it from 51 %); the n 40 test's 0.75 cap still passes on main.
+- With #524's eased run-up on top (measured 2026-11-29) it is **84 %**, and `tests/unit/daily-reach.test.js` (n 40:
+  0.825 > 0.75) goes red. The gate isn't loosened.
+- Same run, for whoever re-scopes: mark-lineup·hand keys 61/150 (41 %), roll-lineup·hand two thumbs 54/150 (36 %).
+
+To unblock it, pick one (a Scout/Critic or operator call; then return this ticket to `ready` and #524 merges after
+rebasing onto main, re-bumping its version above `WRECK_VERSION` 35 and regenerating its vectors):
+- **(a)** A harder keys `hand` form of roll-lineup, measured at n 150 into 30–70 % with the eased run-up in: e.g. a clean
+  full turn *and* a minimum score, or a clean turn with the touchdown within N m of the mark wider than mark-lineup's 5 m.
+- **(b)** Give the keys population its own Lineup day that a run-up at the kickflip's speed doesn't trivialise (lift
+  height, the second turn, the touchdown sink rate).
+- **(c)** Raise 0218's keys ceiling, saying why a keyboard Lineup day may be easier than 70 %.
