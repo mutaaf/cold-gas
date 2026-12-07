@@ -130,7 +130,7 @@ stage.warmGate = () => S.mode === 'title' && !S.paused;
 // while it loads goes ahead, and only if nothing else happened meanwhile: every mode change (and
 // opening Free Drive or the Sandbox) retires the token, so a Start tapped during the load can't fire
 // later into a drive, and several taps start one run.
-const physics = () => Promise.all([loadPhysics(), loadLate()]).catch((err) => { console.error(err); ui.cue_('The physics engine couldn’t load', 2400); throw err; });
+const physics = () => Promise.all([loadPhysics(), loadLate(), stage.ready]).catch((err) => { console.error(err); ui.cue_('The physics engine couldn’t load', 2400); throw err; });
 let startToken = 0;
 // While a start waits, the button the player pressed says so (0154): "Starting…" over its label (CSS, so it can't
 // change size), aria-busy, and one polite status line, until the run begins, the start is retired or the load fails.
@@ -202,8 +202,11 @@ function lateIn(m) {
     onLeavePost: () => theatreMod?.dockCall(),   // the sheet, to see the post land
   });
 }
-// The engine and the run's chunk both in: what whenPhysics and the e2e's __coldgas.physicsReady() wait on.
-const gameReady = () => physicsReady() && !!late;
+// The engine, the run's chunk and the stage all in: what whenPhysics and the e2e's __coldgas.physicsReady() wait on. The
+// stage (stage.ready: the first frame is next) since 0053: its boot waits on the GPU between tasks now, so the engine can
+// be up first, and a Jump must not start its countdown over a stage that hasn't faded in yet.
+let titleDrawn = false;
+const gameReady = () => physicsReady() && !!late && titleDrawn;
 
 // The car's root sits at the physics centre of mass; the model hangs below it.
 const carRoot = new THREE.Group();
@@ -488,7 +491,6 @@ obs.beforeLeave(() => settleRun(true, true));   // the page going: the cause re-
 // A visit that ends on the title (0143, src/obs/title-leave.js): Jump tapped (jump-tap), and the page gone (pagehide or
 // hidden) never past the title this load (title-left + why: the how-to card, a start still waiting, the title not drawn
 // yet, or nothing); taken back (title-back) if that load then plays after all. setMode tells it every mode.
-let titleDrawn = false;
 stage.ready.then(() => { titleDrawn = true; }, () => {});
 obs.beforeHide(() => titleLeave.leave({ mode: S.mode, howto: !ui.screens.howto.hidden, starting: !!pendingBtn || !!startSay?.textContent, drawn: titleDrawn }));
 

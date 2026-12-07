@@ -11,8 +11,8 @@ const live = async (page, opts = {}) => {
   page.on('pageerror', (e) => errors.push(e.message));
   if (opts.units) await page.addInitScript((u) => localStorage.setItem('coldgas.units', u), opts.units);
   await page.goto('/coldgas/?gfx=low');
-  await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
-  await page.evaluate(async () => { await window.__coldgas.physicsReady; window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown(); });
+  await page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 60_000 });
+  await page.evaluate(async () => { window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown(); });
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live' && window.__coldgas.S.run.tick > 60, null, { timeout: 60_000 });
   return errors;
 };

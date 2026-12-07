@@ -10,7 +10,7 @@ const touch = (width, height) => ({ viewport: { width, height }, hasTouch: true,
 // before, and its boot ran past 60 s on CI twice (#232). 150 s per boot; each test's own timeout caps it first.
 const boot = async (page, q = '') => {
   await page.goto(`/coldgas/?gfx=low${q}`);
-  await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 150_000 });
+  await page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 150_000 });
 };
 const rect = (page, sel) => page.evaluate((sel) => {
   const r = document.querySelector(sel).getBoundingClientRect();
@@ -22,7 +22,7 @@ test('phone landscape: the mission block sits clear of Home and Retry during the
   test.slow();   // waits on the title's software-GL frames before the run starts
   const page = await browser.newPage(touch(844, 390));
   await boot(page);
-  await page.evaluate(async () => { await window.__coldgas.physicsReady; window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); });
+  await page.evaluate(async () => { window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); });
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
   await expect(page.locator('.quick-home')).toBeVisible();
   await expect(page.locator('.tier-chip')).toBeHidden();   // title settings step aside mid-run
