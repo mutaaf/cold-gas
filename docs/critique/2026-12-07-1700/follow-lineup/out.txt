@@ -1,0 +1,56 @@
+howto null
+{"ms":164,"mode":"live","phase":"drive","t":0.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"HOLD TO GOSKIP","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":1436,"mode":"live","phase":"drive","t":1.7,"y":0.4,"v":4.1,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":2270,"mode":"live","phase":"drive","t":2.3,"y":0.4,"v":5.4,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":3579,"mode":"live","phase":"drive","t":3.2,"y":0.4,"v":7.5,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":4811,"mode":"live","phase":"drive","t":4.1,"y":0.4,"v":3.1,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":5638,"mode":"live","phase":"drive","t":4.7,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":6736,"mode":"live","phase":"drive","t":5.5,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":7550,"mode":"live","phase":"drive","t":6.1,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":8689,"mode":"live","phase":"drive","t":6.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":9484,"mode":"live","phase":"drive","t":7.4,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":10530,"mode":"live","phase":"drive","t":8.1,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":11422,"mode":"live","phase":"drive","t":8.7,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":12824,"mode":"live","phase":"drive","t":9.7,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":13640,"mode":"live","phase":"drive","t":10.3,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":15225,"mode":"live","phase":"drive","t":11.4,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":16436,"mode":"live","phase":"drive","t":12.3,"y":0.4,"v":4.1,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":17201,"mode":"live","phase":"drive","t":12.9,"y":0.4,"v":5.4,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":18225,"mode":"live","phase":"drive","t":13.6,"y":0.4,"v":7.5,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":19111,"mode":"live","phase":"drive","t":14.2,"y":0.4,"v":5.6,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":20367,"mode":"live","phase":"drive","t":15,"y":0.4,"v":7.5,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":21621,"mode":"live","phase":"drive","t":15.9,"y":0.4,"v":3,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":22453,"mode":"live","phase":"drive","t":16.5,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":23904,"mode":"live","phase":"drive","t":17.4,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":24684,"mode":"live","phase":"drive","t":17.9,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":25752,"mode":"live","phase":"drive","t":18.6,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":26623,"mode":"live","phase":"drive","t":19.2,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":27868,"mode":"live","phase":"drive","t":20,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":28771,"mode":"live","phase":"drive","t":20.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":30080,"mode":"live","phase":"drive","t":21.5,"y":0.4,"v":0.2,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":30918,"mode":"live","phase":"drive","t":22.1,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":32155,"mode":"live","phase":"drive","t":22.9,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":33124,"mode":"live","phase":"drive","t":23.5,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":34339,"mode":"live","phase":"drive","t":24.3,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":35250,"mode":"live","phase":"drive","t":24.9,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":36502,"mode":"live","phase":"drive","t":25.6,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":37392,"mode":"live","phase":"drive","t":26.2,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":38657,"mode":"live","phase":"drive","t":27,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":39614,"mode":"live","phase":"drive","t":27.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":40695,"mode":"live","phase":"drive","t":28.3,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":41620,"mode":"live","phase":"drive","t":28.9,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":43045,"mode":"live","phase":"drive","t":29.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":43772,"mode":"live","phase":"drive","t":30.3,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":45036,"mode":"live","phase":"drive","t":31.1,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":46016,"mode":"live","phase":"drive","t":31.7,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":47180,"mode":"live","phase":"drive","t":32.4,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":48140,"mode":"live","phase":"drive","t":33,"y":0.4,"v":1.6,"verb":"HOLDING","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":50805,"mode":"live","phase":"air","t":34.7,"y":4.9,"v":11,"verb":"","act":"ROLLING","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":52715,"mode":"live","phase":"air","t":35.9,"y":7.5,"v":7.6,"verb":"","act":"","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":55952,"mode":"live","phase":"landed","t":38.1,"y":0.4,"v":4.2,"verb":"","act":"STOPPING","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":56536,"mode":"live","phase":"done","t":38.5,"y":0.4,"v":1.2,"verb":"","act":"STOPPING","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":57984,"mode":"live","phase":"done","t":39.09,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"known\">\n          <label class=\"r-po"}
+sheet {"text":"THE LINEUP · 360 · OVER FIVE · ON THE MARK Stuck it 91.3/ 100 BRONZE 72 SILVER 84 GOLD 92.5 New Silver · Gold at 92.5 · 1.2 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 542 → 75 tok $0.000077 NEXT RUN Clean, 4.3 ft 1.3 m from the mark. Next: slide up on the run-up for two turns, then aim for the mark ASSIST ON rolls you out, levels and brakes Next jump The Show Beat 91.3 Share Replay Home Post · KCK Change WHAT HAPPENED Clean Stuck it: nothing big to fix. Want more? Try Pro: you fly the landing yourself, and it scores ×1.08. The Engineer Chief Vehicle Engineer 9.4 Sink rate was excellent at The Coordinator Stunt Coordinator 8.8 That massive clearance","card":{"verdict":"Stuck it","total":91.3}}
+errs []
