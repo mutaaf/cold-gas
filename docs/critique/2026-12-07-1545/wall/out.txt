@@ -1,0 +1,14 @@
+howto null
+{"ms":221,"mode":"live","phase":"drive","t":0.6,"y":0.4,"v":0,"verb":"HOLD TO","act":"ACCELERATE","cue":"HOLD TO GOSKIP","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":2397,"mode":"live","phase":"drive","t":1.5,"y":0.4,"v":3.7,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":7096,"mode":"live","phase":"ramp","t":3.3,"y":1.3,"v":5.4,"verb":"HOLDING","act":"CLIMB","cue":"KEEP HOLDING","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":29498,"mode":"live","phase":"ramp","t":11.3,"y":26.8,"v":2,"verb":"TAP","act":"LET GO","cue":"TAP TO LET GO","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":34280,"mode":"live","phase":"air","t":13.2,"y":26,"v":6.9,"verb":"HOLD","act":"LAND","cue":"LET IT ROLL","runup":false,"cells":"sink,g,n2","padVis":true,"down":false}
+{"ms":36070,"mode":"live","phase":"air","t":14.1,"y":16,"v":16.2,"verb":"SLIDE","act":"AIM","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":36526,"mode":"live","phase":"air","t":14.3,"y":12.9,"v":16.6,"verb":"","act":"","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":46891,"mode":"live","phase":"done","t":17.5,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":false,"down":true}
+{"ms":56038,"mode":"results","phase":"done","t":17.75,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"known\">\n          <label class=\"r-po"}
+sheet {"text":"THE WALL STUNT SUCCESS Stuck it 85.7/ 100 BRONZE 72 SILVER 90 GOLD 94 New Bronze · Silver at 90 · 4.3 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 641 → 77 tok $0.000087 Daily ✓ complete · streak 1 Tomorrow · The Show: clear the row with more than 25 % gas left NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Lineup Beat 85.7 Share Replay Home Post · ARC Change WHAT HAPPENED Off the mark You landed 21 ft 6.5 m from the mark: about 11 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows it onto the rings. The Engineer Chief Vehicle E","card":{"verdict":"Stuck it","total":85.7}}
+errs []
