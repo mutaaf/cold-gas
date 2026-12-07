@@ -1,12 +1,12 @@
 ---
 id: 0449
 title: A newcomer's climb and hang show the height and the G, the numbers the real broadcast showed
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
 created: 2026-12-06
-pr:
+pr: 609
 by: critic
 ---
 
@@ -35,12 +35,12 @@ of the curl on the Show and the Wall), not at the air. The Lineup's run-up is `d
 change. No CSS, sim, scorer or returning-player change.
 
 ## Acceptance criteria
-- [ ] Production or preview, 390×844 touch, `coldgas_howto='new'`: during `drive` the line shows SPEED only (0265 holds).
+- [x] Production or preview, 390×844 touch, `coldgas_howto='new'`: during `drive` the line shows SPEED only (0265 holds).
   From the first `ramp` tick of a Show Jump, SPEED, HEIGHT, G and GAS are visible, and the 0.5 s sample that has
   y ≥ 25 m (the ledge) shows HEIGHT ≥ 80 ft.
-- [ ] A returning player's HUD is unchanged at every phase (spd,alt,g,n2 on the ground and curl; sink,g,n2 in the air).
-- [ ] The Lineup newcomer's run-up still shows SPEED only until lift-off.
-- [ ] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
+- [x] A returning player's HUD is unchanged at every phase (spd,alt,g,n2 on the ground and curl; sink,g,n2 in the air).
+- [x] The Lineup newcomer's run-up still shows SPEED only until lift-off.
+- [x] `npm run audit` (no overlap) passes at 390×844 and 1280×720.
 
 ## Test plan
 `tests/e2e/first-jump.spec.js`: in the existing newcomer flight, assert that only `[data-ch="spd"]` is visible while
