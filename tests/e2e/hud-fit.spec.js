@@ -20,7 +20,7 @@ async function flyAt(browser, viewport, hud, { notch = false, course = '' } = {}
   await page.addInitScript((m) => { try { localStorage.setItem('coldgas_hud', m); } catch { /* storage blocked */ } }, hud);
   if (notch) await page.addInitScript((css) => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.append(st); }), NOTCH);
   await page.goto(`/coldgas/?gfx=low${course ? `&course=${course}` : ''}`);
-  await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 60_000 });
   await page.evaluate(() => { window.__coldgas.setTier('assist'); window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); });
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60_000 });
   // The page's own mono advance (fonts loaded), then letter-spacing to make up the fixed width.
