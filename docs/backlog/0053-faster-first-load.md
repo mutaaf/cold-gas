@@ -83,7 +83,7 @@ the title's first frame. Don't retry it without a real-phone A/B.
 Still open: the first title frame's long task (7.4 s at 4× on SwiftShader, `usable` → `stage.ready`), which every
 tap waits behind, and a real-device tapToRun.
 
-**Builder, 2026-12-07 (#614): the first title frame is no longer one long task; tapToRun 7.2 → 4.8 s.**
+**Builder, 2026-12-07 (#614): the first title frame is no longer one long task; tapToRun 7.2 → 5.5 s.**
 A trace of the 5.2 s first frame (SwiftShader, which has no `KHR_parallel_shader_compile`) showed three costs:
 - 2.3 s in three's first use of the precompiled programs. That use waited on the GPU's whole queue: the environment
   bake and every compile. Without the extension, compileAsync resolves at once.
@@ -101,17 +101,22 @@ The waiting is capped at 4 s for the compile, then 4 s for the warm-up, and the 
 usable was 2.1 s, and tapToRun didn't improve. Past the cap every pass is still drawn, so the first visible frame never
 compiles (tests/e2e/gfx-tier.spec.js, iPhone and iPad, high).
 
+A start now also waits for the stage (`gameReady`, `physics()` in main.js: `stage.ready`). With the first frame no
+longer freezing the page, the engine can be up before the stage. In the first measurement (4.8 s) the countdown began
+over a stage that hadn't faded in yet, and CI's e2e (58 files wait on `physicsReady()`) saw no title frames. Main's order
+(the stage first, then a run) is kept, and the tap is answered at once with "Starting…".
+
 A/B with `serve-gz` + `perf.mjs`, medians of 3 cold loads, main `b7a2528` → this branch, run back to back:
 
 | | main | this branch |
 |---|---|---|
-| tapToRun, phone 4× CPU Slow 4G | 7,173 ms | 4,842 ms (runs 4.1 / 4.8 / 5.3 s) |
+| tapToRun, phone 4× CPU Slow 4G | 7,173 ms | 5,482 ms (runs 5.6 / 5.3 / 5.5 s) |
 | engine up | 13.3 s | 11.5 s |
-| longest task after usable (`longAfterUsable`, new in perf.mjs), phone | 4,946 ms | 670 ms |
-| longest task after usable, desktop | 5,080 ms | 814 ms |
-| long tasks' sum, phone | 19.6 s | 13.9 s |
-| first visible frame, phone (worse) | 12.7 s | 13.2 s |
-| first visible frame, desktop (worse) | 6.4 s | 7.2 s |
+| longest task after usable (`longAfterUsable`, new in perf.mjs), phone | 4,946 ms | 717 ms |
+| longest task after usable, desktop | 5,080 ms | 905 ms |
+| long tasks' sum, phone | 19.6 s | 14.9 s |
+| first visible frame, phone (worse) | 12.7 s | 13.5 s |
+| first visible frame, desktop (worse) | 6.4 s | 7.4 s |
 
 perf.mjs's `firstFrame` now reads the frame that fades the canvas in. Before, it read the first draw to the canvas,
 which is now the warm-up's out of sight. Not measured on a real phone.
