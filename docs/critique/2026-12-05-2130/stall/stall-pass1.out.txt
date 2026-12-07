@@ -1,0 +1,6 @@
+phone show card {"verdict":"Stalled on the wall","total":22,"jumped":false,"progressPct":95,"entryKmh":20,"height":26.6,"t":32.1}
+phone words {"eyebrow":"THE SHOW STALL FAILURE","verdict":"Stalled on the wall","sheet":"THE SHOW STALL FAILURE Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"}
+phone errs []
+desk show card {"verdict":"Rough landing","total":71.7,"jumped":true,"progressPct":100,"entryKmh":38,"height":27.2,"t":17}
+desk words {"eyebrow":"A ROUGH SHOW FINISH","verdict":"Rough landing","sheet":"A ROUGH SHOW FINISH Rough landing 71.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 8.3 to go Daily: 46.3 ft off the mark · lean toward the pad (pitch or roll) above 5 m to walk the touchdown marker onto the rings, then level NEXT RUN Aim for the rings: lean toward the pad above 16 ft 5 m, then level Next jump The Wall N Beat 71.7 R Share Replay Home H MORE What happened · the judges · post"}
+desk errs []

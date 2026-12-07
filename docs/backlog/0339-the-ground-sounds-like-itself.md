@@ -1,12 +1,12 @@
 ---
 id: 0339
 title: Mud, snow and ice sound like themselves under the tyres
-status: proposed
+status: shipped
 priority: P2
 size: S
 lens: player-feel
 created: 2026-11-19
-pr: 
+pr: 558
 by: operator
 ---
 

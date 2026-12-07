@@ -43,3 +43,26 @@ export function lumPercentile(rgba, w, h, rect, p) {
   for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= k) return v; }
   return 255;
 }
+
+// carLuma (0441): the car's own pixels from two shots of one frame, as drawn (`shown`) and with the car hidden
+// (`hidden`): a pixel is the car's where the two differ by more than `diff` (sum of |ΔR|+|ΔG|+|ΔB|) inside `rect` (the
+// car's projected box; its light pools and reflections fall outside it). Returns the count, the median Rec. 709 luma of
+// those pixels as drawn, and the share brighter than `white` (a lit white surface); null figures when there are none.
+export function carLuma(shown, hidden, w, h, rect = null, { diff = 24, white = 140 } = {}) {
+  const { x0, y0, x1, y1 } = clip(rect, w, h);
+  const hist = new Uint32Array(256);
+  let n = 0, lit = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * w + x) * 4;
+    if (Math.abs(shown[i] - hidden[i]) + Math.abs(shown[i + 1] - hidden[i + 1]) + Math.abs(shown[i + 2] - hidden[i + 2]) <= diff) continue;
+    const l = 0.2126 * shown[i] + 0.7152 * shown[i + 1] + 0.0722 * shown[i + 2];
+    hist[Math.min(255, Math.round(l))]++;
+    n++;
+    if (l > white) lit++;
+  }
+  if (!n) return { px: 0, median: null, white: null };
+  const k = (n >> 1) + 1;
+  let s = 0, median = 255;
+  for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= k) { median = v; break; } }
+  return { px: n, median, white: lit / n };
+}

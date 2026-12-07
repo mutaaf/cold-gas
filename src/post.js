@@ -1,6 +1,6 @@
 // Post to the board from the results (audit 2026-10-30): beside Retry, reachable without scrolling on a
-// phone. "Post · ABC" once initials are remembered on this device, the three letters right there the first
-// time; the rank inline once it's on ("Posted · #3 today"). And the one question before an unposted board
+// phone. "Post · ABC" with the initials remembered on this device, else three suggested letters (0364, below);
+// the rank inline once it's on ("Posted · #3 today"). And the one question before an unposted board
 // jump is thrown away: Home on the results (the top bar, the sheet, the theatre's bar, H) asks once,
 // inline, "Leave without posting?" Leave / Post. No browser dialogs.
 //
@@ -8,11 +8,16 @@
 // button names it ("Post · ABC · would be #1 today"). It never blocks the sheet; no answer leaves "Post · ABC".
 // A dry call isn't a post: the funnel's `post` counts only the real one.
 //
+// A first Post is one tap (0364): with no initials remembered on this device, the button already reads "Post · KRW", three
+// letters the crew suggests for this run (src/callsigns.js), and Change opens the field with them selected, so typing
+// replaces them. No keyboard is raised and nothing is stored until the player posts; initials posted before always win.
+//
 // `ctx()` → { run, card, eligible } for the sheet on screen (src/main.js). The post sends the run's input
 // log and its telemetry (the same `t` the judges get); the Worker scores it (src/worker/index.js).
 import { postScore, postMessage, dryRank, rankLabel } from './panel.js';
 import { obs } from './obs/index.js';
 import { isCrash } from './rookie.js';
+import { callsignFor } from './callsigns.js';
 
 // Whether the sheet on screen offers Post (and asks its rank): the player's own decided board jump, not the reference,
 // a drill or an autopilot. A run that ends in a crash (0204: rookie.js's isCrash, the card's `facts.crashed` or the
@@ -44,10 +49,23 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
   let dryRun = null, dryAbort = null, dryFor = null, dryLabel = '';
   input.value = stored();
 
+  // The letters the button posts: this device's, else the crew's suggestion for the run on the sheet (0364).
+  // Picked once per run (a run's aftermath keeps ticking under the sheet; its letters never change while it's up).
+  const picks = new WeakMap();
+  const suggested = (run) => {
+    if (!run) return '';
+    if (!picks.has(run)) picks.set(run, callsignFor(run));
+    return picks.get(run);
+  };
+  // The letters last posted from this page: what a blocked localStorage can't remember for the next run.
+  let lastPosted = '';
+  const mine = () => stored() || lastPosted;
+  const current = () => mine() || suggested(ctx().run);
+
   const unposted = () => { const c = ctx(); return !!(c.eligible && c.run && postedRun !== c.run); };
   // Draw the control for the sheet on screen.
   function sync() {
-    const c = ctx(), ini = stored();
+    const c = ctx(), own = mine(), ini = own || suggested(c.run);
     form.hidden = !c.eligible;
     form.dataset.state = !c.eligible ? '' : postedRun === c.run ? 'posted' : postingRun === c.run ? 'posting' : ini && !editing ? 'known' : 'new';
     const known = form.dataset.state === 'known' || form.dataset.state === 'posting';
@@ -58,9 +76,11 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     const rank = dryFor === c.run ? dryLabel : '';
     // "today" is dropped on a 320–360 px column (CSS), where the whole label would overflow the button.
     rankEl.replaceChildren(...(rank ? [` · ${rank.replace(/ today$/, '')}`, dayEl] : []));
-    btn.setAttribute('aria-label', `${known ? `Post to today’s board as ${ini.split('').join(' ')}` : 'Post to today’s board'}${rank ? `: ${rank}` : ''}`);
+    btn.setAttribute('aria-label', `${known ? `Post to today’s board as ${ini.split('').join(' ')}${own ? '' : ' (suggested letters)'}` : 'Post to today’s board'}${rank ? `: ${rank}` : ''}`);
     edit.hidden = form.dataset.state !== 'known';
-    leavePost.textContent = ini ? `Post · ${ini}` : 'Post';
+    // The question's Post sends what the button would: the open field's letters while it's open.
+    const leaveIni = field.hidden ? ini : clean(input.value);
+    leavePost.textContent = leaveIni.length === 3 ? `Post · ${leaveIni}` : 'Post';
   }
   // A new sheet: fresh message, the field closed, the question not yet asked.
   function reset() { msg.textContent = ''; editing = false; hideLeave(); sync(); askRank(); }
@@ -85,9 +105,9 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     if (!c.eligible || !run) return;
     if (postedRun === run) { msg.textContent = 'Already posted.'; return; }
     if (postingRun === run) return;   // one request in flight: a double click (or Enter twice) posts once
-    const initials = field.hidden ? stored() : clean(input.value);
+    const initials = field.hidden ? current() : clean(input.value);
     if (initials.length !== 3) { msg.textContent = 'Three letters.'; editing = true; sync(); input.focus({ preventScroll: true }); return; }
-    store(initials); input.value = initials; editing = false;
+    store(initials); lastPosted = initials; input.value = initials; editing = false;
     postingRun = run;
     msg.textContent = 'Posting…';
     sync();
@@ -100,8 +120,9 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     sync();
   }
   form.addEventListener('submit', (e) => { e.preventDefault(); post(); });
-  input.addEventListener('input', () => { const v = clean(input.value); if (v !== input.value) input.value = v; });
-  edit.addEventListener('click', () => { editing = true; sync(); input.focus(); input.select(); });
+  input.addEventListener('input', () => { const v = clean(input.value); if (v !== input.value) input.value = v; if (!leave.hidden) sync(); });
+  // Change: the field opens on the letters shown, selected, so typing replaces them (a suggestion or this device's own).
+  edit.addEventListener('click', () => { input.value = current(); editing = true; sync(); input.focus(); input.select(); });
 
   // --- Leave without posting? ---
   function hideLeave() { leave.hidden = true; leaveThen = null; }
@@ -121,7 +142,7 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
   leavePost.addEventListener('click', () => {
     hideLeave();
     onLeavePost();
-    if (stored()) post();
+    if (current()) post();
     else { editing = true; sync(); input.focus({ preventScroll: true }); }
   });
   const cancelRank = () => { dryAbort?.abort(); dryAbort = null; };

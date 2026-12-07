@@ -29,8 +29,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.rootViewController = RootViewController()
         w.makeKeyAndVisible()
         window = w
+        Signs.event("launch-phase", "scene")   // 0436: launch's phases on the Points of Interest lane (the interval ends at the first frame)
         if Launch.selftest { SelfTest.runInBackground() }
-        _ = HapticPlayer.shared          // the engine is started at launch, never on the first event
+        // The engine is started at launch, never on the first event, and off the main thread (0435: CHHapticEngine's start
+        // and the players' build are tens of ms on a phone; the first frame doesn't wait for them, a first use waits for once).
+        DispatchQueue.global(qos: .userInitiated).async { _ = HapticPlayer.shared }
         HapticDemo.startIfAsked()
         #if DEBUG
         Inject.startIfAsked()            // 0301: the hardening tests' faults on cue

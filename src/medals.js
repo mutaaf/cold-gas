@@ -10,6 +10,7 @@
 // Every read and write is guarded (private mode, storage off, quota): no storage, no medals kept,
 // the run goes on. getMedals(course, tier) is the read other modules use (the title, the daily).
 import './medals.css';
+import { TIERS } from './sim/judge.js';
 
 export const MEDAL_KEY = 'coldgas_medals';
 export const MEDAL_ORDER = ['bronze', 'silver', 'gold'];
@@ -20,6 +21,9 @@ export const MEDAL_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 //    each: a thumb that never aims lands 81.7–86 (median 83.7: bronze); one that slides onto the sight's dot,
 //    median 92.7 (silver) and p90 95.7 (gold); sloppy aiming median 90.3; the classic two-thumb scheme and
 //    the keyboard population median 73; the reference 97.7.
+//    0360 (the 2 m bullseye, MARK_VERSION 34; bars kept): never slides bronze 100 % (median 88.3 → 87.3); careful silver
+//    100 %, gold 8 → 4 %; sloppy silver 76 → 48 %, gold 6 → 4 %. On the Wall the careful thumbs' gold 62 → 43 %
+//    (the ones that land inside the ring keep it); the Wall reference 97.7 → 94.3 (3.5 m off), still gold.
 //  - The Wall, Assist, SIM_VERSION 31 judging (0182: the mark counts): scripts/naive-players.mjs (32 naive strategies,
 //    60–74.3: the 24 that land Clean earn the bronze, 8 Rough landings don't; all 32 did at the old 84–88) and a thumb
 //    that never finds the mark (≈ 78) earn the bronze, a clean landing (72, was 84); careful thumbs that slide onto the mark median 96.7; the reference 97.7.
@@ -98,15 +102,37 @@ export function getMedals(course, tier) {
 }
 
 // Count a finished run. Returns the medal it earned, the one held before, and whether it's new.
-export function recordRun(course, tier, total) {
+// `landed` (0341): only a landed run is a best (the title's line reads it); a wreck or a run that never jumped is
+// shown its medal row and next target as before, but leaves the stored best alone.
+export function recordRun(course, tier, total, { landed = true } = {}) {
   const before = getMedals(course, tier);
-  if (!Number.isFinite(total) || !MEDALS[course]) return { before, after: before, earned: null, isNew: false };
+  if (!landed || !Number.isFinite(total) || !MEDALS[course]) return { before, after: before, earned: null, isNew: false };
   const s = load(), k = `${course}:${tier}`;
   if (!(s[k] >= total)) { s[k] = r1(total); save(); }
   const after = getMedals(course, tier);
   const earned = medalFor(course, tier, total);
   const isNew = !!after.medal && after.medal !== before.medal;
   return { before, after, earned, isNew };
+}
+
+// --- the title's best (0341) ------------------------------------------------------------------
+// A returning player's title says the number to beat on the selected course, one quiet line: the best landed on the
+// tier the next run flies, else the best this device has landed there on any tier, named. Null on a fresh device.
+const TIER_ORDER = ['assist', 'pro', 'advanced'];
+export function titleBest(course, tier) {
+  const s = load();
+  const own = s[`${course}:${tier}`];
+  if (Number.isFinite(own)) return { total: own, tier };
+  let out = null;
+  for (const t of TIER_ORDER) {
+    const v = s[`${course}:${t}`];
+    if (Number.isFinite(v) && (!out || v > out.total)) out = { total: v, tier: t };
+  }
+  return out;
+}
+export function titleBestText(course, tier) {
+  const b = titleBest(course, tier);
+  return b ? `Your best ${b.total.toFixed(1)} · ${TIERS[b.tier].label}` : '';
 }
 
 // --- the results row --------------------------------------------------------------------------
@@ -145,9 +171,9 @@ export function renderMedals(el, course, tier, total, rec = null) {
 }
 
 // Results-sheet hook (src/main.js): count the run, then draw the row into [data-medals].
-export function showMedals(course, tier, total, root = document) {
+export function showMedals(course, tier, total, root = document, { landed = true } = {}) {
   const el = root.querySelector('[data-medals]');
-  const rec = recordRun(course, tier, total);
+  const rec = recordRun(course, tier, total, { landed });
   renderMedals(el, course, tier, total, rec);
   return rec;
 }

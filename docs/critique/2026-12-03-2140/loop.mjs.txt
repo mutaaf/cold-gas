@@ -1,0 +1,43 @@
+// Critic 2026-12-03 21:40: production, 390×844 touch, returning player. The loop after the stunt, in wall-clock time:
+// Jump tapped on the title, the reference flies the Show (stepped 1/60 s to touchdown, then the page runs on its own
+// clock), then: touchdown → the sheet's score on screen; "Beat" tapped → the next run live with the pad up. Shots each beat.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+for (let lap = 1; lap <= 2; lap++) {
+  if (lap === 1) await p.locator('[data-start]').first().tap();
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30000 });
+  await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.holdLive = true; S.autopilot = g.createAutopilot('show'); g.skipCountdown?.();
+    for (let i = 0; i < 30000 && S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done'; i++) g.liveStep(1 / 60); S.holdLive = false; });
+  const t0 = Date.now(); const marks = {};
+  let k = 0;
+  while (Date.now() - t0 < 40000) {
+    const s = await p.evaluate(() => { const S = window.__coldgas.S; const sc = document.querySelector('[data-screen="results"]');
+      const vis = (q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null; };
+      const th = document.querySelector('[data-theatre]'); 
+      return { mode: S.mode, phase: S.run?.phase, sheet: !!(sc && !sc.hidden), score: vis('[data-r-total]') || vis('[data-r-score]'), theatre: !!(th && !th.hidden && th.getBoundingClientRect().height > 400) }; });
+    const ms = Date.now() - t0;
+    for (const [key, ok] of [['done', s.phase === 'done'], ['results', s.mode === 'results'], ['sheetShown', s.sheet], ['scoreVisible', s.score], ['theatreCovers', s.theatre]]) if (ok && marks[key] == null) { marks[key] = ms; await p.screenshot({ path: `${OUT}/lap${lap}-${String(k++).padStart(2,'0')}-${key}.png` }); }
+    if (marks.scoreVisible != null && ms - marks.scoreVisible > 2000) break;
+    await p.waitForTimeout(100);
+  }
+  console.log('lap', lap, 'from touchdown (ms)', JSON.stringify(marks));
+  const card = await p.evaluate(() => ({ v: window.__coldgas.S.card?.verdict, total: window.__coldgas.S.card?.total }));
+  console.log(' card', JSON.stringify(card));
+  if (lap === 2) break;
+  const beat = p.locator('[data-screen="results"] button:visible', { hasText: /Beat|Retry|Again/i }).first();
+  console.log(' retry button', JSON.stringify(await beat.innerText().catch(() => null)));
+  const r0 = Date.now(); await beat.tap();
+  await p.waitForFunction(() => { const S = window.__coldgas.S; const pad = document.querySelector('[data-onethumb]'); return S.mode === 'live' && pad && pad.offsetParent; }, null, { timeout: 30000 });
+  console.log(' retry → live with pad (ms)', Date.now() - r0, 'event', await p.evaluate(() => window.__coldgas.S.run?.course?.id || window.__coldgas.S.course?.id || null));
+  await p.screenshot({ path: `${OUT}/lap1-retry-live.png` });
+}
+console.log('errs', JSON.stringify(errs));
+await b.close();

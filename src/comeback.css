@@ -80,6 +80,8 @@
 .xr-send { height: 44px; padding: 0 18px; font-size: 14px; }
 .xr-daily { font: 500 12px/1.4 var(--mono); letter-spacing: 0.05em; color: var(--ink-2); }
 .xr-daily.ok { color: var(--amber); }
+/* 0137: tomorrow's Daily under a met one, muted, tucked under it: a fact, not a call to action. */
+.xr-next { margin-top: 2px; font: 400 12px/1.4 var(--mono); letter-spacing: 0.05em; color: var(--ink-2); }
 
 @media (prefers-reduced-motion: no-preference) {
   .xc-pips i.on { animation: xc-pip 0.5s var(--ease) both; }

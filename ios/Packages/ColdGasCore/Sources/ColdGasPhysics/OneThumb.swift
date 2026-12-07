@@ -53,20 +53,28 @@ let TALL: ParkedBox = { var t = SHOW.boxes[0]; for b in SHOW.boxes where b.maxY 
 // 0165: along the run the slide is a place too, on the Show, once the brake has turned the fall (src/onethumb.js says why).
 let PITCH_ACC = 5.5, SHORT_TOP = 1.0, PITCH_FLOOR = 2.5
 let SHOW_END = SHOW.rowFar - CAR.halfL - ROW_MARGIN
-/// The Show's roofs the car hasn't passed and is over (or will be, sideways, as it passes them): is its floor still
-/// clear of them + SHORT_TOP when its back is past the last?
+/// The Show's roofs the car hasn't passed: is its floor still clear of each one + SHORT_TOP whenever it is over it?
+/// 0374: stepped through the pass, the fall carried on at today's sink and the drift at what LAND's hold leaves of it
+/// (src/onethumb.js says why).
+let ROOM_DT = 0.0625, ROOM_T = 4.0
 func shortRoom(_ c: Vehicle, _ h: Double) -> Bool {
     let hw = CAR.halfW + FLANK_PAD, hl = CAR.halfL + FLANK_PAD
-    var roof = -Double.infinity, end = Double.infinity
-    let tAll = jsMax(0, (c.pos.z - (SHOW.rowFar - hl)) / jsMax(0.5, -c.vel.z)), xEnd = c.pos.x + c.vel.x * tAll
+    let vz = jsMin(-0.5, c.vel.z), sink = jsMin(0, c.vel.y)
     for b in SHOW.boxes {
         if b.minZ - hl >= c.pos.z { continue }
-        if jsMin(abs(c.pos.x), abs(xEnd)) >= b.maxX + hw && jsSign(c.pos.x) == jsSign(xEnd) { continue }
-        roof = jsMax(roof, b.maxY); end = jsMin(end, b.minZ - hl)
+        var t = 0.0
+        while true {
+            let z = c.pos.z + vz * t
+            if z <= b.minZ - hl { break }
+            if t > ROOM_T { return false }   // too slow to pass it inside the horizon: no room (review)
+            if z < b.maxZ + hl {
+                let x = c.pos.x + c.vel.x * (t / (1 + t / (2 * HOLD_TAU)))
+                if abs(x) < b.maxX + hw && h + sink * t <= b.maxY + SHORT_TOP { return false }
+            }
+            t += ROOM_DT
+        }
     }
-    if roof == -Double.infinity { return true }
-    let tPass = (c.pos.z - end) / jsMax(0.5, -c.vel.z)
-    return h + jsMin(0, c.vel.y) * tPass > roof + SHORT_TOP
+    return true
 }
 /// 0165: is the car's footprint over a parked roof now? (LAND holds it there; predict reads short.)
 func overRoof(_ c: Vehicle) -> Bool {

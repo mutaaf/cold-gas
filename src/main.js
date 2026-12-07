@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { createStage } from './render/scene.js';
 import { createPlumes } from './render/plumes.js';
 import { createDirector } from './render/director.js';
+import { aimCard, saveCamera, restoreCamera } from './render/card-shot.js';
+import { cardFrame, overRow } from './card-moment.js';
 import { landingImpact } from './render/impact.js';
 import { createCrash } from './render/crash.js';
 import { createSurfaceFx } from './render/surfaces.js';
@@ -38,7 +40,7 @@ import { thumbStage, THUMB } from './onethumb.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
-import { showMedals, hideMedals, getMedals } from './medals.js';
+import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine } from './guide.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
@@ -128,7 +130,7 @@ stage.warmGate = () => S.mode === 'title' && !S.paused;
 // while it loads goes ahead, and only if nothing else happened meanwhile: every mode change (and
 // opening Free Drive or the Sandbox) retires the token, so a Start tapped during the load can't fire
 // later into a drive, and several taps start one run.
-const physics = () => Promise.all([loadPhysics(), loadLate()]).catch((err) => { console.error(err); ui.cue_('The physics engine couldn’t load', 2400); throw err; });
+const physics = () => Promise.all([loadPhysics(), loadLate(), stage.ready]).catch((err) => { console.error(err); ui.cue_('The physics engine couldn’t load', 2400); throw err; });
 let startToken = 0;
 // While a start waits, the button the player pressed says so (0154): "Starting…" over its label (CSS, so it can't
 // change size), aria-busy, and one polite status line, until the run begins, the start is retired or the load fails.
@@ -200,8 +202,11 @@ function lateIn(m) {
     onLeavePost: () => theatreMod?.dockCall(),   // the sheet, to see the post land
   });
 }
-// The engine and the run's chunk both in: what whenPhysics and the e2e's __coldgas.physicsReady() wait on.
-const gameReady = () => physicsReady() && !!late;
+// The engine, the run's chunk and the stage all in: what whenPhysics and the e2e's __coldgas.physicsReady() wait on. The
+// stage (stage.ready: the first frame is next) since 0053: its boot waits on the GPU between tasks now, so the engine can
+// be up first, and a Jump must not start its countdown over a stage that hasn't faded in yet.
+let titleDrawn = false;
+const gameReady = () => physicsReady() && !!late && titleDrawn;
 
 // The car's root sits at the physics centre of mass; the model hangs below it.
 const carRoot = new THREE.Group();
@@ -486,7 +491,6 @@ obs.beforeLeave(() => settleRun(true, true));   // the page going: the cause re-
 // A visit that ends on the title (0143, src/obs/title-leave.js): Jump tapped (jump-tap), and the page gone (pagehide or
 // hidden) never past the title this load (title-left + why: the how-to card, a start still waiting, the title not drawn
 // yet, or nothing); taken back (title-back) if that load then plays after all. setMode tells it every mode.
-let titleDrawn = false;
 stage.ready.then(() => { titleDrawn = true; }, () => {});
 obs.beforeHide(() => titleLeave.leave({ mode: S.mode, howto: !ui.screens.howto.hidden, starting: !!pendingBtn || !!startSay?.textContent, drawn: titleDrawn }));
 
@@ -554,6 +558,9 @@ function startRunNow(kind = 'jump', quick = false) {
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
   const fresh = kind === 'jump' && firstRun();
+  // 0265: a newcomer's run-up shows one number, the speed, in the HUD's line; the rest comes up as the car leaves the flat
+  // (0449: on the Show and the Wall at the curl's foot, so the climb and the hang show the height and the G).
+  ui.screens.hud.toggleAttribute('data-runup', fresh);
   setMode('countdown'); S.countT = 0; S.countLen = fresh ? FIRST_COUNT : quick ? 1 : 3; S.countWord = fresh ? 'Go' : 'Ready'; S.acc = 0; S.card = null; S.words = null; S.prevPhase = '';
   S.impacts = 0; S.impact = null;
   wedge.reset(); S.wedgeGo = null; S.wedgeDemand = 0;
@@ -644,7 +651,7 @@ function finishRun() {
   // 0260: a personal best on this event and tier (the medal store's best before this run), for the share card.
   if (!S.autopilot) { const prior = getMedals(run.course, S.card.tier).best; S.pb = landedCard(S.card) && (prior == null || S.card.total > prior); } else S.pb = false;
   // 0121: medals (src/medals.js) for your own runs, not the reference's.
-  if (S.autopilot) hideMedals(); else showMedals(run.course, S.card.tier, S.card.total);
+  if (S.autopilot) hideMedals(); else showMedals(run.course, S.card.tier, S.card.total, document, { landed: landedCard(S.card) });   // 0341: only a landing is a best
   pointerBox.hidden = true;
   if (!S.autopilot) {
     // Run n, and how it stands against your best on this device (before this run counts).
@@ -755,7 +762,8 @@ function flownCtx(how, course, tier) {
 // 0150: on a missed Daily (not yet met today) whose fix the coach would contradict (skim on one thumb), the Daily's line.
 // `items`: for the "What happened" swap, only where the day's fix contradicts holding the pad (0198: not the Lineup's call).
 function dailyLine(run, items = false) {
-  if (S.drill || S.runKind !== 'jump' || streakNow(loadDaily(), Date.now()).doneToday) return '';
+  // 0294: a wreck is not a missed Daily, so its sheet says nothing of the Daily (comeback.js draws no line either).
+  if (S.drill || S.runKind !== 'jump' || isCrash(S.card) || streakNow(loadDaily(), Date.now()).doneToday) return '';
   const obj = objectiveFor(Date.now());
   if (items && !dailySwapsHold(obj)) return '';
   // 0218: judged in the form the run was flown in (comeback.js's results line does the same).
@@ -1024,10 +1032,10 @@ async function runPanel(run, replay = null) {
   if (!replay && judgesOverran(meta.error, deadlineMs)) obs.fail('judge', new Error('judge deadline'), 'fetch');
   if (!replay) {
     if (meta.verify?.card && Math.abs(meta.verify.card.total - card.total) > 0.05) console.warn('server card differs', meta.verify.card.total, card.total);
-    // 0282: a model's remark that states a number the run didn't make is swapped for the same judge's own line before
+    // 0282: a model's remark that states a number the run didn't make (or, 0372, praises a touchdown it never made; or, 0376, names another event) is swapped for the same judge's own line before
     // the sheet shows it; the receipt says so, and the model's text stays under Inspect the call (meta.raw, invariant 5½).
-    const checked = meta.ok && words?.source !== 'local' ? late.faithfulWords(words, card, late.localWords, meta.user || '') : { words, replaced: [] };
-    meta.replaced = checked.replaced; meta.replacedNote = checked.replaced.length ? late.replacedLine(checked.replaced.length) : '';
+    const checked = meta.ok && words?.source !== 'local' ? late.faithfulWords(words, card, late.localWords, meta.user || '') : { words, replaced: [], reasons: [] };
+    meta.replaced = checked.replaced; meta.replacedNote = checked.replaced.length ? late.replacedLine(checked.replaced.length, checked.reasons) : '';
     if (checked.replaced.length) obs.play('words-replaced');
     S.words = checked.words; S.callMeta = meta;
   }
@@ -1171,11 +1179,12 @@ function liveStep(dt) {
   if (oneThumb) syncThumb(run, c);
   // Advanced on a touch screen: off the Wall the nozzle pad replaces the stick and the buttons.
   const pad = getNozzlePad();
-  const padOn = S.flyTier === 'advanced' && !S.autopilot && !ui.touch.hidden && (tp === 'air' || (tp === 'ramp' && S.released));
+  const padOn = S.flyTier === 'advanced' && !S.autopilot && !ui.touch.hidden && !c.valvesShut && (tp === 'air' || (tp === 'ramp' && S.released));
   if (pad.active() !== padOn) { pad.show(padOn); ui.touch.classList.toggle('np-on', padOn); }
   if (padOn) pad.sync(c.throttles);
   if (run.phase !== S.prevPhase) {
     if (run.phase === 'air' && !reducedMotion) director.shake(0.15);
+    if (run.phase !== 'drive') ui.screens.hud.removeAttribute('data-runup');   // 0265, 0449: off the flat (the curl's foot, or the Lineup's lift-off)
     S.prevPhase = run.phase;
   }
   // Touchdown, once per run (keyed on the sim's touch tick, so a fast-forward that steps past the
@@ -1225,6 +1234,9 @@ function syncTouchPhase(run) {
   if (ui.touch.hasAttribute('data-ledge') !== ledge) ui.touch.toggleAttribute('data-ledge', ledge);
   const rowDone = run.course === 'show' && (run.t.crossedRow || run.t.contact);
   if (ui.touch.hasAttribute('data-row-done') !== rowDone) ui.touch.toggleAttribute('data-row-done', rowDone);
+  // 0378: the crash sensor shut the valves: in the air no button can do anything, so the flight buttons and the stick go.
+  const wrecked = !!run.car.valvesShut;
+  if (ui.touch.hasAttribute('data-wrecked') !== wrecked) ui.touch.toggleAttribute('data-wrecked', wrecked);
   return tp;
 }
 function beginAftermath(run) {
@@ -1254,7 +1266,8 @@ function syncHud(run, c, clock = ((run.after?.startTick >= 0 ? run.after.startTi
   const land = liveInput.assist > 0 && (liveInput.level > 0 || c.autoLand > 0);
   const thumbOn = !ui.touch.hidden && ui.touch.dataset.scheme === 'thumb' && !S.autopilot;   // (thumbActive(), declared below)
   // 0188: on one thumb LAND is also on once the thumb held it (latched through the Lineup's roll, before `level` is sent).
-  landing.update(c, alt, !S.autopilot && air ? 'air' : run.phase === 'air' ? '' : run.phase, run.tick / 240, land || (thumbOn && thumb.landing), thumbOn);
+  // 0378: once the valves shut, the descent panel goes (nothing left to roll out, brake or land with).
+  landing.update(c, alt, !S.autopilot && air ? 'air' : run.phase === 'air' ? '' : run.phase, run.tick / 240, land || (thumbOn && thumb.landing), thumbOn, c.valvesShut);
   ui.hud({
     speed, air: (c.air / CAR.airMass) * 100, gasKg: c.air, tankBar: tankBar(c.air), gasState: gasState(c.air), rollDeg: Math.abs(run.t.rollAccum) * 180 / Math.PI, bankDeg: Math.abs(landing.prediction.rollOut) * 180 / Math.PI,
     alt, airborne: air,
@@ -1358,7 +1371,7 @@ function syncScheme() {
 }
 const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;   // where it lifts (src/onethumb.js LIFT_EARLY)
 const thumbLast = { word: '', warn: null, arc: -1 };
-const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false };
+const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false, first: false };
 const padOut = { word: '', stage: '', warn: false };
 function syncThumb(run, c) {
   const stage_ = thumbStage(run, S.released);
@@ -1370,12 +1383,15 @@ function syncThumb(run, c) {
   pi.stage = stage_; pi.held = held; pi.going = stage_ === 'ledge' && (thumb.driving || thumb.pending); pi.landing = thumb.landing;
   pi.autoLand = c.autoLand; pi.lineup = lineup; pi.lifting = thumb.lifting; pi.rolled = thumb.rolled; pi.twice = thumb.twice; pi.offer = thumb.offer;
   pi.airborne = run.phase === 'air' || run.phase === 'drive'; pi.rolling = Math.abs(run.t.rollAccum) > 0.3; pi.green = landing.status() === 'green';
+  pi.wrecked = c.valvesShut;   // 0378: the pad names the wreck and stops asking
+  pi.first = S.guide?.shown === 'go';   // 0366: a newcomer's idle run-up: "Hold to · Accelerate"
   const pad = padState(pi, padOut);
   const word = pad.word, warn = pad.warn;
   if (word !== thumbLast.word) {
     const [v, a] = padWords(word, lineup);
     thumbVerb.textContent = v; thumbAct.textContent = a;
     thumbPad.dataset.stage = pad.stage;
+    thumbPad.toggleAttribute('data-first', word === 'start');   // 0366: the longer word's size (styles.css)
     thumbLast.word = word;
   }
   if (warn !== thumbLast.warn) { thumbPad.toggleAttribute('data-warn', warn); thumbLast.warn = warn; }
@@ -1385,7 +1401,7 @@ function syncThumb(run, c) {
     : stage_ === 'fly' ? 1 - Math.min(1, Math.max(0, c.pos.y - SPEC.comHeight) / 27) : 1;
   const q = Math.round(k * 100);
   if (q !== thumbLast.arc) { thumbArc.style.strokeDasharray = `${q} 100`; thumbLast.arc = q; }
-  thumbAim.sync(run, c, landing.prediction, stage_);   // 0121
+  thumbAim.sync(run, c, landing.prediction, c.valvesShut ? 'wrecked' : stage_);   // 0121 (0378: no sight on a wreck)
 }
 
 // --- Touch controls sheet ----------------------------------------------------------------------
@@ -1486,6 +1502,8 @@ const kbdWrap = (k) => `<kbd>${k}</kbd>`;
 function cues(run, c) {
   const v = Math.hypot(c.vel.x, c.vel.y, c.vel.z);
   const tier = S.flyTier, adv = tier === 'advanced';
+  // 0378: the crash sensor shut every valve: no order the car can't carry out (roll out, brake, LAND, the guide's, the pad's).
+  if (c.valvesShut) return ui.clearCue();
   if (S.guide && guideCue(run, c)) return;
   if (thumbActive()) return thumbCues(run, c, v);
   if (run.phase === 'drive' && v < 2) return ui.cue_(`Hold ${kbd('GO', '↑')} to drive`, 600);
@@ -1665,14 +1683,27 @@ peekEl.addEventListener('click', (e) => { if (!e.target.closest('button') || e.t
 function replayStep(dt) {
   const frames = S.run?.frames;
   if (!frames?.length) return;
+  if (stepReplayClock(S, frames, dt, S.run.course)) { director.restart(); hero.placed(); peek(false); }   // hold a beat, loop (the sheet comes back)
+  const slow = S.replaySlow;
+  const p = placeReplay(S.replayT);
+  const f = frames[p.i0], g = frames[p.i1];
+  fvel.set(g[0] - f[0], g[1] - f[1], g[2] - f[2]).multiplyScalar(60);
+  stage.rocket?.simClock((S.replayT * FRAME_EVERY) / 240);
+  // The crash, re-shown from the run's impact events at the tick on screen.
+  crash.feed(S.run.impacts, Math.floor((S.replayT + 1) * FRAME_EVERY), fvel);
+  plumes.update(dt * slow, S.time, p.thr, fvel, 0);
+  updateAudio({ speed: fvel.length() * slow, grounded: p.pos.y < 0.7, throttles: p.thr });
+  surfaces(dt * slow, p.pos, p.quat, fvel, S.run.car.course, false);
+}
+// The replay's pose at frame clock t: the car (wheels, steer, fan) and every parked body, as the run had them. Returns
+// the sample (src/render/replay.js). The replay draws it each frame; the share card (0383) borrows it for its moment.
+function placeReplay(t) {
+  const frames = S.run.frames;
   const nb = (frames[0].length - BODY_FRAME) / BODY_STRIDE;
   while (replayBodies.length < nb) replayBodies.push({ cx: 0, cy: 0, cz: 0, qx: 0, qy: 0, qz: 0, qw: 1 });
   replayBodies.length = nb;
-  if (stepReplayClock(S, frames, dt, S.run.course)) { director.restart(); hero.placed(); peek(false); }   // hold a beat, loop (the sheet comes back)
-  const slow = S.replaySlow;
-  const p = sampleReplay(frames, S.replayT, rpose);
+  const p = sampleReplay(frames, t, rpose);
   const f = frames[p.i0], g = frames[p.i1], k = p.k;
-  fvel.set(g[0] - f[0], g[1] - f[1], g[2] - f[2]).multiplyScalar(60);
   syncCar(p.pos, p.quat, p.comp, p.spin, p.steer);
   // The bodies between this frame and the next, as the car is (positions lerped, attitude nlerped).
   for (let b = 0; b < replayBodies.length; b++) {
@@ -1684,13 +1715,8 @@ function replayStep(dt) {
     r.qx = qx / l; r.qy = qy / l; r.qz = qz / l; r.qw = qw / l;
   }
   stage.setBodies(replayBodies);
-  stage.rocket?.simClock((S.replayT * FRAME_EVERY) / 240);
-  // The crash, re-shown from the run's impact events at the tick on screen.
-  crash.feed(S.run.impacts, Math.floor((S.replayT + 1) * FRAME_EVERY), fvel);
   hero.setFan?.(p.fan);
-  plumes.update(dt * slow, S.time, p.thr, fvel, 0);
-  updateAudio({ speed: fvel.length() * slow, grounded: p.pos.y < 0.7, throttles: p.thr });
-  surfaces(dt * slow, p.pos, p.quat, fvel, S.run.car.course, false);
+  return p;
 }
 
 // --- Title idle: an occasional breath from the lift jets --------------------------------------
@@ -1901,11 +1927,41 @@ on('[data-restart]', () => { if (S.autopilot) { S.paused = false; ui.show('pause
 // where files can't go; else the link is copied. The card starts drawing on pointerdown, so it's
 // ready by the click (the sheet must open inside the tap's activation), and it's drawn only then.
 let shareCard = null;
+// 0383: the card's photo is the run's own moment (src/card-moment.js), shot by its own camera (src/render/card-shot.js)
+// framed for the card's window, never whatever the results camera shows when Share is tapped. The replay's pose, the
+// camera and the jets' mist are put back as soon as the frame is copied, and the live frame redrawn, so the screen never
+// shows the card's shot. `S.cardShot` keeps the frame and the camera it used (the e2e projects the car through it).
+let cardSaved = null;
+const CARD_ROW = 1.4;   // m: the parked row kept in the card's picture under the car: the Lineup's roll, the Show's carry (0443; roofs 1.4–4.1 m)
+const cardVel = new THREE.Vector3();
+function cardShot() {
+  const run = S.run, fr = run?.frames;
+  if (!fr?.length || !S.card || !late.cardWindow || (S.mode !== 'results' && S.mode !== 'replay')) return stage.render(S.time, S.mode);
+  const course = COURSES[run.course], i = cardFrame(fr, run.t, { crashed: !!S.card.facts?.crashed, impacts: run.impacts, course });
+  const carry = !S.card.facts?.crashed && overRow(fr[i], course);   // 0443: the Show's carry over the row (never a wreck)
+  cardSaved = { cam: saveCamera(camera), mist: plumes.points.visible };
+  const p = placeReplay(i);
+  const a = fr[Math.max(0, i - 1)], b = fr[Math.min(fr.length - 1, i + 1)];
+  cardVel.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(30);
+  plumes.update(0, S.time, p.thr, cardVel, 0);   // the jets as they were at that frame (dt 0: no new mist)
+  aimCard(camera, { pos: carRoot.position, quat: carRoot.quaternion, vel: cardVel }, late.cardWindow(canvas.width, canvas.height), { below: carry || (run.course === 'lineup' && carRoot.position.y > 3) ? CARD_ROW : null });
+  S.cardShot = { frame: i, camera: camera.clone(), pos: carRoot.position.clone(), quat: carRoot.quaternion.clone(), w: canvas.width, h: canvas.height };
+  plumes.points.visible = false;
+  stage.render(S.time, S.mode);
+}
+function cardDone() {
+  if (!cardSaved) return;
+  restoreCamera(camera, cardSaved.cam);
+  plumes.points.visible = cardSaved.mist;
+  cardSaved = null;
+  if (S.run?.frames?.length) plumes.update(0, S.time, placeReplay(S.replayT).thr, cardVel.set(0, 0, 0), 0);
+  stage.render(S.time, S.mode);
+}
 const startCard = () => {
   if (!S.card || !late) return null;
   if (shareCard?.card !== S.card) {
     // 0260: the card prints the run's challenge link (packed as the sheet opened) and says when it's a personal best.
-    shareCard = { card: S.card, promise: late.drawShareCard({ frame: canvas, render: () => stage.render(S.time, S.mode), card: S.card, url: comeback.linkFor(S.card), pb: !!S.pb, mark: `${import.meta.env.BASE_URL}favicon.svg` }) };
+    shareCard = { card: S.card, promise: late.drawShareCard({ frame: canvas, render: cardShot, after: cardDone, card: S.card, url: comeback.linkFor(S.card), pb: !!S.pb, mark: `${import.meta.env.BASE_URL}favicon.svg` }) };
     shareCard.promise.catch(() => {});
     const t0 = performance.now(), mine = shareCard;
     mine.promise.then(() => { mine.ms = performance.now() - t0; }, () => {});   // 0260: the card's own time (e2e: under 300 ms at 4× CPU)
@@ -1929,20 +1985,22 @@ on('[data-share]', () => {
 // Event picker on the title (also ?course=wall|lineup; the Show is the default).
 const courseBtns = document.querySelectorAll('.courses [data-course]');
 // The picked event in one line under the picker (every viewport: a newcomer picks by what it is, not its
-// name), Jump names it, and your best on it (this device's best run, the ghost's record: src/ghost.js).
+// name), Jump names it, and your best on it (0341: the best landed on this device, from the medal store: the selected
+// tier's, else the best tier's, named; src/medals.js titleBest; hidden on a fresh device).
 const courseDesc = document.querySelector('[data-course-desc]'), startEvent = document.querySelector('[data-start-event]');
-const titlePb = document.querySelector('[data-title-pb]'), titlePbV = document.querySelector('[data-title-pb-v]');
+const titlePb = document.querySelector('[data-title-pb]'), titlePbV = document.querySelector('[data-title-pb-v]'), titlePbT = document.querySelector('[data-title-pb-t]');
 function syncTitlePb() {
-  const best = S.ghosts[stage.course];
-  titlePb.hidden = !(best && !best.ref);
-  if (!titlePb.hidden) titlePbV.textContent = best.total.toFixed(1);
+  const best = titleBest(stage.course, S.tier);
+  titlePb.hidden = !best;
+  if (best) { titlePbV.textContent = best.total.toFixed(1); titlePbT.textContent = ` · ${TIERS[best.tier].label}`; titlePbT.dataset.same = String(best.tier === S.tier); }
 }
+S.titlePbSync = syncTitlePb;   // setTier: the line follows the tier the next run flies
 function syncCourseBtns() {
   let picked = null;
   courseBtns.forEach((b) => { const on = b.dataset.course === stage.course; b.setAttribute('aria-checked', String(on)); if (on) picked = b; });
   if (picked) { unitText(courseDesc, picked.dataset.desc); startEvent.textContent = picked.querySelector('b').textContent; }
   syncTitlePb();
-  ghostLoaded(stage.course).then(() => syncTitlePb(), () => {});
+  ghostLoaded(stage.course).catch(() => {});
 }
 courseBtns.forEach((b) => b.addEventListener('click', () => selectCourse(b.dataset.course)));
 function selectCourse(id) {
@@ -1987,6 +2045,7 @@ function setTier(tier, { auto = false, persist = true } = {}) {
     syncRookie();
   }
   S.assist = S.tier === 'assist';
+  S.titlePbSync?.();   // 0341
   const t = TIERS[S.tier];
   tierBtn.dataset.tier = S.tier;
   if (!inRun()) ui.screens.hud.dataset.tier = S.tier;
@@ -2191,6 +2250,7 @@ function startDrillNow(id) {
   latchTier();
   S.adaptNow = null; S.coachLive = false;
   S.guide = null; S.guideWreck = '';   // 0248: a drill is never the first jump's lesson
+  ui.screens.hud.removeAttribute('data-runup');   // 0265: nor its run-up
   setMode('live'); S.paused = false; S.freezeT = 0.8; S.acc = 0; S.card = null; S.words = null; S.prevPhase = run.phase; S.doneT = 0;
   S.impacts = 0; S.impact = null;
   newFlight(run.tick);
@@ -2459,6 +2519,6 @@ const heal = installHeal({
   stage, canvas, ui, S, pause,
   toTitle: () => { runEnd.drop(); toTitle(); },   // a trap or an escalation is the game's fault, never the player's quit (0130)
   closeNerds: () => toggleNerds(false), activeWorld: () => fd()?.state?.world || null });
-window.__coldgas = { shareCardMs: () => shareCard?.ms ?? null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
+window.__coldgas = { shareCardMs: () => shareCard?.ms ?? null, cardShot: () => S.cardShot || null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
 Object.assign(window.__coldgas, { obs, heal, life: { audio: audioState, wake: wakeHeld } });   // [obs] e2e: tests/e2e/obs.spec.js
 requestAnimationFrame(frame);

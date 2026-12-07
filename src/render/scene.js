@@ -13,8 +13,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RAMP, LINEUP, SHOW, FIXTURES } from '../sim/courses.js';
 import { makeParked, makeRoadster, lampWhite } from './cars.js';
 import { forgeRegistry } from './forge-registry.js';
+import { drainGPU, settlePrograms, warmPasses } from './settle.js';
 import { buildWall, nightSkyMaterial, bakeNightEnvironment, STARS } from './wall.js';
 import { buildSurfaces } from './surfaces.js';
+import { carryFlood, POLE_FLOOD } from './carry-flood.js';
 import { sliver, sliverView, spreadAxes, spreadThin, spreadRing, DECAL, LAYER } from './sliver.js';
 
 const PAD = LINEUP.pad, START_Z = LINEUP.start.z, RUNOUT_Z = LINEUP.runout.zMax;
@@ -309,6 +311,7 @@ function buildLineup(tier) {
   const rim = new THREE.DirectionalLight(0x9ec5ff, 0.7);
   rim.position.set(30, 18, -40);
   group.add(rim);
+  group.add(...carryFlood(POLE_FLOOD));   // 0441: the pole beside the Semi lights the kickflip's flank the camera sees
   const map = concreteTextures();
   map.repeat.set(60, 60);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ color: PALETTE.ground, map, roughness: 0.9, metalness: 0, envMapIntensity: 0.4 }));
@@ -391,6 +394,11 @@ function* buildShow(tier) {
   const glow = new THREE.PointLight(0xff1a28, 10, 14, 2);
   glow.position.set(0, 0.6, cz);
   look.group.add(glow);
+  // The carry's flood (0441). The Wall's washes stand low at −z and rake up the curl, so over the row the car's flank
+  // that faces the carry camera (out at +x) had no light but the night env, and the white car read as a black shape
+  // for the stunt's climax. The reveal lit its set with white floods the whole way (REVEAL_RESEARCH §1): one stands
+  // out at +x, high, aimed through the carry, from the release under the ledge down to the brake over the pad.
+  look.group.add(...carryFlood());
   yield;
 
   // The set's water and mud (0340): the splash tank past the pad and its muddy apron.
@@ -409,6 +417,7 @@ export const COURSE_BUILDERS = BUILDERS;
 
 // Hand the main thread back (input, the title's CSS animation, a paint) between slices of work.
 const nextTask = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const gpuSleep = () => new Promise((r) => setTimeout(r, 16));
 // Run the rest of a look's build now (a course picked before the first load finished).
 function finishBuild(look) {
   while (look.build && !look.build.next().done);
@@ -735,12 +744,38 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
 
   // Compile every material in the scene, hidden ones too (the ghost, idle plumes), so nothing
   // stalls the first frame or the first time it appears. Never waits more than 4 s.
-  function precompile() {
+  // Show every hidden object for one synchronous step (a compile, a warm-up pass); the returned function hides them again.
+  function revealHidden() {
     const hidden = [];
     scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    let done;
-    try { done = compileFor(scene); } finally { for (const o of hidden) o.visible = false; }
-    return Promise.race([done, new Promise((r) => setTimeout(r, 4000))]);
+    return () => { for (const o of hidden) o.visible = false; };
+  }
+  // until: the time (performance.now) past which it stops waiting; still(): false once the work should stop (a run began).
+  function precompile(until = performance.now() + 4000, still = () => true) {
+    const programs = renderer.info.programs, from = programs?.length ?? 0;
+    const hide = revealHidden();
+    let done, late = false;
+    try { done = compileFor(scene); } finally { hide(); }
+    // Then let the GPU's queue (the bake, every compile; compileAsync can't wait for them without
+    // KHR_parallel_shader_compile) drain behind a fence, and settle each program's first use in a task of its own, so
+    // the first frame doesn't wait for all of it in one task (0053, src/render/settle.js).
+    const stopped = () => late || performance.now() > until || !still();
+    const drained = done
+      .then(() => drainGPU(renderer.getContext(), { sleep: gpuSleep, stopped }))
+      .then(() => settlePrograms(renderer.info.programs, { yieldTask: nextTask, stopped, from }));
+    return Promise.race([drained, new Promise((r) => setTimeout(r, Math.max(0, until - performance.now())))]).finally(() => { late = true; });
+  }
+  // The first frame drawn once out of sight, a pass per task with the GPU drained between them (0053,
+  // src/render/settle.js): what precompile can't reach (the post passes' programs, the shadow map's depth programs,
+  // a software rasterizer's pipelines) is made here, so the first visible frame isn't one long task. It waits on the
+  // GPU until `until` (4 s after precompile's own); past that every pass is still drawn, without waiting, so the first
+  // frame never compiles.
+  async function warmFrame(until) {
+    if (!composer) return;
+    const gl = renderer.getContext();
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+    const stopped = () => performance.now() > until;
+    await warmPasses(composer, renderer, { drain: () => drainGPU(gl, { sleep: gpuSleep, stopped }), reveal: revealHidden });
   }
   // compileAsync, keyed the way the frame will draw: three picks a program's tone mapping and output colour
   // space from the bound render target, and the composer tiers draw the scene into the composer's HalfFloat
@@ -759,8 +794,12 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
       await nextTask();
       scene.environment = envFor(stage.course);
       await nextTask();
-      await precompile();
+      // Waiting on the GPU before the first frame (0053): up to 4 s for the compile, then up to 4 s for the warm-up.
+      // The page answers input all along; one shared 4 s let SwiftShader's compile drain take it all, and the warm-up's
+      // passes then ran back to back: a 2.1 s task after usable again, and no gain in tapToRun.
+      await precompile(performance.now() + 4000);
       await aaPass;
+      await warmFrame(performance.now() + 4000);
     } catch (err) {
       console.warn('stage warm-up', err);
     }
@@ -832,7 +871,7 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
     const was = { group: current.group, sky: sky.material, env: scene.environment, fog: scene.fog };
     scene.remove(was.group); scene.add(look.group);
     sky.material = skies[id]; scene.environment = envFor(id); scene.fog = look.look.fog;
-    try { return precompile(); } finally {
+    try { return precompile(performance.now() + 4000, () => !external && stage.warmGate()); } finally {
       scene.remove(look.group); scene.add(was.group);
       sky.material = was.sky; scene.environment = was.env; scene.fog = was.fog;
     }

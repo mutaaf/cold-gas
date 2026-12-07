@@ -15,12 +15,12 @@ const ADVANCE = 0.6375;   // em
 // A notched phone sideways, as scripts/hud-audit.mjs forces it (the `s` viewports).
 const NOTCH = ':root { --safe-t: 0px !important; --safe-l: 47px !important; --safe-r: 47px !important; --safe-b: 21px !important; }';
 
-async function flyAt(browser, viewport, hud, { notch = false } = {}) {
+async function flyAt(browser, viewport, hud, { notch = false, course = '' } = {}) {
   const page = await browser.newPage(touch(viewport));
   await page.addInitScript((m) => { try { localStorage.setItem('coldgas_hud', m); } catch { /* storage blocked */ } }, hud);
   if (notch) await page.addInitScript((css) => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = css; document.head.append(st); }), NOTCH);
-  await page.goto('/coldgas/?gfx=low');
-  await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
+  await page.goto(`/coldgas/?gfx=low${course ? `&course=${course}` : ''}`);
+  await page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 60_000 });
   await page.evaluate(() => { window.__coldgas.setTier('assist'); window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); });
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60_000 });
   // The page's own mono advance (fonts loaded), then letter-spacing to make up the fixed width.
@@ -67,5 +67,49 @@ test('393×659 full: wider figures keep the strip clear of the cue line', async 
   const page = await flyAt(browser, { width: 393, height: 659 }, 'full');
   const m = await measure(page, { air: true, readings: { '[data-speed]': '25', '[data-alt]': '60.8', '[data-sink]': '27.9', 'b[data-air]': '564' } });
   expect(m.strip.bottom, JSON.stringify(m)).toBeLessThanOrEqual(m.cue.top + 1);
+  await page.close();
+});
+
+// A razr's cover screen sideways (424×360) with two thumbs: the band between the stick and the right
+// thumb's column was 110 px, the air's two readings (FALL, GAS) needed ≈ 122 at the least, and the
+// gas's "lb" stood past the band's glass onto the scene (3.6–4.1:1 over the Lineup's lane line, red main
+// 2026-11-30). Every word on the band and on the phase tab stays on its own glass, at a fall as wide
+// as it gets in a flight, and the band stays clear of the stick and of every slot (on the Lineup,
+// whose LIFT stands in slot B at the band's right end in the air).
+test('424×360 compact, two thumbs, in the air: every reading on its own glass', async ({ browser }) => {
+  const page = await flyAt(browser, { width: 424, height: 360 }, 'compact', { course: 'lineup' });
+  await page.evaluate(() => window.__coldgas.touch.set('scheme', 'classic'));
+  await page.waitForTimeout(350);   // the HUD's own transitions
+  const m = await page.evaluate(() => {
+    window.__coldgas.S.paused = true;
+    document.querySelector('.hud').setAttribute('data-air', '');
+    const set = { '[data-sink]': '27.9', 'b[data-air]': '655', '[data-clock]': '+00:12.3' };
+    for (const [sel, t] of Object.entries(set)) document.querySelectorAll(sel).forEach((e) => { e.textContent = t; });
+    const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const spills = [];
+    for (const box of document.querySelectorAll('[data-hud-box="strip"], [data-hud-box="mission"]')) {
+      if (!shown(box)) continue;
+      const b = box.getBoundingClientRect();
+      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim() || !shown(n.parentElement)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of rg.getClientRects()) {
+          if (r.width < 1) continue;
+          if (r.left < b.left - 0.5 || r.right > b.right + 0.5) spills.push(`${box.dataset.hudBox} "${n.textContent.trim()}" ${r.left.toFixed(1)}–${r.right.toFixed(1)} on ${b.left.toFixed(1)}–${b.right.toFixed(1)}`);
+        }
+      }
+    }
+    const strip = document.querySelector('[data-hud-box="strip"]').getBoundingClientRect();
+    const hits = [...document.querySelectorAll('[data-stick], .tbtn')].filter(shown).filter((e) => {
+      const r = e.getBoundingClientRect();
+      return Math.min(r.right, strip.right) - Math.max(r.left, strip.left) > 0 && Math.min(r.bottom, strip.bottom) - Math.max(r.top, strip.top) > 0;
+    }).map((e) => e.dataset.slot || e.className.baseVal || e.className);
+    return { spills, hits, scheme: document.querySelector('[data-touch]')?.dataset.scheme, hud: document.documentElement.dataset.hud };
+  });
+  expect(m.hud).toBe('compact');
+  expect(m.scheme).toBe('classic');
+  expect(m.spills).toEqual([]);
+  expect(m.hits).toEqual([]);
   await page.close();
 });

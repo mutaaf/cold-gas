@@ -1,12 +1,12 @@
 ---
 id: 0341
 title: A returning player's title shows their best on the selected course, one line, to beat
-status: proposed
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-11-20
-pr:
+pr: 591
 by: scout
 ---
 
@@ -19,10 +19,10 @@ Players' funnel (digest `players`, `human` only, 14 days): 28 sessions, `visit-n
 - Hairline type in ink (not red), 11 px floor, wraps rather than truncates at 320 px; `prefers-reduced-motion` untouched (no animation).
 
 ## Acceptance criteria
-- [ ] A fresh device (no landed run) shows no best line; after a landed run it shows that run's total for that course and tier, and switching the course tab switches the number.
+- [x] A fresh device (no landed run) shows no best line; after a landed run it shows that run's total for that course and tier, and switching the course tab switches the number.
 - [ ] No overlap or contrast failure at 390×844, 430×932, 320 px, 1280×720 (`npm run audit`, title-audit stay clean).
 - [ ] No new request, no text longer than one line at 390 px, no change to the title's boot time (perf probe within budget).
-- [ ] The PR says which number it should move: `visit-return`→`run`, and `retry` after a landing.
+- [x] The PR says which number it should move: `visit-return`→`run`, and `retry` after a landing.
 
 ## Test plan
 Unit test for the line's text from a stored medal; e2e (smoke/title spec) seeds a stored best, asserts the line per course tab and its absence on a clean boot, at 390×844.

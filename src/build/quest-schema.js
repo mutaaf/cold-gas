@@ -35,8 +35,9 @@ const TOP_KEYS = new Set(['v', 'title', 'brief', 'pieces', 'pickups', 'objective
 const PIECE_KEYS = new Set(['t', 'x', 'y', 'z', 'yaw', 's', 'm', 'hidden']);
 const PICKUP_KEYS = new Set(['t', 'x', 'y', 'z']);
 
-// Words a quest may never carry (invariant: no real brands, products or people). Lower case.
-const BRANDS = /\b(tesla|spacex|elon|musk|ford|ferrari|porsche|lamborghini|bmw|mercedes|benz|audi|toyota|honda|nissan|chevrolet|chevy|dodge|jeep|hyundai|kia|volkswagen|vw|volvo|mclaren|bugatti|rivian|lucid|cybertruck|red ?bull|monster energy|hot ?wheels|fortnite|minecraft|roblox|nike|adidas|mario|sonic|disney|marvel|pokemon|gta|rocket league|top gear)\b/i;
+// Words a quest may never carry (invariant: no real brands, products or people). Lower case. Also the gate on the Post
+// button's suggested callsigns (src/callsigns.js, tests/unit/callsigns.test.js).
+export const BRANDS = /\b(tesla|spacex|elon|musk|ford|ferrari|porsche|lamborghini|bmw|mercedes|benz|audi|toyota|honda|nissan|chevrolet|chevy|dodge|jeep|hyundai|kia|volkswagen|vw|volvo|mclaren|bugatti|rivian|lucid|cybertruck|red ?bull|monster energy|hot ?wheels|fortnite|minecraft|roblox|nike|adidas|mario|sonic|disney|marvel|pokemon|gta|rocket league|top gear)\b/i;
 const TEXT_OK = /^[\p{L}\p{N} .,:;!?'’"()&+\-–—/°%#]*$/u;
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);

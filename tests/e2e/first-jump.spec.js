@@ -14,6 +14,8 @@ async function boot(page) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (!localStorage.getItem('coldgas_howto')) localStorage.setItem('coldgas_howto', 'new'); });
+  await page.addInitScript(`window.padText = ${PAD_TEXT};`);
+  await page.addInitScript(`window.stripShown = ${STRIP_SHOWN};`);
   await page.goto('/coldgas/?gfx=low');
   await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
   await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
@@ -28,16 +30,34 @@ const toFirstHint = (page) => page.evaluate(() => {
   g.skipCountdown();
   for (let i = 0; i < 10; i++) g.liveStep(0.05);
   const cue = document.querySelector('[data-cue]');
-  return { shown: S.guide?.shown, cue: cue.textContent, skip: cue.classList.contains('on') && !!cue.querySelector('[data-guide-skip]'), breathing: document.querySelector('[data-onethumb]').hasAttribute('data-guide') };
+  const pad = document.querySelector('[data-onethumb]');
+  return { shown: S.guide?.shown, cue: cue.textContent, skip: cue.classList.contains('on') && !!cue.querySelector('[data-guide-skip]'), breathing: pad.hasAttribute('data-guide'), pad: window.padText(), anim: getComputedStyle(pad).animationName, strip: window.stripShown() };
 });
+// 0265: the telemetry cells a person sees in the HUD's line (data-ch), in order.
+const STRIP_SHOWN = `() => [...document.querySelectorAll('.h-strip > .h-cell')].filter((el) => el.offsetParent !== null && getComputedStyle(el).display !== 'none').map((el) => el.dataset.ch)`;
+// 0366: the one-thumb pad's two lines, as drawn (verb · act).
+const PAD_TEXT = `() => [document.querySelector('[data-thumb-verb]').textContent, document.querySelector('[data-thumb-act]').textContent]`;
 // Then the thumb: held up the curl, a tap on the ledge (or never, `tap: false`), hands off in the air; the hints seen.
 // 0263 `obey`: at the aim hint the thumb presses and slides onto the sight's amber dot as the pad draws it
 // ([data-thumb-aim] data-ex / data-ey, px down the glass), re-read every 0.3 s.
 const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ tap, obey }) => {
   const g = window.__coldgas, S = g.S, th = g.thumb;
   const seen = [], cue = document.querySelector('[data-cue]'), sight = document.querySelector('[data-thumb-aim]');
-  let aimCue = '', aiming = false, every = 0, waited = 0;
+  let aimCue = '', aiming = false, every = 0, waited = 0, rampStrip = null, ledge = null, airStrip = null;
+  const driveStrips = new Set();
   const note = () => {
+    // 0265: the line on the flat run-up shows the speed alone. 0449: from the first frame on the curl (the climb, the
+    // hang) the whole line is up, and the height reads in the HUD's own unit at the ledge; then the air's line.
+    if (S.run.phase === 'drive') driveStrips.add(window.stripShown().join(','));
+    if (!rampStrip && S.run.phase === 'ramp') rampStrip = window.stripShown();
+    if (!ledge && S.run.phase === 'ramp' && S.run.car.pos.y >= 25) {
+      // The HUD's height at the ledge, in the unit it shows. Its number glides on the wall clock (src/ui.js) and this loop
+      // steps the sim faster than that: hold the car here for 0.5 s of frames (dt 0 steps no tick) so the glide arrives.
+      for (let i = 0; i < 5; i++) { const t = performance.now() + 110; while (performance.now() < t) { /* a frame */ } g.liveStep(0); }
+      const alt = +document.querySelector('[data-alt]').textContent, unit = document.querySelector('[data-ch="alt"] [data-u="len"]').textContent;
+      ledge = { alt, unit, strip: window.stripShown() };
+    }
+    if (!airStrip && S.run.phase === 'air') airStrip = window.stripShown();
     const s = S.guide?.shown || '';
     if (s && seen.at(-1) !== s) seen.push(s);
     // The cue line holds what it shows for 400 ms of wall clock (src/ui.js) and this loop steps the sim faster than
@@ -49,6 +69,7 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   };
   const step = (n = 1) => { for (let i = 0; i < n && S.mode === 'live'; i++) { g.liveStep(0.05); note(); } };
   th.down(); step();
+  const padHeld = window.padText();   // 0366: the thumb is down: the pad's own words again
   for (let i = 0; i < 2000 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.t.progress >= 0.92); i++) step();
   step(8);
   if (tap) { th.up(); step(); th.down(); step(); th.up(); }
@@ -59,16 +80,51 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   const beat = { shown: !beatEl.hidden, first: beatEl.hasAttribute('data-first'), verdict: beatEl.querySelector('[data-beat-verdict]').textContent, eyebrow: beatEl.querySelector('[data-beat-eyebrow]').textContent };
   for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   S.holdLive = false;
-  return { seen, beat, aimCue, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
+  return { seen, padHeld, beat, aimCue, driveStrips: [...driveStrips], rampStrip, ledge, airStrip, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
 }, { tap, obey });
+// 0366: the newcomer's longer words stay inside the round pad (every corner of each line's box inside the circle, with
+// room for the border), at ≥ 11 px, and the pad stays a ≥ 44 px target. Measured on the 132 px pad (390×844), the 116 px
+// pad of a short phone (375×667) and the 120 px pad of a landscape phone (844×390), then the phone again.
+async function expectPadFits(page) {
+  for (const [width, height] of [[390, 844], [375, 667], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const m = await page.evaluate(() => {
+      const pad = document.querySelector('[data-onethumb]').getBoundingClientRect();
+      const cx = pad.left + pad.width / 2, cy = pad.top + pad.height / 2;
+      const line = (sel) => {
+        const el = document.querySelector(sel), r = el.getBoundingClientRect();
+        const dx = Math.max(Math.abs(r.left - cx), Math.abs(r.right - cx)), dy = Math.max(Math.abs(r.top - cy), Math.abs(r.bottom - cy));
+        return { px: parseFloat(getComputedStyle(el).fontSize), reach: Math.hypot(dx, dy) };
+      };
+      return { size: Math.min(pad.width, pad.height), verb: line('[data-thumb-verb]'), act: line('[data-thumb-act]') };
+    });
+    expect(m.size).toBeGreaterThanOrEqual(44);
+    for (const t of [m.verb, m.act]) {
+      expect(t.px).toBeGreaterThanOrEqual(11);
+      expect(t.reach, `${width}×${height}, a ${m.size} px pad`).toBeLessThanOrEqual(m.size / 2 - 4);
+    }
+  }
+}
 const shown = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'), sel);
 
 test('phone, one thumb: each hint at its beat and gone once done, then the first landing’s beat and the calm sheet', async ({ browser }) => {
   const page = await browser.newPage(PHONE);
   const errors = await boot(page);
   const first = await toFirstHint(page);
-  expect(first).toEqual({ shown: 'go', cue: 'Hold to goSkip', skip: true, breathing: true });
+  // 0366: idle on a first run-up, the pad says the hold accelerates; held, it says Climb as always.
+  expect(first).toMatchObject({ shown: 'go', cue: 'Hold to goSkip', skip: true, breathing: true, pad: ['Hold to', 'Accelerate'] });
+  expect(first.anim).toBe('guide-breathe');
+  // 0265: a newcomer's run-up shows one number, the speed; the rest of the line comes up at launch.
+  expect(first.strip).toEqual(['spd']);
+  await expectPadFits(page);
   const run = await flyThumb(page);
+  expect(run.padHeld).toEqual(['Holding', 'Climb']);
+  expect(run.driveStrips).toEqual(['spd']);
+  expect(run.rampStrip).toEqual(['spd', 'alt', 'g', 'n2']);   // 0449: the climb and the hang show the height and the G
+  expect(run.ledge?.strip).toEqual(['spd', 'alt', 'g', 'n2']);
+  expect(run.ledge).toMatchObject({ unit: 'ft' });
+  expect(run.ledge.alt).toBeGreaterThanOrEqual(80);   // the ledge, 25 m up, reads on the HUD as it did on the broadcast
+  expect(run.airStrip).toEqual(['sink', 'g', 'n2']);   // the line in the air, as a returning player's (the tape has the height)
   expect(run.seen.slice(0, 3)).toEqual(['keep', 'tap', 'roll']);
   expect(run.seen.every((s) => ['keep', 'tap', 'roll', 'land', 'aim'].includes(s))).toBe(true);
   expect(new Set(run.seen).size).toBe(run.seen.length);   // each once, in order
@@ -89,6 +145,13 @@ test('phone, one thumb: each hint at its beat and gone once done, then the first
   await page.evaluate(() => { const g = window.__coldgas; g.toTitle(); g.startRun('jump'); });
   await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode));
   expect(await page.evaluate(() => window.__coldgas.S.guide)).toBeNull();
+  // 0366: a returning player's idle run-up keeps today's Hold · Climb.
+  expect(await page.evaluate(() => {
+    const g = window.__coldgas; g.S.holdLive = true; g.skipCountdown();
+    for (let i = 0; i < 10; i++) g.liveStep(0.05);
+    g.S.holdLive = false;
+    return [window.padText(), window.stripShown()];
+  })).toEqual([['Hold', 'Climb'], ['spd', 'alt', 'g', 'n2']]);   // 0265: and the whole line from the start
   await page.evaluate(() => window.__coldgas.toTitle());
   await expect(page.locator('[data-screen="title"]')).not.toHaveAttribute('data-first', '');
   expect(errors).toEqual([]);
@@ -132,9 +195,13 @@ test('phone: a first jump that never lets go: one line, Retry alone, and the nex
 
 test('Skip ends the guide for good; keys get it in their own words', async ({ browser }) => {
   const page = await browser.newPage(PHONE);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await boot(page);
   const hint = await toFirstHint(page);
   expect(hint.skip).toBe(true);
+  // 0366: under reduced motion the newcomer's pad still says it, with no pulse (a still outline).
+  expect(hint.pad).toEqual(['Hold to', 'Accelerate']);
+  expect(hint.anim).toBe('none');
   // (The live clock is the test's: the cue line would let the line go after its 0.6 s without the next frame's ask.)
   await page.evaluate(() => document.querySelector('[data-cue] [data-guide-skip]').click());
   expect(await page.evaluate(() => ({ guide: window.__coldgas.S.guide, saved: localStorage.getItem('coldgas_guide') }))).toEqual({ guide: null, saved: 'skip' });

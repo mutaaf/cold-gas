@@ -9,8 +9,7 @@ test('keys at 1280×720: ↑ held through the release is no pitch until it is le
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/coldgas/?gfx=low');
-  await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
-  await page.evaluate(() => window.__coldgas.physicsReady);
+  await page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 60_000 });
   await page.evaluate(() => { const g = window.__coldgas; g.setTier('assist'); g.startRun('jump'); g.skipCountdown(); });
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
   await page.keyboard.down('ArrowUp');   // a real key: the device is now the keyboard

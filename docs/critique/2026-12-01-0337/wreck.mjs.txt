@@ -1,0 +1,31 @@
+// 0378 evidence: 1280×720 keys (Pro, the critic's wreck) and 390×844 one thumb (Assist, the Lineup GO + late LIFT wreck),
+// screenshots at +0.1 s and +0.3 s after the latch (car.valvesShut). argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'http://localhost:4175/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const [vp, opts, course, tier] of [['desk1280-keys', { viewport: { width: 1280, height: 720 } }, 'show', 'pro'], ['phone-thumb-lineup', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, 'lineup', 'assist']]) {
+  const c = await b.newContext(opts); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.route('**/api/judge/stream', () => {});
+  await p.goto(URL + `?course=${course}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  await p.evaluate(([tier, course]) => { const g = window.__coldgas, S = g.S; g.setTier(tier, { persist: false }); g.startRun('jump');
+    let t0 = -1;
+    S.autopilot = course === 'show' ? g.createAutopilot('show') : (run) => { const i = {}; for (const k of g.inputKeys) i[k] = 0; i.throttle = 1; if (run.car.pos.z > -3 && t0 < 0) t0 = run.tick; if (t0 >= 0 && run.tick - t0 < 90) i.lift = 1; return i; };
+    g.skipCountdown(); S.holdLive = true;
+    if (course === 'show') { let i = 0; while (S.run.phase !== 'air' && i++ < 20000) g.liveStep(1 / 60); S.autopilot = null; }
+  }, [tier, course]);
+  let w = null; const rows = [];
+  for (const t of [0.1, 0.3]) {
+    const r = await p.evaluate(([t]) => { const g = window.__coldgas, S = g.S;
+      for (let i = 0; i < 1200 && S.mode === 'live'; i++) { if (S.run.car.valvesShut) { S.autopilot = null; window.__w ??= S.run.tick; if ((S.run.tick - window.__w) / 240 >= t) break; } g.liveStep(1 / 60); }
+      const txt = (q) => (document.querySelector(q)?.textContent || '').trim(); const d = document.querySelector('[data-descent]');
+      return { t, dt: (S.run.tick - window.__w) / 240, phase: S.run.phase, scheme: document.querySelector('[data-touch]').dataset.scheme, panel: !d.hidden, cue: txt('[data-cue].on'), pad: txt('[data-thumb-act]'), step: txt('[data-timeline] li.on') };
+    }, [t]);
+    rows.push(r);
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await p.screenshot({ path: `${OUT}/${vp}-wreck-dt${t}.png` });
+  }
+  console.log(vp, JSON.stringify(rows), errs);
+  await c.close();
+}
+await b.close();

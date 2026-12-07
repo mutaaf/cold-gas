@@ -60,6 +60,13 @@ mostly out of view once you leave the apron:
 - **CPU** ≤ 1 ms main thread: quadtree selection, uploads (≤ 2 tiles a frame), the sim (2 ticks at 120 Hz:
   ≈ 40 µs), the streamed colliders (one 16 m cell a tick at most).
 
+**When it doesn't fit (0432):** the one governor (NATIVE.md §4, `ColdGasQuality`) sheds in a fixed order: pixels at 120 Hz,
+then 80 Hz, then 60 Hz and pixels to 0.5, then the shadow every other frame, SSR, the mirror, `density` 0.75 (grass cut to
+two thirds today; scatter when track C reads it), AO, `lodBias` +1, the lit air, `density` 0.5 (no grass). The world reads
+`knobs.worldQuality` (2 full, 1 cut, 0 off) and `knobs.density`/`knobs.lodBias` directly; none of them changes a collider,
+the drive's physics or a scored run. On the Duo the budget is per panel: tabletop draws the top panel only (2.74 M pixels at
+3×, 47.9 % of the window), so it starts sharper (0.9) than book (5.73 M, 0.8).
+
 The bench: `-freedrive -bench` drives the autopilot along a road out from the apron for 10 s and prints `BENCH`
 with frame times and the world's counters (tiles drawn, triangles, instances, uploads, cache MB).
 
@@ -651,6 +658,124 @@ and `matter_ground` takes `(s, p, trace, land, dr, f, mt, mtex)`.
   baked depth in `land.a`); the old terrain-fragment edit isn't needed.
 - **Its levels** come from `FreeWorld.water(…)` / `GroundPoint.water` (the sea, the lakes, the rivers' sloping surface), and
   `WaterSample.flow` gives a river's current for buoyancy; `lakes(nearX:z:r:)` lists the lakes round the eye for its maps.
+### 9.9 The frame's efficiency (0400–0405)
+
+The owner, 2026-11-30: "100x better and more realistic, using every iPhone Duo and iOS SDK efficiency pattern". Four
+tracks: A (this section) the Metal frame pipeline; B MetalFX temporal, AO, reflections; D the thermal/ProMotion governor
+and the Duo's layout. A changes how the frame is fed, not how it looks.
+
+**Measuring (0400).** `GPUTiming` (Render/GPUTiming.swift) times every pass:
+- **counters** where the GPU samples timestamps at stage boundaries (A14 on): the frame stays one command buffer and each
+  render and compute pass gets a start-of-vertex and end-of-fragment (start/end of dispatch) sample in one
+  `MTLCounterSampleBuffer` ring, resolved in the completion handler, converted with the device's own GPU↔CPU clock pair;
+  a TBDR GPU overlaps a pass's vertex work with the last one's fragments, so spans can sum past the frame;
+- **split** where it can't (the simulator has no counters): under `-bench` or `-gpu-timing` each pass group is its own
+  command buffer, timed by gpuStart/End; the frame's GPU time is their sum (before, a split bench handed the governor the
+  present buffer's time alone);
+- **off** otherwise: nothing sampled or split.
+
+Every pass is made with `cmd.pass(descriptor, "name")` / `cmd.computePass("name")`: it counts the pass, adds its
+attachments' loads, stores and resolves to `traffic` (under a measurement), attaches the samples and, with `-gpu-labels`,
+names the encoder for Metal System Trace. Each pass group's encode is an os_signpost interval (subsystem
+com.mutaafaziz.coldgas, category `encode`). `-perf`'s line adds `binds` (drawMesh's state and binding calls a frame),
+`traffic` (attachment MB a frame), `hitch`, `compiles`/`compilems` (pipelines made on the main thread after the first
+frame: `PipelineStats` wraps every creation site), `stall` (the drive's attach on the main thread), `gpusrc`, `gpupass`.
+`scripts/perf-table.py --passes` prints the per-pass GPU table; `PERF_ARGS=-gpu-timing scripts/perf.sh …` splits on the
+simulator. Pass names: world (the drive's compute group when split), tiles, cull, water, trace, sky, worldshadow, shadow,
+mirror, main, glow, bloom, film, metalfx, present.
+
+**The passes' attachments (the audit, 0401).** What each moves through memory on a tile-based GPU:
+
+| pass | attachment | load | store | note |
+|---|---|---|---|---|
+| shadow | 2048² depth16 | clear | store | sampled by main |
+| mirror | ¼ rg11b10 + ¼ depth32 | clear | store / — | depth memoryless; then the smear (¼, dontCare → store) |
+| main | 4× MSAA hdr + 4× depth32 | dontCare / clear | resolve | both MSAA targets memoryless; resolves the hdr frame, and the depth (sample 0) when the ink, the 8-bit edges or the glows read it |
+| glow | hdr | load | store | additive over the resolved frame (needs the surface's depth, which a memoryless MSAA depth can't give inside main) |
+| bloom | ¼ … ¹⁄₁₂₈ rg11b10 ×7 | dontCare | store | |
+| film | ldr bgra8 | dontCare | store | MetalFX's input |
+| present | drawable | dontCare | store | the simulator only: on a phone MetalFX writes the drawable (0297) |
+| sky LUTs, world shadow, impostor bake, traces | — | dontCare / clear / load | store | made when due; the impostors' bake depth is memoryless (0401); traces load what they accumulate |
+
+The hdr frame is **rg11b10Float** (0401; `-hdr16` for the old rgba16Float): nothing reads its alpha, so the resolve, the
+glow's load and store, bloom's bright pass and the film move half the bytes, and a 4× MSAA pixel takes 32 bytes of tile
+memory with its depth instead of 48. Every pipeline that draws into it takes `Renderer.hdrFormat`.
+
+**Textures (0402).** The sets' opaque textures of 256² or more are ASTC 4×4 KTX files beside their PNGs
+(`swift ios/scripts/bake-astc.swift`; `Stages/astc.json` pins each PNG's SHA-256 and `tests/unit/ios-astc.test.js` fails
+on a stale bake): 50.7 MB as RGBA8 with mips → 12.7 MB over the three sets, level 0 within 44–62 dB PSNR. Textures with
+transparency stay PNG (CoreGraphics works premultiplied). Samplers: the stage's mips are the full chain, as before.
+
+**Hitches (0403).** No pipeline is compiled on the main thread after the first frame in the measured scenes: the physical
+sky's LUTs and pipelines are made with a drive's renderer on its build thread (through the archive), and Free Drive's
+world view, water and traces are built on a user-initiated queue when the drive starts (`FreeDrive.prepare`); the drive's
+renderer is shown once they're ready. RunSkids', Water's and TraceField's render pipelines and the world's compute
+pipelines don't go through the binary archive (the phone's shader cache covers them after a first launch); all are made
+off the main thread now.
+
+**Binding (0404).** `drawMesh` keeps what it set on the encoder (`Bound`) across consecutive calls and forgets it
+(`unbind()`) at each pass and wherever other code sets state between them; the shadow pass sets its cull once.
+
+**Memory (0405).** The drawn renderer's frame targets (hdr, ldr, resolved depth, mirror, bloom, MetalFX's output, the key
+light's map) are volatile while the app is in the background and non-volatile again before the next frame (a purged one
+is drawn over; nothing is rebuilt). Idle renderers drop theirs (0299) and a memory warning drops idle renderers (0293).
+The world's heap (§9.3) isn't volatile: its tiles are made once and would have to be rebuilt.
+
+**Measured (simulator, Release, 2026-12-01; raw lines and A/B runs in docs/perf-2026-12-01-metal/).** Counts first (they
+don't move with the Mac's load):
+
+| look | scene | binds / frame | attachment MB / frame | Metal MB | main-thread compiles (ms) | drive attach stall ms |
+|---|---|---|---|---|---|---|
+| real | title | 1036 → 466 (−55 %) | 89.5 → 64.2 (−28 %) | 80 → 55 (−31 %) | 0 | – |
+| real | show | 1024 → 460 (−55 %) | 89.7 → 64.8 (−28 %) | 80 → 58 (−28 %) | 0 | – |
+| real | wall | 1034 → 449 (−57 %) | 89.5 → 64.7 (−28 %) | 73 → 53 (−27 %) | 0 | – |
+| real | lineup | 645 → 357 (−45 %) | 89.2 → 63.8 (−28 %) | 70 → 53 (−24 %) | 0 | – |
+| real | roam | 1114 → 482 (−57 %) | 92.3 → 65.4 (−29 %) | 105 → 72 (−31 %) | 24 (375) → 0 | 404 → 0 |
+| real | freedrive | 487 → 263 (−46 %) | 49.8 → 40.5 (−19 %) | 105 → 72 (−31 %) | 24 (300) → 0 | 467 → 0 |
+| real | cycle (3 drives) | 1099 → 500 (−55 %) | 97.1 → 69.4 (−29 %) | 85 → 59 (−31 %) | 64 (266) → 0 | 286 → 0 |
+| anime | show | 844 → 370 (−56 %) | 55.2 → 46.9 (−15 %) | 84 → 58 (−31 %) | 0 | – |
+| anime | freedrive | 487 → 263 (−46 %) | 59.4 → 49.9 (−16 %) | 105 → 72 (−31 %) | 24 (243) → 0 | 265 → 0 |
+| pixel | show | 844 → 370 (−56 %) | 20.8 → 20.6 (−1 %) | 44 → 27 (−39 %) | 0 | – |
+| pixel | freedrive | 487 → 263 (−46 %) | 21.1 → 20.9 (−1 %) | 64 → 41 (−36 %) | 24 (249) → 0 | 272 → 0 |
+
+Draws, triangles and passes are unchanged (14 / 12 / 11 / 4 a frame). 8-bit's attachments barely move: its frame is
+≈ 160 columns, and the rg11b10 change only halves a frame it hardly has. CPU (thread time, medians of three interleaved
+launches): title encode 0.82 → 0.42 ms (−49 %), CPU p50 0.83 → 0.43; the Show 0.92 → 0.93 encode, p50 1.61 → 1.67
+(flat); Free Drive p50 1.51 → 1.60, encode 0.66 → 0.70 (flat within the Mac's spread). Free Drive's CPU p95 is bimodal
+on this Mac in both builds (before 2.09 / 4.05 / 4.06 ms, after 4.12 / 4.02 / 3.27; `-no-bindcache` and `-hdr16
+-no-astc` the same), so it isn't a regression. GPU per pass with split buffers (the simulator's GPU is the Mac's: a
+proxy only): the Show 0.602 → 0.581 ms, main 0.130 → 0.109; Free Drive 0.768 → 0.759, main 0.192 → 0.167. The looks:
+the Lineup's held frame (the camera at rest) differs by a mean of 1.07–1.11 / 255 in all three looks (1.6–4.6 % of pixels past 8), as the JPEGs' own
+noise; the Show and the Wall move by their real-time cameras and searchlights (as in docs/PERF-2026-11-18.md).
+
+**Measured and left out** (each with the number that decided it):
+- *Argument buffers (Tier 2) for the stage's materials.* After 0404 what's left per stage draw is the material's 112 bytes
+  (`setFragmentBytes`) and rarely a texture; an argument buffer would swap that for an offset and pull the textures into
+  residency tracking, and change `cg_stage_fragment`'s bindings for all three looks (LESSONS: that shader is the
+  expensive one to touch). Worth it only if a phone's `enc50` says the encode matters; on the simulator it's ≈ 0.6 ms.
+- *An indirect command buffer for the props.* The props are 21 GPU-culled indirect draws a frame (7 kinds × 3 LODs) with
+  two buffer binds each: ≈ 60 encoder calls an ICB would fold into one, against ICB-compatible pipelines for every prop
+  and impostor draw. Not worth it at that count.
+- *MTLFence/MTLEvent.* One queue, one command buffer a frame, tracked hazards on the world's heap: there's nothing to
+  order by hand. Split buffers would need events only if compute moved to its own queue.
+- *Folding bloom's compose into the film.* The compose takes 35 taps at quarter size; at full size in the film that's 16×
+  the samples to save one quarter-size store.
+- *The glows inside the main pass.* They integrate each ray to the surface's depth, which the memoryless MSAA depth can't
+  give a fragment; reading it per sample would cost the glows 4×.
+- *Rasterization rate maps, tile shaders.* Variable-rate shading is the governor's (track D) to weigh against MetalFX
+  temporal (track B); tile shaders would be the way to put the glows or the film in the main pass's tiles, and they need
+  a phone to measure.
+- *Metal 4 (MTL4CommandQueue, argument tables, MTL4 residency; iOS 26, behind `#available`).* A second path for every
+  encoder: MTL4's render encoder has no `setVertexBytes`/`setFragmentBytes` (everything goes through argument tables
+  and GPU addresses), so it would be a rewrite of the renderer, the world and every layer kept beside the iOS 18 one. The
+  residency it would add exists already (MTLResidencySet on the queue). The simulator can't measure what it saves (CPU
+  encode on a phone); revisit with `make device-bench-all` numbers showing the encode as the limit.
+
+**For track B (MetalFX temporal, AO, reflections).** The frame's targets are made in `Renderer.ensureTargets`; a motion
+vectors attachment would be a second colour attachment on the main pass (memoryless if consumed in the pass, else
+`.private` rg16Float), and jitter would be a new `FrameU` field (Renderer.swift and Shaders.metal's `Frame` together; no
+lane is spare: `misc.x` is the mirror's flag). Name new passes with `cmd.pass(d, "name")` so they show in `gpupass=`.
+
 ## 10 · Water (0320)
 
 The sea, the lakes and the rivers the car drives into. Everything is unscored; the scored car (`Vehicle.swift`) is untouched.
@@ -710,3 +835,171 @@ in `WorldWater.h`.
 
 On 0310 (the train that landed both): 0320's own edits to `Build.swift` (the seabed) and `World.metal` (`water_ground`) and its
 `DriveScene.encode` gave way to §9's seabed, hook and layer; the renderer's `world` pass carries the waves' bake.
+
+## 11 · The temporal pipeline and the screen-space light (0410–0419)
+
+The owner, 2026-11-30: "100x better and more realistic, using every iPhone Duo and iOS SDK efficiency pattern". Track B of
+four: image realism through time and the screen. `Render/ScreenSpace.swift` and `Render/ScreenSpace.metal`; the renderer
+calls them between its main pass and its lit air (`3c`), and at the end (`6`). Each is its own pipeline and pass, never a
+branch of the stage's or the world's uber-shaders (LESSONS), and no main-pass pipeline changed: no new attachment, no new
+binding in §9.4's table. Free Drive, Roam and the scored runs' replays all draw through it; nothing reaches the sim.
+
+### 11.1 What runs, per look
+
+| | Jitter + resolve | Motion + reactive | AO + contact | SSR (Free Drive) | Upscale |
+|---|---|---|---|---|---|
+| Real | Halton (2, 3) × 8 | yes | 85 % / 55 % | Fresnel × wetness | own TAA + MetalFX spatial (simulator: + bilinear); MetalFX temporal only under `-mfx-temporal` |
+| Anime | none (the ink stays crisp) | for the AO's history | one cel band, cool | two flat bands, hard edge | MetalFX spatial |
+| 8-bit | none | none | none | none | whole blocks (unchanged) |
+
+### 11.2 The passes
+
+- **Jitter** (Real): `ScreenSpace.jittered` adds the Halton offset as a clip-space translation (as 8-bit's `snap`).
+  `FrameU.viewProj` is jittered; the motion and the AO use the unjittered `TemporalU.curVP`.
+- **motion**: every pixel from the resolved depth (`depthRes`, now resolved whenever a screen pass is on), this frame's
+  inverse view-projection and last frame's, moved into this frame's render space by the floating origin's shift
+  (`prevVP × translate(O_now − O_prev)`). The land, the roads, the GPU-culled indirect props, the grass and the water are
+  static, so this is their motion; the water's waves and the grass's wind are the resolve's neighbourhood clamp's job.
+- **objects** (same pass's second half, depth-tested against `depthRes`, no depth write): the car, its spinning and steering
+  wheels, its parts and torn-off pieces, the parked row, the Wall's searchlights, each mesh in one draw (its opaque triangles,
+  lamps included) with its last model matrix (`ScreenSpace.prevModel`: the mesh's nth draw this frame against last frame's;
+  shifted by the origin too). Not in it: Free Drive's loose things and its own GPU-animated props (a frame of camera-only
+  motion on a small object; the clamp catches it).
+- **reactive mask** (r8, second target of the same pass): the jets, the dust and a set's spray at 0.75, the sparks and the
+  flash at 1, each drawn again with its own vertex function and `cg_reactive_fragment`. The mist isn't (3 screens of overdraw;
+  soft enough not to trail).
+- **ao** (half size): the view position and a normal from the depth (the nearer side of each axis), two slices × two sides ×
+  four steps out to 1 m (≤ 64 px), the highest horizon's sine under a falloff; then the key light's **contact shadows**: 10
+  steps toward it over 0.18 m (+0.6 % of the distance) for pixels within 45 m that face it, fading with how far along the
+  march the occluder is met (a hard 0/1 over 0.35 m drew a hard-ended slab on the water beside the car).
+- **ao accum** (half size): depth-aware 3 × 3 blur, last frames' AO reprojected by the motion and clamped to this
+  neighbourhood's range ± 0.05, 20 % new a frame.
+- **ssr** (half size, Free Drive): where `world_landAt` says water (A > 0) or wet ground (B from 0.3, ≤ 55 %), a ray from
+  the eye reflected about the normal (water: up, 15 % of the depth's; ground: the depth's where it's flat), 22 growing steps
+  to 90 m and 4 refining, the hit read from this frame's HDR, × Fresnel (F0 0.02) × the wetness × edge and reach fades. A
+  miss adds nothing: the water's own reflection (the sky-view LUT, the mirrored skyline) is the fallback. The land comes
+  from the new `DriveScene.bindLand` (WorldGPU at 6, `surface` at 11, `leafIndex` at 13: §9.4's own indices).
+- **compose**: one pass over the HDR target, two blended draws: a multiply (AO × contact × (1 − the reflection's weight)),
+  then an add (the reflection × its weight). (The simulator refuses programmable blending; LESSONS.)
+- **taa** (no MetalFX temporal): on the tone-mapped frame at the render size: the nearest depth's motion in 3 × 3,
+  Catmull-Rom history, variance clipping (γ 1.25 at rest → 0.85 fast) inside the min/max box, in YCoCg; 10 % of this frame at
+  rest, 22 % past 40 px a frame, the reactive mask's share where higher. Two history textures, ping-ponged.
+- **MetalFX temporal** (a phone, **off by default**: `-mfx-temporal` turns it on until a phone run verifies it; it has never run on
+  hardware): `MTLFXTemporalScaler` with the jittered LDR frame, `depthRes`, the motion (render px, scale
+  1), the reactive mask (iOS 17.4+), `jitterOffset = −jitter` (header's wording; `-mfx-jitter-sign 1` flips it on a phone),
+  `reset` on cuts; it writes the drawable when it can (0297). Unsupported or refused: the own TAA, then the spatial scaler.
+- **Cuts** (`reset`): a new track, look, render or display size (a fold's posture, the governor's scale), the temporal switch,
+  or an eye that jumps > 6 m or turns > ≈ 20° in a frame.
+
+### 11.3 For the other tracks
+
+- **Track A (load/store, memoryless, argument buffers, GPU timers):** none of the new targets can be memoryless: each is read
+  by a later pass (velocity and reactive by the resolve and the AO's history; the AO, SSR and history targets across frames).
+  They're private, half size where they can be (AO, SSR), and made only for what's on (`ScreenSpace.ensure`); `idle()` lets
+  them go. The motion pass stores `depthRes` (it's read later); the compose pass loads the HDR target once. `-bench`'s split
+  command buffers name the passes `motion`, `ao`, `ssr`, `compose`, `taa` (PassTimes).
+- **Track C (terrain, props, materials):** nothing in your shaders changed. The motion is from depth, so new static geometry
+  needs nothing; a prop that animates on the GPU (beyond wind) would want an objects-pass draw.
+- **Track D (thermal / ProMotion governor):** `RenderQuality.current` (`renderScale`, `temporal`, `ao`, `contactShadows`,
+  `ssr`; `.full`, `.lean`), read at each frame's start. Frame interpolation (0413) is not adopted: see the ticket.
+- **Wired on the train (#559, 0439).** One governor: `QualityCenter` (§4 of NATIVE.md); the renderer's own is gone.
+  `RenderQualityFeed` sets `RenderQuality.current` from its knobs when they change (AO and contact with
+  `.ambientOcclusion`, SSR with `.reflections`, the temporal resolve until the bottom rungs at density 0.5); `Renderer` is
+  its `TemporalHistory` (`resetHistory` → `ScreenSpace.invalidate`: a resize, a renderer swap, a resume; a scale step is a
+  new render size, already a cut). The passes are named for track A's timers (`cmd.pass(d, "motion" | "ao" | "ssr" |
+  "compose" | "taa")`, `gpupass=`), and the TAA's history keeps its own LDR format (A's lit frame, rg11b10Float, has no
+  alpha). `-rung N` holds the knobs at the ladder's rung N for a bench's attribution.
+- **Not done: the temporal scaler at its largest size with `inputContentWidth/Height` per frame.** MetalFX reads the
+  content rectangle out of input textures as large as `inputWidth × inputHeight`; the renderer's frame targets are made
+  at the render size, so the scaler would need its inputs made at the drawable's size (more memory, a second path) to stop
+  being rebuilt on a scale step. With the scaler off by default, that waits for the phone run.
+
+### 11.4 Measured
+
+"ColdGas iPhone" simulator (iOS 27, Release), `-freedrive -bench -fd-km 3 -fd-pilot 25`, 2026-12-01; on = everything, off =
+`-gpu-skip taa,ao,ssr`. Per-pass ms from `-bench`'s split command buffers (PassTimes):
+
+| Look | | world | shadow | main | motion | ao | ssr | compose | bloom | film | taa | present | frame interval avg / p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Real | on | 0.23 | 0.12 | 0.18 | 0.05 | 0.04 | 0.02 | 0.02 | 0.09 | 0.02 | 0.03 | 0.03 | 24.9 / 33.3 ms |
+| Real | off | 0.27 | 0.13 | 0.24 | – | – | – | – | 0.12 | 0.05 | – | 0.04 | 25.2 / 33.3 ms |
+| Anime | on | 0.22 | 0.14 | 0.18 | 0.05 | 0.03 | 0.02 | 0.02 | 0.08 | 0.02 | – | 0.03 | 25.0 / 33.3 ms |
+| Anime | off | 0.24 | 0.15 | 0.20 | – | – | – | – | 0.13 | 0.03 | – | 0.04 | 25.1 / 33.3 ms |
+| 8-bit | on = off | 0.23 | 0.12 | 0.16 | – | – | – | – | – | 0.04 | – | 0.05 | 25.0 / 33.3 ms |
+
+Read with care: the simulator's GPU timestamps don't model a phone's GPU (the whole frame reads well under a millisecond,
+and run-to-run noise is ±0.05 ms, larger than some passes), so these say only that the new passes are each a small fraction of
+the main pass (together ≈ 0.16 ms against the main pass's 0.18 here) and that the frame's pacing didn't move (it's the
+simulator's, 25 ms either way). 8-bit runs none of them. The number that matters is a phone's: `make device-bench-freedrive`
+with and without `-gpu-skip taa,ao,ssr` (the owner runs it on a phone of their choosing), and `-gpu-skip metalfx` for the own
+TAA against MetalFX's temporal scaler. The governor (0280) already trades pixels first if they cost a phone more than that.
+
+The glare gate (0418), Debug, the passes on: Show / Wall / Lineup white97 max 0 / 0 / 0.017 % (≤ 0.5), car hot 0 / 0 / 0.07 %
+(≤ 0.5), carFloor 40 / 17 / 2 (≤ 60): all pass.
+
+Shots, before (main) and after, each look: docs/shots/0410/ (README there).
+
+## 12 · The ground up close (0420–0428, Track C of "100x better", 2026-11-30)
+
+The owner, 2026-11-30: "100x better and more realistic … each object efficiently made with minimal re-renders and caching".
+Four tracks; this one (C) is the world's geometry, materials and matter. Everything here is unscored and cached once per
+tile; `-world-classic` (WorldDetail.classic) is the world as it was, for A/B shots.
+
+- **The near field (0420).** The quadtree goes on under the 128 m leaf: 64 m tiles at 2 m, 32 m at 1 m, 16 m at 0.5 m between
+  vertices (`TileSpec.fineLevels`, `TileKey.size` for negative levels), built by the same `FreeWorld.tile` from the exact
+  ground the car drives on, cached in WorldCache slots, geomorphed like every level. A river's banks, a ditch, a verge's cut
+  are drawn as they are within ≈ 35 / 70 / 140 m of the eye. CDLOD's distance is 3D now (`WorldView.dist3`, and the vertex
+  shader's morph), so a high camera doesn't pull the fine tiles in under it. The leaf stays the key for everything that
+  indexes by it (leafIndex, `world_landAt`, the traces); the finer tiles only draw.
+- **Ruts in the mesh (0420, 0336).** Where MATTER's atlas has a layer (`WorldView.traced`), a 16 m tile inside its split goes on
+  into two GPU-only levels, 8 m at 25 cm and 4 m at 12.5 cm (`cg_world_terrain_fine_vertex`: no vertex buffer, no cache slot).
+  Each vertex is the 16 m tile's own surface on its own triangles (so the finer grid needs no base morph: every finer
+  triangle lies inside one coarser one), lowered by the trace's depth and raised by its berm (`matter_heightAt`, the table and
+  layers now bound to the vertex stage too); the trace part morphs to the parent grid like any height and fades out between 14
+  and 26 m, inside the 16 m level's 35 m split, so a rut tile meets a real one without a step. Skirts on every tile.
+- **Grass on the near field.** Clumps on a world-anchored 0.7 m grid (global cell indices), each drawn by the one real tile at
+  or under the leaf its jittered point falls in, standing on that tile's own (finer) ground; laid flat and sunk into the rut
+  where a tyre pressed it; pushed out from under the car and bowed as it passes (0423).
+- **The land's material, tier 1 (0421)** `world_land2`: anti-tiled detail, height-blended layers (soil grain, rock strata and
+  cracks; snow in the hollows first; the wet creeping up the low grain), triplanar rock on steep faces, the wet margin (a film
+  of water at the edge, a tide line), a micro relief from screen derivatives (Real, ≤ 50 m), and per look: Anime keeps macro
+  tones in three steps and a third of the grain, 8-bit the macro steps only. `WorldGPU.spare.x` is the tier.
+- **Sway (0423).** `WDrive.sway` (the car's speed and heading) leans crowns and shrubs within 7 m away from its path (∝ v²);
+  `WDrive.hitPos/hitDir` hold the last four blows an item held (`DriveStreamer.Hold`: a trunk under its strength, a bend sign,
+  a delineator laid over), swung about the instance's foot in the props' vertex shader, damped. No CPU work per object.
+- **Delineators (0424)** are breakable roadside items with no collider (a footprint test, `postCheck`): under 8.5 m/s they lie
+  down under the car and stand again 1.25 s after it's 3.2 m clear; faster they snap off as a 1.8 kg loose post that never
+  touches the car again.
+- **Debris stays down (0425).** A loose piece's resting pose is remembered when its prop cell is left (`lying`, ≤ 384 pieces)
+  and it's laid back there asleep when the cell returns: felled trees, bays, signs and posts stay where they fell.
+- **The knobs (0428)** `WorldView.knobs` (`WorldDetail`): `fineLevels` 0…3, `rutLevels` 0…2, `material` 0…1, `sway`, `grass`.
+  Track D's governor sets them; each takes effect next frame (a level less is tiles no longer asked for).
+  On the train (#559, 0439) `FreeDrive` is a `QualityConsumer`: `WorldDetail(knobs, base: .launch)`: `lodBias` 1 drops the
+  0.5 m tiles and one rut level and thins the near grass to 0.8; the bottom rungs (density 0.5) keep one near level, no
+  displaced ruts, 0310's material and no sway; never past `-world-classic`.
+
+### 12.1 Measured
+
+`make perf`-style runs on the "ColdGas iPhone" simulator, Release, 2026-12-01 (other agents' builds sharing the Mac, so the
+CPU tails are noisy: read the medians). "main" is main's build (54139295); "classic" and "full" are this branch's build with and
+without `-world-classic`, alternated twice in one session (the fairest A/B).
+
+| Scene, look | Build | Footprint MB (avg / peak) | Triangles a frame | Draws | Terrain tiles drawn | CPU p50 / p95 / p99 ms | Encode p50 / p95 ms | Frames over 8.3 ms CPU |
+|---|---|---|---|---|---|---|---|---|
+| freedrive, Real | main | 86 / 221 | 505,216 | 251 | 94 | 1.45 / 3.90 / 6.54 | 0.61 / 1.34 | 2 |
+| freedrive, Real | classic (×2) | 86 / 220 | 506,243 | 251 | 94 | 1.48 / 3.07–4.07 / 6.2 | 0.63 / 1.19–1.51 | 1, 1 |
+| freedrive, Real | full (×2) | 93–95 / 220 | 582,468–583,759 | 292 | 124–129 | 1.55 / 3.91–4.90 / 7.0–7.9 | 0.70 / 2.63–3.39 | 1, 2 |
+| freedrive, Anime | main → full | 88 → 95 | 505,235 → 580,230 | 251 → 292 | 94 → 129 | 1.48 / 3.84 → 1.68 / 6.69 | 0.63 / 1.46 → 0.78 / 5.11 | 3 → 8 (one run) |
+| freedrive, 8-bit | main → full | 87 → 91 | 505,190 → 579,116 | 244 → 284 | 94 → 125 | 1.46 / 2.99 → 1.62 / 6.25 | 0.56 / 1.18 → 0.74 / 4.81 | 2 → 6 (one run) |
+| stream 60 m/s, Real | classic (×2) | 87–92 | 527,068 | 243 | 100 | 0.65 / 0.94–1.46 | 0.55 / 0.84–1.26 | 0 |
+| stream 60 m/s, Real | full (×2) | 93–111 | 396,315–590,298 | 202–279 | 64–133 | 0.94–1.08 / 1.84–2.11 | 0.82–0.97 / 1.53–1.69 | 0 |
+
+- **What it costs.** ≈ 35 more terrain draws (the 64, 32 and 16 m tiles) and ≈ 77 k more triangles in view; +0.1 ms CPU median,
+  and the encode's tail roughly doubles on the simulator (its Metal translation charges per call; a phone's is a few µs a draw).
+  Twice the tile bakes (≈ 600 in the 10 s window at 25 m/s, on the utility queue, not the main thread). GPU memory: the same
+  37 MB cache (the near field lives in the same 512 slots), footprint +7 MB (tile data in flight). The rut levels draw nothing
+  when no tyre has pressed the ground (`fine:0` above); within a traced patch ≈ 16–48 small draws of 2 k triangles.
+- **The levers** are `knobs.fineLevels` (2 drops the 0.5 m tiles: ≈ half the extra draws) and `knobs.rutLevels`. The simulator's
+  GPU timings say nothing about a phone's: `make device-bench-freedrive` (the owner's) is the GPU gate.
+- The world's cached shadow draws the near field's tiles as their 128 m leaves (its texel is coarser than they are), so its
+  redraw costs what it did.

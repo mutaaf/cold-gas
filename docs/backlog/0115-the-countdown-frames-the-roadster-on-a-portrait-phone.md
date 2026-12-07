@@ -1,7 +1,7 @@
 ---
 id: 0115
 title: The run-up frames the whole roadster on a portrait phone
-status: ready
+status: dropped
 priority: P1
 size: S
 lens: player-feel
@@ -42,3 +42,20 @@ column covering the left third. A newcomer's first sight of their own car is a c
 human on 2026-11-06 started a run and quit before the card (`run-quit`), so the first seconds matter most.
 
 SCOUT 2026-11-20: reproduced on `main` b68b09b (SwiftShader, 390×844 touch, `coldgas_howto='new'`, `?` title → Jump): at T+5.5 s of the run-up with no input, the roadster is pressed against the right edge with its nose cut off, the thumb pad ("HOLD CLIMB") below it and the telemetry rail left. A newcomer's first look at their car is a cropped car. Promoted to ready (first-run clarity, funnel: `run` after `visit-new`).
+
+## Dropped 2026-11-30 (builder): the car is whole on main, as the Why's own check asks
+Measured on main `676d254` (local build, SwiftShader, touch, `isMobile`). The roadster's projected box is every visible hero
+mesh's bounding box through the camera, the frame-probe.js measure. It was sampled through the countdown, at hand-over and on
+a held pad up to the ramp:
+
+| view | countdown → hand-over (x0, y0, x1, y1 px) | at the ramp | HUD |
+|---|---|---|---|
+| 390×844 | 242, 484, 362, 522 | 144, 450, 261, 523 | clear: the rail ends ≈ 275, the pad starts ≈ 625 |
+| 360×780 | 224, 447, 334, 482 | 167, 442, 275, 482 | clear |
+| 430×932 | 267, 534, 399, 576 | 156, 493, 284, 578 | clear |
+| 390×844, a first visit (`coldgas_howto='new'`, title → Jump) | 240, 482, 355, 518 | 151, 456, 269, 523 | clear |
+| 390×844 `course=lineup` | 66, 407, 324, 597 | n/a | clear |
+
+The car is inside the viewport with 26–31 px to the right edge and clear of every HUD rect, from T−3 s to the take-off. The
+crop the scout saw (2026-11-09, 11-20) predates the roadster drawn on the sim's own 4.33 m (0292: 0.934× as wide) and the
+run-up's 0193 framing. Nothing to build. Re-file it with a frame if a real phone shows the crop again.

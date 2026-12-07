@@ -111,6 +111,73 @@ struct RoadsideTests {
         }
     }
 
+    /// 0424: a delineator lies down under a slow car (it neither stops the car nor breaks) and is snapped off by a fast one.
+    @Test func aDelineatorBendsUnderASlowCarAndSnapsUnderAFastOne() throws {
+        let world = FreeWorld(seed: "roadside")
+        let s = try #require(find(world, .post, near: 3000, 3000))
+        /// The car on the road's edge `back` metres up the road from the post, driving along the edge into it.
+        func along(_ back: Double) -> (Vehicle, DriveStreamer, DriveModel) {
+            let st = DriveStreamer(world: world), c = createVehicle(course: DRIVE_COURSE)
+            c.world.streamer = st
+            let dx = DMath.dsin(s.yaw), dz = DMath.dcos(s.yaw)
+            let (rx, rz) = toRoad(world, s)
+            let px = s.x - dx * back + rx * 0.4, pz = s.z - dz * back + rz * 0.4
+            c.pos.x = px; c.pos.y = world.ground(px, pz).y + SPEC.comHeight + 0.05; c.pos.z = pz
+            M3.quatFromYaw(c.quat, DMath.datan2(dx, dz))
+            return (c, st, DriveModel())
+        }
+        do {
+            let (c, st, dm) = along(14)
+            defer { c.world.free() }
+            let held = holdsOnRam(c, st, dm, at: 4, secs: 6)
+            #expect(st.brokenCount == 0)
+            #expect(st.bends >= 1)
+            #expect(held.minSpeedAfter > 2.5)   // it didn't stop the car
+            #expect(held.holds >= 1)            // the app hears it bend (and swings it)
+        }
+        do {
+            let (c, st, dm) = along(25)
+            defer { c.world.free() }
+            // the colliders built, then the car already at 14 m/s toward it
+            let inp = Input(); inp.brake = 1
+            for k in 0..<400 where st.standingCount == 0 || k < 150 { try driveStep(c, inp, dm); usleep(10_000) }   // (every cell round the car built)
+            inp.brake = 0
+            let v0 = 14.0
+            c.vel.x = DMath.dsin(s.yaw) * v0; c.vel.z = DMath.dcos(s.yaw) * v0
+            var broke = 0, before = 0.0, after = 0.0
+            for _ in 0..<(3 * 240) where broke == 0 {
+                inp.throttle = speed(c) < v0 ? 0.5 : 0
+                let sp = speed(c)
+                try driveStep(c, inp, dm)
+                broke += st.breakCheck(c.world, car: c)
+                if broke > 0 { before = sp; after = speed(c) }
+            }
+            #expect(broke >= 1)
+            #expect(after > before - 1.5)     // 1.8 kg of plastic costs the car nothing to speak of
+            let post = try #require(c.world.loose.last { $0.kind == .post })
+            for _ in 0..<240 { try driveStep(c, inp, dm); readLoose(c.world) }   // a second on: thrown on ahead
+            #expect(DMath.dhypot(post.x - s.x, 0, post.z - s.z) > 1)
+        }
+    }
+    func holdsOnRam(_ c: Vehicle, _ st: DriveStreamer, _ dm: DriveModel, at v: Double, secs: Double) -> (holds: Int, minSpeedAfter: Double) {
+        let inp = Input()
+        inp.brake = 1
+        for k in 0..<400 where st.standingCount == 0 || k < 150 { try? driveStep(c, inp, dm); usleep(10_000) }   // (every cell round the car built)
+        inp.brake = 0
+        var holds = 0, minAfter = Double.infinity, met = false
+        for _ in 0..<Int(secs * 240) {
+            let sp = speed(c)
+            inp.throttle = sp < v ? 0.6 : 0; inp.brake = sp > v + 1 ? 0.3 : 0
+            try? driveStep(c, inp, dm)
+            st.breakCheck(c.world, car: c)
+            let h = st.drainHolds().count
+            holds += h
+            if h > 0 { met = true }
+            if met { minAfter = min(minAfter, speed(c)) }
+        }
+        return (holds, met ? minAfter : 0)
+    }
+
     @Test func theScoredCoursesHaveNoRoadside() {
         for id in ["show", "wall", "lineup"] {
             let c = createVehicle(id)

@@ -3,18 +3,21 @@
 // release, the carry over the row, the roll-out, the braking, the touchdown. Every number it
 // quotes comes from that replay and the predictor (src/sim/predict.js), never from a guess.
 import { simulate, HANG_AT } from './run.js';
-import { up, CAR, NOZZLES, forward } from './vehicle.js';
+import { up, CAR, NOZZLES, forward, DT } from './vehicle.js';
 import { COURSES } from './courses.js';
 import { SPEC } from './spec.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from './predict.js';
-import { scoreRun } from './judge.js';
-import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB } from './aim-words.js';
+import { scoreRun, SHOW_MARK_RING } from './judge.js';
+import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD as LIFT_HOLD, LINEUP_SPEED_SLACK as SPEED_SLACK, LINEUP_TAP_BEFORE, LINEUP_LIFT_LATE, LINEUP_LIFT_HIGH, KICKFLIP_APEX, ringMiss } from './aim-words.js';
 
-export { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB };
+export { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH };
 import { v3 } from './m3.js';
 import { dhypot } from './dmath.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
+
+// The Lineup's lift-off line: where the "Hold LIFT at the line" cue sits (src/main.js LINEUP_LINE, src/onethumb.js).
+export const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;
 const LIFT_IDX = NOZZLES.map((n, i) => (n.group === 'lift' ? i : -1)).filter((i) => i >= 0);
 const REAR_IDX = NOZZLES.map((n, i) => (n.group === 'rear' ? i : -1)).filter((i) => i >= 0);
 
@@ -32,10 +35,33 @@ export function readFlight(inputLog, courseId, fromTick = 0, simVersion = undefi
     needTick: -1, needH: 0, needSink: 0, needA: 0, needUp: 1, brakeGoverned: false,
     maxSinkBeforeBrake: 0, lowestMargin: Infinity, redTicks: 0,
     touch: null, wasInverted: false, gasAtTouch: 0, pressureAtTouch: 0, apexTick: -1, landedTick: -1, levelHeld: 0, airTicks: 0,
+    // The Lineup's run-up (0367): the speed along the run as the car crossed the lift-off line, and how long the
+    // press of LIFT at the line was held (s; -1 when LIFT was never pressed there). A press that ended more than
+    // LINEUP_TAP_BEFORE m short of the line was a tap on the run-up, and doesn't count.
+    lineSpeed: -1, liftHeld: -1,
+    // Where the car met the row (0369): its height (m above the ground), climb (m/s, + up) and speed along the ground (m/s) on the first
+    // tick of `t.contact`; -1 when it never did. A car under the roofs and still climbing went into the row: its apex is
+    // the bounce after the hit, not the flight.
+    contactH: -1, contactVy: 0, contactSpeed: -1,
+    // Where that press of LIFT began (0370): m past the lift-off line (negative: before it), as the car's centre was on
+    // the press's first tick; 0 when LIFT was never pressed there (read it with liftHeld).
+    liftAtZ: 0,
   };
-  let lastPhase = '', wasInverted = false;
+  let lastPhase = '', wasInverted = false, liftFrom = -1, liftFromZ = 0;
+  const lineZ = courseId === 'lineup' ? LINEUP_LINE : NaN;
   const run = simulate(inputLog, courseId, undefined, (r, inp) => {
     const c = r.car, t = r.tick;
+    if (courseId === 'lineup' && t >= fromTick) {
+      if (f.lineSpeed < 0 && c.pos.z >= lineZ) f.lineSpeed = dhypot(c.vel.x, c.vel.z);
+      if (f.contactH < 0 && r.t.contact) { f.contactH = Math.max(0, c.pos.y - SPEC.comHeight); f.contactVy = c.vel.y; f.contactSpeed = dhypot(c.vel.x, c.vel.z); }
+      if (f.liftHeld < 0) {
+        if (inp.lift > 0.5 && liftFrom < 0) { liftFrom = t; liftFromZ = c.pos.z - lineZ; }
+        else if (!(inp.lift > 0.5) && liftFrom >= 0) {
+          if (c.pos.z >= lineZ - LINEUP_TAP_BEFORE) { f.liftHeld = (t - liftFrom) * DT; f.liftAtZ = liftFromZ; }
+          liftFrom = -1;
+        }
+      }
+    }
     if (r.phase === 'air' && lastPhase !== 'air' && f.releaseTick < 0) {
       f.releaseTick = r.t.airStartTick; f.releaseH = r.t.launchHeight - SPEC.comHeight; f.releaseProgress = r.t.launchProgress;
     }
@@ -76,6 +102,7 @@ export function readFlight(inputLog, courseId, fromTick = 0, simVersion = undefi
     }
   }, simVersion);
   const t = run.t;
+  if (f.liftHeld < 0 && liftFrom >= 0) { f.liftHeld = (run.tick - liftFrom) * DT; f.liftAtZ = liftFromZ; }   // still held at the end
   f.gasAtTouch = t.touchTick >= 0 ? (t.airAtTouch / CAR.airMass) * 100 : (t.airEnd / CAR.airMass) * 100;
   f.touch = t.touchTick >= 0 ? { sink: t.sink, tilt: t.tiltDeg, x: t.lateral, z: t.landZ, padMiss: dhypot(t.lateral, t.landZ - course.pad.z), along: t.landZ - course.pad.z } : null;
   f.rollDeg = Math.max(Math.abs(t.rollAccum), Math.abs(t.pitchAccum)) * 180 / Math.PI;
@@ -113,7 +140,8 @@ export function namesBraking(sink, cost, { show = false, drill = false } = {}) {
   if (!(sink > SINK_SOFT)) return false;
   return !(show && !drill) || sink >= SINK_FIRM || cost >= MARK_POINTS;
 }
-// The Show names the mark once a miss costs this many points of the total (≈ 4.4 m on Assist with the rings' curve);
+// The Show names the mark once a miss costs this many points of the total (≈ 2.2 m on Assist with the 2 m bullseye, 0360;
+// ≈ 4.4 m before);
 // under it a run with nothing else to fix is "Clean". Past 7 m it is always named: on Pro and Advanced a strong
 // run's judges sit at the 10 cap, so a 5–6 m miss can cost the total nothing. A drill (fromTick > 0) has no total
 // on its card, so it keeps the 7 m its stat line flags. The Wall does the same since 0182 (`show` here means a course
@@ -156,6 +184,12 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
   const add = (id, weight, title, detail, fix) => out.push({ id, weight, title, detail, fix });
   const drill = fromTick > 0, scored = show && !drill;
 
+  // 0367: a crash and its card. A crash is never "Clean", and never told to try Pro (finish).
+  const crashed = !!(card?.facts?.crashed ?? scoreRun(t).facts?.crashed);
+  if (courseId === 'lineup' && !drill) {
+    lineupWrecks(t, f, course, say, crashed, add, card?.tier || t.tier);
+    heldLift(t, f, say, add, card?.tier || t.tier);
+  }
   if (wall && t.airStartTick < 0) {
     if (t.fellOff) add('fell-off', 10, 'Slid off the deck', `The car left the side of the curl ${r1(t.maxRampHeight)} m up.`, 'Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.');
     // 0189: a car that stopped short of the ledge (a thumb lifted on the climb) never got to the let-go: name the
@@ -164,7 +198,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
       add('stopped-climb', 10, 'Stopped on the climb', t.rampTick < 0 ? 'You stopped before the Wall.' : t.maxRampHeight < 1 ? 'You stopped at the foot of the Wall.' : `You stopped ${r1(t.maxRampHeight)} m up the curl, short of the ledge.`,
         `Keep holding ${say.drive} until you're upside down on the ledge.`);
     } else add('no-release', 10, 'Never let go', `You hung ${r1(t.invertedTime)} s inverted but never released.`, `On the ledge, tap ${say.release} to let go.`);
-    return finish(out, f);
+    return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
   }
   if (wall && f.releaseProgress < 0.95 && f.releaseTick >= 0) {
     add('early-release', 6, 'Let go before the ledge', `Released ${Math.round(f.releaseProgress * 100)} % up the curl: the deck was still under you.`, 'Crawl all the way onto the inverted ledge, stop, then release.');
@@ -203,7 +237,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
           `Hold ${assist ? say.land : say.lift} from ${needAt} m or higher: the BRAKE line on the descent tape.${assist ? ' Or hold it from the release and let it pace the fall.' : ''}`);
       } else {
         add('ran-out', brakeW(6), 'Out of braking at the bottom', `You braked from ${r1(f.brakeH)} m but still touched down at ${r1(t.sink)} m/s with ${Math.round(f.gasAtTouch)} % gas${brakePts}.`,
-          f.gasAtTouch < 25 ? 'The tanks blow down as they empty: below about 40 % the jets lose thrust. Boost less and brake once, hard, near the BRAKE line.' : (say.ranOut || RANOUT_LEAN));
+          f.gasAtTouch < 25 ? `The tanks blow down as they empty: below about 40 % the jets lose thrust. ${f.boostTicks > 0 ? 'Boost less and brake once' : 'Save the gas for the brake, then brake once'}, hard, near the BRAKE line.` : (say.ranOut || RANOUT_LEAN));
       }
     }
   }
@@ -242,14 +276,101 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
     add('gas', 3, 'Nearly out of gas', `${Math.round(f.gasAtTouch)} % left at touchdown.`, 'Shorter boosts and one hard, late brake use the least gas.');
   }
   if (t.flipped && !out.length) add('flipped', 8, 'Rolled over', 'The car ended on its roof.', 'Touch down level, slowly: watch the sink band and the attitude dial.');
-  return finish(out, f, card);
+  return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
 }
 
-function finish(out, f, card) {
+// The Lineup's two wrecks (0367), ahead of everything else on its card. Every number is the replay's (readFlight).
+// - no-lift: the car never rose above the tallest roof (or never left the ground) and hit the row, or never jumped; or
+//   (0369) it went into the row on the way up, under the roofs.
+// - row: it rose above the roofs and still came down on them (t.contact).
+// The fix names what decides this course: the speed at the line (the reveal's 25–30 km/h run-up) and the LIFT hold.
+const INTO_ROW_H = 1.5;
+// A crash with nothing else to name (finish), and a Lineup crash whose run-up, press and hold were all in the band (0370).
+const CRASH_FIX = 'Run it again and follow the cues: each one calls its step as you reach it.';
+function lineupWrecks(t, f, course, say, crashed, add, tier) {
+  const apexH = t.airStartTick >= 0 ? Math.max(0, t.apex - SPEC.comHeight) : 0;
+  const neverUp = t.airStartTick < 0 || apexH < course.tallest;
+  if (!(neverUp && (crashed || t.touchTick < 0)) && !t.contact) return;
+  const [lo, hi] = LINEUP_RUNUP_KMH;
+  const kmh = f.lineSpeed >= 0 ? Math.round(f.lineSpeed * 3.6) : -1;
+  // The one-thumb pad paces the run-up and, past the line, commits the lift itself (src/onethumb.js); on Advanced LIFT
+  // isn't a valve. Neither is told a hold it didn't choose.
+  const thumb = say.aim === AIM_THUMB, timed = !thumb && tier !== 'advanced';
+  // 0362: on Assist a press on the run-up is a lift-off command (src/lift-off.js): it burns to the kickflip's height
+  // however long the key is down, so the log's LIFT is the burn's, not the key's. Its hold is never named or asked for.
+  const holdTimed = timed && tier !== 'assist';
+  const heldS = r1(f.liftHeld);
+  const held = !timed ? '' : f.liftHeld < 0 ? `never pressed ${say.lift}` : holdTimed ? `held ${say.lift} ${heldS} s` : '';
+  const atLine = kmh >= 0 ? `${kmh} km/h at the line` : 'you never reached the line';
+  // Every number carries its unit, so src/units.js shows each in mph too (it reads no ranges). The speed is named once
+  // it is clearly off the band.
+  const speedOff = !thumb && kmh >= 0 && (kmh < lo - SPEED_SLACK[0] || kmh > hi + SPEED_SLACK[1]);
+  const speedFix = !speedOff ? '' :
+    kmh > hi ? `Ease off ${say.drive} before the line: between ${lo} km/h and ${hi} km/h, not ${kmh} km/h. ` : `Carry between ${lo} km/h and ${hi} km/h to the line, not ${kmh} km/h. `;
+  const shortHold = timed && (holdTimed ? !(f.liftHeld >= LIFT_HOLD - 0.05) : f.liftHeld < 0);
+  const holdFix = thumb ? 'Keep holding the pad through the line: it lifts you over the row, then rolls you.'
+    : timed && !holdTimed ? `Press ${say.lift} at the line: it lifts you over the row, then roll.`
+    : `Hold ${say.lift} at the line for about ${LIFT_HOLD} s${shortHold && f.liftHeld >= 0 ? ` (you held ${heldS} s)` : ''}, then roll.`;
+  // 0370: when the press began decides it too. Every in-band crash of the keys population pressed LIFT 1.29–1.91 m past
+  // the line; none of the 69 that pressed it before 1.25 m crashed. Late, the nose meets the first car on the way up.
+  const late = timed && f.liftHeld >= 0 && f.liftAtZ > LINEUP_LIFT_LATE;
+  const into = t.airStartTick >= 0 && t.contact && f.contactH >= 0 && f.contactH < INTO_ROW_H && f.contactVy >= 0;
+  const lateFix = `Press ${say.lift} on the line, not ${r1(f.liftAtZ)} m past it${into ? ': the nose met the first car on the way up' : ''}. `
+    + (holdTimed ? `Hold it about ${LIFT_HOLD} s${shortHold ? ` (you held ${heldS} s)` : ''}, then roll.` : 'Then roll.');
+  // Run-up, press and hold all right on a card that didn't crash: never an instruction they already followed. A crash
+  // is never "right" (0370): the sim is deterministic, so the same run crashes the same way.
+  const right = timed && kmh >= 0 && !speedOff && !shortHold && !late;
+  const fix = late ? speedFix + lateFix
+    : right && !crashed ? `Your run-up and ${say.lift} were right: fly it the same again.`
+    : right ? CRASH_FIX
+    : speedFix || thumb || kmh >= 0 ? speedFix + holdFix : `Keep between ${lo} km/h and ${hi} km/h to the line. ${holdFix}`;
+  // 0369: under INTO_ROW_H and not yet falling as it met the row, the car went into it on the way up (every such hit
+  // measured 0–1.1 m up; every hit from above, 1.7 m and more): it never "peaked … and came down on the roofs", whatever
+  // its bounce reached. It never got over the roofs, so it is the lift's finding (no-lift, the funnel's wreck-lift).
+  const lead = kmh >= 0 ? `You reached the line at ${kmh} km/h${held ? ` and ${held}` : ''}: the car` : held ? `You ${held}: the car` : 'The car';
+  if (into) {
+    const up = f.contactH >= 0.1 ? ` ${r1(f.contactH)} m up` : ', its wheels barely off the ground,';
+    add('no-lift', 10, 'Into the row', `${lead} went into the row${up} at ${Math.round(f.contactSpeed * 3.6)} km/h, before it rose over the roofs.`, fix);
+    return;
+  }
+  if (neverUp) {
+    // How far under the roofs, not both heights: in feet 4.0 m and 4.1 m both read 13 ft.
+    const under = r1(Math.max(0.1, course.tallest - apexH));
+    add('no-lift', 10, 'Never got over the roofs',
+      t.airStartTick < 0 ? `You never got off the ground: ${atLine}${held ? `, ${held}` : ''}.` : `You only rose ${r1(apexH)} m, ${under} m under the roofs: ${atLine}${held ? `, ${held}` : ''}.`,
+      fix);
+    return;
+  }
+  add('row', 9.5, 'Came down on the row', `${lead} peaked ${r1(apexH)} m up and came down on the roofs.`, fix);
+}
+
+// 0362: on Pro, LIFT held from the line is still a throttle. A lift-off press that flew the car past LINEUP_LIFT_HIGH spent
+// on the climb the gas the brake needed: that is the finding, ahead of the brake's (a 1.0 s hold peaks at ≈ 38 m and
+// touches down at 27 m/s), and the fix is the key they held, never a boost they didn't use.
+function heldLift(t, f, say, add, tier) {
+  // Only a hold longer than the one it would recommend: a right hold and a second press in the air isn't this finding.
+  if (tier !== 'pro' || !(f.liftHeld > LIFT_HOLD + 0.05) || t.airStartTick < 0) return;
+  const apexH = Math.max(0, t.apex - SPEC.comHeight);
+  if (!(apexH > LINEUP_LIFT_HIGH)) return;
+  add('held-lift', 10.5, 'Held LIFT too long', `You held ${say.lift} ${r1(f.liftHeld)} s from the line: the car climbed to ${r1(apexH)} m (the kickflip peaks near ${KICKFLIP_APEX} m) and touched down with ${Math.round(f.gasAtTouch)} % gas.`,
+    `Let go of ${say.lift} sooner: about ${LIFT_HOLD} s at the line lifts you to the kickflip's height and leaves the gas for the brake.`);
+}
+
+// A card with no finding: "Clean", with the next step. A crash is never clean (0367): it reads its own verdict.
+// `ring` (0371): one thumb's words on a scored run (not a drill: its sheet shows no marks, and its stat line flags the mark
+// only past 7 m), where NEXT RUN names the 2 m ring too (pointer.js thumbClean). Keys, a pad and two thumbs keep Try Pro:
+// their NEXT RUN names the category with the most points left (0261), which needn't be the mark.
+export function finish(out, f, card, crashed = false, ring = false) {
   out.sort((a, b) => b.weight - a.weight);
+  if (!out.length && crashed) {
+    const v = card?.verdict || 'Crash';
+    out.push({ id: 'crash', weight: 0, title: v, detail: `${v}: the replay names no single cause.`, fix: CRASH_FIX });
+  }
   if (!out.length) {
+    const miss = ring ? ringMiss(card) : -1;
     out.push({ id: 'clean', weight: 0, title: 'Clean', detail: card ? `${card.verdict}: nothing big to fix.` : 'Nothing big to fix.',
-      fix: card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : 'Chase the details: sink under 1 m/s, the 2 m ring, more gas left.' });
+      fix: miss >= 0 ? `Land inside the ${SHOW_MARK_RING} m ring for full marks: this one was ${r1(miss)} m from the mark.`
+        : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : 'Chase the details: sink under 1 m/s, the 2 m ring, more gas left.' });
   }
   return { items: out.slice(0, 3), flight: f };
 }

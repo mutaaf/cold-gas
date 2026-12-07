@@ -1162,6 +1162,8 @@ body:has([data-drill-bar]:not([hidden])) .cue { --cue-top: 180px; }
 .touch[data-phase='air'][data-row-done] .go { display: none; }
 .touch[data-phase='ramp'] .lift { border-color: rgba(255, 191, 90, 0.75); }
 .touch[data-phase='air'] .stick-hint, .touch[data-phase='landed'] .stick { visibility: hidden; }
+/* 0378: a wreck in the air: the valves are shut, so LIFT, BOOST, LAND and the stick have nothing to fly. */
+.touch[data-phase='air'][data-wrecked] :is(.stick, .tbtn) { visibility: hidden; }
 .touch[data-phase='landed'] .stick { visibility: hidden; }
 /* Left hand: mirror the whole layout. */
 .touch[data-hand='left'] .stick { left: auto; right: calc(20px + var(--safe-r)); }
@@ -1334,6 +1336,10 @@ body:is(:not([data-mode]), [data-mode='title']) .beta-chip { display: inline-fle
 .cl-pb { flex: none; font: 500 11px/1 var(--text); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(245, 246, 248, 0.7); white-space: nowrap; }
 .cl-pb b { margin-left: 6px; font: 400 14px/1 var(--mono); letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cl-pb[hidden] { display: none; }
+/* 0341: on a phone the tier is said only when it isn't the one the next run flies (the Assist control says that), so the
+   event's line keeps its room; in a 320 px column it says "Best" (a row under it would lift the title under the bar). */
+@media (max-width: 400px) { .cl-pb [data-title-pb-t][data-same="true"] { display: none; } }
+@media (max-width: 360px) { .cl-pb-your { display: none; } }
 .title .cta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .jump-btn { height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px 0 28px;
   font: 600 18px/1 var(--text); letter-spacing: 0.01em; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.35); }
@@ -1612,6 +1618,10 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
 :root[data-hud='compact'] .hud .h-strip > :is(.h-pitch, .r-fan), :root[data-hud='compact'] .hud:not([data-air]) .h-strip > .r-sink,
 :root[data-hud='compact'] .hud[data-air] .h-strip > [data-ch='spd'] { display: none; }
 :root[data-hud='compact'] .hud .h-strip > .h-cell > .h-lbl { flex: 0 0 100%; }
+/* 0265: a newcomer's run-up (no landed Jump on this device yet) shows the speed alone in the line: height, G and the
+   gas are zero or still until the car leaves the ground, and they come up at launch. Damage still shows once the car is hurt
+   (state, 3.8). More still opens the full set. */
+:root[data-hud='compact'] .hud[data-runup] .h-strip > .h-cell:not([data-ch='spd'], .r-dmg) { display: none; }
 /* The damage cell (0072): the full set has the vehicle panel; the line shows the state word and the %
    only once the car is hurt, in G's place (the line never grows), in the panel's colours. */
 .hud .h-strip > .r-dmg { display: none; }
@@ -1866,6 +1876,21 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
   :root[data-hud] .cue { left: var(--narrow-l); right: var(--narrow-r); bottom: calc(132px + var(--safe-b)); }
   /* In the air the descent stands top left (100 px wide, down to ≈ 240 px): the cue keeps right of it. */
   :root[data-hud] body:has(.hud[data-air]:not([hidden])) .cue { left: max(var(--narrow-l), calc(clamp(16px, 2.4vw, 36px) + 112px + var(--safe-l))); }
+}
+/* A razr's cover screen sideways (424 × 360) with two thumbs: the band above left 110 px between the stick
+   (to 126 px) and the slots' column, and the air's two readings need more (FALL's 27.9 ft/s and GAS's 655 lb:
+   ≈ 122 px at the least, 138 with CI's wider figures). The gas's "lb" stood past the glass onto the scene,
+   4.1:1 over the Lineup's lane line (red main, 2026-11-30). Here the band runs from 6 px past the stick to
+   6 px short of the bottom slot (B: the Lineup's LIFT in the air, BRAKE on the ground, from 271 px), and the
+   phase tab, the cue line and the band keep 6 px clear of the stick; the tab and the cue stay short of
+   LAND's column above (from 260 px). The figures set a size down to fit. One thumb keeps its own (above). */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 479px) {
+  :root { --narrow-l: calc(132px + var(--safe-l)); --narrow-r: calc(170px + var(--safe-r)); }
+  :root[data-hud]:not(:has(.touch[data-scheme='thumb']:not([hidden]))) .hud .h-strip { right: calc(159px + var(--safe-r)); }
+}
+@container (max-width: 140px) {
+  :root[data-hud='compact'] .hud .h-strip > .h-cell { padding-left: 4px; padding-right: 4px; }
+  :root[data-hud='compact'] .hud .h-strip > .h-cell b { font-size: 15px; }
 }
 :root[data-hud-tight] [data-hud-toggle] { display: none !important; }
 /* The narrowest band (the 594 px pose, two thumbs: ≈ 180 px): on the ground ALT steps out (the tape has
@@ -2250,4 +2275,7 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
 /* On the mark, a newcomer's one-thumb pad breathes while "Hold to go" is up (0248, absorbs 0144's nudge). */
 @keyframes guide-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 246, 248, 0.32); border-color: rgba(245, 246, 248, 0.55); } 50% { box-shadow: 0 0 0 12px rgba(245, 246, 248, 0); border-color: var(--ink); } }
 .thumb[data-guide] { animation: guide-breathe 1.8s var(--ease) infinite; }
+/* 0366: a newcomer's idle run-up says "Hold to · Accelerate". Michroma's ten wide capitals overrun the 116 and 120 px pads
+   (short and landscape phones), so the longer act word is set in the text face, which fits every pad with room. */
+.thumb[data-first] .thumb-act { font: 500 13px/1.1 var(--text); letter-spacing: 0.1em; }
 @media (prefers-reduced-motion: reduce) { .thumb[data-guide] { animation: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(245, 246, 248, 0.45); } }

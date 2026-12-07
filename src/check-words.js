@@ -7,7 +7,12 @@
 // (src/worker/ai/prompt.js userPrompt: "28 m", "five parked EVs"). A remark that states anything else is unfaithful, and
 // the sheet shows the same judge's own line from `localWords` instead; the model's text stays under Inspect the call
 // (invariant 5½). Pure: no DOM.
+//
+// 0372: a remark is unfaithful too when the card has no touchdown and the remark gives one a quality ("the perfect sink
+// rate and attitude"). A Lineup car that ends on the row never set a wheel down (0369), but the brief still reads it
+// "Touchdown sink 0 m/s, tilt 0 degrees", a textbook landing to a model; "perfect" is no number for the check above.
 import { M_TO_FT, KG_TO_LB, MPS_TO_MPH, MPS_TO_KMH } from './units.js';
+import { LINEUP_BOXES } from './sim/courses.js';
 
 export const WORD_KEYS = ['headline', 'engineer', 'coordinator', 'designer'];
 
@@ -76,6 +81,9 @@ export function allowedNumbers(card, brief = '') {
   for (const k of ANGLE) add('angle', f[k]);
   for (const k of G) add('g', f[k]);
   for (const k of KG) if (num(f[k])) add('any', f[k] * KG_TO_LB);
+  // The Lineup's row (0379): the brief's SYSTEM line says it is "five parked EVs" (the Show's user prompt already does), and
+  // the game's own headline names it ("The Lineup · 360 · over five"). A bare five only, and only on the Lineup.
+  if (courseOf(card) === 'lineup') pools.any.add(LINEUP_BOXES.length);
   add('any', card?.total);
   for (const j of card?.judges || []) add('any', j.score);
   walk(card?.categories);
@@ -92,41 +100,196 @@ const ok = (x, allowed) => (allowed[x.q] || allowed.any).some((v) => near(x.n, v
 const firstBad = (text, allowed) => statedNumbers(text).find((x) => !ok(x, allowed)) || null;
 export const faithful = (text, allowed) => !firstBad(text, allowed);
 
-// Which of the four remarks state a number the run didn't make.
-export function checkWords(words, card, brief = '') {
-  const allowed = allowedNumbers(card, brief);
-  return WORD_KEYS.filter((k) => words?.[k] && !faithful(words[k], allowed));
+// 0372: the card had no touchdown: a Lineup run that ended on the row with no wheel down (0369's row hit). The Show and
+// the Wall print their touchdown only for a card that has one, so this is the Lineup's alone. A Lineup card names no
+// course (src/sim/judge.js scoreLineup); the Show's and the Wall's carry theirs in `facts.course`, as the brief reads it.
+export const noTouchdown = (card) => !!card?.facts && (card.course ?? card.facts.course ?? 'lineup') === 'lineup'
+  && card.facts.jumped === false && !!card.facts.contact;
+
+// A quality given to a touchdown, in either order, inside one clause (up to four words between, a number with its unit
+// counting as words: "a perfect 0 m/s sink"): "perfect sink rate", "a stable sink rate and level attitude", "Touchdown
+// parameters were perfect", "landed it cleanly", "nailed the landing". Unless the clause says there was none ("never a
+// clean landing", "the landing was not perfect").
+const QUALITY = 'perfect(?:ly)?|clean(?:er|est|ly)?|soft(?:er|est|ly)?|stable|steady|level|textbook|smooth(?:er|est|ly)?|flawless(?:ly)?|gentle|gentler|gently|ideal(?:ly)?|precise(?:ly)?|controlled|impeccable|immaculate|pristine|optimal|nominal|excellent|superb|great|beautiful(?:ly)?|graceful(?:ly)?|flat|neat(?:ly)?|tidy|solid|good|fine|exemplary|spot[\\s-]on|feather-?light|nailed|stuck';
+const TOUCHDOWN = 'touch-?downs?|touched\\s+down|landings?|landed|set-?downs?|set\\s+down|sink(?:\\s+rates?)?|attitudes?|tilt|heading';
+const SEP = '[\\s\\-—–:]+';
+const GAP = `(?:${SEP}[\\w’'./%°-]+){0,4}?${SEP}`;
+const PRAISE_RE = new RegExp(`\\b(?:(?:${QUALITY})${GAP}(?:${TOUCHDOWN})|(?:${TOUCHDOWN})${GAP}(?:${QUALITY}))\\b`, 'gi');
+const NONE_RE = /\b(?:no|not|never|without|nor|none|lacked|lacking|anything but)\b|n[’']t\b/i;
+// Where a remark first praises a touchdown, or -1. Each candidate is tried at every start (overlaps included), and is
+// not praise when its own words or its clause so far deny it.
+function praiseAt(text) {
+  const s = String(text || '');
+  PRAISE_RE.lastIndex = 0;
+  for (let m; (m = PRAISE_RE.exec(s));) {
+    const clause = s.slice(0, m.index).split(/[.;!?,]|\bbut\b/i).pop();
+    if (!NONE_RE.test(clause) && !NONE_RE.test(m[0])) return m.index;
+    PRAISE_RE.lastIndex = m.index + 1;
+  }
+  return -1;
+}
+export const praisesTouchdown = (text) => praiseAt(text) >= 0;
+
+// 0376: a remark is unfaithful when it names an event the card isn't. The brief gives the Lineup no `Event:` line
+// (src/worker/ai/prompt.js, frozen; 0195), so the model calls the kickflip "the Show". Read the course as noTouchdown
+// does: a Lineup card names none. On the Lineup, the Show and the Wall are wrong; on the Wall, the Show and the Lineup;
+// on the Show, only the Lineup. A card of any other course is never checked.
+// A name is the event's proper name: "the" and the event's capitalised word ("The Show", "on the Wall", "THE LINEUP"),
+// as the model writes it. Plain words are not names: "what a show", "WHAT A SHOW!", "the show of force", "up the wall",
+// "OFF THE WALL", "clean over the lineup" (the Show's own row of cars), "STOLE THE ENTIRE SHOW".
+const EVENTS = ['show', 'wall', 'lineup'];
+const courseOf = (card) => (card?.facts ? (card.course ?? card.facts.course ?? 'lineup') : null);
+const WRONG = { lineup: ['show', 'wall'], wall: ['show', 'lineup'], show: ['lineup'] };
+const NAME_RES = {
+  show: [/\b[Tt]he\s+Show\b(?!-|\s+of\b)/g, /\bTHE\s+SHOW\b(?!-|\s+OF\b)/g],
+  wall: [/\b[Tt]he\s+Wall\b(?!-|\s+of\b)/g, /\bTHE\s+WALL\b(?!-|\s+OF\b)/g],
+  lineup: [/\b[Tt]he\s+Line-?up\b(?!\s+of\b)/g, /\bTHE\s+LINE-?UP\b(?!\s+OF\b)/g],
+};
+// The idioms before a name: "stole the (whole) show", "steal the show", "run the show", "off the wall", "hit the wall".
+const IDIOM_RE = { show: /\b(?:st(?:eal|eals|ealing|ole|olen)|run|runs|running|ran)\s+$/i, wall: /\b(?:up|off|hit|hits|hitting|against)\s+$/i };
+// Where a remark first names an event this card isn't, or -1.
+function eventAt(text, card) {
+  const wrong = WRONG[courseOf(card)];
+  if (!wrong) return -1;
+  const s = String(text || '');
+  let first = -1;
+  for (const ev of wrong) for (const re of NAME_RES[ev]) for (const m of s.matchAll(re)) {
+    // An idiom may put a word between "the" and the event ("STOLE THE ENTIRE SHOW" never matches; "stole the Show" does).
+    if (IDIOM_RE[ev]?.test(s.slice(0, m.index))) continue;
+    if (first < 0 || m.index < first) first = m.index;
+    break;
+  }
+  return first;
+}
+export const namesOtherEvent = (text, card) => EVENTS.includes(courseOf(card)) && eventAt(text, card) >= 0;
+
+// Why a remark is unfaithful to this card ('number', 'touchdown' or 'event'), and where (the first wrong thing), or null.
+function untrue(text, allowed, none, card) {
+  const bad = firstBad(text, allowed), found = [];
+  if (bad) found.push({ why: 'number', at: bad.at });
+  const at = none ? praiseAt(text) : -1;
+  if (at >= 0) found.push({ why: 'touchdown', at });
+  const ev = eventAt(text, card);
+  if (ev >= 0) found.push({ why: 'event', at: ev });
+  return found.reduce((a, b) => (!a || b.at < a.at ? b : a), null);
 }
 
-// The words to show: each unfaithful remark swapped for the same judge's own line. `replaced` names the swapped keys.
+// 0382: a headline that adds nothing to the verdict. The sheet prints the verdict right under its eyebrow, so "A PERFECT
+// TEN PERFORMANCE" over "Perfect 10" says the result twice. Read both without case or punctuation, "10" as "ten", and
+// drop from the headline the card's own event name, filler words and the words that only label a result ("performance",
+// "verdict", "landing", "failure"), and the same from the verdict ("Rough landing" is "rough", "Stuck it" is "stuck").
+// 0448: an echo is a headline that HOLDS the verdict, not only one equal to it. Words are compared by stem (a trailing
+// -s, -ed, -ing or -ion off: "stalls", "stalled" and "perfection" read "stall", "stall", "perfect"), and a headline
+// that shares a verdict word is an echo when at most one word differs between them, counting both the headline's
+// words the verdict hasn't ("delivers" in "THE SHOW DELIVERS PERFECT TEN") and the verdict's the headline hasn't ("ten"
+// in "THE SHOW PERFECTION"). "THE SHOW STUCK THE LANDING" over "Stuck it" is an echo; "A PERFECT DESCENT" over
+// "Perfect 10" (two differ) and "A FLAWLESS DISPLAY OF CONTROL" (shares none) say something. Nothing left is an echo too.
+// Only the headline is read this way: a judge may say "Perfect 10." in a remark. Not part of untrue(): a streaming
+// headline can't be an echo until it's done.
+const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'from', 'it', 'performance', 'verdict', 'landing', 'failure']);
+const echoWords = (text) => String(text || '').toLowerCase().replace(/['’]s\b/g, '').replace(/\bline[\s-]+up\b/g, 'lineup')
+  .replace(/\b10(?:\.0+)?(?:\s*\/\s*10)?\b/g, 'ten').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+// The verdicts' irregular verbs, read as the verdict's own form ("STICKS THE LANDING" is "stuck").
+const ECHO_ALIAS = { stick: 'stuck', sticks: 'stuck', sticking: 'stuck', fall: 'fell', falls: 'fell', falling: 'fell', fallen: 'fell', come: 'came', comes: 'came', coming: 'came' };
+const stem = (word) => {
+  const w = ECHO_ALIAS[word] ?? word;
+  const es = /^(.{3,}(?:sh|ch|x|ss|z))es$/.exec(w);   // "crashes", "splashes"
+  const m = es ?? (w.endsWith('ss') ? null : /^(.{3,}?)(?:ion|ing|ed|s)$/.exec(w));
+  const s = m ? m[1] : w;
+  return s.length > 3 && s.endsWith('e') ? s.slice(0, -1) : s;   // "survive", "survived" and "survives" read alike
+};
+// Possessives and plurals of the event's name ("THE SHOW'S", "LINEUPS") are the event's name.
+const stemsOf = (text, event) => new Set(echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).map(stem).filter((w) => w !== event));
+// The headline's words the verdict hasn't, the verdict's the headline hasn't, and how many they share.
+function echoDiff(headline, card) {
+  const event = courseOf(card), h = stemsOf(headline, event), v = stemsOf(card.verdict, event);
+  let shared = 0, extra = 0;
+  for (const w of h) if (v.has(w)) shared++; else extra++;
+  return { h: h.size, shared, extra, missing: v.size - shared };
+}
+export function echoesVerdict(headline, card) {
+  if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
+  const d = echoDiff(headline, card);
+  return !d.h || (d.shared > 0 && d.extra + d.missing <= 1);
+}
+// While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10",
+// "THE SHOW DELIVERS" of "THE SHOW DELIVERS PERFECT TEN")? Words still to come can supply the verdict's, never take
+// back one the headline has already added, so it can while at most one added word is on screen.
+const mayEcho = (shown, card) => {
+  if (!card?.verdict || !card.facts) return false;
+  return echoDiff(shown, card).extra <= 1;
+};
+
+// Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
+// event the card isn't (0376). Truth only: an echoed headline (0382) is true, and faithfulWords decides what to show.
+export function checkWords(words, card, brief = '') {
+  return checkReasons(words, card, brief).map((x) => x.key);
+}
+function checkReasons(words, card, brief) {
+  const allowed = allowedNumbers(card, brief), none = noTouchdown(card), out = [];
+  for (const k of WORD_KEYS) {
+    const u = words?.[k] ? untrue(words[k], allowed, none, card) : null;
+    if (u) out.push({ key: k, why: u.why });
+  }
+  return out;
+}
+
+// The words to show: each unfaithful remark swapped for the same judge's own line. `replaced` names the swapped keys,
+// `reasons` why each was ('number', 'touchdown', 'event' or 'echo', in the same order).
 export function faithfulWords(words, card, local, brief = '') {
-  if (!words) return { words, replaced: [] };
-  const replaced = checkWords(words, card, brief);
-  if (!replaced.length) return { words, replaced };
-  const own = local(card), out = { ...words };
+  if (!words) return { words, replaced: [], reasons: [] };
+  const found = checkReasons(words, card, brief);
+  let own = null;
+  // 0382: a true headline that only repeats the verdict is swapped too, but only for a line that says more (a wreck's or
+  // a splash's own headline is its verdict as well).
+  if (!found.some((x) => x.key === 'headline') && echoesVerdict(words.headline, card) && !echoesVerdict((own = local(card)).headline, card)) {
+    found.unshift({ key: 'headline', why: 'echo' });
+  }
+  const replaced = found.map((x) => x.key), reasons = found.map((x) => x.why);
+  if (!replaced.length) return { words, replaced, reasons };
+  own ??= local(card);
+  const out = { ...words };
   for (const k of replaced) out[k] = own[k];
-  return { words: out, replaced };
+  return { words: out, replaced, reasons };
 }
 
 // The words as they stream (the docked strip types them onto the sheet). Until the call is `done`, the last word is
 // still growing ("thirty" may become "thirty-six", "3." become "3.7"), so it is never shown: each remark shows only
 // what is already closed. A remark that has stated a wrong number stops just before it, and stays there until the
 // final words land (the judge's own line).
-let liveMemo = { card: null, brief: null, allowed: null };
+let liveMemo = { card: null, brief: null, allowed: null, none: false };
 export function liveFaithful(words, card, brief = '', done = false) {
   if (!words) return words;
-  if (liveMemo.card !== card || liveMemo.brief !== brief) liveMemo = { card, brief, allowed: allowedNumbers(card, brief) };
+  if (liveMemo.card !== card || liveMemo.brief !== brief) liveMemo = { card, brief, allowed: allowedNumbers(card, brief), none: noTouchdown(card) };
   const out = { ...words };
   for (const k of WORD_KEYS) {
     if (!out[k]) continue;
     const closed = done ? out[k] : out[k].replace(/\S*$/, '');
-    const bad = firstBad(closed, liveMemo.allowed);
-    out[k] = (bad ? closed.slice(0, bad.at) : closed).trimEnd();
+    // 0376: "on the" may become "on the Show"; hold a trailing "the" until its next word lands.
+    // 0448: on the Lineup, "line" may become "line up" (the event's name), so it waits for its next word too.
+    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '').replace(courseOf(card) === 'lineup' ? /\bline\s*$/i : /$^/, '');
+    const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
+    out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
+  }
+  // 0382: a headline that is (or may still become) the verdict again is never typed onto the eyebrow; once it's closed
+  // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
+  if (out.headline) {
+    const closed = done || WORD_KEYS.slice(1).some((k) => words[k]);
+    if (closed ? echoesVerdict(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
   }
   return out;
 }
 
-// The receipt's line when a remark was swapped.
-export const replacedLine = (n) => (n === 1
-  ? '1 remark replaced with the game’s own line: it stated a number the run didn’t make'
-  : `${n} remarks replaced with the game’s own lines: they stated numbers the run didn’t make`);
+// The receipt's line when a remark was swapped, with why (faithfulWords' `reasons`; none means numbers, as 0282).
+export function replacedLine(n, reasons = []) {
+  const why = new Set(reasons.length ? reasons : ['number']);
+  const head = n === 1 ? '1 remark replaced with the game’s own line: it' : `${n} remarks replaced with the game’s own lines: they`;
+  if (why.size > 1) {
+    if (why.has('event')) return `${head} got the run wrong`;
+    return why.has('echo') ? `${head} repeated the verdict or said what the run didn’t do` : `${head} said what the run didn’t do`;
+  }
+  if (why.has('echo')) return `${head} only repeated the verdict`;
+  if (why.has('touchdown')) return `${head} praised a landing the run never made`;
+  if (why.has('event')) return `${head} named the wrong event`;
+  return n === 1 ? `${head} stated a number the run didn’t make` : `${head} stated numbers the run didn’t make`;
+}

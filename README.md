@@ -1,6 +1,6 @@
 # COLD GAS
 
-**Ten thrusters. One roll. Stick the landing.**
+**Ten thrusters. One roll. Stick it, or wreck it.**
 
 Play: https://mutaafaziz.com/coldgas/ · How to play: [the player's guide](https://mutaafaziz.com/coldgas/guide/) ([source](public/guide/index.html))
 

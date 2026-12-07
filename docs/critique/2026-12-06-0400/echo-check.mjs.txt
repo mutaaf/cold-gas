@@ -1,0 +1,16 @@
+// Critic 2026-12-06 04:00 (re-review of 0448, the 12-05 list rerun on main e3b8e33): the model eyebrows seen live on sheets since 0382 shipped (12-01), run through 0382's own
+// echoesVerdict (src/check-words.js:186) against a card with the verdict the sheet printed. swapped=false means the
+// sheet showed it. Usage: node echo-check.mjs
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+const card = (course, verdict) => ({ course, verdict, facts: { jumped: true } });
+const SEEN = [
+  ['show', 'Stuck it', 'THE SHOW STUCK THE LANDING', '2026-12-03-2140/follow, 2026-12-04-0400/idle-show, 2026-12-05-2130/follow'],
+  ['show', 'Perfect 10', 'THE SHOW DELIVERS PERFECT TEN', '2026-12-05-2130/back (show-after-home.jpg)'],
+  ['show', 'Perfect 10', 'THE SHOW PERFECTION', '2026-12-05-2130/headline-probe i=5'],
+  ['show', 'Stalled on the wall', 'THE SHOW STALLS ON WALL', '2026-12-05-2130/stall'],
+  ['show', 'Stalled on the wall', 'THE SHOW STALL FAILURE', '2026-12-05-2130/stall pass 1'],
+  ['show', 'Stuck it', 'THE SHOW STUCK IT', 'control: a bare echo'],
+  ['show', 'Perfect 10', 'A FLAWLESS DISPLAY OF CONTROL', 'control: 0382 keeps it'],
+  ['lineup', 'Stuck it', 'PERFECT LANDING ON THE LINEUP', 'control: 0382 keeps it'],
+];
+for (const [c, v, h, where] of SEEN) console.log(JSON.stringify({ headline: h, verdict: v, swapped: echoesVerdict(h, card(c, v)), where }));

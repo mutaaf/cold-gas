@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 // amber dot is the mark), a slide of the held finger writes pitch / roll into the input log, and the
 // results sheet shows the medal row under the score with the next target.
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const ready = (page) => page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
+const ready = (page) => page.waitForFunction(() => !!window.__coldgas?.stage && window.__coldgas.physicsReady(), null, { timeout: 60_000 });
 const live = (page) => page.waitForFunction(() => window.__coldgas.S.mode === 'live' && window.__coldgas.S.freezeT <= 0, null, { timeout: 30_000 });
 
 test('one-thumb: in the air the pad is a sight, a slide aims, and the results show medals', async ({ browser }) => {

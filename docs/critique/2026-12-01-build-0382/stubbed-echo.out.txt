@@ -1,0 +1,4 @@
+phone eyebrows seen: ["The panel","The Show · over the row · on the mark"] anyEcho= false
+phone results {"course":"show","eyebrow":"The Show · over the row · on the mark","verdict":"Perfect 10","meta":["headline"],"note":"1 remark replaced with the game’s own line: it only repeated the verdict"} inspectHasModelLine= true errors= []
+desktop eyebrows seen: ["The panel","The Show · over the row · on the mark"] anyEcho= false
+desktop results {"course":"show","eyebrow":"The Show · over the row · on the mark","verdict":"Perfect 10","meta":["headline"],"note":"1 remark replaced with the game’s own line: it only repeated the verdict"} inspectHasModelLine= true errors= []

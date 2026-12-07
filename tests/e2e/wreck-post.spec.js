@@ -6,6 +6,8 @@ import { test, expect } from '@playwright/test';
 // network.spec.js 'double-click Post…', and the landed case here at both sizes). The crash is the Show reference as a jump of the
 // player's own, every input zeroed from the release + 0.125 s (wreck-hud.spec.js's: it ends flipped, Wrecked); the
 // sim is stepped from the test (liveStep), so the canvas isn't drawn.
+// 0294: a UTC day whose Daily is on the Show (mark-show; tests/unit/comeback.test.js asserts it), so the wreck is on its course.
+const SHOW_DAY = new Date(20770 * 86_400_000 + 3_600_000);
 test.describe.configure({ mode: 'parallel' });
 test.slow();   // a boot and a whole flight on software GL
 
@@ -22,6 +24,7 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, dry: true, card: { total: 35 }, course: 'show', tier: 'assist' }) });
     });
     await page.route(/\/api\/judge\/stream$/, (route) => route.abort());
+    await page.clock.setFixedTime(SHOW_DAY);   // 0294: today's Daily is on the Show, the wreck's course
     await page.goto('/coldgas/?gfx=low&course=show');
     await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
     const card = await page.evaluate(() => {
@@ -53,6 +56,13 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     await expect(page.locator('[data-r-post-btn]')).toBeHidden();
     expect(await page.evaluate(() => document.querySelector('.results')?.innerText || '')).not.toMatch(/would be #\d/);
     expect(drys).toBe(0);
+    // 0294: a wreck is not a missed Daily. No Daily line on the sheet, the streak untouched, and the funnel counts daily-wreck
+    // once, never daily-miss (or done, or the old daily-run).
+    await expect(page.locator('[data-daily-line]')).toHaveCount(0);
+    const daily = await page.evaluate(() => ({ streak: localStorage.getItem('coldgas_daily'), play: window.__coldgas.obs.payload().play }));
+    expect(daily.streak).toBe(null);
+    expect(daily.play['daily-wreck']).toBe(1);
+    expect(Object.keys(daily.play).filter((k) => /^daily-(miss|done|run)$/.test(k))).toEqual([]);
     // Home goes straight to the title: nothing unposted to ask about.
     await page.keyboard.press('KeyH');
     await expect.poll(() => page.evaluate(() => window.__coldgas.S.mode)).toBe('title');
@@ -63,7 +73,8 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
   });
 }
 
-// The other side (0141 unchanged): the same reference flown clean as the player's own jump keeps Post and its rank.
+// The other side (0141 unchanged): the same reference flown clean as the player's own jump keeps Post and its rank, and
+// (0364) on fresh storage that Post is one tap with three suggested letters.
 // Ticket 0272, folded in here so the suite's test count (and CI's shard cut) stays put: first a run that never leaves the
 // wall (the Show with nothing held: "No climb", ≈ 12 points). It is no mark: the run line is neutral ("No jump · not a mark
 // yet"), never the "first mark" pill, and it isn't kept as this device's best. So the landed reference flown next reads
@@ -73,9 +84,12 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    const sent = [];
     await page.route(/\/api\/scores$/, (route) => {
       if (route.request().method() !== 'POST') return route.continue();
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, dry: true, card: { total: 90 }, course: 'show', tier: 'assist' }) });
+      const body = route.request().postDataJSON();
+      if (body?.dry !== true) sent.push(body);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rank: 1, ...(body?.dry === true ? { dry: true } : {}), card: { total: 90 }, course: 'show', tier: 'assist' }) });
     });
     await page.route(/\/api\/judge\/stream$/, (route) => route.abort());
     await page.goto('/coldgas/?gfx=low&course=show');
@@ -113,6 +127,33 @@ for (const [w, h, touch] of [[390, 844, true], [1280, 720, false]]) {
     expect(await line()).toEqual({ state: 'first', text: 'Your first mark on this event' });
     await expect(page.locator('[data-r-post-btn]')).toBeVisible();
     await expect(page.locator('[data-r-post-rank]')).toContainText('would be #1', { timeout: 10_000 });
+    // 0364: a first Post is one tap. Fresh storage (nothing remembered on this device): the button already carries three
+    // suggested letters, the field stays shut (no keyboard), and one tap posts them, counted once, and remembers them.
+    const before = await page.evaluate(() => {
+      const input = document.querySelector('#initials');
+      window.__iniFocused = false;
+      input.addEventListener('focus', () => { window.__iniFocused = true; });
+      return {
+        stored: localStorage.getItem('coldgas_initials'), focused: document.activeElement === input,
+        field: !document.querySelector('[data-r-post-field]').hidden, edit: !document.querySelector('[data-r-post-edit]').hidden,
+        ini: document.querySelector('[data-r-post-ini]').textContent,
+      };
+    });
+    expect(before.stored).toBe(null);
+    expect(before.focused).toBe(false);
+    expect(before.field).toBe(false);
+    expect(before.edit).toBe(true);   // Change: type your own instead
+    expect(before.ini).toMatch(/^ · [A-Z]{3}$/);
+    const suggestion = before.ini.slice(3);
+    await page.locator('[data-r-post-btn]').click();
+    await expect(page.locator('[data-r-submit-msg]')).toHaveText('Posted · #1 today', { timeout: 10_000 });
+    expect(sent.length).toBe(1);
+    expect(sent[0].initials).toBe(suggestion);
+    const after = await page.evaluate(() => ({
+      stored: localStorage.getItem('coldgas_initials'), focused: window.__iniFocused,
+      post: window.__coldgas.obs.payload().play.post,
+    }));
+    expect(after).toEqual({ stored: suggestion, focused: false, post: 1 });
     expect(errors).toEqual([]);
     await page.close();
   });

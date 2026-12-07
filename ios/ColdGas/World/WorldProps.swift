@@ -64,8 +64,8 @@ final class WorldProps {
         guard let p = buf(WorldProps.poolCap * 32, .storageModeShared),
               let o = buf(b * 32, .storageModePrivate), let c = buf(nLists * 4, .storageModeShared), let a = buf(nLists * 20, .storageModePrivate),
               let ic = buf(nLists * 4, .storageModeShared), let cp = buf(nLists * 4, .storageModeShared),
-              let cf = library.makeFunction(name: "cg_world_prop_cull"), let cu = try? device.makeComputePipelineState(function: cf),
-              let af = library.makeFunction(name: "cg_world_prop_args"), let ar = try? device.makeComputePipelineState(function: af) else { return nil }
+              let cf = library.makeFunction(name: "cg_world_prop_cull"), let cu = (try? PipelineStats.time { try device.makeComputePipelineState(function: cf) }),
+              let af = library.makeFunction(name: "cg_world_prop_args"), let ar = (try? PipelineStats.time { try device.makeComputePipelineState(function: af) }) else { return nil }
         pool = p; out = o; counters = c; args = a; indexCounts = ic; caps = cp; cullPipe = cu; argsPipe = ar
         pool.label = "world.props.pool"; out.label = "world.props.visible"
         memset(counters.contents(), 0, nLists * 4)
@@ -236,7 +236,7 @@ final class WorldProps {
         cull.set(WCullU.shadow, redraw ? SIMD4(Float(shadowCentre.x - origin.x), 0, Float(shadowCentre.z - origin.z), Float(WorldProps.shadowHalf * 1.15)) : .zero)
         cull.rows[WCullU.counts] = SIMD4(UInt32(highWater), UInt32(min(8, kinds.count)), 4, 0)
         Signs.world("cull") {
-            guard let e = cmd.makeComputeCommandEncoder() else { return }
+            guard let e = cmd.computePass("cull") else { return }
             e.label = "world.cull"
             e.setComputePipelineState(cullPipe)
             cull.rows.withUnsafeBytes { e.setBytes($0.baseAddress!, length: $0.count, index: 0) }
@@ -258,7 +258,7 @@ final class WorldProps {
         Signs.world("shadow") {
             let rp = MTLRenderPassDescriptor()
             rp.depthAttachment.texture = shadowMap; rp.depthAttachment.loadAction = .clear; rp.depthAttachment.clearDepth = 1; rp.depthAttachment.storeAction = .store
-            guard let e = cmd.pass(rp) else { return }
+            guard let e = cmd.pass(rp, "worldshadow") else { return }
             e.label = "world.shadow"
             e.setDepthStencilState(shadowDS); e.setDepthBias(1.5, slopeScale: 2.5, clamp: 0.01); e.setCullMode(.none)
             var vp = shadowVP

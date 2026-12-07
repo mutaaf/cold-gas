@@ -167,14 +167,36 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // 16.1 min. Normalising four whole runs by each job's runner speed (runner factors 0.48-1.28), shard 1's 63 tests cost ≈ 68 at
 // speed 1: those files are heavy, not unlucky. 57:85:92:123 is ≈ 57 / 61 / 61.5 / 61.4 at speed 1, the most even cut (shard 2
 // starts at driving-levels, 3 at instruments, 4 at phone-frame). It would have passed two of those four runs; 63:90:98:106 none.
+// New tests since then drifted that cut to 58:91:87:123 tests, and 4/4 became the heavy one: ≈ 68 worker-minutes on four of
+// six main runs on 11-30 (34 min each), then cancelled at 35 min on f3a3f25 (92 of 123 done, none failed, a 1.36× runner),
+// while 3/4 cost 32-52. 58:91:115:95 moves 4/4's first 28 tests (phone-frame..results-header) into 3/4: ≈ 52 / 52 on the
+// six-run mean, and the worst shard of each run ≈ 59 / 40 / 42 / 65 / 54 / 66 against 68 / 51 / 53 / 68 / 67 / 68+.
+// Shards 1 and 2 keep their lists (--list diffed). Weights are test counts now: update them when a file moves the total.
 // Check a cut with `PWTEST_SHARD_WEIGHTS=a:b:c:d npx playwright test --list --shard=N/4`.
+// 0383 added two share-moment tests (shard 4's file): 58:91:115:97 keeps all four shards' files exactly main's (--list diffed).
+// Main on 8e55181 then cancelled e2e 3/4 (95 of 115 done) and 4/4 (78 of 97) at 35 min, none failed, while 1/4 ran 22.9 min
+// and 2/4 17.4; #567's run of the same tree cancelled the same two (1/4 32.0, 2/4 33.8). Priced per test on main's run
+// (unrun tests at their file's mean), 58:91:115:97 was 45.0 / 32.3 / 78.7 / 76.1 worker-minutes: shards 3 and 4 hold ≈ 39 min
+// of work on a normal runner, an overflow and not a slow runner. On each test's mean over both runs (≈ 259 worker-minutes)
+// 85:102:95:80 cuts 85 / 102 / 95 / 80 tests ≈ 66.6 / 66.4 / 65.0 / 60.9 (shard 2 starts at focus-trap, 3 at lift-ceiling,
+// 4 at smoke), ≈ 53.2 / 55.8 / 63.5 / 59.5 on main's runners and 80.0 / 77.0 / 66.4 / 62.0 on #567's slower ones, where no cut
+// fits (≈ 285 in all). Luck, not headroom: proposal #456 (ci.yml) is the cure.
+// That cut's own PR run (#568) then cancelled e2e 1/4 at 35 min twice (61, then 76 of 85 done, none failed) while 2/4 ran
+// 22.5 min, 3/4 19.8 and 4/4 18.3. On each test's mean over four whole runs (8e55181, #567, #568 and its 1/4 re-run)
+// 85:102:95:80 is 71.3 / 58.4 / 55.7 / 53.1; 62:108:104:88 cuts 62 / 111 / 102 / 87 tests ≈ 58.2 / 62.3 / 57.3 / 60.7
+// (shard 2 starts at endless, 3 at lifecycle-fold, 4 at segments). Still luck, not headroom: proposal #456 is the cure.
+// Its run then cancelled e2e 2/4 at 35 min (96 of 111 done, none failed; a 1.31× runner) while 1/4 ran 15.9 min, 3/4 25.4
+// and 4/4 26.1. On each test's mean over five whole runs, 62:108:104:88 is 52.8 / 66.3 / 55.2 / 58.6; 70:100:104:88 cuts
+// 70 / 103 / 102 / 87 tests ≈ 59.6 / 59.6 / 55.2 / 58.6 (shard 2 starts at first-landing, 3 at lifecycle-fold, 4 at
+// segments). Every shard drew a 1.3-1.5× runner on one of those runs: no cut holds that. Proposal #456 is the cure.
+// 0448 added two theatre tests (≈ 30 s, shard 4's files): 88 → 90 keeps every shard's file list main's (--list diffed).
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
 // Four weights fit only a total of 4 (Playwright throws on any other), so a hand-run `--shard=1/2` stays even.
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '57:85:92:123';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '70:100:104:90';
 
 export default defineConfig({
   testDir: 'tests/e2e',
