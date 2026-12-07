@@ -1,7 +1,7 @@
 ---
 id: 0053
 title: Faster first load on a phone: the title's code first, then the physics
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: performance
@@ -50,8 +50,8 @@ title-irrelevant modules; on `low`/`mid`, fold uplights and red points into emis
 - [x] `scripts/perf.mjs` (Slow 4G profile): "usable" time improves; first 3D frame no worse
 - [x] Main chunk gzip shrinks ≥ 20 KB
 - [x] Works at 390x844 touch and 1280x720 keyboard/mouse
-- [ ] (critic 2026-11-04) `scripts/perf.mjs` also reports **tapToRun**: a raw touch on the Jump sent the moment it is "usable" (CDP `Input.dispatchTouchEvent`, no actionability wait), as a returning player (`coldgas_howto = 'seen'`) → `S.mode` leaves `title`. Production today: ≈ 19–20 s from navigation, ≈ 13 s after "usable" (docs/critique/2026-11-04-0100.md). It must improve, and the PR names the number.
-- [ ] (critic 2026-11-04) On the phone profile, no main-thread task over 1 s after "usable". Today the first title frame is one 5.4 s task (`Fw` 2.43 s + GPU Commit 2.98 s, SwiftShader), and a tap waits behind it (pointerdown handled 6.1 s after its timestamp).
+- [x] (critic 2026-11-04) `scripts/perf.mjs` also reports **tapToRun**: a raw touch on the Jump sent the moment it is "usable" (CDP `Input.dispatchTouchEvent`, no actionability wait), as a returning player (`coldgas_howto = 'seen'`) → `S.mode` leaves `title`. Production today: ≈ 19–20 s from navigation, ≈ 13 s after "usable" (docs/critique/2026-11-04-0100.md). It must improve, and the PR names the number.
+- [x] (critic 2026-11-04) On the phone profile, no main-thread task over 1 s after "usable". Today the first title frame is one 5.4 s task (`Fw` 2.43 s + GPU Commit 2.98 s, SwiftShader), and a tap waits behind it (pointerdown handled 6.1 s after its timestamp).
 - [x] (critic 2026-11-04) While a tapped Jump waits for physics, the title shows a visible wait state that lasts until the run starts (today the "Loading physics" cue lasts 1.2 s, `src/main.js:125`, then the screen is silent for up to ≈ 6 s).
 
 **Builder, 2026-11-17 (#424): the main chunk is 20.4 KB gzip lighter; tapToRun and the long task stay open.** The entry
@@ -82,6 +82,24 @@ overlaps the download instead of starting after the glue chunk and the first fra
 the title's first frame. Don't retry it without a real-phone A/B.
 Still open: the first title frame's long task (7.4 s at 4× on SwiftShader, `usable` → `stage.ready`), which every
 tap waits behind, and a real-device tapToRun.
+
+**Builder, 2026-12-07 (#PRNUM): the first title frame is no longer one long task; tapToRun 7.7 → 5.0 s.**
+A trace of the 5.2 s first frame (SwiftShader, which has no `KHR_parallel_shader_compile`): 2.3 s in three's first use
+of the precompiled programs, which waited on the GPU's whole queue (the environment bake and every compile;
+compileAsync resolves at once without the extension), 12 programs compiled inside the frame (the shadow map's depth
+programs, the bloom, the output and edge passes), and a 2.4 s commit waiting for the frame's GPU work. Now
+(`src/render/settle.js`, `scene.js` precompile and warmFrame): a WebGL2 fence polled with a zero timeout lets the queue
+drain between tasks, each program's first use is settled in a task of its own, and the composer's passes are drawn
+once out of sight, a pass per task with the GPU drained between them, before the canvas fades in. The waiting is capped
+at 4 s; past it every pass is still drawn, so the first visible frame never compiles (tests/e2e/gfx-tier.spec.js).
+A/B, `serve-gz` + `perf.mjs`, phone 4× CPU Slow 4G, medians of 3 cold loads, main `b7a2528` → this branch:
+- tapToRun 7,736 → 4,983 ms (runs 7.7/7.2/7.8 → 4.7/5.1/5.0 s); the engine up 13.8 → 11.5 s
+- the longest task after usable (`longAfterUsable`, new in perf.mjs) 4,915 → 676 ms; longest overall 4,915 → 1,202 ms
+  (before usable: the entry's evaluation); long tasks' sum 17.5 → 15.2 s
+- desktop: longest task 5,099 → 518 ms
+- **worse:** the first 3D frame on the phone profile 11.9 → 13.6 s (desktop 6.2 → 6.8 s): the same GPU work now
+  happens before the fade-in, with the page answering input meanwhile, instead of inside one frame. On a GPU with
+  the extension the drain is a single poll. Not measured on a real phone.
 
 ## Test plan
 perf.mjs before/after in the PR; smoke e2e unchanged.

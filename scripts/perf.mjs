@@ -14,6 +14,7 @@
 //   usable           the Jump button is on screen AND wired (main.js finished)
 //   firstFrame       the 3D canvas presented its first frame (first draw to the screen, not to a target)
 //   longN/Max/Sum    main-thread long tasks (> 50 ms)
+//   longAfterUsable  the longest of them that started once the Jump was usable (0053: a tap waits behind it)
 //   jsKB / totalKB   bytes over the wire (encoded), nReq requests
 //   warmReq          requests that still hit the network on a warm reload (revalidations)
 //   tapToRun         phone only (0053): a returning player (how-to seen) taps the Jump with a raw CDP touch the moment
@@ -139,7 +140,7 @@ for (const [name, p] of Object.entries(PROFILES)) {
       return {
         fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime, lcp: window.__perf.lcp,
         titleVisible: window.__perf.titleVisible, usable: window.__perf.usable, firstFrame: window.__perf.firstFrame,
-        longN: lt.length, longMax: Math.max(0, ...lt.map((x) => x[1])), longSum: lt.reduce((s, x) => s + x[1], 0), gl,
+        longN: lt.length, longMax: Math.max(0, ...lt.map((x) => x[1])), longAfterUsable: Math.max(0, ...lt.filter((x) => x[0] >= window.__perf.usable).map((x) => x[1])), longSum: lt.reduce((s, x) => s + x[1], 0), gl,
       };
     });
     const row = { ...m, jsKB: jsBytes / 1024, totalKB: totalBytes / 1024, nReq };
@@ -155,7 +156,7 @@ for (const [name, p] of Object.entries(PROFILES)) {
     rows.push(row);
     await ctx.close();
   }
-  const keys = ['fcp', 'lcp', 'titleVisible', 'usable', 'firstFrame', 'longN', 'longMax', 'longSum', 'jsKB', 'totalKB', 'nReq'];
+  const keys = ['fcp', 'lcp', 'titleVisible', 'usable', 'firstFrame', 'longN', 'longMax', 'longAfterUsable', 'longSum', 'jsKB', 'totalKB', 'nReq'];
   out[name] = Object.fromEntries(keys.map((k) => [k, Math.round(med(rows.map((x) => x[k] ?? NaN)))]));
   out[name].warmReq = rows[0].warmReq;
   out[name].gl = rows[0].gl;

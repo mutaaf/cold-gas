@@ -13,6 +13,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RAMP, LINEUP, SHOW, FIXTURES } from '../sim/courses.js';
 import { makeParked, makeRoadster, lampWhite } from './cars.js';
 import { forgeRegistry } from './forge-registry.js';
+import { drainGPU, settlePrograms, warmPasses } from './settle.js';
 import { buildWall, nightSkyMaterial, bakeNightEnvironment, STARS } from './wall.js';
 import { buildSurfaces } from './surfaces.js';
 import { carryFlood, POLE_FLOOD } from './carry-flood.js';
@@ -416,6 +417,7 @@ export const COURSE_BUILDERS = BUILDERS;
 
 // Hand the main thread back (input, the title's CSS animation, a paint) between slices of work.
 const nextTask = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const gpuSleep = () => new Promise((r) => setTimeout(r, 16));
 // Run the rest of a look's build now (a course picked before the first load finished).
 function finishBuild(look) {
   while (look.build && !look.build.next().done);
@@ -745,9 +747,30 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
   function precompile() {
     const hidden = [];
     scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    let done;
+    let done, late = false;
     try { done = compileFor(scene); } finally { for (const o of hidden) o.visible = false; }
-    return Promise.race([done, new Promise((r) => setTimeout(r, 4000))]);
+    // Then let the GPU's queue (the bake, every compile; compileAsync can't wait for them without
+    // KHR_parallel_shader_compile) drain behind a fence, and settle each program's first use in a task of its own, so
+    // the first frame doesn't wait for all of it in one task (0053, src/render/settle.js).
+    const stopped = () => late;
+    const drained = done
+      .then(() => drainGPU(renderer.getContext(), { sleep: gpuSleep, stopped }))
+      .then(() => settlePrograms(renderer.info.programs, { yieldTask: nextTask, stopped }));
+    return Promise.race([drained, new Promise((r) => setTimeout(r, 4000))]).finally(() => { late = true; });
+  }
+  // The first frame drawn once out of sight, a pass per task with the GPU drained between them (0053,
+  // src/render/settle.js): what precompile can't reach (the post passes' programs, the shadow map's depth programs,
+  // a software rasterizer's pipelines) is made here, so the first visible frame isn't one long task. It waits on the
+  // GPU for at most 4 s; past that every pass is still drawn, without waiting, so the first frame never compiles.
+  async function warmFrame() {
+    if (!composer) return;
+    let late = false;
+    const cap = setTimeout(() => { late = true; }, 4000);
+    const gl = renderer.getContext();
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+    try {
+      await warmPasses(composer, renderer, { drain: () => drainGPU(gl, { sleep: gpuSleep, stopped: () => late }) });
+    } finally { clearTimeout(cap); }
   }
   // compileAsync, keyed the way the frame will draw: three picks a program's tone mapping and output colour
   // space from the bound render target, and the composer tiers draw the scene into the composer's HalfFloat
@@ -768,6 +791,7 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
       await nextTask();
       await precompile();
       await aaPass;
+      await warmFrame();
     } catch (err) {
       console.warn('stage warm-up', err);
     }
