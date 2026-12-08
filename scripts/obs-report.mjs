@@ -167,7 +167,7 @@ export function render(s) {
   out.push('', `Regressions flagged (${s.regressions.length})`);
   out.push(...(s.regressions.length ? s.regressions.map((r) => `  ${r.severity} ${r.status.padEnd(9)} ${r.type === 'frames' ? `frames ${r.dc}/${r.tier}` : `${r.mod}/${r.kind} ${r.msg}`}`) : ['  none']));
   out.push('', 'Players (last days)');
-  for (const d of s.players) out.push(`  ${d.day}  people ${d.human ?? 0}  runs ${d.run ?? 0}  landed ${d['run-landed'] ?? 0}  wrecked ${d['run-wrecked'] ?? 0}  posts ${d.post ?? 0}  post-fail ${d['post-fail'] ?? 0}`);
+  for (const d of s.players) out.push(`  ${d.day}  people ${d.human ?? 0}  runs ${d.run ?? 0}  landed ${d['run-landed'] ?? 0}  wrecked ${d['run-wrecked'] ?? 0}  posts ${d.post ?? 0}  post-fail ${d['post-fail'] ?? 0}  card next ${d['card-next'] ?? 0}  card home ${d['card-home'] ?? 0}`);
   out.push('', s.alerts.length ? `ALERT (exit ${s.exit})` : 'Quiet (exit 0)');
   for (const a of s.alerts) out.push(`  [${a.level}] ${a.why}`);
   return out.join('\n');

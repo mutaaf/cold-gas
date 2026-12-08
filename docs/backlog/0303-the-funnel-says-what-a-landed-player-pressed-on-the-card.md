@@ -1,7 +1,7 @@
 ---
 id: 0303
 title: The funnel says what a player pressed on the results card after a landing: next jump, retry, share or home
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
@@ -27,11 +27,11 @@ holding a good result is the step we cannot read. Counts only, no ids, no person
 - Add both to the player funnel columns `scripts/obs-report.mjs` prints, if it has a list.
 
 ## Acceptance criteria
-- [ ] Landing, then tapping Next jump, counts exactly one `card-next`; Home from the card, one `card-home`; neither
+- [x] Landing, then tapping Next jump, counts exactly one `card-next`; Home from the card, one `card-home`; neither
   fires from the title, the pause sheet, or a wreck card.
-- [ ] Nothing about the run, the score, the vectors or the card's layout changes; no new host; production only, as
+- [x] Nothing about the run, the score, the vectors or the card's layout changes; no new host; production only, as
   the other counters.
-- [ ] Works at 390x844 touch and 1280x720 keyboard (N and H keys count too).
+- [x] Works at 390x844 touch and 1280x720 keyboard (N and H keys count too).
 
 ## Test plan
 Unit: the signature list holds both names. E2E: fly a scripted landing, press Next, assert one `card-next` in the
