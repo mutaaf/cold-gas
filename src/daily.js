@@ -94,8 +94,10 @@ export const OBJECTIVES = [
   // (0.2 s), 6.4–6.7 s (0.8 s) and 7.6–7.9 s (2 s): 7 s sits in the gap, and a thumb that taps as soon as it stops misses.
   { id: 'hang-wall', course: 'wall', goal: () => `Hang upside down ${HANG} s, then land clean`,
     check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.invertedS >= HANG ? done() : miss(`${r1(f.invertedS)} s upside down, need ${HANG} s`, true)),
-    hint: (ctx) => `wait a second or two on the ledge before ${thumbOn(ctx) ? 'you tap' : coachWords(ctx).release}`,
-    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Wait a second or two on the ledge before you tap' : 'Wait on the ledge, then tap') },
+    // One thumb: two seconds (the 0.8 s wait hangs 6.4–6.7 s, short of 7). By hand the climb is flown differently (the Assist
+    // reference hangs 5.2 s), so no number: the miss line already says how long it hung and the 7 s it needs.
+    hint: (ctx) => (thumbOn(ctx) ? 'wait two seconds on the ledge before you tap' : `stay longer on the ledge before ${coachWords(ctx).release}`),
+    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait on the ledge, then tap') },
   { id: 'pro-wall', course: 'wall', tier: 'pro', goal: () => `Score ${PRO_WALL}+ on Pro or Advanced`,
     check: (c) => (c.tier === 'assist' ? miss('fly it on Pro or Advanced') : c.total >= PRO_WALL ? done() : miss(`${r1(c.total)}, need ${PRO_WALL}`)) },
   { id: 'skim-show', course: 'show', goal: () => `Clear the roofs by under ${len(1.5, 1)} and land clean`,

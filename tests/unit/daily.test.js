@@ -352,7 +352,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(wall.facts.crashed).toBe(false);
     const h = evaluate(hang, wall, 'wall');
     expect(h.ok, `${wall.facts.invertedS} s`).toBe(false);
-    expect(missLine(hang, h, thumb)).toBe(`Daily: ${wall.facts.invertedS.toFixed(1)} s upside down, need 7 s · wait a second or two on the ledge before you tap`);
+    expect(missLine(hang, h, thumb)).toBe(`Daily: ${wall.facts.invertedS.toFixed(1)} s upside down, need 7 s · wait two seconds on the ledge before you tap`);
     for (const line of [missLine(sm, r, thumb), missLine(hang, h, thumb)]) expect(line).not.toMatch(/try again/);
   }, 60000);
 
@@ -383,15 +383,15 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(sm.check({}, { jumped: true, crossedRow: true, clearance: 1.9, padMiss: 2 }).ok).toBe(true);
     expect(sm.check({}, { jumped: true, crossedRow: true, clearance: 2, padMiss: 1 }).ok).toBe(false);
     expect(sm.check({}, { jumped: true, crossedRow: true, contact: true, clearance: 0, padMiss: 1 }).miss).toBe('clear the row and land clean first');
-    expect(missLine(hang, hangMiss, keys)).toBe('Daily: 6.0 s upside down, need 7 s · wait a second or two on the ledge before RELEASE (Space)');
-    expect(missLine(hang, hangMiss, classic)).toBe('Daily: 6.0 s upside down, need 7 s · wait a second or two on the ledge before RELEASE');
+    expect(missLine(hang, hangMiss, keys)).toBe('Daily: 6.0 s upside down, need 7 s · stay longer on the ledge before RELEASE (Space)');
+    expect(missLine(hang, hangMiss, classic)).toBe('Daily: 6.0 s upside down, need 7 s · stay longer on the ledge before RELEASE');
     expect(missLine(sm, skimMiss, keys)).toMatch(/^Daily: cleared by 14\.8 ft · one short BOOST \(F\) burst/);
     expect(missLine(sm, aimMiss, keys)).toContain('17.4 ft off the mark · lean toward the pad (pitch or roll) above');
     expect(missLine(sm, aimMiss, thumb)).toBe('Daily: 17.4 ft off the mark · hold the pad in the air and slide onto the amber dot, following it down');
     for (const o of [sm, hang]) { expect(titleHint(o, keys)).toBe(''); expect(titleHint(o, classic)).toBe(''); }
     expect(titleHint(sm, thumb)).toBe('Let go, then onto the dot');
     expect(titleHint(hang, thumb)).toBe('Wait on the ledge, then tap');
-    expect(titleHint(hang, thumb, true)).toBe('Wait a second or two on the ledge before you tap');
+    expect(titleHint(hang, thumb, true)).toBe('Wait two seconds on the ledge before you tap');
     expect(sm.goal()).toBe('Skim the roofs under 6.6 ft, land within 6.6 ft of the mark');
     expect(hang.goal()).toBe('Hang upside down 7 s, then land clean');
   });

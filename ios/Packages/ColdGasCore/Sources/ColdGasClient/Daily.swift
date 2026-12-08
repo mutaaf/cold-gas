@@ -18,7 +18,7 @@ public enum Daily {
         public var device: Device, scheme: Scheme, tier: String
         public init(device: Device = .touch, scheme: Scheme = .thumb, tier: String = "assist") { self.device = device; self.scheme = scheme; self.tier = tier }
         var thumbOn: Bool { device == .touch && scheme == .thumb }
-        /// src/pointer.js coachWords, the three words the Daily's hint uses.
+        /// src/pointer.js coachWords, the four words the Daily's hint uses.
         func word(_ act: String) -> String {
             if thumbOn { return "the pad" }
             let adv = tier == "advanced"
@@ -103,8 +103,8 @@ public enum Daily {
         // 0452: the hang (the wait on the ledge before the tap), not the computer's set-down.
         Objective(id: "hang-wall", course: "wall", tier: nil, goalText: { _ in "Hang upside down \(HANG) s, then land clean" },
                   checkFn: { _, f, _ in !landed(f) ? .missed("no clean landing yet") : f.n("invertedS") >= Double(HANG) ? .done : .missed("\(r1(f.n("invertedS"))) s upside down, need \(HANG) s", fix: true) },
-                  hint: { p in "wait a second or two on the ledge before \(p.thumbOn ? "you tap" : p.word("release"))" },
-                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Wait a second or two on the ledge before you tap" : "Wait on the ledge, then tap" }),
+                  hint: { p in p.thumbOn ? "wait two seconds on the ledge before you tap" : "stay longer on the ledge before \(p.word("release"))" },
+                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait on the ledge, then tap" }),
         Objective(id: "pro-wall", course: "wall", tier: "pro", goalText: { _ in "Score 72+ on Pro or Advanced" },   // 0182
                   checkFn: { c, _, _ in c.tier == "assist" ? .missed("fly it on Pro or Advanced") : c.total >= 72 ? .done : .missed("\(r1(c.total)), need 72") }, hint: nil, titleHintFn: nil),
         Objective(id: "skim-show", course: "show", tier: nil, goalText: { "Clear the roofs by under \($0.one(.len, 1.5, 1)) and land clean" },
