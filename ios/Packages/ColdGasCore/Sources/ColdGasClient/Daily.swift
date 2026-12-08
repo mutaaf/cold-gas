@@ -108,7 +108,7 @@ public enum Daily {
                   hand: { _ in Hand(goalText: { _ in "Roll a full turn over the row and land clean" }, checkFn: { _, f, _ in handTurn(f) ?? Result.done }) }),
         Objective(id: "stick-wall", course: "wall", tier: nil, goalText: { _ in "Stick it: score 94+" },   // 0200: off the bullseye, the miss names the aim
                   checkFn: { c, f, _ in c.total >= 94 && landed(f) ? .done
-                      : .missed("\(r1(c.total)), need 94", fix: landed(f) && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),
+                      : .missed("\(r1(c.total)), need 94", fix: landed(f) && c.total >= 82 && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),
         Objective(id: "ninety-show", course: "show", tier: nil, goalText: { _ in "Score 90 or more" },
                   checkFn: { c, f, _ in c.total >= 90 ? .done : .missed("\(r1(c.total)), need 90", fix: cleanOver(f) && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),   // 0360: outside the 2 m bullseye the mark costs points
         Objective(id: "mark-lineup", course: "lineup", tier: nil, goalText: { "Roll two turns and land within \($0.one(.len, LINEUP_MARK)) of the mark" },

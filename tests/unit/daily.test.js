@@ -132,7 +132,9 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 26 }), 'show')).toEqual({ ok: false, miss: '26 % gas left, need 27 %', fix: true });
     // 0200: the Wall's stick at its edge, 94+ (84+ was met by 150 of 150), on a clean landing.
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 94 }, 'wall').ok).toBe(true);
-    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall').miss).toBe('93.9, need 94');
+    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall')).toEqual({ ok: false, miss: '93.9, need 94', fix: true });   // 3.5 m off: the aim
+    // A Wall at 60, 11 m off, can't aim its way to 94 (the mark is worth ≈ 11 points): no aim hint.
+    expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 60 }, { padMiss: 11 }), 'wall')).toEqual({ ok: false, miss: '60.0, need 94' });
     expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 96 }, { crashed: true }), 'wall').ok).toBe(false);
   });
   afterEach(() => setUnits('us', { persist: false }));
@@ -311,6 +313,8 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     // A crash or a hard touchdown on the mark: the aim isn't what cost it.
     expect(missLine(stick, stick.check({ total: 60 }, { jumped: true, crashed: true, padMiss: 9 }), thumb)).toBe('Daily: 60.0, need 94 — try again');
     expect(missLine(stick, stick.check({ total: 90 }, { jumped: true, padMiss: 1 }), thumb)).toBe('Daily: 90.0, need 94 — try again');
+    expect(missLine(stick, stick.check({ total: 80 }, { jumped: true, padMiss: 5, sink: 2.4 }), thumb)).toBe('Daily: 80.0, need 94 — try again');
+    expect(missLine(stick, stick.check({ total: 80 }, { jumped: true, padMiss: 5, tiltDeg: 20 }), thumb)).toBe('Daily: 80.0, need 94 — try again');
   }, 60000);
 
   it('flown as the aim hint says (held, following the amber dot down), one thumb meets ninety and lands nearer the mark', () => {

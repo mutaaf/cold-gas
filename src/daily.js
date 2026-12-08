@@ -110,10 +110,12 @@ export const OBJECTIVES = [
     hint: twiceHint, titleHint: twiceTitle, coach: twiceCoach,
     hand: () => ({ goal: () => 'Roll a full turn over the row and land clean', check: (c, f) => handTurn(f) || done() }) },
   // 0200: 94+, the slide onto the dot (84+ was every careful thumb's: the computer sets the Wall down, 85 wherever it lands).
-  // A clean landing off the bullseye is what holds a careful flight under it, so that miss names the aim, as ninety's does.
+  // A clean landing off the bullseye is what holds a careful flight under it, so that miss names the aim, as ninety's does;
+  // only within an aim's reach (the careful thumbs: 85.7 at 6.6 m, 96.7 inside 1.8 m, so the mark is worth ≈ 11 points): a
+  // naive Wall at 60, 11 m off, can't aim its way to 94.
   { id: 'stick-wall', course: 'wall', goal: () => `Stick it: score ${STICK}+`,
     check: (c, f) => (c.total >= STICK && landed(f) ? done()
-      : miss(`${r1(c.total)}, need ${STICK}`, landed(f) && f.padMiss > SHOW_MARK_RING && !(f.sink > 1.5) && !(f.tiltDeg > 15))),
+      : miss(`${r1(c.total)}, need ${STICK}`, landed(f) && c.total >= STICK - 12 && f.padMiss > SHOW_MARK_RING && !(f.sink > 1.5) && !(f.tiltDeg > 15))),
     hint: aimHint },
   { id: 'ninety-show', course: 'show', goal: () => 'Score 90 or more',
     // 0150: a clean flight off the mark is what holds a careful flight under 90 (one thumb with no slide: 85.7–86.0 at
