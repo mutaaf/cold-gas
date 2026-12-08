@@ -1,7 +1,7 @@
 ---
 id: 0365
 title: The funnel says whether a posted player opens the board and whether a landed player returns the next UTC day
-status: proposed
+status: ready
 priority: P2
 size: S
 lens: engagement
@@ -33,3 +33,6 @@ Unit over the flag reader with a stubbed clock; e2e with the clock advanced a da
 
 ## Out of scope
 Notifications, reminders, streak mechanics.
+
+## Scout 2026-12-08
+Promoted to ready: the funnel has no signal on return after a landing (1 `visit-return` in 14 days), and the board-after-post step is still unmeasured.
