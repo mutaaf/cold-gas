@@ -106,7 +106,7 @@ public enum Daily {
                   checkFn: { _, f, _ in !cleanLineup(f) ? .missed("no clean landing yet") : f.n("rotations") >= 2 ? .done : turnsMiss(f) },
                   hint: twiceHint, titleHintFn: twiceTitle, turnsHint: twiceHint,
                   hand: { _ in Hand(goalText: { _ in "Roll a full turn over the row and land clean" }, checkFn: { _, f, _ in handTurn(f) ?? Result.done }) }),
-        Objective(id: "stick-wall", course: "wall", tier: nil, goalText: { _ in "Land on the dot: score 94+" },   // 0200: off the bullseye, the miss names the aim; 0453: never "stick" (the sheet's verdict)
+        Objective(id: "stick-wall", course: "wall", tier: nil, goalText: { _ in "Land on the mark: score 94+" },   // 0200: off the bullseye, the miss names the aim; 0453: "the mark", never "stick" (the sheet's verdict)
                   checkFn: { c, f, _ in c.total >= 94 && landed(f) ? .done
                       : .missed("\(r1(c.total)), need 94", fix: landed(f) && c.total >= 82 && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),
         Objective(id: "ninety-show", course: "show", tier: nil, goalText: { _ in "Score 90 or more" },

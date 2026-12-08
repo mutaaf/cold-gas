@@ -59,3 +59,11 @@ Keep the stick-miss fix line (the slide onto the amber dot) on the flights it fi
 
 ## Out of scope
 The other Dailies. The gas and scratch days are in 0452. The scores and verdict thresholds stay as they are.
+
+## Shipped (#630)
+"Land on the mark: score 94+" (the self-review caught that "the dot" is only the thumb's sight; keys and a pad walk a
+marker onto the rings, so every device's Daily says "the mark"). n 150 thumb Wall: 150 flights the sheet calls Stuck it or
+Perfect 10, **0** contradicted; met 67/150 (45 %). Only the title card shows the goal (`comeback.js` → `goalOf`): shots in
+`docs/shots/0453/` at 390×844, 320×700 and 1280×720 (at 320×568 the title's fit level hides the card on every day). This day
+has no countdown tip (`titleHint` is none), and its results line ("Daily: 91.7, need 94 · …") is unchanged; the unit tests
+hold both free of "stick", "stuck" and "perfect" on thumb and keys.

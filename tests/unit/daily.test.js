@@ -332,7 +332,8 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
         expect(titleHint(stick, ctx, true)).not.toMatch(VERDICT_WORDS);
       }
     }
-    expect(goalOf(stick, thumb)).toBe('Land on the dot: score 94+');
+    // Every device has the mark (the amber dot is only the thumb's sight; keys and a pad walk a marker onto the rings).
+    for (const ctx of [thumb, keys]) expect(goalOf(stick, ctx)).toBe('Land on the mark: score 94+');
   });
 
   it('flown as the aim hint says (held, following the amber dot down), one thumb meets ninety and lands nearer the mark', () => {
