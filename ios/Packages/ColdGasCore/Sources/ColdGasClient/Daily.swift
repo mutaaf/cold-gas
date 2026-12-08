@@ -18,10 +18,11 @@ public enum Daily {
         public var device: Device, scheme: Scheme, tier: String
         public init(device: Device = .touch, scheme: Scheme = .thumb, tier: String = "assist") { self.device = device; self.scheme = scheme; self.tier = tier }
         var thumbOn: Bool { device == .touch && scheme == .thumb }
-        /// src/pointer.js coachWords, the three words the Daily's hint uses.
+        /// src/pointer.js coachWords, the four words the Daily's hint uses.
         func word(_ act: String) -> String {
             if thumbOn { return "the pad" }
             let adv = tier == "advanced"
+            if act == "release" { return device == .touch ? "RELEASE" : device == .pad ? "RELEASE (A)" : "RELEASE (Space)" }   // 0452
             switch device {
             case .touch:
                 switch act { case "land": return "LAND"; case "lift": return adv ? "the four down-jet pads" : "LIFT"; default: return "BOOST" }
@@ -37,6 +38,8 @@ public enum Daily {
         public var ok: Bool, miss: String, fix: Bool
         /// 0198: one turn where the day asks two: the hint names the call (`turnsHint`), not the objective's own fix.
         public var turns = false
+        /// 0452: the skim-and-mark day's miss off the mark: the hint names the aim (`aimHint`), not the let-go.
+        public var aim = false
         static let done = Result(ok: true, miss: "", fix: false)
         static func missed(_ why: String, fix: Bool = false) -> Result { Result(ok: false, miss: why, fix: fix) }
     }
@@ -48,6 +51,8 @@ public enum Daily {
         let titleHintFn: ((Pilot, Bool) -> String)?
         /// 0198: the hint for a `turns` miss (nil: `hint`).
         var turnsHint: ((Pilot) -> String)? = nil
+        /// 0452: the hint for an `aim` miss (nil: `hint`).
+        var aimMissHint: ((Pilot) -> String)? = nil
         /// 0218: the form keys, a pad and two thumbs fly (src/daily.js `hand`, formOf): its own goal and check.
         var hand: ((Pilot) -> Hand)? = nil
         /// The line the title shows, for the way it is flown (0218: nil is the one thumb's, as before).
@@ -67,6 +72,9 @@ public enum Daily {
     private static func cleanLineup(_ f: Facts) -> Bool { landed(f) && !f.b("contact") && !f.b("flipped") }
     /// src/daily.js LINEUP_MARK (0198): the Lineup's mark day, two turns within this of the mark (m).
     static let LINEUP_MARK = 4.0
+    /// src/daily.js HANG and SKIM_MARK (0452): the Wall's hang day (s upside down); the Show's skim-and-mark day (m: the 2 m bullseye).
+    static let HANG = 7
+    static let SKIM_MARK = 2.0
     /// src/daily.js handMark (0218): by hand, one clean turn within this of the mark (m): keys and a pad 5, two thumbs 10.
     static func handMark(_ p: Pilot) -> Double { p.device == .touch ? 10 : 5 }
     /// src/daily.js handTurn (0218): a clean landing with at least one full turn; nil when it has both.
@@ -92,8 +100,11 @@ public enum Daily {
                   hint: { p in p.thumbOn ? "hold the pad from the tap to the ground; letting go and then sliding costs gas"
                       : "shorter \(p.word("boost")) bursts and one late \(p.tier == "assist" ? p.word("land") : p.word("lift"))" },
                   titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Hold the pad from the tap to the ground" : "Hold the pad from the tap" }),
-        Objective(id: "soft-wall", course: "wall", tier: nil, goalText: { "Touch down at \($0.one(.rate, 0.8, 1)) or softer" },
-                  checkFn: { _, f, u in !landed(f) ? .missed("no clean landing yet") : f.n("sink") <= 0.8 ? .done : .missed("touched down at \(u.one(.rate, f.n("sink"), 1))") }, hint: nil, titleHintFn: nil),
+        // 0452: the hang (the wait on the ledge before the tap), not the computer's set-down.
+        Objective(id: "hang-wall", course: "wall", tier: nil, goalText: { _ in "Hang upside down \(HANG) s, then land clean" },
+                  checkFn: { _, f, _ in !landed(f) ? .missed("no clean landing yet") : f.n("invertedS") >= Double(HANG) ? .done : .missed("\(r1(f.n("invertedS"))) s upside down, need \(HANG) s", fix: true) },
+                  hint: { p in p.thumbOn ? "wait two seconds on the ledge before you tap" : "stay longer on the ledge before \(p.word("release"))" },
+                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait on the ledge, then tap" }),
         Objective(id: "pro-wall", course: "wall", tier: "pro", goalText: { _ in "Score 72+ on Pro or Advanced" },   // 0182
                   checkFn: { c, _, _ in c.tier == "assist" ? .missed("fly it on Pro or Advanced") : c.total >= 72 ? .done : .missed("\(r1(c.total)), need 72") }, hint: nil, titleHintFn: nil),
         Objective(id: "skim-show", course: "show", tier: nil, goalText: { "Clear the roofs by under \($0.one(.len, 1.5, 1)) and land clean" },
@@ -121,18 +132,23 @@ public enum Daily {
                       return Hand(goalText: { "Roll a full turn and land within \($0.one(.len, m)) of the mark" },
                                   checkFn: { _, f, u in handTurn(f) ?? (f.n("padMiss") <= m ? Result.done : Result.missed("\(u.one(.len, f.n("padMiss"), 1)) off the mark", fix: true)) })
                   }),
-        Objective(id: "scratch-show", course: "show", tier: nil, goalText: { _ in "Clear the row without a scratch" },
-                  checkFn: { _, f, _ in
-                      // (f.damagePct ?? 0) === 0
-                      let dmg: JSValue? = { if let d = f.v("damagePct"), d != .null { return d }; return .number(0) }()
-                      if cleanOver(f) && dmg == .number(0) { return .done }
-                      return !cleanOver(f) ? .missed("clear the row and land clean first") : .missed("\(jsString(f.v("damagePct"))) % damage")
-                  }, hint: nil, titleHintFn: nil),
+        // 0452: the let-go (skim the roofs) and the slide (onto the mark) in one flight; each miss names its own choice.
+        Objective(id: "skim-mark-show", course: "show", tier: nil, goalText: { "Skim the roofs under \($0.one(.len, SKIM_MARK, 1)), land within \($0.one(.len, SKIM_MARK, 1)) of the mark" },
+                  checkFn: { _, f, u in
+                      if !cleanOver(f) { return .missed("clear the row and land clean first") }
+                      if !(f.n("clearance") < SKIM_MARK) { return .missed("cleared by \(u.one(.len, f.n("clearance"), 1))", fix: true) }
+                      if f.n("padMiss") <= SKIM_MARK { return .done }
+                      var r = Result.missed("\(u.one(.len, f.n("padMiss"), 1)) off the mark", fix: true); r.aim = true; return r
+                  },
+                  hint: { p in p.thumbOn ? "let go of the pad right after the tap, then press again as it falls and slide onto the amber dot"
+                      : "one short \(p.word("boost")) burst, not to the cue, and \(p.tier == "assist" ? p.word("land") : p.word("lift")) late, once you\u{2019}re low over the pad" },
+                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Let go right after the tap, then press again onto the amber dot" : "Let go, then onto the dot" },
+                  aimMissHint: aimHint),
     ]
 
     /// missLine: the results' line for a missed Daily: the reason with its number, then what to change in this device's words.
     public static func missLine(_ obj: Objective, _ r: Result, _ pilot: Pilot) -> String {
-        if r.fix, let h = (r.turns ? obj.turnsHint ?? obj.hint : obj.hint)?(pilot), !h.isEmpty { return "Daily: \(r.miss) \u{B7} \(h)" }
+        if r.fix, let h = (r.turns ? obj.turnsHint ?? obj.hint : r.aim ? obj.aimMissHint ?? obj.hint : obj.hint)?(pilot), !h.isEmpty { return "Daily: \(r.miss) \u{B7} \(h)" }
         return "Daily: \(r.miss) \u{2014} try again"
     }
     /// titleHint: the title card's hint for today's objective on this device ("" when there is none).

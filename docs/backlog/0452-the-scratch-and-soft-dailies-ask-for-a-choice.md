@@ -1,12 +1,12 @@
 ---
 id: 0452
 title: The Show's scratch Daily and the Wall's soft Daily ask a careful thumb for a choice, not what the computer already does
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: engagement
 created: 2026-12-08
-pr:
+pr: 632
 by: builder
 ---
 
@@ -26,10 +26,10 @@ landing that also keeps a hard number; the soft day on the Wall's mark or the ha
 choice moves. Measure with `daily-reach.mjs 150`; keep the day's words honest about what it asks.
 
 ## Acceptance criteria
-- [ ] `daily-reach` n 150: both met by 30–70 % of the careful one-thumb population.
-- [ ] `tests/unit/daily-reach.test.js`: `GIFTS` is empty (the ceiling holds every objective).
-- [ ] A one-thumb flight held from the tap and never slid misses both, and each miss line names the choice in the pad's words.
-- [ ] Title card and results line fit at 390×844 and 320 px wide.
+- [x] `daily-reach` n 150: both met by 30–70 % of the careful one-thumb population (hang-wall 62/150 41 %, skim-mark-show 77/150 51 %).
+- [x] `tests/unit/daily-reach.test.js`: `GIFTS` is empty (the ceiling holds every objective).
+- [x] A one-thumb flight held from the tap and never slid misses both, and each miss line names the choice in the pad's words.
+- [x] Title card and results line fit at 390×844 and 320 px wide (the goal: tests/e2e/daily-goal-fit.spec.js, every Daily over 30 days at four phone sizes; the hint row and 320×760 by screenshot: at 390 the short hints fit beside the pips once "Let go after the tap, then aim" became "Let go, then onto the dot"; at 320 the card packs to its goal, whole, as every day's does; the results lines are no longer than mark-show's and skim-show's, and `.xr-daily` wraps).
 
 ## Test plan
 `tests/unit/daily-reach.test.js` (GIFTS emptied); `tests/unit/daily.test.js` (held flight misses, the miss names the choice).
@@ -68,7 +68,29 @@ On production, a first-visit newcomer who only did what the pad said met today's
 (`follow/00-title.jpg`).
 
 Added criteria:
-- [ ] `gas-show` too: 30–70 % at n 150, and no rounded gas value within 1 point of the bar holds more than 15 % of the
+- [ ] → 0454. `gas-show` too: 30–70 % at n 150, and no rounded gas value within 1 point of the bar holds more than 15 % of the
       population. The day's result is decided by the choice its hint names, not by the rounding.
-- [ ] A one-thumb Show flight that let go and slid, and one held from the tap, land on opposite sides of the day
+- [ ] → 0454. A one-thumb Show flight that let go and slid, and one held from the tap, land on opposite sides of the day
       (`tests/unit/daily.test.js`).
+
+## Builder (2026-12-08): shipped scratch and soft as two choice days; the gas day moved to 0454
+Measured on the careful one-thumb population (n 150, seed 12345), split by what each thumb chose:
+
+| the thumb's choice | the Show | the Wall |
+|---|---|---|
+| held from the tap (41) | clearance 4.5 m, gas 32–33 %, sink 1.0–1.1 | sink 0.8–0.9 |
+| let go after the tap (109) | clearance 1.3–1.5 m, gas 25–28 % | sink 0.8–0.9 |
+| waited 0.2 / 0.8 / 2 s on the ledge | upside down 5.8–6.1 / 6.4–6.7 / 7.6–7.9 s | the same |
+| slid onto the dot, held in the air | 104 within 2.1 m of the mark, 46 at 5.2–5.6 m | |
+
+- `soft-wall` → **`hang-wall`**, "Hang upside down 7 s, then land clean": the wait on the ledge before the tap. 62/150 (41 %); 7 s
+  sits in the gap between the 0.8 s and 2 s waits, so no rounding decides it. The miss: "6.0 s upside down, need 7 s · wait two
+  seconds on the ledge before you tap" (keys: "stay longer on the ledge before RELEASE (Space)").
+- `scratch-show` → **`skim-mark-show`**, "Skim the roofs under 2 m, land within 2 m of the mark" (US: 6.6 ft): the let-go and
+  the slide in one flight. 77/150 (51 %). Held from the tap: "cleared by 14.8 ft · let go of the pad right after the tap, then
+  press again as it falls and slide onto the amber dot"; let go and never slid: "18.4 ft off the mark · hold the pad in the air
+  and slide onto the amber dot". The ids are new, so the funnel's `daily-done-<id>` reads the new days alone (src/obs/signature.js).
+- The gas day can't meet both of the Critic's bars on this population. The only choice that moves the Show's gas is the hold
+  from the tap: held, 32–33 %; let go, 25–28 % whatever else the thumb does. A bar the choice decides (30 %+) is met by the
+  41 held thumbs alone, 27 %, under the 30 % floor; a bar inside the floor splits the let-go cluster by rounding. 0454 carries
+  it with the numbers and the options.

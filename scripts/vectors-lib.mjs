@@ -732,7 +732,9 @@ const BENDS = [['wrecked', { damagePct: 72 }], ['no-jump', { jumped: false, prog
   ['double-far', { rotations: 2, rollDeg: 731, padMiss: 9.6 }],   // 0198: the Lineup's 720 off the mark
   // 0442: a hang at the ledge (HANG_AT) and its edge, a climb that never reached the curl, a splash.
   ['hang', { jumped: false, progressPct: 95, invertedS: 12.4 }], ['hang-edge', { jumped: false, progressPct: 91 }], ['no-curl', { jumped: false, progressPct: 3 }],
-  ['splash', { splash: true, splashKmh: 40 }]];
+  ['splash', { splash: true, splashKmh: 40 }],
+  // 0452: the hang day and the skim-and-mark day met, at their edges (7 s; under 2 m over the roofs, within 2 m of the mark).
+  ['hang-long', { invertedS: 7 }], ['skim-mark', { clearance: 1.9, padMiss: 2 }], ['skim-edge', { clearance: 2, padMiss: 1 }]];
 const VERDICT_BENDS = [['rolled-over', 'Rolled over'], ['crash', 'Crash'], ['short', 'Short of the row'], ['contact', 'Contact'],
   ['clean', 'Clean'], ['rough', 'Rough landing'], ['survived', 'Survived'], ['no-trick', 'No trick']];
 const cardOf = (c) => ({ total: c.total, verdict: c.verdict, tier: c.tier, facts: c.facts });
