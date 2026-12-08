@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-08 · #0452 · (#632) Two Daily jumps ask you to choose something again. The Wall's "touch down softly" day is now "Hang upside down 7 s, then land clean": wait two seconds on the ledge before you tap. The Show's "no scratch" day is now "Skim the roofs under 6.6 ft, land within 6.6 ft of the mark": let go after the tap, then press again and slide onto the amber dot. Every careful flight met the old two without choosing anything; a miss now says which choice it was.
 2026-12-08 · #0303 · (#631) Nothing you see changes: the game now counts (numbers only) whether a player who just landed pressed Next jump or Home on the results card, so we can tell who keeps flying from who leaves.
 2026-12-08 · #0453 · (#630) The Wall's stick Daily now reads "Land on the mark: score 94+". Same bar, but it no longer tells a flight the judges called "Stuck it" or "Perfect 10" that it didn't stick it.
 2026-12-08 · #0451 · (#624) The line above your score no longer says your verdict again in a judge's misspelling ("The Show sticked it") or in plain praise ("a stunning success"); you see what you flew instead.

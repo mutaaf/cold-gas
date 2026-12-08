@@ -44,17 +44,13 @@ describe('the Daily is in reach (0135)', () => {
   });
 
   // 0200: a ceiling as well as the floor, so a sim change that turns a Daily into a gift goes red in the PR that makes it.
-  // The ticket's band is 30–70 % at n 150 (scripts/daily-reach.mjs); this sample of 40 gets room on top. GIFTS are the days no bar can fix
-  // on one thumb today (0452: every careful thumb's clean Show is undamaged, and the Wall's set-down is the computer's,
-  // 0.8 or 0.9 m/s for all of them): they are held at their own measured share until 0452 gives them a choice to make.
+  // The ticket's band is 30–70 % at n 150 (scripts/daily-reach.mjs); this sample of 40 gets room on top. 0452 emptied the
+  // gifts (scratch-show and soft-wall measured what the computer does: every careful thumb met them): no day is exempt.
   const CEILING = 0.8;   // n 150: mark-show and ninety-show 69 %, the highest; this sample has them at 30/40
-  const GIFTS = ['scratch-show', 'soft-wall'];
   it(`no Daily is a gift: every objective leaves more than ${Math.round((1 - CEILING) * 100)} % of its players short`, () => {
-    const high = rows.filter((r) => !r.form && !GIFTS.includes(r.id) && r.share > CEILING).map((r) => `${r.id} ${r.met}/${r.n}`);
+    const high = rows.filter((r) => !r.form && r.share > CEILING).map((r) => `${r.id} ${r.met}/${r.n}`);
     expect(high).toEqual([]);
-    // The gifts are still gifts (when one stops being one, take it off the list and let the ceiling hold it).
-    for (const id of GIFTS) expect(rows.find((r) => r.id === id).share, id).toBeGreaterThan(CEILING);
-    for (const id of ['gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
+    for (const id of ['gas-show', 'stick-wall', 'hang-wall', 'skim-mark-show']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
   });
 });
 
