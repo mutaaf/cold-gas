@@ -1,0 +1,3 @@
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+const card = { verdict: 'Stuck it', course: 'show', total: 90.7, facts: {} };
+for (const h of ['THE SHOW STICKED IT','THE SHOW STICKS IT','THE SHOW STUCK IT','A PERFECTLY CONTROLLED SHOW','A MASTERFUL DISPLAY OF CONTROL','A FLAWLESS VERTICAL ASCENT','OVER THE ROW, WITH ROOM TO SPARE']) console.log(JSON.stringify(h), echoesVerdict(h, card));

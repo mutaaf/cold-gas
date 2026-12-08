@@ -1,0 +1,13 @@
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW: STUCK IT","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A PERFECT STUCK LANDING","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STICKED IT","swapped":false}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STICK IT VERDICT","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"STUCK IT AT THE SHOW","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK IT","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A PERFECTLY CONTROLLED SHOW","swapped":false}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT STICK ON THE SHOW","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}

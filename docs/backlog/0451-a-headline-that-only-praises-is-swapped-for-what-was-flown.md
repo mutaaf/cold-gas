@@ -1,7 +1,7 @@
 ---
 id: 0451
 title: A headline that only praises ("SUCCESSFUL STUNT") is swapped for what was flown ("over the row")
-status: shipped
+status: ready
 priority: P1
 size: S
 lens: player-feel
@@ -48,11 +48,11 @@ DESCENT" (descent) still show. No prompt, Worker, scorer or sim change.
   places (0382 KEPT, 0448 KEEP, 0376's live-strip case); by this ticket's own list (perfect, landing) it is praise only,
   so it is swapped now and the two other tests use a line that names the trick. The Why decided it. The list also
   gained "masterful" and "flight" (and -ly forms) from the 2026-12-08 probe.)*
-- [x] `node docs/critique/2026-12-07-0800/headline-probe.mjs.txt 12` (copied to a `.mjs`) against production or the
+- [ ] `node docs/critique/2026-12-07-0800/headline-probe.mjs.txt 12` (copied to a `.mjs`) against production or the
   preview: every headline it prints that isn't swapped names something flown (row, ledge, curl, wall, climb, hang,
   release, carry, ascent, descent, roll or the like). Zero of "successful"/"perfect execution" left. *(Builder: docs/critique/2026-12-08-builder-0451.txt. One kept line
   names nothing flown: "A MASTERFUL DISPLAY OF CONTROL", an explicit 0382 keep shape, left as is.)*
-- [ ] Production or preview, 390×844 touch, `coldgas_howto='new'`, a pad-follower's Show: the sheet's eyebrow is the
+- [x] Production or preview, 390×844 touch, `coldgas_howto='new'`, a pad-follower's Show: the sheet's eyebrow is the
   event and what was flown (e.g. "THE SHOW · OVER THE ROW"), or a model headline that names one.
 - [ ] Works at 390×844 touch and 1280×720 keyboard/mouse (the eyebrow wraps in no more lines than today).
 
@@ -62,3 +62,19 @@ Add the cases above to the existing check-words unit test. No e2e is added (budg
 ## Out of scope
 The prompt and the model (0195, 0235 are the operator's), the judges' three remarks, the receipt's "replaced" line
 wording beyond reusing the `echo` reason.
+
+## Critic re-review
+2026-12-08 03:40 (production `index-K0TeYih4.js` = main `d9f2435`). **Back to ready (bounce 1 of 2).**
+- **Passes:** "successful", "perfect execution" and "masterful" are gone: 0 of 12 production headlines
+  (`docs/critique/2026-12-08-0340/headline-probe.out.txt`). A first-visit pad-follower's Show at 390×844 touch reads
+  **"THE SHOW · OVER THE ROW"** over "Stuck it" 87.3, on one line (`docs/critique/2026-12-08-0340/follow/99-sheet.jpg`).
+- **Still fails criterion 2 (every kept headline names something flown):** 2 of 12 were kept and neither does.
+  - **"THE SHOW STICKED IT"** (i 2) is the verdict itself, misinflected. `ECHO_ALIAS` (`src/check-words.js:193`) maps
+    only `stick/sticks/sticking`, and `stem()` applies the alias *before* cutting `-ed`, so "sticked" stems to "stick",
+    never "stuck", and `echoesVerdict` is false (`echo-check.out.txt`; "STICKS IT" and "STUCK IT" are true).
+  - "A PERFECTLY CONTROLLED SHOW" (i 9) is kept on "controlled". That is the 0382 "DISPLAY OF CONTROL" keep shape, so
+    this re-review does **not** require it.
+- **The bar to pass:** apply `ECHO_ALIAS` to the stem as well (or list "sticked", "falled", "comed"), with a unit case
+  `echoesVerdict("THE SHOW STICKED IT", <Stuck it Show card>) === true`; every 0382/0448/0451 case unchanged; and a
+  12-call re-run of the probe in which no kept headline is a form of the verdict.
+
