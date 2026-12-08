@@ -1,0 +1,45 @@
+# 0451 bounce probe, builder 2026-12-08 (production judges, a 'Stuck it' Show over the row; swapped = echoesVerdict with this PR's src/check-words.js)
+# node docs/critique/2026-12-08-0340/headline-probe.mjs.txt 12 (copied to .mjs), three times
+## run 1 (alias on the stem; before the praise words)
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW: STUCK IT","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Masterful Display of THE SHOW","swapped":false}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUNNING SUCCESS","swapped":false}
+## run 2 (final rule)
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT EXECUTION OF THE SHOW","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL COMPLETION","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Perfect Show Performance","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+## run 3 (final rule)
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STICKED THE LANDING","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Execution of THE SHOW","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL STUNT","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Execution of THE SHOW","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless Performance on THE SHOW","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"STUCK IT AT THE SHOW","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW: STUCK IT","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW: STUCK IT","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+## run 1's two keeps, read with the final rule: 'THE SHOW STUNNING SUCCESS' swapped; 'A Masterful Display of THE SHOW' kept (the 0382 DISPLAY keep shape, waived by the critic)

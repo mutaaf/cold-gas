@@ -190,13 +190,19 @@ const ECHO_FILLER = new Set(['the', 'a', 'an', 'on', 'in', 'for', 'at', 'of', 'f
 const echoWords = (text) => String(text || '').toLowerCase().replace(/['’]s\b/g, '').replace(/\bline[\s-]+up\b/g, 'lineup')
   .replace(/\b10(?:\.0+)?(?:\s*\/\s*10)?\b/g, 'ten').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 // The verdicts' irregular verbs, read as the verdict's own form ("STICKS THE LANDING" is "stuck").
-const ECHO_ALIAS = { stick: 'stuck', sticks: 'stuck', sticking: 'stuck', fall: 'fell', falls: 'fell', falling: 'fell', fallen: 'fell', come: 'came', comes: 'came', coming: 'came' };
-const stem = (word) => {
-  const w = ECHO_ALIAS[word] ?? word;
+// No prototype: a headline word named like an Object property ("constructor") is a word, not a method (0451 review).
+const ECHO_ALIAS = Object.assign(Object.create(null), { stick: 'stuck', sticks: 'stuck', sticking: 'stuck', fall: 'fell', falls: 'fell', falling: 'fell', fallen: 'fell', come: 'came', comes: 'came', coming: 'came' });
+const cut = (w) => {
   const es = /^(.{3,}(?:sh|ch|x|ss|z))es$/.exec(w);   // "crashes", "splashes"
   const m = es ?? (w.endsWith('ss') ? null : /^(.{3,}?)(?:ion|ing|ed|s)$/.exec(w));
   const s = m ? m[1] : w;
   return s.length > 3 && s.endsWith('e') ? s.slice(0, -1) : s;   // "survive", "survived" and "survives" read alike
+};
+// 0451: the alias is read on the stem as well, so the model's non-words ("STICKED", "FALLED", "COMED") read as the verdict.
+const stem = (word) => {
+  if (ECHO_ALIAS[word]) return cut(ECHO_ALIAS[word]);
+  const s = cut(word), a = ECHO_ALIAS[s] ?? ECHO_ALIAS[`${s}e`];
+  return a ? cut(a) : s;
 };
 // Possessives and plurals of the event's name ("THE SHOW'S", "LINEUPS") are the event's name.
 const stemsOf = (text, event) => new Set(echoWords(text).filter((w) => !ECHO_FILLER.has(w) && w !== event).map(stem).filter((w) => w !== event));
@@ -213,7 +219,12 @@ function echoDiff(headline, card) {
 // "landing" and "performance" are already filler (0382). Small and explicit on purpose: growing it needs a ticket.
 const GENERIC = new Set(['perfect', 'perfection', 'perfectly', 'flawless', 'flawlessly', 'masterful', 'masterfully', 'great', 'nice', 'solid', 'clean',
   'cleanly', 'success', 'successful', 'successfully', 'complete', 'completion', 'completed', 'execution', 'executed', 'stunt',
-  'run', 'job', 'done', 'nailed', 'flight'].map(stem));
+  'run', 'job', 'done', 'nailed', 'flight',
+  // The 0451 bounce probe's keep "THE SHOW STUNNING SUCCESS" and its kin. Not "display": "A FLAWLESS DISPLAY OF" would
+  // then wait a word while it streams, and that 0382 keep must type as before.
+  'stunning', 'stunningly', 'impressive', 'impressively', 'amazing', 'incredible', 'spectacular', 'brilliant',
+  'excellent', 'superb', 'triumph', 'triumphant', 'incredibly', 'spectacularly', 'brilliantly', 'outstanding', 'phenomenal',
+  'fantastic', 'magnificent', 'epic', 'stellar'].map(stem));
 const genericOnly = (stems) => [...stems].every((w) => GENERIC.has(w));
 const onlyPraises = (headline, card) => {
   const h = stemsOf(headline, courseOf(card));
