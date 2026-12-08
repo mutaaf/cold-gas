@@ -6,7 +6,7 @@ priority: P1
 size: S
 lens: player-feel
 created: 2026-12-07
-pr: 620
+pr: 624
 by: critic
 ---
 

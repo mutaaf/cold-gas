@@ -1,6 +1,6 @@
 # Changelog
 
-2026-12-08 · #0451 · (#PR) The line above your score no longer says your verdict again in a judge's misspelling ("The Show sticked it") or in plain praise ("a stunning success"); you see what you flew instead.
+2026-12-08 · #0451 · (#624) The line above your score no longer says your verdict again in a judge's misspelling ("The Show sticked it") or in plain praise ("a stunning success"); you see what you flew instead.
 2026-12-08 · #0200 · (#622) Two of the Daily jumps ask for something again: the Show's gas day wants more than 26 % left (held from the tap, not let go and slid), and the Wall's stick day wants 94+, which a slide onto the amber dot brings and a miss off the mark now tells you. Nearly every careful flight met the old bars without choosing anything.
 2026-12-08 · #0451 · (#620) The line above your score names what you flew ("The Show · over the row") instead of a judge's "Successful stunt" or "Perfect execution", which only said again that it went well.
 2026-12-07 · #0053 · (#614) A Jump tapped on a phone's first load starts sooner: the title no longer freezes for seconds while the stage draws its first frame (it gets ready a step at a time behind the title), so the tap is answered at once ("Starting…") and the run starts about 1.7 s earlier on a slow phone.
