@@ -183,7 +183,7 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   await p2.goto('/coldgas/?gfx=low');
   await ready(p2);
   const gasCard = p2.locator('[data-title-extra] .xc-daily');
-  await expect(gasCard.locator('.xc-goal')).toHaveText('Clear the row with more than 25 % gas left', { useInnerText: true });
+  await expect(gasCard.locator('.xc-goal')).toHaveText('Clear the row with more than 26 % gas left', { useInnerText: true });
   const hint = gasCard.locator('[data-daily-hint]');
   await expect(hint).toHaveText('Hold the pad from the tap');
   expect(await hint.evaluate((e) => e.scrollWidth <= e.clientWidth + 0.5)).toBe(true);   // whole, not cut off with an ellipsis
@@ -207,7 +207,7 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
     for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   });
   const line = p2.locator('[data-daily-line]');
-  await expect(line).toHaveText('Daily: 24 % gas left, need 26 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+  await expect(line).toHaveText('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
   // 0136: a missed Daily (landed) is a daily-miss, and still daily-run for one release, never a daily-done.
   expect(await p2.evaluate(() => window.__coldgas.obs.payload().play)).toMatchObject({ 'daily-start': 1, 'daily-miss': 1, 'daily-run': 1 });
   expect((await p2.evaluate(() => window.__coldgas.obs.payload().play))['daily-done'] ?? 0).toBe(0);

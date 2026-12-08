@@ -7,12 +7,13 @@
 // table, tests/unit/daily-reach.test.js holds a 30 % floor): the Show and the Wall on one thumb (a phone, Assist, careful),
 // the Lineup on two thumbs (classic touch, Assist), Pro on the keys. Measured n 150, seed 12345:
 //   mark-show    within 3.5 m of the mark   44 %  (3 m was 11 %: the careful thumb's touchdowns sit at 3.0–3.7 m)
-//   gas-show     more than 25 % gas left    51 %  (see below)
-//   soft-wall    0.8 m/s or softer          57 %  · stick-wall 84+ 69 % (100 % before 0182) · ninety-show 90+ 69 %
+//   gas-show     more than 25 % gas left    51 %  (see below; 97 % after 0190, so 0200: more than 26 %, 63 %)
+//   soft-wall    0.8 m/s or softer          57 %  (89 % after 0190: 0452) · stick-wall 84+ 69 % (100 % before 0182 and
+//                after 0190, so 0200: 94+, 45 %) · ninety-show 90+ 69 %
 //   pro-wall     72+ on Pro or Advanced     43 %  on the Wall (85+ before 0182 counted the Wall's mark); it was on the Show, where 9 % of Pro flights score
 //                85+ and only 33 % clear the row and land clean at all (the row is Pro's hardest part), so no bar there
 //                is both a stretch and in reach
-//   skim-show    roofs by under 1.5 m       78 %  · scratch-show 100 %
+//   skim-show    roofs by under 1.5 m       78 %  · scratch-show 100 % (0452)
 //   roll-lineup  two turns, clean           51 %  (0198; a clean 360 was 150/150 on one thumb)
 //   mark-lineup  two turns within 4 m       35 %  (0198; within 7 m was 150/150; within 1.2 m of any landing, 5 %)
 // The gas bar (0134, then 0135): on one thumb the computer flies the push-off and the carry; what a thumb chooses is when
@@ -57,6 +58,12 @@ const r1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 // The Pro Wall's bar (0182, SIM_VERSION 31): the Wall's mark now counts, and Pro on the keys lands a median 9.3 m off it,
 // so 85+ fell from 43 % to 15 % of Pro flights (23/150). 72+ is met by the same 43 % (65/150) on the new scale.
 const PRO_WALL = 72;
+// 0200: the gas and stick bars, re-set on the careful one-thumb population after 0190 (scripts/daily-reach.mjs n 150, seed
+// 12345, on c34f51c): more than 25 % gas was met by 145/150 and 84+ on the Wall by 150/150. More than 26 % is 95/150 (63 %:
+// every thumb held from the tap lands with 32–33 %, the let-go thumbs split 26 / 27 %); 94+ is 67/150 (45 %: the thumbs
+// whose slide brought the Wall in inside 3.3 m; the bullseye's 2 m is the same on every course, courses.js pad.rings).
+const GAS = 26;
+const STICK = 94;
 // The Lineup's mark day (0198): two turns within this of the mark (m).
 const LINEUP_MARK = 4;
 // 0218: the same day by hand: one clean turn within this of the mark (m). Keys and a pad 5 m; two thumbs (classic touch,
@@ -71,8 +78,8 @@ export const OBJECTIVES = [
   { id: 'mark-show', course: 'show', goal: () => `Land within ${len(3.5, 1)} of the mark`,
     check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.padMiss <= 3.5 ? done() : miss(`${len(f.padMiss, 1)} off the mark`, true)),
     hint: aimHint },
-  { id: 'gas-show', course: 'show', goal: () => 'Clear the row with more than 25 % gas left',
-    check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.airPct > 25 ? done() : miss(`${f.airPct} % gas left, need 26 %`, true)),
+  { id: 'gas-show', course: 'show', goal: () => `Clear the row with more than ${GAS} % gas left`,
+    check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.airPct > GAS ? done() : miss(`${f.airPct} % gas left, need ${GAS + 1} %`, true)),
     hint: (ctx) => (thumbOn(ctx) ? 'hold the pad from the tap to the ground; letting go and then sliding costs gas'
       : `shorter ${coachWords(ctx).boost} bursts and one late ${ctx.tier === 'assist' ? coachWords(ctx).land : coachWords(ctx).lift}`),
     // The card's line is short enough to share the streak's row with its pips at 320 px; the countdown's tip says it whole.
@@ -102,8 +109,12 @@ export const OBJECTIVES = [
     check: (c, f) => (!cleanLineup(f) ? miss('no clean landing yet') : f.rotations >= 2 ? done() : turnsMiss(f)),
     hint: twiceHint, titleHint: twiceTitle, coach: twiceCoach,
     hand: () => ({ goal: () => 'Roll a full turn over the row and land clean', check: (c, f) => handTurn(f) || done() }) },
-  { id: 'stick-wall', course: 'wall', goal: () => 'Stick it: score 84+',
-    check: (c, f) => (c.total >= 84 && landed(f) ? done() : miss(`${r1(c.total)}, need 84`)) },
+  // 0200: 94+, the slide onto the dot (84+ was every careful thumb's: the computer sets the Wall down, 85 wherever it lands).
+  // A clean landing off the bullseye is what holds a careful flight under it, so that miss names the aim, as ninety's does.
+  { id: 'stick-wall', course: 'wall', goal: () => `Stick it: score ${STICK}+`,
+    check: (c, f) => (c.total >= STICK && landed(f) ? done()
+      : miss(`${r1(c.total)}, need ${STICK}`, landed(f) && f.padMiss > SHOW_MARK_RING && !(f.sink > 1.5) && !(f.tiltDeg > 15))),
+    hint: aimHint },
   { id: 'ninety-show', course: 'show', goal: () => 'Score 90 or more',
     // 0150: a clean flight off the mark is what holds a careful flight under 90 (one thumb with no slide: 85.7–86.0 at
     // 6 m; with the slide, 95.7 at 2.4 m), so that miss names the aim. A crash, a scrape on the row, a hard or tilted

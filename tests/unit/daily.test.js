@@ -127,8 +127,13 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4 }), 'lineup').ok).toBe(true);
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4.1 }), 'lineup')).toEqual({ ok: false, miss: '4.1 m off the mark', fix: true });
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 1, contact: true }), 'lineup').miss).toBe('no clean landing yet');
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 26 }), 'show').ok).toBe(true);
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 25 }), 'show')).toEqual({ ok: false, miss: '25 % gas left, need 26 %', fix: true });
+    // 0200: the gas bar at its edge, more than 26 % (it was 25 %: 145 of 150 careful thumbs met it).
+    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 27 }), 'show').ok).toBe(true);
+    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 26 }), 'show')).toEqual({ ok: false, miss: '26 % gas left, need 27 %', fix: true });
+    // 0200: the Wall's stick at its edge, 94+ (84+ was met by 150 of 150), on a clean landing.
+    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 94 }, 'wall').ok).toBe(true);
+    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall').miss).toBe('93.9, need 94');
+    expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 96 }, { crashed: true }), 'wall').ok).toBe(false);
   });
   afterEach(() => setUnits('us', { persist: false }));
 });
@@ -142,11 +147,11 @@ describe('what a miss can change (0139)', () => {
   const classic = { device: 'touch', scheme: 'classic', tier: 'assist', course: 'show' };
   const short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
   it('on one thumb, a gas miss names the pad and the hold, and what costs it', () => {
-    expect(missLine(gas, short, thumb)).toBe('Daily: 24 % gas left, need 26 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    expect(missLine(gas, short, thumb)).toBe('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
   });
   it('on keys or classic touch it names their own controls, never the pad', () => {
     const k = missLine(gas, short, keys), c = missLine(gas, short, classic), pro = missLine(gas, short, { ...keys, tier: 'pro' });
-    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 24 % gas left, need 26 % · shorter BOOST/); }
+    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 24 % gas left, need 27 % · shorter BOOST/); }
     expect(k).toContain('BOOST (F)'); expect(k).toContain('LAND (Shift)');
     expect(c).toContain('one late LAND'); expect(c).not.toContain('(');
     expect(pro).toContain('LIFT (Space)');
@@ -154,8 +159,8 @@ describe('what a miss can change (0139)', () => {
   it('a miss before the number ("land clean first") and the objectives with nothing to change keep "try again"', () => {
     expect(missLine(gas, gas.check({}, {}), thumb)).toBe('Daily: clear the row and land clean first — try again');
     const stick = byId('stick-wall');
-    expect(missLine(stick, stick.check({ total: 80 }, { jumped: true }), thumb)).toMatch(/need 84 — try again$/);
-    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 24 % gas left, need 26 % · shorter BOOST/);   // no ctx: no throw
+    expect(missLine(stick, stick.check({ total: 80 }, { jumped: true }), thumb)).toMatch(/need 94 — try again$/);
+    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 24 % gas left, need 27 % · shorter BOOST/);   // no ctx: no throw
   });
   it('the title card hints only on one thumb, only on the days that name a choice (gas, skim; the Lineup’s call, 0198)', () => {
     expect(titleHint(gas, thumb)).toBe('Hold the pad from the tap');
@@ -177,8 +182,8 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
   const skim = byId('skim-show'), ninety = byId('ninety-show'), mark = byId('mark-show');
   // The Show on one thumb as main.js flies it (thumb-lift.test.js's harness): hold up the curl, stop on the ledge, tap and
   // hold; `lift` ticks after the tap the thumb comes off (-1: never); `aim`: holding in the air, follow the sight's dot.
-  function flyThumb({ lift = -1, aim = false } = {}) {
-    const run = createRun('show'), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
+  function flyThumb({ lift = -1, aim = false, course = 'show' } = {}) {
+    const run = createRun(course), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
     let released = false, ledgeT = -1, tapT = -1, next = 0, want = null;
     th.down();
     while (run.phase !== 'done') {
@@ -192,7 +197,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
       if (aim && released && run.phase === 'air' && th.held) {
         if (run.tick >= next) {
           predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr);
-          markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA);
+          markOffset(c, pr, course, off, th.ref, th.refA, th.canA);
           want = { x: off.x, y: -off.y, at: run.tick + 60 };
           next = run.tick + 72;
         }
@@ -289,6 +294,24 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(ninety, ninety.check({ total: 72 }, { jumped: true, crossedRow: true, padMiss: 6, sink: 2.4 }), thumb)).toBe('Daily: 72.0, need 90 — try again');
     expect(missLine(mark, mark.check({}, {}), thumb)).toBe('Daily: no clean landing yet — try again');
   });
+
+  // 0200: the Wall's stick day asks for the slide too. 84+ was met by every careful thumb (150/150): the computer sets the
+  // Wall down at 0.8 m/s wherever it lands, so a thumb that only held the pad scored 85. 94+ is the careful thumbs who
+  // slid onto the dot and came in inside 3.3 m (67/150, scripts/daily-reach.mjs).
+  it('the Wall held from the tap and never slid misses the stick day, and the miss names the slide; slid onto the dot, it meets it', () => {
+    const stick = byId('stick-wall');
+    const wallHeld = scoreRun(flyThumb({ course: 'wall' }).t);
+    expect(wallHeld.facts.crashed).toBe(false);
+    const r = evaluate(stick, wallHeld, 'wall');
+    expect(r.ok, `${wallHeld.total} at ${wallHeld.facts.padMiss} m`).toBe(false);
+    expect(missLine(stick, r, thumb)).toBe(`Daily: ${wallHeld.total.toFixed(1)}, need 94 · hold the pad in the air and slide onto the amber dot, following it down`);
+    expect(missLine(stick, r, keys)).toContain(' · lean toward the pad (pitch or roll) above');
+    const wallAimed = scoreRun(flyThumb({ course: 'wall', aim: true }).t);
+    expect(evaluate(stick, wallAimed, 'wall').ok, `${wallAimed.total} at ${wallAimed.facts.padMiss} m`).toBe(true);
+    // A crash or a hard touchdown on the mark: the aim isn't what cost it.
+    expect(missLine(stick, stick.check({ total: 60 }, { jumped: true, crashed: true, padMiss: 9 }), thumb)).toBe('Daily: 60.0, need 94 — try again');
+    expect(missLine(stick, stick.check({ total: 90 }, { jumped: true, padMiss: 1 }), thumb)).toBe('Daily: 90.0, need 94 — try again');
+  }, 60000);
 
   it('flown as the aim hint says (held, following the amber dot down), one thumb meets ninety and lands nearer the mark', () => {
     const s = scoreRun(flyThumb({ aim: true }).t);

@@ -1,12 +1,12 @@
 ---
 id: 0200
 title: The Show's gas Daily and the Wall's stick Daily are met by almost every careful thumb since 0190
-status: proposed
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-11-11
-pr:
+pr: 999
 by: builder
 ---
 
@@ -58,3 +58,35 @@ Added criteria (the original two still stand):
 
 ## Scout 2026-11-19: hold, do not harden the Dailies yet
 Production 2026-11-18 (human sessions): 7 Daily-course misses, 0 met, and the runs overall landed 6 of 16 decided; real players are far below the modelled careful thumb this ticket calibrates against. Making a Daily harder before 0294 separates wrecks from misses would aim at the wrong population. Stays `proposed` until the daily-miss / daily-done counts are clean (0294) and show a met rate above ~70 % for landed runs.
+
+## Scout (2026-12-08): a third Daily has gone the same way
+`node scripts/daily-reach.mjs 60` on `main` (c34f51c): `scratch-show` ("Clear the row without a scratch") is met by 60/60
+(100 %), `gas-show` 58/60 (97 %), `stick-wall` 60/60 (100 %). Fold `scratch-show` into this ticket's re-set so the three
+sit in the 30-70 % band; today is one fewer Daily a careful thumb can miss.
+
+## Builder (2026-12-08): shipped the two bars a choice can move; the other two need a choice first (0452)
+Measured on `main` (d9f2435, `node scripts/daily-reach.mjs 150`, seed 12345, careful one-thumb population):
+
+| objective | before | after | bar |
+|---|---|---|---|
+| `gas-show` | 145/150, 97 % | **95/150, 63 %** | more than 25 % → **more than 26 %** gas left |
+| `stick-wall` | 150/150, 100 % | **67/150, 45 %** | 84+ → **94+** (a clean landing off the 2 m bullseye names the slide onto the dot) |
+| `scratch-show` | 150/150, 100 % | unchanged | no bar fixes it: every careful thumb's clean Show is undamaged (damagePct 0 on 150/150) |
+| `soft-wall` | 134/150, 89 % | unchanged | no bar fixes it: the computer sets the Wall down at 0.8 or 0.9 m/s for all 150 (rounded) |
+
+Every other objective is unchanged and between 31 % and 73 %.
+
+What met the criteria:
+- `gas-show` and `stick-wall` each sit in the 30–70 % band at n 150; `gas-show` is back in
+  `tests/unit/daily-reach.test.js`'s "some still short" list, and every objective now has a ceiling (n 40 sample, 0.8)
+  as well as the floor, so a sim change that turns a Daily into a gift goes red in its PR.
+- A Wall flight held from the tap and never slid (85.7, 6.6 m off) misses `stick-wall`, and the miss line names the slide
+  ("hold the pad in the air and slide onto the amber dot"; keys and classic touch: the lean). Slid onto the dot, it meets it.
+
+Where the criteria conflicted or no bar works (carried to 0452):
+- "A one-thumb Show flight held from Go and never slid meets neither `scratch-show` nor `gas-show`": held from the tap is
+  the flight that keeps the most gas (32–33 %, against 26–27 % let go), and it is the gas day's own hint. No gas bar both
+  sits in 30–70 % and fails it. The gas day's choice is the one its hint names: let go and then slide costs the day.
+- `scratch-show` and `soft-wall` measure what the one thumb doesn't choose (damage on a clean Show, the computer's set-down
+  rate), so they stay gifts until each asks for a choice. `tests/unit/daily-reach.test.js` lists them as GIFTS, asserted still
+  over the ceiling, so the list is emptied when 0452 ships.
