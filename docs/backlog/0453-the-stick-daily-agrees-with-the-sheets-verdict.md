@@ -1,12 +1,12 @@
 ---
 id: 0453
 title: The Wall's "Stick it" Daily never tells a flight the sheet called "Stuck it" or "Perfect 10" that it missed
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-08
-pr:
+pr: 630
 by: critic
 ---
 
@@ -43,14 +43,14 @@ Make the Daily and the verdict agree, in `src/daily.js`, and mirror it in
 Keep the stick-miss fix line (the slide onto the amber dot) on the flights it fits.
 
 ## Acceptance criteria
-- [ ] On the n 150 thumb Wall population (seed 12345), **0** flights have a sheet verdict that the Daily's goal words
+- [x] On the n 150 thumb Wall population (seed 12345), **0** flights have a sheet verdict that the Daily's goal words
       contradict. A verdict of "Stuck it" or "Perfect 10" never sits over a missed goal that says "stick" or "perfect".
       A unit test asserts this over the population or a seeded sample, as `daily-reach.test.js` does.
-- [ ] `daily-reach` n 150: the day is met by 30–70 % (it's 45 % now), and the ceiling in
+- [x] `daily-reach` n 150: the day is met by 30–70 % (it's 45 % now), and the ceiling in
       `tests/unit/daily-reach.test.js` holds.
-- [ ] The title card, the countdown tip and the results line fit at 390×844 touch and at 320 px wide (screenshots).
+- [x] The title card, the countdown tip and the results line fit at 390×844 touch and at 320 px wide (screenshots).
       The 1280×720 keyboard line reads the same.
-- [ ] The iOS client's Daily matches (`Daily.swift`; `npm run vectors` is clean if it's covered).
+- [x] The iOS client's Daily matches (`Daily.swift`; `npm run vectors` is clean if it's covered).
 
 ## Test plan
 - `tests/unit/daily.test.js`: on a Wall card at 91.7 "Stuck it" and at 93.7 "Perfect 10", the day's goal and miss line
