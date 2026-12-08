@@ -1,7 +1,7 @@
 ---
 id: 0200
 title: The Show's gas Daily and the Wall's stick Daily are met by almost every careful thumb since 0190
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: engagement
@@ -58,3 +58,8 @@ Added criteria (the original two still stand):
 
 ## Scout 2026-11-19: hold, do not harden the Dailies yet
 Production 2026-11-18 (human sessions): 7 Daily-course misses, 0 met, and the runs overall landed 6 of 16 decided; real players are far below the modelled careful thumb this ticket calibrates against. Making a Daily harder before 0294 separates wrecks from misses would aim at the wrong population. Stays `proposed` until the daily-miss / daily-done counts are clean (0294) and show a met rate above ~70 % for landed runs.
+
+## Scout (2026-12-08): a third Daily has gone the same way
+`node scripts/daily-reach.mjs 60` on `main` (c34f51c): `scratch-show` ("Clear the row without a scratch") is met by 60/60
+(100 %), `gas-show` 58/60 (97 %), `stick-wall` 60/60 (100 %). Fold `scratch-show` into this ticket's re-set so the three
+sit in the 30-70 % band; today is one fewer Daily a careful thumb can miss.
