@@ -50,9 +50,9 @@ describe('the daily objective', () => {
     const pins = ['2026-10-30', '2026-10-31', '2026-11-01', '2027-01-01'].map((k) => objectiveFor(Date.parse(`${k}T12:00:00Z`)).id);
     expect(pins).toMatchInlineSnapshot(`
       [
-        "soft-wall",
+        "hang-wall",
         "roll-lineup",
-        "soft-wall",
+        "hang-wall",
         "stick-wall",
       ]
     `);
@@ -88,7 +88,7 @@ describe('the daily, judged from real runs', () => {
   it('counts only on the objective’s course', () => {
     expect(evaluate(byId('mark-show'), cards.wall, 'wall')).toBeNull();
     expect(evaluate(byId('pro-wall'), { ...cards.show, tier: 'pro' }, 'show')).toBeNull();
-    expect(evaluate(byId('soft-wall'), cards.show, 'show')).toBeNull();
+    expect(evaluate(byId('hang-wall'), cards.show, 'show')).toBeNull();
   });
 
   it('the reference flights complete what a clean, precise Assist flight should', () => {
@@ -96,8 +96,8 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('mark-show'), cards.show, 'show')).toEqual({ ok: true, miss: '' });
     expect(evaluate(byId('gas-show'), cards.show, 'show').ok).toBe(true);
     expect(evaluate(byId('ninety-show'), cards.show, 'show').ok).toBe(true);
-    expect(evaluate(byId('scratch-show'), cards.show, 'show').ok).toBe(true);
-    expect(evaluate(byId('soft-wall'), cards.wall, 'wall').ok).toBe(true);
+    // 0452: the reference is the computer's flight held from the tap: it carries the roofs by 5.1 m, so it doesn't skim.
+    expect(evaluate(byId('skim-mark-show'), cards.show, 'show')).toEqual({ ok: false, miss: 'cleared by 16.7 ft', fix: true });
     expect(evaluate(byId('stick-wall'), cards.wall, 'wall').ok).toBe(true);
     // 0198: the Lineup's days ask for two turns; its reference flies the reveal's one.
     expect(cards.lineup.facts.rotations).toBe(1);
@@ -169,7 +169,7 @@ describe('what a miss can change (0139)', () => {
     expect(titleHint(gas, thumb, true)).toBe('Hold the pad from the tap to the ground');   // the countdown's tip
     expect(titleHint(gas, keys)).toBe('');
     expect(titleHint(gas, classic)).toBe('');
-    for (const o of OBJECTIVES.filter((x) => x !== gas && !['skim-show', 'roll-lineup', 'mark-lineup'].includes(x.id))) expect(titleHint(o, thumb)).toBe('');
+    for (const o of OBJECTIVES.filter((x) => x !== gas && !['skim-show', 'roll-lineup', 'mark-lineup', 'hang-wall', 'skim-mark-show'].includes(x.id))) expect(titleHint(o, thumb)).toBe('');
   });
 });
 
@@ -184,7 +184,8 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
   const skim = byId('skim-show'), ninety = byId('ninety-show'), mark = byId('mark-show');
   // The Show on one thumb as main.js flies it (thumb-lift.test.js's harness): hold up the curl, stop on the ledge, tap and
   // hold; `lift` ticks after the tap the thumb comes off (-1: never); `aim`: holding in the air, follow the sight's dot.
-  function flyThumb({ lift = -1, aim = false, course = 'show' } = {}) {
+  // 0452: `wait` ticks on the ledge before the tap; `again` ticks after the tap a lifted thumb presses again (-1: never).
+  function flyThumb({ lift = -1, aim = false, course = 'show', wait = 120, again = -1 } = {}) {
     const run = createRun(course), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
     let released = false, ledgeT = -1, tapT = -1, next = 0, want = null;
     th.down();
@@ -192,9 +193,10 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
       const c = run.car, inp = newInput();
       if (tapT < 0 && thumbStage(run, released) === 'ledge' && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) {
         if (ledgeT < 0) { ledgeT = run.tick; th.up(); }
-        if (run.tick === ledgeT + 120) { th.down(); tapT = run.tick; }
+        if (run.tick === ledgeT + wait) { th.down(); tapT = run.tick; }
       }
       if (tapT > 0 && lift >= 0 && run.tick === tapT + lift) th.up();
+      if (tapT > 0 && again >= 0 && run.tick === tapT + again) th.down();
       // "slide onto the amber dot, following it down": on the dot a reaction late, re-read every 0.3 s.
       if (aim && released && run.phase === 'air' && th.held) {
         if (run.tick >= next) {
@@ -334,6 +336,64 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     }
     // Every device has the mark (the amber dot is only the thumb's sight; keys and a pad walk a marker onto the rings).
     for (const ctx of [thumb, keys]) expect(goalOf(stick, ctx)).toBe('Land on the mark: score 94+');
+  });
+
+  // 0452: the Show's scratch day and the Wall's soft day were met by every careful thumb (a clean flight over the row is
+  // undamaged; LAND sets the Wall down at 0.8–0.9 m/s wherever the thumb is). Their replacements ask for a choice: the Show's
+  // let-go and slide (skim the roofs and land on the mark), the Wall's wait on the ledge (hang upside down 7 s).
+  it('0452: held from the tap and never slid, one thumb misses the skim-and-mark day and the hang day, each miss naming the choice', () => {
+    const sm = byId('skim-mark-show'), hang = byId('hang-wall');
+    const r = evaluate(sm, held, 'show');
+    expect(r.ok).toBe(false);
+    expect(missLine(sm, r, thumb)).toMatch(/^Daily: cleared by 14\.\d ft · let go of the pad right after the tap, then press again as it falls and slide onto the amber dot$/);
+    expect(dailyCoach(sm, r, thumb)).toBe('For the Daily: let go of the pad right after the tap, then press again as it falls');
+    // The Wall, tapped as soon as it stops on the ledge (0.2 s) and held to the ground, never slid.
+    const wall = scoreRun(flyThumb({ course: 'wall', wait: 48 }).t);
+    expect(wall.facts.crashed).toBe(false);
+    const h = evaluate(hang, wall, 'wall');
+    expect(h.ok, `${wall.facts.invertedS} s`).toBe(false);
+    expect(missLine(hang, h, thumb)).toBe(`Daily: ${wall.facts.invertedS.toFixed(1)} s upside down, need 7 s · wait a second or two on the ledge before you tap`);
+    for (const line of [missLine(sm, r, thumb), missLine(hang, h, thumb)]) expect(line).not.toMatch(/try again/);
+  }, 60000);
+
+  it('0452: flown as the hints say, one thumb meets both: let go, press again and slide; wait two seconds on the ledge', () => {
+    const sm = byId('skim-mark-show'), hang = byId('hang-wall');
+    // Let go 0.2 s after the tap and pressed again 1.25 s after it, as it falls (sooner, at 0.65 s, it is carried high again).
+    const s = scoreRun(flyThumb({ lift: 48, again: 300, aim: true }).t);
+    expect(evaluate(sm, s, 'show').ok, `cleared by ${s.facts.clearance} m, ${s.facts.padMiss} m off`).toBe(true);
+    // Let go and never slid (pressed again, held still): over the roofs low, but off the mark: the miss names the slide.
+    const still = scoreRun(flyThumb({ lift: 48, again: 300 }).t);
+    const r = evaluate(sm, still, 'show');
+    expect(still.facts.clearance).toBeLessThan(2);
+    expect(r.ok, `${still.facts.padMiss} m off`).toBe(false);
+    expect(missLine(sm, r, thumb)).toMatch(/off the mark · hold the pad in the air and slide onto the amber dot/);
+    expect(dailyCoach(sm, r, thumb)).toBe('');   // the aim's miss keeps the coach's own line (it teaches the slide)
+    const w = scoreRun(flyThumb({ course: 'wall', wait: 480 }).t);
+    expect(evaluate(hang, w, 'wall').ok, `${w.facts.invertedS} s`).toBe(true);
+  }, 120000);
+
+  it('0452: keys and classic touch get their own words; the title hints are one thumb\'s only', () => {
+    const sm = byId('skim-mark-show'), hang = byId('hang-wall');
+    const skimMiss = sm.check({}, { jumped: true, crossedRow: true, clearance: 4.5, padMiss: 1 });
+    const aimMiss = sm.check({}, { jumped: true, crossedRow: true, clearance: 1.4, padMiss: 5.3 });
+    const hangMiss = hang.check({}, { jumped: true, invertedS: 6.04 });
+    expect(hangMiss).toEqual({ ok: false, miss: '6.0 s upside down, need 7 s', fix: true });
+    expect(hang.check({}, { jumped: true, invertedS: 7 }).ok).toBe(true);
+    expect(hang.check({}, { jumped: true, crashed: true, invertedS: 9 })).toEqual({ ok: false, miss: 'no clean landing yet' });
+    expect(sm.check({}, { jumped: true, crossedRow: true, clearance: 1.9, padMiss: 2 }).ok).toBe(true);
+    expect(sm.check({}, { jumped: true, crossedRow: true, clearance: 2, padMiss: 1 }).ok).toBe(false);
+    expect(sm.check({}, { jumped: true, crossedRow: true, contact: true, clearance: 0, padMiss: 1 }).miss).toBe('clear the row and land clean first');
+    expect(missLine(hang, hangMiss, keys)).toBe('Daily: 6.0 s upside down, need 7 s · wait a second or two on the ledge before RELEASE (Space)');
+    expect(missLine(hang, hangMiss, classic)).toBe('Daily: 6.0 s upside down, need 7 s · wait a second or two on the ledge before RELEASE');
+    expect(missLine(sm, skimMiss, keys)).toMatch(/^Daily: cleared by 14\.8 ft · one short BOOST \(F\) burst/);
+    expect(missLine(sm, aimMiss, keys)).toContain('17.4 ft off the mark · lean toward the pad (pitch or roll) above');
+    expect(missLine(sm, aimMiss, thumb)).toBe('Daily: 17.4 ft off the mark · hold the pad in the air and slide onto the amber dot, following it down');
+    for (const o of [sm, hang]) { expect(titleHint(o, keys)).toBe(''); expect(titleHint(o, classic)).toBe(''); }
+    expect(titleHint(sm, thumb)).toBe('Let go, then onto the dot');
+    expect(titleHint(hang, thumb)).toBe('Wait on the ledge, then tap');
+    expect(titleHint(hang, thumb, true)).toBe('Wait a second or two on the ledge before you tap');
+    expect(sm.goal()).toBe('Skim the roofs under 6.6 ft, land within 6.6 ft of the mark');
+    expect(hang.goal()).toBe('Hang upside down 7 s, then land clean');
   });
 
   it('flown as the aim hint says (held, following the amber dot down), one thumb meets ninety and lands nearer the mark', () => {

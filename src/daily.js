@@ -8,12 +8,12 @@
 // the Lineup on two thumbs (classic touch, Assist), Pro on the keys. Measured n 150, seed 12345:
 //   mark-show    within 3.5 m of the mark   44 %  (3 m was 11 %: the careful thumb's touchdowns sit at 3.0–3.7 m)
 //   gas-show     more than 25 % gas left    51 %  (see below; 97 % after 0190, so 0200: more than 26 %, 63 %)
-//   soft-wall    0.8 m/s or softer          57 %  (89 % after 0190: 0452) · stick-wall 84+ 69 % (100 % before 0182 and
+//   hang-wall    upside down 7 s, clean     41 %  (0452; it was soft-wall, 0.8 m/s or softer: 89 % after 0190) · stick-wall 84+ 69 % (100 % before 0182 and
 //                after 0190, so 0200: 94+, 45 %) · ninety-show 90+ 69 %
 //   pro-wall     72+ on Pro or Advanced     43 %  on the Wall (85+ before 0182 counted the Wall's mark); it was on the Show, where 9 % of Pro flights score
 //                85+ and only 33 % clear the row and land clean at all (the row is Pro's hardest part), so no bar there
 //                is both a stretch and in reach
-//   skim-show    roofs by under 1.5 m       78 %  · scratch-show 100 % (0452)
+//   skim-show    roofs by under 1.5 m       78 %  · skim-mark-show under 2 m and within 2 m 51 % (0452; it was scratch-show, 100 %)
 //   roll-lineup  two turns, clean           51 %  (0198; a clean 360 was 150/150 on one thumb)
 //   mark-lineup  two turns within 4 m       35 %  (0198; within 7 m was 150/150; within 1.2 m of any landing, 5 %)
 // The gas bar (0134, then 0135): on one thumb the computer flies the push-off and the carry; what a thumb chooses is when
@@ -64,6 +64,10 @@ const PRO_WALL = 72;
 // whose slide brought the Wall in inside 3.3 m; the bullseye's 2 m is the same on every course, courses.js pad.rings).
 const GAS = 26;
 const STICK = 94;
+// 0452: the Wall's hang day, upside down at least this long (s); the Show's skim-and-mark day, under this over the roofs and
+// within it of the mark (m: the 2 m bullseye, SHOW_MARK_RING).
+const HANG = 7;
+const SKIM_MARK = SHOW_MARK_RING;
 // The Lineup's mark day (0198): two turns within this of the mark (m).
 const LINEUP_MARK = 4;
 // 0218: the same day by hand: one clean turn within this of the mark (m). Keys and a pad 5 m; two thumbs (classic touch,
@@ -84,8 +88,14 @@ export const OBJECTIVES = [
       : `shorter ${coachWords(ctx).boost} bursts and one late ${ctx.tier === 'assist' ? coachWords(ctx).land : coachWords(ctx).lift}`),
     // The card's line is short enough to share the streak's row with its pips at 320 px; the countdown's tip says it whole.
     titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Hold the pad from the tap to the ground' : 'Hold the pad from the tap') },
-  { id: 'soft-wall', course: 'wall', goal: () => `Touch down at ${rate(0.8)} or softer`,
-    check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.sink <= 0.8 ? done() : miss(`touched down at ${rate(f.sink)}`)) },
+  // 0452: the hang, the Wall's choice a thumb makes. The soft day before it ("0.8 m/s or softer") was the computer's: LAND
+  // sets the Wall down at 0.8 or 0.9 m/s wherever the thumb is (134/150 met it, nobody chose anything). How long the car
+  // hangs upside down is the thumb's: the wait on the ledge before the tap. The careful thumbs' three waits hang 5.8–6.1 s
+  // (0.2 s), 6.4–6.7 s (0.8 s) and 7.6–7.9 s (2 s): 7 s sits in the gap, and a thumb that taps as soon as it stops misses.
+  { id: 'hang-wall', course: 'wall', goal: () => `Hang upside down ${HANG} s, then land clean`,
+    check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.invertedS >= HANG ? done() : miss(`${r1(f.invertedS)} s upside down, need ${HANG} s`, true)),
+    hint: (ctx) => `wait a second or two on the ledge before ${thumbOn(ctx) ? 'you tap' : coachWords(ctx).release}`,
+    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Wait a second or two on the ledge before you tap' : 'Wait on the ledge, then tap') },
   { id: 'pro-wall', course: 'wall', tier: 'pro', goal: () => `Score ${PRO_WALL}+ on Pro or Advanced`,
     check: (c) => (c.tier === 'assist' ? miss('fly it on Pro or Advanced') : c.total >= PRO_WALL ? done() : miss(`${r1(c.total)}, need ${PRO_WALL}`)) },
   { id: 'skim-show', course: 'show', goal: () => `Clear the roofs by under ${len(1.5, 1)} and land clean`,
@@ -140,8 +150,21 @@ export const OBJECTIVES = [
       return { goal: () => `Roll a full turn and land within ${len(m)} of the mark`,
         check: (c, f) => handTurn(f) || (f.padMiss <= m ? done() : miss(`${len(f.padMiss, 1)} off the mark`, true)) };
     } },
-  { id: 'scratch-show', course: 'show', goal: () => 'Clear the row without a scratch',
-    check: (c, f) => (cleanOver(f) && (f.damagePct ?? 0) === 0 ? done() : !cleanOver(f) ? miss('clear the row and land clean first') : miss(`${f.damagePct} % damage`)) },
+  // 0452: two choices in one flight. The scratch day before it ("clear the row without a scratch") was every careful thumb's
+  // (150/150: a clean flight over the row is undamaged; a scratch comes only with contact, which already fails "clear the
+  // row"). Skimming is letting go right after the tap (held, the computer carries the car 4.5 m over the roofs; let go, 1.3–1.5
+  // m), and the mark is the slide onto the amber dot once the thumb presses again: so the thumb that held from the tap, and
+  // the one that let go and never slid, both miss. Each miss names its own choice (`aim`: the slide's).
+  { id: 'skim-mark-show', course: 'show', goal: () => `Skim the roofs under ${len(SKIM_MARK, 1)}, land within ${len(SKIM_MARK, 1)} of the mark`,
+    check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first')
+      : !(f.clearance < SKIM_MARK) ? miss(`cleared by ${len(f.clearance, 1)}`, true)
+        : f.padMiss <= SKIM_MARK ? done() : { ok: false, miss: `${len(f.padMiss, 1)} off the mark`, fix: true, aim: true }),
+    hint: (ctx, r) => (r?.aim ? aimHint(ctx) : thumbOn(ctx) ? 'let go of the pad right after the tap, then press again as it falls and slide onto the amber dot'
+      : `one short ${coachWords(ctx).boost} burst, not to the cue, and ${ctx.tier === 'assist' ? coachWords(ctx).land : coachWords(ctx).lift} late, once you’re low over the pad`),
+    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Let go right after the tap, then press again onto the amber dot' : 'Let go, then onto the dot'),
+    // Held from the tap, the sheet's NEXT RUN line would teach the hold; on a skim miss it says the let-go instead (as skim's).
+    coach: (ctx, r) => (thumbOn(ctx) && !r?.aim ? 'For the Daily: let go of the pad right after the tap, then press again as it falls' : ''),
+    swapHold: true },
 ];
 function done() { return { ok: true, miss: '' }; }
 // `fix`: the miss is the objective's own number, so its hint (what to change) applies; not a "land clean first".
