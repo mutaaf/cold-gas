@@ -317,6 +317,24 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(stick, stick.check({ total: 80 }, { jumped: true, padMiss: 5, tiltDeg: 20 }), thumb)).toBe('Daily: 80.0, need 94 — try again');
   }, 60000);
 
+  // 0453: the sheet's verdict says "Stuck it" from 84 and "Perfect 10" from 92 inside the Wall's 4 m ring (src/sim/judge.js),
+  // so a 94+ day can't call itself sticking: 83 of 150 careful thumbs were told "Stuck it" over a Daily line that said they
+  // hadn't. The day keeps its 94 (45 %: the slide onto the dot) and names what it measures.
+  it('the Wall\'s 94+ day never calls a flight the sheet says stuck, or perfect, unstuck (0453)', () => {
+    const stick = byId('stick-wall');
+    const VERDICT_WORDS = /\bstick|\bstuck|perfect/i;
+    for (const [total, verdict, padMiss] of [[91.7, 'Stuck it', 3.1], [93.7, 'Perfect 10', 2.4], [88, 'Stuck it', 6]]) {
+      const r = evaluate(stick, { course: 'wall', tier: 'assist', total, verdict, facts: { jumped: true, crashed: false, padMiss, sink: 0.8, tiltDeg: 2 } }, 'wall');
+      expect(r.ok, `${verdict} ${total}`).toBe(false);
+      for (const ctx of [thumb, keys]) {
+        expect(goalOf(stick, ctx), `${verdict} ${total}`).not.toMatch(VERDICT_WORDS);
+        expect(missLine(stick, r, ctx), `${verdict} ${total}`).not.toMatch(VERDICT_WORDS);
+        expect(titleHint(stick, ctx, true)).not.toMatch(VERDICT_WORDS);
+      }
+    }
+    expect(goalOf(stick, thumb)).toBe('Land on the dot: score 94+');
+  });
+
   it('flown as the aim hint says (held, following the amber dot down), one thumb meets ninety and lands nearer the mark', () => {
     const s = scoreRun(flyThumb({ aim: true }).t);
     expect(s.facts.crashed).toBe(false);

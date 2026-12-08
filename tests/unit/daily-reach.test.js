@@ -3,8 +3,8 @@
 // population (n 40, seed 12345) flies every objective's course; each objective must be met by at least 30 % of it.
 // scripts/daily-reach.mjs prints the full table (n 150).
 import { describe, it, expect, beforeAll } from 'vitest';
-import { reach, populationOf, HAND } from '../../scripts/lib/daily-reach.mjs';
-import { OBJECTIVES } from '../../src/daily.js';
+import { reach, populationOf, HAND, cards } from '../../scripts/lib/daily-reach.mjs';
+import { OBJECTIVES, evaluate, goalOf, missLine } from '../../src/daily.js';
 
 const FLOOR = 0.3;
 
@@ -55,5 +55,32 @@ describe('the Daily is in reach (0135)', () => {
     // The gifts are still gifts (when one stops being one, take it off the list and let the ceiling hold it).
     for (const id of GIFTS) expect(rows.find((r) => r.id === id).share, id).toBeGreaterThan(CEILING);
     for (const id of ['gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
+  });
+});
+
+// 0453: a Daily never contradicts the sheet's verdict. "Stuck it" (84+) and "Perfect 10" (92+, inside the Wall's 4 m ring)
+// are the sheet's words (src/sim/judge.js); a day whose bar sits above them can't say "stick" or "perfect" in its goal or
+// its miss, or a flight the sheet calls stuck is told it didn't stick it (83 of 150 careful thumbs on the Wall, 0200's day).
+describe('the Daily agrees with the sheet\'s verdict (0453)', () => {
+  const VERDICT_WORDS = /\bstick|\bstuck|perfect/i;
+  const ctx = { device: 'touch', scheme: 'thumb', tier: 'assist' };
+  let wall;
+  beforeAll(() => { wall = cards('thumb', 'wall', 40, 12345); }, 120_000);
+
+  it('on the careful one-thumb Wall, no flight the sheet calls stuck or perfect misses a Daily that says it', () => {
+    const contradicted = [];
+    let praised = 0;
+    for (const o of OBJECTIVES.filter((x) => x.course === 'wall')) {
+      for (const c of wall) {
+        if (!/^(Stuck it|Perfect 10)$/.test(c.verdict)) continue;
+        praised++;
+        const r = evaluate(o, c, 'wall', ctx);
+        if (r.ok) continue;
+        const words = `${goalOf(o, ctx)} · ${missLine(o, r, ctx)}`;
+        if (VERDICT_WORDS.test(words)) contradicted.push(`${o.id}: ${c.verdict} ${c.total} → ${words}`);
+      }
+    }
+    expect(praised).toBeGreaterThan(0);
+    expect(contradicted).toEqual([]);
   });
 });
