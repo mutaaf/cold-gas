@@ -1866,17 +1866,20 @@ function retry() {
   if (S.drill) return retryDrill();
   afterResults(() => startRun('jump', true));
 }
-function goHome() {
+// 0303: `fromCard` is a Home pressed on the results (the sheet, the replay's peek, the theatre's own row, H): it counts
+// `card-home` once the page really leaves, only after a landed Jump. The HUD's quick Home and the pause sheet never count.
+function goHome(fromCard = false) {
   settleBeat();
   // An unposted board jump on the sheet (or under the theatre): asked once, inline, before it's thrown away.
-  if ((S.mode === 'results' || S.mode === 'replay') && poster?.confirmLeave(goHome)) return;
+  if ((S.mode === 'results' || S.mode === 'replay') && poster?.confirmLeave(() => goHome(fromCard))) return;
+  if (fromCard && cardLanded()) obs.play('card-home');
   S.paused = false; ui.show('pause', false); afterResults(toTitle);
 }
 // Delegated: the judges' theatre builds its own Retry / Home / Rookie mode buttons after load.
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-again], [data-home], [data-rookie-go]');
   if (!b) return;
-  if (b.hasAttribute('data-rookie-go')) goRookie(); else if (b.hasAttribute('data-again')) retry(); else goHome();
+  if (b.hasAttribute('data-rookie-go')) goRookie(); else if (b.hasAttribute('data-again')) retry(); else goHome(!!b.closest('.results, .th-quick'));
 });
 // 0257: after a landing the sheet leads with the next jump (the next event in the Show → Wall → Lineup order), then
 // "Beat <score>" (Retry, with the score to beat: this run or the best before it, whichever is higher), then Share; a
@@ -1885,6 +1888,8 @@ const nextBtn = document.querySelector('[data-next]'), againLabel = document.que
 const retryBtn = document.querySelector('.top-actions-row [data-again]');
 const NEXT_COURSE = { show: 'wall', wall: 'lineup', lineup: 'show' };
 const landedCard = (card) => !!card?.facts?.jumped && !isCrash(card);
+// 0303: the results of the player's own landed Jump are on screen (not a drill's, the reference's or a wreck's).
+const cardLanded = () => (S.mode === 'results' || S.mode === 'replay') && S.runKind === 'jump' && !S.drill && !S.autopilot && landedCard(S.card);
 function syncNext(run, card) {
   const own = !!run && !!card && S.runKind === 'jump' && !S.drill && !S.autopilot;
   const landed = own && landedCard(card);
@@ -1910,6 +1915,7 @@ function syncNext(run, card) {
 function goNext() {
   const next = S.next;
   if (!next || (S.mode !== 'results' && S.mode !== 'replay')) return;
+  if (cardLanded()) obs.play('card-next');   // 0303 (S.next is only ever set on a landed card; the check keeps it honest)
   afterResults(() => { toTitle(); selectCourse(next); startRun('jump'); });
 }
 nextBtn.addEventListener('click', goNext);
@@ -2304,7 +2310,7 @@ addEventListener('keydown', (e) => {
     if (poster?.leaveOpen()) poster.hideLeave(); else theatreMod?.dockCall();
     return;
   }
-  if (inRun && e.code === 'KeyH') { e.preventDefault(); goHome(); return; }
+  if (inRun && e.code === 'KeyH') { e.preventDefault(); goHome(S.mode === 'results' || S.mode === 'replay'); return; }
   if (!S.drill) return;
   if (e.code === 'KeyR' && (S.mode === 'live' || S.mode === 'results')) retryDrill();
   if (e.code === 'KeyT' && S.mode === 'live') slowBtn.click();

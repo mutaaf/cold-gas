@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-08 · #0303 · (#631) Nothing you see changes: the game now counts (numbers only) whether a player who just landed pressed Next jump or Home on the results card, so we can tell who keeps flying from who leaves.
 2026-12-08 · #0453 · (#630) The Wall's stick Daily now reads "Land on the mark: score 94+". Same bar, but it no longer tells a flight the judges called "Stuck it" or "Perfect 10" that it didn't stick it.
 2026-12-08 · #0451 · (#624) The line above your score no longer says your verdict again in a judge's misspelling ("The Show sticked it") or in plain praise ("a stunning success"); you see what you flew instead.
 2026-12-08 · #0200 · (#622) Two of the Daily jumps ask for something again: the Show's gas day wants more than 26 % left (held from the tap, not let go and slid), and the Wall's stick day wants 94+, which a slide onto the amber dot brings and a miss off the mark now tells you. Nearly every careful flight met the old bars without choosing anything.
