@@ -1,0 +1,25 @@
+// Critic 2026-12-08 21:40: the sim alone, no browser. A keyboard player holds Space (inp.lift = 1) from Go and nothing else,
+// on each course, Assist off and on. Logs peak height, the tick it's reached, the phase there, peak g, N2 used, whether
+// the run ever leaves 'drive' and ends, and the card. Deterministic (fixed 240 Hz).
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const course of ['show', 'wall', 'lineup']) for (const assist of [0, 1]) for (const thr of [0, 1]) {
+  const run = createRun(course); let peak = { y: 0 }, phases = new Set(), gMax = 0, ticks = 0, lastV = null;
+  while (run.phase !== 'done' && ticks < 240 * 120) {
+    const inp = newInput(); inp.lift = 1; inp.assist = assist; inp.throttle = thr; stepRun(run, inp); ticks++;
+    const c = run.car; phases.add(run.phase);
+    if (c.pos.y > peak.y) peak = { y: +c.pos.y.toFixed(1), t: +(ticks / 240).toFixed(2), phase: run.phase, z: +c.pos.z.toFixed(1) };
+    if (lastV) gMax = Math.max(gMax, Math.abs(c.vel.y - lastV) * 240 / 9.81 + 0); lastV = c.vel.y;
+  }
+  let card = null; try { card = run.phase === 'done' ? scoreRun(run.t, { assist: !!assist }) : null; } catch (e) { card = { err: e.message }; }
+  console.log(JSON.stringify({ course, assist, throttle: thr, peak, phases: [...phases], ended: run.phase === 'done', simS: +(ticks / 240).toFixed(1),
+    n2UsedKg: run.t?.gasUsed ?? run.t?.n2Used ?? null, verdict: card?.verdict ?? card?.err ?? null, total: card?.total ?? null }));
+}
+// Part 2: what the sheet's coach tells that player (Show, Assist on, Space only), and the impact.
+import { coach } from '/home/user/cold-gas/src/sim/coach.js';
+{ const run = createRun('show'); let vMin = 0; while (run.phase !== 'done') { const i = newInput(); i.lift = 1; i.assist = 1; stepRun(run, i); vMin = Math.min(vMin, run.car.vel.y); }
+  const card = scoreRun(run.t, { assist: true });
+  console.log('coach', JSON.stringify({ verdict: card.verdict, total: card.total, worstFallMs: +vMin.toFixed(1), coach: coach(run.inputLog, 'show', card) }).slice(0, 1200)); }

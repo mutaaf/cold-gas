@@ -1,0 +1,30 @@
+{"ms":797,"mode":"live","phase":"drive","y":0.5,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":6249,"mode":"live","phase":"drive","y":7,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":10789,"mode":"live","phase":"drive","y":24,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":14782,"mode":"live","phase":"drive","y":47.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":18471,"mode":"live","phase":"drive","y":72.7,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":22111,"mode":"live","phase":"drive","y":97.2,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":25560,"mode":"live","phase":"drive","y":119.6,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":28549,"mode":"live","phase":"drive","y":138.8,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":31590,"mode":"live","phase":"drive","y":154.3,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":34739,"mode":"live","phase":"drive","y":165.9,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":37705,"mode":"live","phase":"drive","y":173.3,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":40770,"mode":"live","phase":"drive","y":176.3,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":44017,"mode":"live","phase":"drive","y":174.9,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":47277,"mode":"live","phase":"drive","y":168.9,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":50338,"mode":"live","phase":"drive","y":158.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":53479,"mode":"live","phase":"drive","y":143.2,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":56575,"mode":"live","phase":"drive","y":123.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":59632,"mode":"live","phase":"drive","y":99,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":63159,"mode":"live","phase":"drive","y":70,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":66603,"mode":"live","phase":"drive","y":36.5,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":72500,"mode":"live","phase":"drive","y":0.2,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":78831,"mode":"live","phase":"drive","y":1.8,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":84904,"mode":"live","phase":"drive","y":2.5,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":90263,"mode":"live","phase":"drive","y":3.6,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":96259,"mode":"live","phase":"drive","y":1.8,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":102236,"mode":"live","phase":"drive","y":1.2,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":109294,"mode":"live","phase":"drive","y":0.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+{"ms":115497,"mode":"live","phase":"drive","y":0.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+sheet {"text":" The panel Stuck it 0.0/ 100 Retry RNext drillAll drills Run 1 Next run AssistOnrolls you out, levels and brakes Next jumpThe WallN RetryR Share Replay HomeH Initials Post Change Rookie modeeasier car · auto-land Three crashes in a row. Easy driving and Assist flying land it for you; switch back in Controls. Undo Ready for Pro? ×1.08 MoreWhat happened · the judges · post What happened Watch an ad · ask the panel again / 100 Retry Home Scores ","card":null}
+errs []
