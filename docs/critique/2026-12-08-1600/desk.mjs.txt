@@ -1,0 +1,49 @@
+// Critic 2026-12-08 16:00: 0451's last criterion. Production, 1280×720 keyboard/mouse, FIRST visit, real time, a newcomer
+// who follows the cue: holds ↑ on the ground, taps Space when the cue says to let go, holds nothing in the air (Assist).
+// (v2: hands off from the touchdown as the cue says; reads [data-r-headline] once the judges have spoken.)
+// Clicks the title's Jump and the how-to's first button. Logs the cue, phase, and the sheet's eyebrow and its line count.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/00-title.png` });
+await p.locator('[data-start]').first().click();
+await p.waitForTimeout(800);
+const howto = await p.evaluate(() => { const s = document.querySelector('[data-screen="howto"]'); return s && !s.hidden ? s.innerText.replace(/\s+/g, ' ').slice(0, 300) : null; });
+console.log('howto', JSON.stringify(howto));
+if (howto) await p.locator('[data-screen="howto"] button:visible').first().click();
+let up = false, last = '', k = 1, lastShot = 0; const t0 = Date.now();
+while (Date.now() - t0 < 420000) {
+  const s = await p.evaluate(() => { const g = window.__coldgas, r = g.S.run; const cue = [...document.querySelectorAll('.cue, [data-cue]')].map((e) => e.innerText).join(' ').replace(/\s+/g, ' ').trim();
+    return { mode: g.S.mode, phase: r?.phase, t: r ? +(r.tick / 240).toFixed(1) : 0, y: r ? +r.car.pos.y.toFixed(1) : 0, cue }; });
+  if (s.mode === 'results') break;
+  const air = s.phase === 'air' || s.phase === 'landed' || s.phase === 'done';
+  const letGo = /LET GO|RELEASE|SPACE/i.test(s.cue) && s.phase === 'ramp';
+  if (letGo) { if (up) { await p.keyboard.up('ArrowUp'); up = false; } await p.keyboard.press('Space'); }
+  else if (!air && s.mode === 'live' && !up) { await p.keyboard.down('ArrowUp'); up = true; }
+  else if (air && up) { await p.keyboard.up('ArrowUp'); up = false; }
+  const line = JSON.stringify({ ...s, up, letGo });
+  if (line.replace(/"t":[\d.]+,"y":[-\d.]+,/, '') !== last) { console.log(Math.round((Date.now() - t0)), line); last = line.replace(/"t":[\d.]+,"y":[-\d.]+,/, ''); }
+  if (Date.now() - lastShot > 4000) { await p.screenshot({ path: `${OUT}/${String(k++).padStart(2, '0')}-${s.mode}-${s.phase}.png` }); lastShot = Date.now(); }
+  await p.waitForTimeout(40);
+}
+if (up) await p.keyboard.up('ArrowUp');
+await p.waitForFunction(() => { const h = document.querySelector('[data-r-headline]'); return h && !/^the panel$/i.test(h.innerText.trim()); }, null, { timeout: 90000 }).catch(() => console.log('headline still "The panel" at 90 s'));
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/99-sheet.png` });
+const eb = await p.evaluate(() => { const r = document.querySelector('[data-screen="results"]'); if (!r || r.hidden) return null;
+  const cand = document.querySelector('[data-r-headline]');
+  if (!cand) return { text: r.innerText.slice(0, 200) };
+  const cs = getComputedStyle(cand), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+  return { eyebrow: cand.innerText, height: cand.getBoundingClientRect().height, lineHeight: lh, lines: Math.round(cand.getBoundingClientRect().height / lh), card: window.__coldgas.S.card && { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total } }; });
+console.log('eyebrow', JSON.stringify(eb));
+console.log('errs', JSON.stringify(errs));
+await b.close();
