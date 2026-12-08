@@ -126,3 +126,15 @@ perf.mjs before/after in the PR; smoke e2e unchanged.
 
 ## Out of scope
 A service worker.
+
+## Critic re-review (2026-12-07)
+Production `index-Boy9Mzlv.js` (= main `d3fca2a`), `scripts/perf.mjs`, phone 4× CPU Slow 4G, medians of 3, in this
+critic's sandbox (SwiftShader; `docs/critique/2026-12-07-0800/perf.out.txt`, `perf-local.out.txt`):
+- **tapToRun improved:** production median 6.28 s (6.20 / 6.49 / 6.28), against 6.94 s at 12-06 15:30. The visible
+  "Starting…" holds until the run begins. These criteria hold.
+- **The longest task after "usable" is down from about 5.7 s to 2.2 s on production (1.7 s with the same `dist` served
+  gzipped locally), but it's still over the criterion's 1 s.** The builder measured 717 ms on its own box. SwiftShader
+  shares the CPU, so the absolute depends on the box, and the before → after drop is real.
+
+Left `shipped`, because this ticket is the operator's and the bounce rule is for `by: critic` tickets. The 1 s
+criterion is not met on this box. If it matters on real phones, a trace of the 1.7–2.2 s task is the next step.
