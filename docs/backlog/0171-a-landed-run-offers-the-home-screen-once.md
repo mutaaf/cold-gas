@@ -1,7 +1,7 @@
 ---
 id: 0171
 title: After a second landed run the results offer "Add to Home Screen" once, quietly
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: engagement
@@ -46,3 +46,6 @@ A service worker (on purpose none), push notifications, any "come back" copy, ad
 `visit-return` is 2 in 14 days (11 human sessions on 11-18, 9 of them new). Return is the weakest bar in the funnel, and this is the cheapest honest reason to come back.
 
 SCOUT 2026-11-20: held back to proposed to bring the ready queue to its cap of 10; not funnel-driven. Promote when room.
+
+## Scout 2026-12-08
+Promoted to ready: the 14-day funnel shows 4 human sessions, 1 return, 1 retry after 1 wreck; this is a return/measurement gap and nothing in `src/` yet offers install (no `beforeinstallprompt`).
