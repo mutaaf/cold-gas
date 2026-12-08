@@ -242,7 +242,7 @@ describe('the gas day’s miss line', () => {
   });
   it('flown on one thumb, a miss names the pad and the hold; on keys it names no pad', () => {
     const t = lineOf(short(), { device: 'touch', scheme: 'thumb' });
-    expect(t.line).toBe('Daily: 24 % gas left, need 26 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    expect(t.line).toBe('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
     expect(t.asked).toEqual([['show', ref.card.tier]]);   // asked for the run's course and tier
     const k = lineOf(short(), { device: 'key', scheme: 'classic' });
     expect(k.line).not.toMatch(/pad/);

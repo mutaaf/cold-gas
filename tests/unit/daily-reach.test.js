@@ -38,11 +38,22 @@ describe('the Daily is in reach (0135)', () => {
     }
   });
 
-  it('the one-thumb mark, skim and 90+ days still leave some short: a better flight is still worth more (gas: 0200)', () => {
-    // 0190: gas-show left out. LAND's hold now takes the drift off through the set-down, so a careful thumb's slide flies less
-    // and the Show keeps more gas: "more than 25 % gas left" went 31/60 → 58/60 (n 60) and 40/40 here. The bar wants raising
-    // (0200), not this flight made thirstier.
-    for (const id of ['mark-show', 'skim-show', 'ninety-show']) expect(rows.find((r) => r.id === id).share).toBeLessThan(1);
-    expect(rows.find((r) => r.id === 'gas-show').share).toBeGreaterThan(0.9);
+  it('the one-thumb mark, skim, 90+ and gas days still leave some short: a better flight is still worth more (0200)', () => {
+    // 0200: gas-show is back. 0190 took the Show to 145/150 over "more than 25 %"; "more than 26 %" is 95/150 (n 150).
+    for (const id of ['mark-show', 'skim-show', 'ninety-show', 'gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThan(1);
+  });
+
+  // 0200: a ceiling as well as the floor, so a sim change that turns a Daily into a gift goes red in the PR that makes it.
+  // The ticket's band is 30–70 % at n 150 (scripts/daily-reach.mjs); this sample of 40 gets room on top. GIFTS are the days no bar can fix
+  // on one thumb today (0452: every careful thumb's clean Show is undamaged, and the Wall's set-down is the computer's,
+  // 0.8 or 0.9 m/s for all of them): they are held at their own measured share until 0452 gives them a choice to make.
+  const CEILING = 0.8;   // n 150: mark-show and ninety-show 69 %, the highest; this sample has them at 30/40
+  const GIFTS = ['scratch-show', 'soft-wall'];
+  it(`no Daily is a gift: every objective leaves more than ${Math.round((1 - CEILING) * 100)} % of its players short`, () => {
+    const high = rows.filter((r) => !r.form && !GIFTS.includes(r.id) && r.share > CEILING).map((r) => `${r.id} ${r.met}/${r.n}`);
+    expect(high).toEqual([]);
+    // The gifts are still gifts (when one stops being one, take it off the list and let the ceiling hold it).
+    for (const id of GIFTS) expect(rows.find((r) => r.id === id).share, id).toBeGreaterThan(CEILING);
+    for (const id of ['gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
   });
 });

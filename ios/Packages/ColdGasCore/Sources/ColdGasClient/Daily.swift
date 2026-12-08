@@ -87,8 +87,8 @@ public enum Daily {
     public static let OBJECTIVES: [Objective] = [
         Objective(id: "mark-show", course: "show", tier: nil, goalText: { "Land within \($0.one(.len, 3.5, 1)) of the mark" },
                   checkFn: { _, f, u in !landed(f) ? .missed("no clean landing yet") : f.n("padMiss") <= 3.5 ? .done : .missed("\(u.one(.len, f.n("padMiss"), 1)) off the mark", fix: true) }, hint: aimHint, titleHintFn: nil),
-        Objective(id: "gas-show", course: "show", tier: nil, goalText: { _ in "Clear the row with more than 25 % gas left" },
-                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("airPct") > 25 ? .done : .missed("\(f.s("airPct")) % gas left, need 26 %", fix: true) },
+        Objective(id: "gas-show", course: "show", tier: nil, goalText: { _ in "Clear the row with more than 26 % gas left" },   // 0200
+                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("airPct") > 26 ? .done : .missed("\(f.s("airPct")) % gas left, need 27 %", fix: true) },
                   hint: { p in p.thumbOn ? "hold the pad from the tap to the ground; letting go and then sliding costs gas"
                       : "shorter \(p.word("boost")) bursts and one late \(p.tier == "assist" ? p.word("land") : p.word("lift"))" },
                   titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Hold the pad from the tap to the ground" : "Hold the pad from the tap" }),
@@ -106,8 +106,9 @@ public enum Daily {
                   checkFn: { _, f, _ in !cleanLineup(f) ? .missed("no clean landing yet") : f.n("rotations") >= 2 ? .done : turnsMiss(f) },
                   hint: twiceHint, titleHintFn: twiceTitle, turnsHint: twiceHint,
                   hand: { _ in Hand(goalText: { _ in "Roll a full turn over the row and land clean" }, checkFn: { _, f, _ in handTurn(f) ?? Result.done }) }),
-        Objective(id: "stick-wall", course: "wall", tier: nil, goalText: { _ in "Stick it: score 84+" },
-                  checkFn: { c, f, _ in c.total >= 84 && landed(f) ? .done : .missed("\(r1(c.total)), need 84") }, hint: nil, titleHintFn: nil),
+        Objective(id: "stick-wall", course: "wall", tier: nil, goalText: { _ in "Stick it: score 94+" },   // 0200: off the bullseye, the miss names the aim
+                  checkFn: { c, f, _ in c.total >= 94 && landed(f) ? .done
+                      : .missed("\(r1(c.total)), need 94", fix: landed(f) && c.total >= 82 && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),
         Objective(id: "ninety-show", course: "show", tier: nil, goalText: { _ in "Score 90 or more" },
                   checkFn: { c, f, _ in c.total >= 90 ? .done : .missed("\(r1(c.total)), need 90", fix: cleanOver(f) && f.n("padMiss") > 2.0 && !(f.n("sink") > 1.5) && !(f.n("tiltDeg") > 15)) }, hint: aimHint, titleHintFn: nil),   // 0360: outside the 2 m bullseye the mark costs points
         Objective(id: "mark-lineup", course: "lineup", tier: nil, goalText: { "Roll two turns and land within \($0.one(.len, LINEUP_MARK)) of the mark" },

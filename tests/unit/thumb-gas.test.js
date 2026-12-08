@@ -48,18 +48,23 @@ describe('the gas Daily on one thumb (0134)', () => {
     expect(scoreRun(again.t).facts.airPct).toBe(s.facts.airPct);
   });
 
-  it('a thumb picked up only after the fall has begun (here at 12 m) lands with less, and since 0135 meets it too', () => {
+  // 0200 raised the bar to > 26 % (since 0190, 145 of 150 careful thumbs met > 25 %). A thumb back on the pad in the fall
+  // and never slid still lands with 27 % (picked up at 16, 12, 8, 6, 4 or 3 m alike) and meets it; the careful thumbs who
+  // miss it let go and then slid onto the dot (26 %), which is what the hint names.
+  it('a thumb picked up only after the fall has begun (here at 12 m) lands with less, and still meets it; with 26 % it is told to hold', () => {
     const tap = scoreRun(flyThumb('tap').t), late = scoreRun(flyThumb(12).t);
     expect(late.facts.crashed).toBe(false);
     expect(late.facts.airPct).toBeLessThan(tap.facts.airPct);
-    expect(late.facts.airPct).toBeGreaterThan(25);
+    expect(late.facts.airPct).toBeGreaterThan(26);
     expect(evaluate(gasShow, late, 'show')).toEqual({ ok: true, miss: '' });
-    // One that lands with 25 % is told the number it needs.
-    expect(evaluate(gasShow, { ...late, facts: { ...late.facts, airPct: 25 } }, 'show').miss).toBe('25 % gas left, need 26 %');
+    // One that lands with 26 % is told the number it needs, and the choice that meets it.
+    const r = evaluate(gasShow, { ...late, facts: { ...late.facts, airPct: 26 } }, 'show');
+    expect(r).toEqual({ ok: false, miss: '26 % gas left, need 27 %', fix: true });
+    expect(gasShow.hint({ device: 'touch', scheme: 'thumb', tier: 'assist' })).toMatch(/^hold the pad from the tap to the ground; letting go and then sliding costs gas/);
   });
 
   it('the goal names the new bar, and the reference flight (48 %) still meets it', () => {
-    expect(gasShow.goal()).toBe('Clear the row with more than 25 % gas left');
+    expect(gasShow.goal()).toBe('Clear the row with more than 26 % gas left');
     const run = createRun('show'), ap = createAutopilot('show');
     while (run.phase !== 'done') stepRun(run, ap(run));
     expect(evaluate(gasShow, scoreRun(run.t), 'show').ok).toBe(true);

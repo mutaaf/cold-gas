@@ -29,7 +29,7 @@ test('0142: the title banner shows only beside a whole Daily, and an undrawn fra
     const w = view.viewport.width;
     const ctx = await browser.newContext({ baseURL, ...view, colorScheme: 'light' });
     const p = await ctx.newPage();
-    await p.clock.setFixedTime(new Date('2026-11-15T15:00:00Z'));   // a long goal: "Clear the row with more than 25 % gas left"
+    await p.clock.setFixedTime(new Date('2026-11-15T15:00:00Z'));   // a long goal: "Clear the row with more than 26 % gas left"
     await p.route('**/ads/v1/ads.js', (r) => r.fulfill({ contentType: 'text/javascript', body: LOADER }));
     await p.route('**/ads/v1/frame.html?*', (r) => r.fulfill({ contentType: 'text/html', body: RESERVED_FRAME }));
     await p.route('**/coldgas/api/**', (r) => r.abort());
