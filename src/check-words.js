@@ -207,17 +207,30 @@ function echoDiff(headline, card) {
   for (const w of h) if (v.has(w)) shared++; else extra++;
   return { h: h.size, shared, extra, missing: v.size - shared };
 }
+// 0451: a headline made only of praise and result words is the verdict in other words ("THE SHOW SUCCESSFUL STUNT",
+// "Perfect Execution of THE SHOW", "Perfection in The Show" over "Stuck it"): it says the stunt went well and nothing
+// of what was flown. Any other word says something ("A PERFECT DESCENT", "A FLAWLESS VERTICAL ASCENT", "OVER THE ROW").
+// "landing" and "performance" are already filler (0382). Small and explicit on purpose: growing it needs a ticket.
+const GENERIC = new Set(['perfect', 'perfection', 'perfectly', 'flawless', 'flawlessly', 'masterful', 'masterfully', 'great', 'nice', 'solid', 'clean',
+  'cleanly', 'success', 'successful', 'successfully', 'complete', 'completion', 'completed', 'execution', 'executed', 'stunt',
+  'run', 'job', 'done', 'nailed', 'flight'].map(stem));
+const genericOnly = (stems) => [...stems].every((w) => GENERIC.has(w));
+const onlyPraises = (headline, card) => {
+  const h = stemsOf(headline, courseOf(card));
+  return h.size > 0 && genericOnly(h);
+};
 export function echoesVerdict(headline, card) {
   if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
   const d = echoDiff(headline, card);
-  return !d.h || (d.shared > 0 && d.extra + d.missing <= 1);
+  return !d.h || (d.shared > 0 && d.extra + d.missing <= 1) || onlyPraises(headline, card);
 }
 // While the headline streams: could what is shown so far still become an echo ("THE SHOW PERFECT" of "Perfect 10",
 // "THE SHOW DELIVERS" of "THE SHOW DELIVERS PERFECT TEN")? Words still to come can supply the verdict's, never take
-// back one the headline has already added, so it can while at most one added word is on screen.
+// back one the headline has already added, so it can while at most one added word is on screen. 0451: or while every
+// word on screen is a praise or a result word ("Perfect Execution of" may still end "THE SHOW").
 const mayEcho = (shown, card) => {
   if (!card?.verdict || !card.facts) return false;
-  return echoDiff(shown, card).extra <= 1;
+  return echoDiff(shown, card).extra <= 1 || genericOnly(stemsOf(shown, courseOf(card)));
 };
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an

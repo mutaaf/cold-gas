@@ -1,0 +1,37 @@
+// Critic 2026-12-07 08:00: reused unchanged from 12-06 04:00.
+// Critic 2026-12-06 04:00: a deliberate crash on the phone. Production, 390×844 touch, returning player, real time.
+// Jump; hold the one-thumb pad from GO (CDP touch) until the car is 12 m up the wall, then lift and never touch again.
+// Logs the pad and phase on change; shots every 1.5 s and at the sheet; prints the sheet's words and the card.
+// argv: OUT URL LIFT_Y
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', LIFT_Y = '12'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1200);
+await p.locator('[data-start]').first().tap();
+const cdp = await c.newCDPSession(p);
+let down = false, lifted = false, pt = null; const t0 = Date.now(); let last = '', lastShot = 0, k = 1;
+const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pt.x, y: pt.y, id: 1 }] });
+while (Date.now() - t0 < 90000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, R = S.run; const q = (x) => (document.querySelector(x)?.innerText || '').replace(/\s+/g, ' ').trim();
+    const pad = document.querySelector('[data-onethumb]'); const r = pad && pad.getBoundingClientRect();
+    return { mode: S.mode, phase: R?.phase, t: R ? +(R.tick / 240).toFixed(2) : null, y: R ? +R.car.pos.y.toFixed(1) : null, verb: q('[data-thumb-verb]'), act: q('[data-thumb-act]'), cue: q('[data-cue].on'), pt: r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null }; });
+  const key = `${s.mode}|${s.phase}|${s.verb} ${s.act}|${s.cue}`;
+  if (key !== last) { const l = { ms: Date.now() - t0, ...s, down }; delete l.pt; console.log(JSON.stringify(l)); last = key; }
+  if (s.mode === 'results') break;
+  if (s.pt) pt = s.pt;
+  if (s.mode === 'live' && pt && !lifted && !down) { await touch('touchStart'); down = true; }
+  if (down && s.y >= +LIFT_Y) { await touch('touchEnd'); down = false; lifted = true; console.log('LIFTED at', JSON.stringify(s)); await p.screenshot({ path: `${OUT}/01-lift.png` }); }
+  if (Date.now() - lastShot > 1500) { lastShot = Date.now(); await p.screenshot({ path: `${OUT}/${String(++k).padStart(2, '0')}-${s.mode}-${s.phase || ''}.png` }); }
+  await p.waitForTimeout(40);
+}
+await p.waitForTimeout(6000);
+await p.screenshot({ path: `${OUT}/99-sheet.png` });
+console.log('sheet', JSON.stringify(await p.evaluate(() => ({ text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 900), card: window.__coldgas.S.card && { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total, facts: window.__coldgas.S.card.facts } }))));
+console.log('errs', JSON.stringify(errs));
+await b.close();

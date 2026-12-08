@@ -27,7 +27,7 @@ const ECHOES = {
 const KEPT = {
   wall: ['A FLAWLESS VERTICAL ASCENT'],
   show: ['A Flawless Display of Control'],
-  lineup: ['Perfect Landing On The Lineup'],
+  lineup: ['A Kickflip Over Five'],
 };
 
 describe('0382: the reference verdicts', () => {
@@ -198,7 +198,7 @@ describe('0448: a headline that holds the verdict is swapped, not only one that 
     ['A FLAWLESS DISPLAY OF CONTROL', B.perfect],
     ['A FLAWLESS VERTICAL ASCENT', CARDS.wall],
     ['A FLAWLESS VERTICAL ASCENT', B.perfect],
-    ['PERFECT LANDING ON THE LINEUP', CARDS.lineup],
+    // ['PERFECT LANDING ON THE LINEUP', CARDS.lineup] was kept here; 0451 swaps praise-only headlines (see below).
     ['A MASTERFUL HIGH STAKES FLIGHT', B.stuck],
     ['A MASTERFUL HIGH STAKES FLIGHT', CARDS.lineup],
     ['A PERFECT DESCENT', B.perfect],
@@ -234,5 +234,72 @@ describe('0448: a headline that holds the verdict is swapped, not only one that 
     // One added word may still become "DELIVERS PERFECT TEN", so it waits for a second.
     expect(live({ headline: 'A MASTERFUL HIGH' })).toBe('');
     expect(live({ headline: 'A MASTERFUL HIGH STAKES' })).toBe('A MASTERFUL HIGH');
+  });
+});
+
+// 0451: a headline that only says the stunt worked is the verdict in other words. Production's judges on a "Stuck it"
+// Show over the row let through "THE SHOW SUCCESSFUL COMPLETION", "THE SHOW SUCCESSFUL LANDING" and "Perfect Execution
+// of THE SHOW" (docs/critique/2026-12-07-0800/headline-probe.out.txt), and a newcomer's sheet read "THE SHOW SUCCESSFUL
+// STUNT" (follow/99-sheet.jpg). Every word left is praise or a result: swapped for what was flown.
+describe('0451: a headline that only praises is swapped for what was flown', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  // The four from the ticket, and four more the same probe drew on 2026-12-08 (docs/critique/2026-12-08-builder-0451.txt).
+  const SWAP = ['THE SHOW SUCCESSFUL STUNT', 'THE SHOW SUCCESSFUL COMPLETION', 'THE SHOW SUCCESSFUL LANDING', 'Perfect Execution of THE SHOW',
+    'THE SHOW SUCCESSFUL FLIGHT', 'Perfection in The Show', 'Perfect Landing in THE SHOW', 'A Masterful Execution of THE SHOW'];
+  for (const line of SWAP) {
+    it(`swapped: "${line}" over "Stuck it"`, () => {
+      expect(echoesVerdict(line, stuck)).toBe(true);
+      const out = faithfulWords(words(line), stuck, localWords, userPrompt(stuck));
+      expect(out.replaced).toEqual(['headline']);
+      expect(out.reasons).toEqual(['echo']);
+      expect(out.words.headline).toBe(localWords(stuck).headline);
+      expect(out.words.headline).toMatch(/over the row/);
+      expect(out.words.engineer).toBe('Clean.');
+    });
+  }
+  it('the same on a Perfect 10 and on the other events', () => {
+    for (const [line, card] of [['A SUCCESSFUL STUNT', CARDS.show], ['THE WALL: FLAWLESS EXECUTION', CARDS.wall], ['THE LINEUP NAILED IT', CARDS.lineup], ['GREAT JOB, CLEAN RUN', CARDS.lineup],
+      // Was a 0448 keep: praise and "landing" (filler) name nothing the Lineup's run did; the game's line names the trick.
+      ['PERFECT LANDING ON THE LINEUP', CARDS.lineup]]) {
+      expect(echoesVerdict(line, card), line).toBe(true);
+    }
+  });
+  const KEEP = [
+    ['A FLAWLESS VERTICAL ASCENT', stuck],
+    ['A PERFECT DESCENT', stuck],
+    ['OVER THE ROW, WITH ROOM TO SPARE', stuck],
+    ['A FLAWLESS VERTICAL ASCENT', CARDS.wall],
+    ['A SUCCESSFUL CARRY OVER THE ROW', stuck],
+  ];
+  for (const [line, card] of KEEP) {
+    it(`kept: "${line}" over "${card.verdict}"`, () => {
+      expect(echoesVerdict(line, card)).toBe(false);
+      expect(faithfulWords(words(line), card, localWords, userPrompt(card)).replaced).toEqual([]);
+    });
+  }
+  it('the docked strip never types a praise-only headline, while it streams or once closed', () => {
+    const live = (w, done = false) => liveFaithful({ headline: '', engineer: '', coordinator: '', designer: '', ...w }, stuck, userPrompt(stuck), done).headline;
+    for (const line of SWAP) {
+      for (let i = 1; i <= line.length; i++) expect(live({ headline: line.slice(0, i) }), line.slice(0, i)).toBe('');
+      expect(live({ headline: line, engineer: 'Sink' })).toBe('');
+      expect(live({ headline: line }, true)).toBe('');
+    }
+    // A praise word followed by what was flown types once it says it.
+    expect(live({ headline: 'A PERFECT DESCENT ON', engineer: '' })).toBe('A PERFECT DESCENT');
+    expect(live({ headline: 'A PERFECT DESCENT' }, true)).toBe('A PERFECT DESCENT');
+  });
+});
+
+describe('0451: the generic words and their inflections (self-review: a stem() change must not empty the list)', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  for (const line of ['COMPLETED', 'EXECUTES', 'PERFECT RUNS', 'STUNT DONE', 'NAILED', 'SUCCESSFULLY', 'PERFECTLY EXECUTED', 'FLAWLESSLY', 'SOLID JOB']) {
+    it(`"${line}" is praise only`, () => expect(echoesVerdict(line, stuck)).toBe(true));
+  }
+  for (const line of ['A PERFECT RUN-UP AND A CLEAN CARRY', 'A SOLID HANG AT THE LEDGE', 'SUCCESSFUL COMPLETION OF A 360']) {
+    it(`kept: "${line}"`, () => expect(echoesVerdict(line, stuck)).toBe(false));
+  }
+  it('praise over a rough or wrecked result is swapped too (it names nothing flown)', () => {
+    const rough = { ...CARDS.show, verdict: 'Rough landing', facts: { ...CARDS.show.facts, padMiss: 9 } };
+    expect(faithfulWords(words('PERFECT EXECUTION'), rough, localWords, userPrompt(rough)).replaced).toEqual(['headline']);
   });
 });

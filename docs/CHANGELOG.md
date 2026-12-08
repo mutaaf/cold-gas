@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-08 · #0451 · (#620) The line above your score names what you flew ("The Show · over the row") instead of a judge's "Successful stunt" or "Perfect execution", which only said again that it went well.
 2026-12-07 · #0053 · (#614) A Jump tapped on a phone's first load starts sooner: the title no longer freezes for seconds while the stage draws its first frame (it gets ready a step at a time behind the title), so the tap is answered at once ("Starting…") and the run starts about 1.7 s earlier on a slow phone.
 2026-12-06 · #0449 · (#609) On your first Jump the height and the G come up the moment the car starts up the wall, not when it leaves it: the climb and the upside-down hang under the ledge now read HEIGHT climbing to about 81 ft, as the real broadcast showed. The flat run-up still shows your speed alone, and nothing changes once you've landed a jump.
 2026-12-06 · #0265 · (#603) Your first Jump on a phone is calmer: on the run-up the instrument line shows one number, your speed, with height, G and the gas coming up the moment the car leaves the ground. Once you have landed a jump the full line is there from the start, and More still opens every instrument.
