@@ -1,12 +1,12 @@
 ---
 id: 0451
 title: A headline that only praises ("SUCCESSFUL STUNT") is swapped for what was flown ("over the row")
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-07
-pr:
+pr: 620
 by: critic
 ---
 
@@ -44,8 +44,10 @@ DESCENT" (descent) still show. No prompt, Worker, scorer or sim change.
 - [x] Unit (`tests/unit/check-words*.test.js`): on a "Stuck it" Show card, `echoesVerdict` is true for "THE SHOW
   SUCCESSFUL STUNT", "THE SHOW SUCCESSFUL COMPLETION", "THE SHOW SUCCESSFUL LANDING" and "Perfect Execution of THE
   SHOW". It's false for "A FLAWLESS VERTICAL ASCENT", "A PERFECT DESCENT" and "OVER THE ROW, WITH ROOM TO SPARE". Every
-  existing 0382/0448 case is unchanged. *(Builder: all but one. "PERFECT LANDING ON THE LINEUP" was a 0448 keep; by this
-  ticket's own list (perfect, landing) it is praise only, so it is swapped now. The Why decided it.)*
+  existing 0382/0448 case is unchanged. *(Builder: all but one headline. "Perfect Landing on The Lineup" was a keep in three
+  places (0382 KEPT, 0448 KEEP, 0376's live-strip case); by this ticket's own list (perfect, landing) it is praise only,
+  so it is swapped now and the two other tests use a line that names the trick. The Why decided it. The list also
+  gained "masterful" and "flight" (and -ly forms) from the 2026-12-08 probe.)*
 - [x] `node docs/critique/2026-12-07-0800/headline-probe.mjs.txt 12` (copied to a `.mjs`) against production or the
   preview: every headline it prints that isn't swapped names something flown (row, ledge, curl, wall, climb, hang,
   release, carry, ascent, descent, roll or the like). Zero of "successful"/"perfect execution" left. *(Builder: docs/critique/2026-12-08-builder-0451.txt. One kept line

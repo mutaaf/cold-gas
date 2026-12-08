@@ -289,3 +289,17 @@ describe('0451: a headline that only praises is swapped for what was flown', () 
     expect(live({ headline: 'A PERFECT DESCENT' }, true)).toBe('A PERFECT DESCENT');
   });
 });
+
+describe('0451: the generic words and their inflections (self-review: a stem() change must not empty the list)', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  for (const line of ['COMPLETED', 'EXECUTES', 'PERFECT RUNS', 'STUNT DONE', 'NAILED', 'SUCCESSFULLY', 'PERFECTLY EXECUTED', 'FLAWLESSLY', 'SOLID JOB']) {
+    it(`"${line}" is praise only`, () => expect(echoesVerdict(line, stuck)).toBe(true));
+  }
+  for (const line of ['A PERFECT RUN-UP AND A CLEAN CARRY', 'A SOLID HANG AT THE LEDGE', 'SUCCESSFUL COMPLETION OF A 360']) {
+    it(`kept: "${line}"`, () => expect(echoesVerdict(line, stuck)).toBe(false));
+  }
+  it('praise over a rough or wrecked result is swapped too (it names nothing flown)', () => {
+    const rough = { ...CARDS.show, verdict: 'Rough landing', facts: { ...CARDS.show.facts, padMiss: 9 } };
+    expect(faithfulWords(words('PERFECT EXECUTION'), rough, localWords, userPrompt(rough)).replaced).toEqual(['headline']);
+  });
+});
