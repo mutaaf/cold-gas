@@ -1,0 +1,60 @@
+howto null
+{"ms":137,"mode":"live","phase":"drive","t":0.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"HOLD TO GOSKIP","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":1726,"mode":"live","phase":"drive","t":1.8,"y":0.4,"v":4.9,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":3221,"mode":"live","phase":"drive","t":2.7,"y":0.4,"v":3,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":4032,"mode":"live","phase":"drive","t":3.3,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":5086,"mode":"live","phase":"drive","t":4,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":5999,"mode":"live","phase":"drive","t":4.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":7042,"mode":"live","phase":"drive","t":5.3,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":7891,"mode":"live","phase":"drive","t":5.9,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":9104,"mode":"live","phase":"drive","t":6.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":9975,"mode":"live","phase":"drive","t":7.4,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":11476,"mode":"live","phase":"drive","t":8.3,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":12352,"mode":"live","phase":"drive","t":8.9,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":13577,"mode":"live","phase":"drive","t":9.6,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":14491,"mode":"live","phase":"drive","t":10.2,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":15774,"mode":"live","phase":"drive","t":11.1,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":16698,"mode":"live","phase":"drive","t":11.7,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":18176,"mode":"live","phase":"drive","t":12.7,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":18965,"mode":"live","phase":"drive","t":13.3,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":20020,"mode":"live","phase":"drive","t":14,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":20903,"mode":"live","phase":"drive","t":14.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":22154,"mode":"live","phase":"drive","t":15.5,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":22978,"mode":"live","phase":"drive","t":16.1,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":23918,"mode":"live","phase":"drive","t":16.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":24710,"mode":"live","phase":"drive","t":17.4,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":25808,"mode":"live","phase":"drive","t":18.1,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":26641,"mode":"live","phase":"drive","t":18.7,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":28130,"mode":"live","phase":"drive","t":19.7,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":29408,"mode":"live","phase":"drive","t":20.6,"y":0.4,"v":4.1,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":30203,"mode":"live","phase":"drive","t":21.2,"y":0.4,"v":5.4,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":31332,"mode":"live","phase":"drive","t":22,"y":0.4,"v":7.5,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":32844,"mode":"live","phase":"drive","t":23,"y":0.4,"v":2.1,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":33671,"mode":"live","phase":"drive","t":23.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":35155,"mode":"live","phase":"drive","t":24.6,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":36044,"mode":"live","phase":"drive","t":25.2,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":37110,"mode":"live","phase":"drive","t":25.9,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":37952,"mode":"live","phase":"drive","t":26.5,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":39035,"mode":"live","phase":"drive","t":27.2,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":39894,"mode":"live","phase":"drive","t":27.8,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":41142,"mode":"live","phase":"drive","t":28.6,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":42021,"mode":"live","phase":"drive","t":29.2,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":43197,"mode":"live","phase":"drive","t":30,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":44107,"mode":"live","phase":"drive","t":30.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":45425,"mode":"live","phase":"drive","t":31.5,"y":0.4,"v":0.1,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":46419,"mode":"live","phase":"drive","t":32.1,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":47652,"mode":"live","phase":"drive","t":32.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":48621,"mode":"live","phase":"drive","t":33.4,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":50138,"mode":"live","phase":"drive","t":34.4,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":51085,"mode":"live","phase":"drive","t":35,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":52263,"mode":"live","phase":"drive","t":35.7,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":53274,"mode":"live","phase":"drive","t":36.3,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":54847,"mode":"live","phase":"drive","t":37.2,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":56325,"mode":"live","phase":"drive","t":38.1,"y":0.4,"v":4.1,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":57764,"mode":"live","phase":"drive","t":39,"y":0.4,"v":2.9,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":58764,"mode":"live","phase":"drive","t":39.6,"y":0.4,"v":1.6,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":59984,"mode":"live","phase":"drive","t":40.3,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":false}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<button class=\"thumb on\" data-onethumb=\"\" data-stage=\"climb\" aria-label=\"One-thumb control\">\n      <svg class=\"thumb-rin"}
+after the lift: {"more":"false","scrollY":0,"under":"<span class=\"thumb-act\" data-thumb-act=\"\">Aim</span>"}
+sheet {"text":" The panel Stuck it 0.0/ 100 Retry RNext drillAll drills Run 1 Next run AssistOnrolls you out, levels and brakes Next jumpThe WallN RetryR Share Replay HomeH Initials Post Change Rookie modeeasier car · auto-land Three crashes in a row. Easy driving and Assist flying land it for you; switch back in Controls. Undo Ready for Pro? ×1.08 MoreWhat happened · the judges · post What happened Watch an ad · ask the panel again / 100 Retry Home Scores ","card":null}
+errs []
