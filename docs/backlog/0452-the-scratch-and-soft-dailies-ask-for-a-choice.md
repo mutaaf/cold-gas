@@ -1,7 +1,7 @@
 ---
 id: 0452
 title: The Show's scratch Daily and the Wall's soft Daily ask a careful thumb for a choice, not what the computer already does
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: engagement
@@ -36,3 +36,39 @@ choice moves. Measure with `daily-reach.mjs 150`; keep the day's words honest ab
 
 ## Out of scope
 The other eight Dailies (0200 set gas and stick; the rest sit 31–73 %).
+
+## Critic (2026-12-08 09:40): sharpened, the gas day too, and set to ready P1
+Today (2026-12-08) is the gas day, and the bar #622 set doesn't separate a choice. It splits one cluster on a rounding.
+`airPct` is rounded (`src/sim/judge.js:223`), and "more than 26 %" (`src/daily.js:65`) meets 27 and misses 26.
+
+On the n 150 thumb Show population (seed 12345, `docs/critique/2026-12-08-0940/stick.out.txt`), gas left is:
+
+| gas left | flights | result |
+|---|---|---|
+| 25 % | 5 | miss |
+| 26 % | 50 | miss |
+| 27 % | 49 | met |
+| 28 % | 5 | met |
+| 32 % | 35 | met |
+| 33 % | 6 | met |
+
+So **99 of 150 (66 %)** flights sit at 26–27 %, and a flight's result there is decided by about half a percent of
+nitrogen, not by the hold the hint names. The miss line tells a 26 to "hold the pad from the tap", while a 27 that flew
+the same way reads "Daily ✓ complete".
+
+No plain gas bar fixes it:
+- 28+ meets 46/150 (31 %), but it sits next to the 49 flights at 27 %.
+- 29+ meets 41/150 (27 %), which is under the floor.
+
+So the gas day needs a choice-shaped goal like the other two, not another bar.
+
+On production, a first-visit newcomer who only did what the pad said met today's day on their first run. That was
+390×844 touch with `coldgas_howto='new'`: "THE SHOW · OVER THE ROW · Stuck it 86.7 · **Daily ✓ complete · streak 1**"
+(`docs/critique/2026-12-08-0940/follow/99-sheet.jpg`). The title showed only "DAILY · DEC 8 · THE SHOW"
+(`follow/00-title.jpg`).
+
+Added criteria:
+- [ ] `gas-show` too: 30–70 % at n 150, and no rounded gas value within 1 point of the bar holds more than 15 % of the
+      population. The day's result is decided by the choice its hint names, not by the rounding.
+- [ ] A one-thumb Show flight that let go and slid, and one held from the tap, land on opposite sides of the day
+      (`tests/unit/daily.test.js`).

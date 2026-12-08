@@ -1,0 +1,4 @@
+stick-wall Stick it: score 94+ {"Perfect 10 · met":67,"Stuck it · missed":60,"Perfect 10 · missed":23}
+Perfect 10 that miss "Stick it": 23 totals [93.7,93.7,93.7,93.7,93.3,93.7,93,93.7,93.7,93.7,93.7,93.3]
+example Stuck it 91.7 {"ok":false,"miss":"91.7, need 94","fix":true}
+gas-show Clear the row with more than 26 % gas left {"26%:miss":50,"27%:met":49,"32%:met":35,"33%:met":6,"25%:miss":5,"28%:met":5}
