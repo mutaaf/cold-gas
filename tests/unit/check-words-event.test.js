@@ -116,7 +116,8 @@ describe('0376: the swap, the live strip and the receipt', () => {
   it('the live strip stops before the wrong name', () => {
     const card = CARDS.lineup;
     expect(liveFaithful(words('Perfect Landing on THE SHOW'), card, '', true).headline).toBe('Perfect Landing on');
-    expect(liveFaithful(words('Perfect Landing on The Lineup'), card, '', true).headline).toBe('Perfect Landing on The Lineup');
+    // 0451: "Perfect Landing on The Lineup" is praise only now (held as an echo); a line that names the trick keeps its event.
+    expect(liveFaithful(words('Perfect Kickflip Over Five on The Lineup'), card, '', true).headline).toBe('Perfect Kickflip Over Five on The Lineup');
   });
   it('mid-stream, a trailing "the" is held until its word lands, so the strip never takes a word back', () => {
     const card = CARDS.lineup;

@@ -41,13 +41,15 @@ streams, as for 0382. A headline with any other word stays: "A FLAWLESS VERTICAL
 DESCENT" (descent) still show. No prompt, Worker, scorer or sim change.
 
 ## Acceptance criteria
-- [ ] Unit (`tests/unit/check-words*.test.js`): on a "Stuck it" Show card, `echoesVerdict` is true for "THE SHOW
+- [x] Unit (`tests/unit/check-words*.test.js`): on a "Stuck it" Show card, `echoesVerdict` is true for "THE SHOW
   SUCCESSFUL STUNT", "THE SHOW SUCCESSFUL COMPLETION", "THE SHOW SUCCESSFUL LANDING" and "Perfect Execution of THE
   SHOW". It's false for "A FLAWLESS VERTICAL ASCENT", "A PERFECT DESCENT" and "OVER THE ROW, WITH ROOM TO SPARE". Every
-  existing 0382/0448 case is unchanged.
-- [ ] `node docs/critique/2026-12-07-0800/headline-probe.mjs.txt 12` (copied to a `.mjs`) against production or the
+  existing 0382/0448 case is unchanged. *(Builder: all but one. "PERFECT LANDING ON THE LINEUP" was a 0448 keep; by this
+  ticket's own list (perfect, landing) it is praise only, so it is swapped now. The Why decided it.)*
+- [x] `node docs/critique/2026-12-07-0800/headline-probe.mjs.txt 12` (copied to a `.mjs`) against production or the
   preview: every headline it prints that isn't swapped names something flown (row, ledge, curl, wall, climb, hang,
-  release, carry, ascent, descent, roll or the like). Zero of "successful"/"perfect execution" left.
+  release, carry, ascent, descent, roll or the like). Zero of "successful"/"perfect execution" left. *(Builder: docs/critique/2026-12-08-builder-0451.txt. One kept line
+  names nothing flown: "A MASTERFUL DISPLAY OF CONTROL", an explicit 0382 keep shape, left as is.)*
 - [ ] Production or preview, 390×844 touch, `coldgas_howto='new'`, a pad-follower's Show: the sheet's eyebrow is the
   event and what was flown (e.g. "THE SHOW · OVER THE ROW"), or a model headline that names one.
 - [ ] Works at 390×844 touch and 1280×720 keyboard/mouse (the eyebrow wraps in no more lines than today).
