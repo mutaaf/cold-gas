@@ -1,0 +1,24 @@
+// 0453: the title's Daily card on a stick day (2026-12-17) at 390×844 touch, 320×568 touch and 1280×720 keys.
+// node docs/shots/0453/title.mjs (copy to .mjs), against `npx vite preview --port 4789`.
+import { chromium } from 'playwright';
+const out = process.argv[2] || 'docs/shots/0453';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader'] });
+const views = { '390x844': { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+  '320x568': { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true },
+  '320x700': { viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true },
+  '1280x720': { viewport: { width: 1280, height: 720 } } };
+for (const [name, v] of Object.entries(views)) {
+  const ctx = await b.newContext({ ...v, deviceScaleFactor: 1 }), page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-17T15:00:00Z'));
+  await page.addInitScript(() => { localStorage.setItem('coldgas.units', 'us'); localStorage.setItem('coldgas_landings', '1'); });
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  await page.goto('http://localhost:4789/coldgas/?gfx=low');
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+  await page.waitForSelector('[data-title-extra] .xc-daily', { state: 'attached' });
+  await page.waitForTimeout(2500);
+  const goal = await page.evaluate(() => document.querySelector('.xc-daily')?.innerText);
+  console.log(name, JSON.stringify(goal));
+  await page.screenshot({ path: `${out}/title-${name}.jpg` });
+  await ctx.close();
+}
+await b.close();

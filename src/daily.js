@@ -113,7 +113,9 @@ export const OBJECTIVES = [
   // A clean landing off the bullseye is what holds a careful flight under it, so that miss names the aim, as ninety's does;
   // only within an aim's reach (the careful thumbs: 85.7 at 6.6 m, 96.7 inside 1.8 m, so the mark is worth ≈ 11 points): a
   // naive Wall at 60, 11 m off, can't aim its way to 94.
-  { id: 'stick-wall', course: 'wall', goal: () => `Stick it: score ${STICK}+`,
+  // 0453: the words name the mark (every device has one; the amber dot is the thumb's), not "stick": the sheet says "Stuck it" from 84 and "Perfect 10" from 92 (judge.js), so
+  // "Stick it: score 94+" told 83 of 150 careful thumbs the sheet called stuck that they hadn't stuck it.
+  { id: 'stick-wall', course: 'wall', goal: () => `Land on the mark: score ${STICK}+`,
     check: (c, f) => (c.total >= STICK && landed(f) ? done()
       : miss(`${r1(c.total)}, need ${STICK}`, landed(f) && c.total >= STICK - 12 && f.padMiss > SHOW_MARK_RING && !(f.sink > 1.5) && !(f.tiltDeg > 15))),
     hint: aimHint },

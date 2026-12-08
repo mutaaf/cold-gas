@@ -4885,7 +4885,7 @@
 ["us","pro-wall","Score 72+ on Pro or Advanced"],
 ["us","skim-show","Clear the roofs by under 4.9 ft and land clean"],
 ["us","roll-lineup","Roll two turns over the row and land clean"],
-["us","stick-wall","Stick it: score 94+"],
+["us","stick-wall","Land on the mark: score 94+"],
 ["us","ninety-show","Score 90 or more"],
 ["us","mark-lineup","Roll two turns and land within 13 ft of the mark"],
 ["us","scratch-show","Clear the row without a scratch"],
@@ -4895,7 +4895,7 @@
 ["metric","pro-wall","Score 72+ on Pro or Advanced"],
 ["metric","skim-show","Clear the roofs by under 1.5 m and land clean"],
 ["metric","roll-lineup","Roll two turns over the row and land clean"],
-["metric","stick-wall","Stick it: score 94+"],
+["metric","stick-wall","Land on the mark: score 94+"],
 ["metric","ninety-show","Score 90 or more"],
 ["metric","mark-lineup","Roll two turns and land within 4 m of the mark"],
 ["metric","scratch-show","Clear the row without a scratch"]
