@@ -104,6 +104,54 @@ test('390×844 touch: a tap on Next jump and on Home from a landed card count on
   await leaveIfAsked(page);
   await atTitle(page);
   expect(await counts(page)).toEqual({ next: 1, home: 1 });
+  // The replay's peek (the sheet folded down on a phone) has its own Home: it counts too.
+  expect((await fly(page)).landed).toBe(true);
+  await page.locator('.results .top-actions-row [data-replay]').tap();
+  await expect(page.locator('.results [data-peek]')).toBeVisible();
+  await page.locator('.results .peek [data-home]').tap();
+  await leaveIfAsked(page);
+  await atTitle(page);
+  expect(await counts(page)).toEqual({ next: 1, home: 2 });
   expect(errors).toEqual([]);
   await page.close();
+});
+
+// The Jump flown by the reference, then handed to the player before the card (network.spec.js's): a board jump.
+async function flyOwn(page) {
+  await page.evaluate(() => {
+    const g = window.__coldgas;
+    g.startRun('jump'); g.S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && g.S.run.phase !== 'done'; i++) g.liveStep(0.05);
+    g.S.autopilot = null;   // the player's own run from here (an autopilot's run is never offered the board)
+    g.fastForward();
+  });
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
+  await page.keyboard.press('Escape');   // the theatre, if it opened, back to its strip
+}
+// "Leave without posting?" (src/post.js): the player's own landed board jump asks once before Home throws it away. Home
+// counts only when the player really leaves: not when the question opens, not when Escape keeps them on the card.
+test('Home through "Leave without posting?" counts once, and only on Leave', async ({ page }) => {
+  test.setTimeout(240_000);   // two whole flights stepped in the page on software GL (network.spec.js's)
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route(/\/api\/judge\/stream$/, (route) => route.abort());   // network.spec.js's: no panel call in the way
+  const errors = await boot(page);
+  await flyOwn(page);
+  await page.locator('.results .top-actions-row [data-home]').click();
+  await expect(page.locator('[data-leave]')).toBeVisible();
+  expect(await counts(page)).toEqual({ next: 0, home: 0 });
+  await page.keyboard.press('Escape');   // closes the question, stays on the card
+  await expect(page.locator('[data-leave]')).toBeHidden();
+  expect(await counts(page)).toEqual({ next: 0, home: 0 });
+  await page.keyboard.press('KeyH');   // asked once already: H goes
+  await atTitle(page);
+  expect(await counts(page)).toEqual({ next: 0, home: 1 });
+  // A second jump: the question, then Leave.
+  await flyOwn(page);
+  await page.locator('.results .top-actions-row [data-home]').click();
+  await expect(page.locator('[data-leave]')).toBeVisible();
+  expect(await counts(page)).toEqual({ next: 0, home: 1 });
+  await page.locator('[data-leave-go]').click();
+  await atTitle(page);
+  expect(await counts(page)).toEqual({ next: 0, home: 2 });
+  expect(errors).toEqual([]);
 });
