@@ -303,3 +303,64 @@ describe('0451: the generic words and their inflections (self-review: a stem() c
     expect(faithfulWords(words('PERFECT EXECUTION'), rough, localWords, userPrompt(rough)).replaced).toEqual(['headline']);
   });
 });
+
+// 0451 bounce (critic 2026-12-08 03:40): the judges wrote "THE SHOW STICKED IT" over "Stuck it" (1 of 12 production
+// calls). The irregular-verb alias was read on the whole word before -ed was cut, so "sticked" stemmed to "stick" and
+// was kept. A small model writes non-words: the alias is read on the stem too (LESSONS 2026-12-08).
+describe('0451: a misinflected verdict verb ("STICKED", "FALLED", "COMED") is the verdict', () => {
+  const bend = (card, facts, verdict) => ({ ...card, verdict, facts: { ...card.facts, ...facts } });
+  const stuck = bend(CARDS.show, {}, 'Stuck it');
+  const fell = bend(CARDS.wall, { fellOff: true }, 'Fell off the wall');
+  const deck = bend(CARDS.show, {}, 'Came down on the deck');
+  const SWAP = [['THE SHOW STICKED IT', stuck], ['THE SHOW STICKED THE LANDING', stuck], ['STICKED IT', stuck],
+    ['THE WALL FALLED OFF', fell], ['FALLED OFF THE WALL', fell], ['COMED DOWN ON THE DECK', deck]];
+  for (const [line, card] of SWAP) {
+    it(`swapped: "${line}" over "${card.verdict}"`, () => {
+      expect(echoesVerdict(line, card)).toBe(true);
+      const out = faithfulWords(words(line), card, localWords, userPrompt(card));
+      expect(out.replaced).toEqual(['headline']);
+      expect(out.reasons).toEqual(['echo']);
+      expect(out.words.headline).toBe(localWords(card).headline);
+    });
+  }
+  it('the regular forms still read as before', () => {
+    for (const line of ['THE SHOW STICKS IT', 'THE SHOW STUCK IT', 'THE SHOW STICKING IT']) expect(echoesVerdict(line, stuck), line).toBe(true);
+    for (const line of ['A FLAWLESS VERTICAL ASCENT', 'A PERFECT DESCENT', 'OVER THE ROW, WITH ROOM TO SPARE']) expect(echoesVerdict(line, stuck), line).toBe(false);
+  });
+  it('a word that only starts like a verdict verb is not read as one', () => {
+    for (const line of ['A STICKER-CLEAN CARRY OVER THE ROW', 'A COMET OVER THE ROW', 'A COMMANDING CLIMB']) expect(echoesVerdict(line, stuck), line).toBe(false);
+  });
+});
+
+// 0451 bounce probe (builder 2026-12-08 05:xx, docs/critique/2026-12-08-builder-0451-bounce.txt): production's judges kept
+// "THE SHOW STUNNING SUCCESS" over "Stuck it": praise, nothing flown. ("A Masterful Display of THE SHOW" stays: "display"
+// is the 0382 "DISPLAY OF CONTROL" keep shape, whose streaming must not change.)
+describe('0451: more praise words the judges reach for', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  for (const line of ['THE SHOW STUNNING SUCCESS', 'AN IMPRESSIVE SUCCESS', 'THE SHOW: AMAZING', 'AN INCREDIBLE STUNT',
+    'A SPECTACULAR SUCCESS', 'BRILLIANT EXECUTION', 'EXCELLENT RUN', 'A SUPERB PERFORMANCE', 'THE SHOW TRIUMPH', 'A TRIUMPHANT SHOW']) {
+    it(`swapped: "${line}"`, () => {
+      expect(echoesVerdict(line, stuck)).toBe(true);
+      expect(faithfulWords(words(line), stuck, localWords, userPrompt(stuck)).words.headline).toMatch(/over the row/);
+    });
+  }
+  for (const line of ['A FLAWLESS DISPLAY OF CONTROL', 'A STUNNING CARRY OVER THE ROW', 'AN IMPRESSIVE HANG AT THE LEDGE', 'A SPECTACULAR 360']) {
+    it(`kept: "${line}"`, () => expect(echoesVerdict(line, stuck)).toBe(false));
+  }
+});
+
+// 0451 self-review: the alias map is a plain lookup, so a word named like an Object property ("constructor",
+// "constructors", "toString") must read as itself, never throw (a throw drops the call's words off the sheet).
+describe('0451: a headline word named like an object property is just a word', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  for (const line of ['THE CONSTRUCTORS TITLE', 'A CONSTRUCTOR DREAM', 'TOSTRING OVER THE ROW', 'VALUEOF THE CARRY', '__PROTO__ HANG']) {
+    it(`"${line}" is read without throwing`, () => {
+      expect(() => echoesVerdict(line, stuck)).not.toThrow();
+      expect(echoesVerdict(line, stuck)).toBe(false);
+      expect(() => liveFaithful({ headline: line, engineer: '', coordinator: '', designer: '' }, stuck, userPrompt(stuck), true)).not.toThrow();
+    });
+  }
+  for (const line of ['INCREDIBLY CLEAN', 'SPECTACULARLY DONE', 'BRILLIANTLY EXECUTED', 'AN OUTSTANDING SUCCESS', 'PHENOMENAL', 'FANTASTIC JOB', 'MAGNIFICENT', 'AN EPIC STUNT', 'A STELLAR RUN']) {
+    it(`praise only: "${line}"`, () => expect(echoesVerdict(line, stuck)).toBe(true));
+  }
+});
