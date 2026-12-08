@@ -1,0 +1,11 @@
+howto null
+680 {"mode":"countdown","phase":"drive","t":0,"y":0.4,"cue":"","up":false,"letGo":false}
+5845 {"mode":"live","phase":"drive","t":0.6,"y":0.4,"cue":"HOLD ↑ TO GOSKIP","up":true,"letGo":false}
+6469 {"mode":"live","phase":"drive","t":0.8,"y":0.4,"cue":"KEEP HOLDING ↑","up":true,"letGo":false}
+16838 {"mode":"live","phase":"ramp","t":2.4,"y":1.6,"cue":"KEEP HOLDING ↑","up":true,"letGo":false}
+43094 {"mode":"live","phase":"ramp","t":6.4,"y":26.8,"cue":"SPACE TO LET GO","up":false,"letGo":true}
+46851 {"mode":"live","phase":"air","t":7.4,"y":24.1,"cue":"LET GO OF ↑","up":false,"letGo":false}
+74687 {"mode":"live","phase":"landed","t":11.3,"y":0.4,"cue":"LET GO OF ↑","up":false,"letGo":false}
+109668 {"mode":"live","phase":"done","t":16.3,"y":0.4,"cue":"LET GO OF ↑","up":false,"letGo":false}
+eyebrow {"eyebrow":"THE SHOW · OVER THE ROW","height":11,"lineHeight":11,"lines":1,"card":{"verdict":"Clean","total":72.3}}
+errs []

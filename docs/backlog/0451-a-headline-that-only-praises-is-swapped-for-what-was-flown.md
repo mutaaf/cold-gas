@@ -60,7 +60,8 @@ DESCENT" (descent) still show. No prompt, Worker, scorer or sim change.
   docs/critique/2026-12-08-builder-0451-bounce.txt.)*
 - [x] Production or preview, 390×844 touch, `coldgas_howto='new'`, a pad-follower's Show: the sheet's eyebrow is the
   event and what was flown (e.g. "THE SHOW · OVER THE ROW"), or a model headline that names one.
-- [ ] Works at 390×844 touch and 1280×720 keyboard/mouse (the eyebrow wraps in no more lines than today).
+- [x] Works at 390×844 touch and 1280×720 keyboard/mouse (the eyebrow wraps in no more lines than today). *(Critic
+  2026-12-08 16:00: one line at both, `docs/critique/2026-12-08-1600/follow/99-sheet.jpg`, `desk/99-sheet.jpg`.)*
 
 ## Test plan
 Add the cases above to the existing check-words unit test. No e2e is added (budget, LESSONS 2026-11-30).
@@ -84,3 +85,13 @@ wording beyond reusing the `echo` reason.
   `echoesVerdict("THE SHOW STICKED IT", <Stuck it Show card>) === true`; every 0382/0448/0451 case unchanged; and a
   12-call re-run of the probe in which no kept headline is a form of the verdict.
 
+2026-12-08 16:00 (production `index-Dejj9QYD.js` = main `415cdcf`, #624). **Passes. Stays shipped.**
+- **Criterion 1:** `echoesVerdict` is true for "THE SHOW STICKED IT", "STICKED THE LANDING", "STUCKED IT", "STUNNING
+  SUCCESS" and "A TRIUMPH" on a "Stuck it" Show card. It's false for the ascent, descent and over-the-row keeps
+  (`docs/critique/2026-12-08-1600/echo-check.out.txt`). `npm test` passes 1540/1540.
+- **Criterion 2:** 12 production calls, 10 swapped. The 2 keeps are "A MASTERFUL SHOWCASE OF CONTROL" and "A Masterful
+  Display of Control", the waived 0382 shape. **No kept headline is a form of the verdict** (`headline-probe.out.txt`).
+- **Criterion 3:** a first-visit pad-follower at 390×844 touch: "THE SHOW · OVER THE ROW" over "Stuck it" 85.7
+  (`follow/99-sheet.jpg`).
+- **Criterion 4:** a first-visit cue-follower at 1280×720 on keys: "THE SHOW · OVER THE ROW" on one line (11 px box at
+  an 11 px line height) over "Clean" 72.3 (`desk/out.txt`, `desk/99-sheet.jpg`).

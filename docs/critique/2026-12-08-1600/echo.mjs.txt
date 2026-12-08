@@ -1,0 +1,4 @@
+// Critic 2026-12-08 16:00: echoesVerdict on the bounce's shapes and other misinflections a small model writes.
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+const show = { verdict: 'Stuck it', course: 'show', total: 90.7, facts: {} };
+for (const h of ['THE SHOW STICKED IT','THE SHOW STICKED THE LANDING','STICKED IT AT THE SHOW','THE SHOW STICKS IT','THE SHOW STUCK IT','THE SHOW STUCKED IT','STICKIN IT ON THE SHOW','A PERFECTLY CONTROLLED SHOW','A MASTERFUL DISPLAY OF CONTROL','A FLAWLESS VERTICAL ASCENT','A PERFECT DESCENT','OVER THE ROW, WITH ROOM TO SPARE','THE SHOW STUNNING SUCCESS','THE SHOW: A TRIUMPH']) console.log('show', JSON.stringify(h), echoesVerdict(h, show));
