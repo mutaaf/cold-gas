@@ -371,7 +371,10 @@ describe('0451: a headline word named like an object property is just a word', (
 describe('0451: a linking word between praise words names nothing flown', () => {
   const stuck = { ...CARDS.show, verdict: 'Stuck it' };
   const SWAP = ['Perfection During THE SHOW', 'Perfection Throughout THE SHOW', 'Perfection Over THE SHOW', 'Perfection With THE SHOW',
-    'PERFECTION ACROSS THE SHOW', 'FLAWLESS THROUGH THE SHOW', 'SUCCESS AFTER THE SHOW', 'PERFECT AND FLAWLESS', 'A SUCCESS WITHIN THE SHOW'];
+    'PERFECTION ACROSS THE SHOW', 'FLAWLESS THROUGH THE SHOW', 'SUCCESS AFTER THE SHOW', 'PERFECT AND FLAWLESS', 'A SUCCESS WITHIN THE SHOW',
+    // Self-review: more prepositions, and the verdict's own words beside praise (they name nothing flown either).
+    'Perfection Beyond THE SHOW', 'Perfection Along THE SHOW', 'PERFECTION AROUND THE SHOW', 'Perfection Despite THE SHOW',
+    'PERFECTLY STUCK THROUGHOUT THE SHOW', 'STUCK IT PERFECTLY AND CLEANLY'];
   for (const line of SWAP) {
     it(`swapped: "${line}" over "Stuck it"`, () => {
       expect(echoesVerdict(line, stuck)).toBe(true);
@@ -398,6 +401,20 @@ describe('0451: a linking word between praise words names nothing flown', () => 
       expect(faithfulWords(words(line), card, localWords, userPrompt(card)).replaced).toEqual([]);
       const live = liveFaithful({ headline: line, engineer: 'x', coordinator: '', designer: '' }, card, userPrompt(card), true).headline;
       expect(live).toBe(line);
+      // Once its last word is closed and a later remark has begun it is shown, and no prefix it typed was praise and linking words only.
+      const L = (h, e = '') => liveFaithful({ headline: h, engineer: e, coordinator: '', designer: '' }, card, userPrompt(card)).headline;
+      expect(L(`${line} `, 'Sink')).toBe(line);
+      for (let i = 1; i <= line.length; i++) {
+        const shown = L(line.slice(0, i));
+        if (shown) expect(echoesVerdict(shown, card), shown).toBe(false);
+      }
     });
   }
+  it('a Perfect 10 with praise beside it is swapped too', () => {
+    expect(echoesVerdict('PERFECT TEN, FLAWLESS AND CLEAN', CARDS.show)).toBe(true);
+  });
+  it('a headline of linking words only is not an echo and is shown once closed', () => {
+    expect(echoesVerdict('OVER AND UNDER', stuck)).toBe(false);
+    expect(liveFaithful({ headline: 'OVER AND UNDER', engineer: 'x', coordinator: '', designer: '' }, stuck, userPrompt(stuck), true).headline).toBe('OVER AND UNDER');
+  });
 });

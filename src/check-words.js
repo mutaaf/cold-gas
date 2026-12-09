@@ -230,12 +230,20 @@ const genericOnly = (stems) => [...stems].every((w) => GENERIC.has(w));
 // "Perfection During THE SHOW" kept, so the praise-only test reads past prepositions and conjunctions. Only here: the
 // 0382/0448 echo count (echoDiff) is unchanged. "OVER THE ROW" still names the row; "up" and "down" say where it went.
 const LINK = new Set(['during', 'throughout', 'over', 'with', 'without', 'across', 'through', 'after', 'before', 'and', 'or', 'but',
-  'into', 'onto', 'upon', 'under', 'above', 'by', 'to', 'within', 'amid', 'as', 'then', 'yet', 'so', 'while', 'at']);
+  'into', 'onto', 'upon', 'under', 'above', 'by', 'to', 'within', 'amid', 'as', 'then', 'yet', 'so', 'while', 'at',
+  'beyond', 'along', 'around', 'despite', 'until', 'till', 'toward', 'towards', 'past', 'beside', 'against', 'behind',
+  'below', 'beneath', 'near', 'inside', 'outside', 'via', 'among', 'like', 'nor']);
 const praiseStems = (text, event) => new Set(echoWords(text).filter((w) => !ECHO_FILLER.has(w) && !LINK.has(w) && w !== event)
   .map(stem).filter((w) => w !== event));
+// The verdict's own words say nothing more either: "PERFECTLY STUCK THROUGHOUT THE SHOW" over "Stuck it" (self-review).
+const praiseOnly = (text, card) => {
+  const event = courseOf(card), v = stemsOf(card.verdict, event);
+  const h = praiseStems(text, event);
+  return { size: h.size, only: [...h].every((w) => GENERIC.has(w) || v.has(w)) };
+};
 const onlyPraises = (headline, card) => {
-  const h = praiseStems(headline, courseOf(card));
-  return h.size > 0 && genericOnly(h);
+  const p = praiseOnly(headline, card);
+  return p.size > 0 && p.only;
 };
 export function echoesVerdict(headline, card) {
   if (!headline || !card?.verdict || !card.facts || !echoWords(headline).length) return false;
@@ -248,7 +256,7 @@ export function echoesVerdict(headline, card) {
 // word on screen is a praise or a result word ("Perfect Execution of" may still end "THE SHOW").
 const mayEcho = (shown, card) => {
   if (!card?.verdict || !card.facts) return false;
-  return echoDiff(shown, card).extra <= 1 || genericOnly(praiseStems(shown, courseOf(card)));
+  return echoDiff(shown, card).extra <= 1 || praiseOnly(shown, card).only;
 };
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an

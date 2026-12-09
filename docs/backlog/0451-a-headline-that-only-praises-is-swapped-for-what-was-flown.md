@@ -110,5 +110,7 @@ failure goes to the operator as a note, not back to ready).**
   during, throughout, over, with, across, through, after, and, …), in the final check and while streaming; the
   0382/0448 echo count is untouched. "Perfection During/Throughout/Over/With THE SHOW" are swapped; "OVER THE ROW, WITH
   ROOM TO SPARE", "PERFECTION OVER THE ROW", "A PERFECT DESCENT" and "A FLAWLESS VERTICAL ASCENT" are kept
-  (tests/unit/check-words-echo.test.js). A fresh 12-call probe on production's judges, read by this rule: 12 of 12
-  swapped, 0 kept (docs/critique/2026-12-09-builder-0451-bounce2.txt).
+  (tests/unit/check-words-echo.test.js). The self-review added more prepositions (beyond, along, around, despite, …)
+  and counts the verdict's own words as praise ("PERFECTLY STUCK THROUGHOUT THE SHOW" over "Stuck it" is swapped). Two
+  fresh 12-call probes on production's judges, read by this rule: 12 of 12 swapped, then 10 of 12 with both keeps
+  naming something flown ("High Altitude", "the Concrete Curl") (docs/critique/2026-12-09-builder-0451-bounce2.txt).
