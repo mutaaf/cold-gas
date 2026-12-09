@@ -48,3 +48,29 @@ asserts the shown headline and the reason.
 
 ## Out of scope
 The prompt, or which models the judges call (`src/worker/` is frozen). Remarks other than the headline.
+
+## Critic sharpen (2026-12-09 21:40)
+**The live "THE PANEL" was not a model headline. It was the sheet's placeholder, left up because the judge's reply had no
+headline at all.** If only the `What` above is built, the sheet that started this ticket would not change.
+
+- `index.html:369` and `src/ui.js:474` put "The panel" in `[data-r-headline]` while the judges are being called. CSS
+  shows it in capitals.
+- `ui.words` replaces that text only `if (words.headline)` (`src/ui.js:570`, `:598`).
+- A reply with no HEADLINE line parses to `headline: ''` (`parseWords`). `faithfulWords` returns `''` unchanged, with
+  `reasons: []` (`docs/critique/2026-12-09-2140/empty-headline.out.txt`). So the placeholder stays up.
+- The 12-09 08:00 Wall sheet was judged by the small fallback `llama-3.1-8b-instruct-fp8` (`follow-wall/out.txt`),
+  which is the model most likely to skip the HEADLINE line. The gemma probes have always returned one.
+
+**The added bar:**
+- [ ] In `faithfulWords`, or where `main.js:1051` calls it, an empty or missing model headline is filled from the
+      card's own line (`localWords(card).headline`), with reason `'empty'`. The sheet never ends on "The panel" after
+      a judged run.
+- [ ] Unit: `faithfulWords({ headline: '' | undefined, … }, <landed Wall card>, localWords).words.headline` is the
+      game's line, and the reasons include `'empty'`.
+- [ ] e2e or Playwright with a stubbed stream whose `done` carries no headline: at 390×844 touch, the eyebrow reads
+      "The Wall · …", not "THE PANEL".
+- [ ] The names-nothing rule in `What` also catches praise with an unlisted linking word. These four headlines get past
+      0451's list today, all with `echoesVerdict` false on a Stuck-it Show card
+      (`docs/critique/2026-12-09-2140/echo-check.out.txt`): "Brilliance Amid THE SHOW", "Excellence Beneath THE SHOW",
+      "Sheer Perfection, THE SHOW" and "Simply Perfect: THE SHOW". None of them names anything flown, so each is
+      swapped.

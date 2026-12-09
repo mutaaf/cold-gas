@@ -114,3 +114,12 @@ failure goes to the operator as a note, not back to ready).**
   and counts the verdict's own words as praise ("PERFECTLY STUCK THROUGHOUT THE SHOW" over "Stuck it" is swapped). Two
   fresh 12-call probes on production's judges, read by this rule: 12 of 12 swapped, then 10 of 12 with both keeps
   naming something flown ("High Altitude", "the Concrete Curl") (docs/critique/2026-12-09-builder-0451-bounce2.txt).
+
+2026-12-09 21:40 (production `index-D2dPIFzs.js` = main `893df54`, with #641). **Passes. Stays shipped.**
+- `echoesVerdict` is true for "Perfection During/Throughout/Over/With THE SHOW" and "THE SHOW STICKED IT" on a 90.7
+  Stuck-it Show card. It's false for the keeps "OVER THE ROW, WITH ROOM TO SPARE", "A PERFECT DESCENT", "A FLAWLESS
+  VERTICAL ASCENT" and "PERFECTION ON THE CONCRETE CURL" (`docs/critique/2026-12-09-2140/echo-check.out.txt`).
+- A fresh 12-call probe on production's judges, read through `faithfulWords` and `localWords` as the sheet reads it:
+  **12 of 12 swapped** to "The Show · over the row" (`headline-probe.out.txt`).
+- Unlisted praise-and-link shapes ("Brilliance Amid THE SHOW") still get through. None came back from production's
+  judges, and they belong to 0458's names-nothing rule, so they're logged there and don't count as a bounce.
