@@ -212,6 +212,30 @@ describe('a wreck is not a missed Daily', () => {
     expect(met.line).toContain('Daily ✓ complete · streak 1');
     expect(met.streak).not.toBe(null);
   });
+  // 0457: NEXT RUN arrives a beat after the sheet. Under one that names the aim, a missed aim Daily's line is its number
+  // alone; otherwise its hint stays. A met Daily, or a sheet drawn since, is never redrawn.
+  it('nextRun redraws a missed aim Daily as its number, and nothing else', async () => {
+    const mark = (await days()).find((d) => d.obj.id === 'mark-show');
+    const el = { textContent: 'drawn' };
+    const resultMount = { innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: (q) => (q === '[data-daily-line]' ? el : null) };
+    const store = new Map(), ls = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    try {
+      const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => mark.ms });
+      cb.results({ inputLog: ref.log, course: 'show' }, { ...ref.card, facts: { ...ref.card.facts, padMiss: 6 } });
+      cb.nextRun(true);
+      expect(el.textContent).toMatch(/^Daily: [\d.]+ (ft|m) off the mark$/);
+      cb.nextRun(false);
+      expect(el.textContent).toMatch(/^Daily: [\d.]+ (ft|m) off the mark · \S/);
+      cb.results({ inputLog: ref.log, course: 'show' }, ref.card);   // met: no miss to redraw
+      el.textContent = 'met';
+      cb.nextRun(true);
+      expect(el.textContent).toBe('met');
+      cb.results({ inputLog: ref.log, course: 'show' }, ref.card, { drill: true });
+      cb.nextRun(true);
+      expect(el.textContent).toBe('met');
+    } finally { globalThis.localStorage = ls; }
+  });
   it('the new names are funnel events; an unknown one is still dropped', async () => {
     const { PLAY_EVENTS } = await import('../../src/obs/signature.js');
     expect(PLAY_EVENTS).toEqual(expect.arrayContaining(['daily-start', 'daily-miss', 'daily-done', 'daily-run']));

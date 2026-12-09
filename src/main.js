@@ -33,7 +33,7 @@ import { bindInput, sample, sampleThumb, thumb, usingTouch, getNozzlePad, onDevi
 import { LEVEL_INFO } from './driving.js';
 import { isCrash, nextStreak, offerRookie, rookieWhy, loadStreak, saveStreak } from './rookie.js';
 import { loadPerf, savePerf, record, decide, outcomeOf, afterChange, coachLive, loadFlown, saveFlown, loadAdapt, saveAdapt, TIER_WORDS, factorText, stepDownBanner, offerWords } from './adapt.js';
-import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, livePointer, coachWords } from './pointer.js';
+import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, livePointer, coachWords } from './pointer.js';
 import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
 import { thumbStage, THUMB } from './onethumb.js';
@@ -795,6 +795,7 @@ function showPointer(run) {
   // Worded for the tier the next run flies (an Adapt step down changes the controls that matter).
   const p = pickPointer(S.coach.items, pointerCtx(run.course, S.tier), { history: S.pointerHist, card: S.card, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
   if (p.id) { S.pointerHist.push(p.id); if (S.pointerHist.length > 4) S.pointerHist.shift(); }
+  comeback.nextRun(pointerAims(p));   // 0457: a missed aim Daily under a NEXT RUN that names the aim is its number alone
   const text = p.text || '';
   pointerBox.querySelector('[data-pointer-better]').textContent = '';
   if (p.better) unitText(pointerBox.querySelector('[data-pointer-better]'), p.better);

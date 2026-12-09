@@ -1,12 +1,12 @@
 ---
 id: 0457
 title: A missed Daily's line gives its number, and doesn't repeat the NEXT RUN line under it word for word
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-09
-pr:
+pr: 643
 by: critic
 ---
 

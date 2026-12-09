@@ -346,6 +346,9 @@ const DRILL_LABEL = { ledge: 'On the ledge', release: 'Just let go', carry: 'Ove
 // shown after the previous runs (most recent last). Returns { id, text, better }: `better` names the
 // last pointer's fix, now fixed, with its number; `id` goes on the history.
 // `daily` (0150): the missed Daily's own line (src/daily.js dailyCoach), which stands in for the coach's.
+// 0457: whether a NEXT RUN line names the aim (the coach's mark fix, or one thumb's clean line that says the slide onto the
+// amber dot), so a missed aim Daily under it gives its number alone (src/daily.js missLine) and says the fix once.
+export const pointerAims = (p) => !!p && (p.id === 'mark' || (p.id === 'clean' && /\bamber dot\b/.test(p.text || '')));
 export function pickPointer(items, ctx, { history = [], card = null, flight = null, crashed = false, daily = '' } = {}) {
   const list = (items || []).filter((it) => pointerText(it.id, ctx, flight, card));
   const last = history[history.length - 1], prev = history[history.length - 2];
