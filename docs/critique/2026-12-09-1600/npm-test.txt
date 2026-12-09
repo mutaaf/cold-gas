@@ -1,0 +1,8 @@
+(node:1226) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  135 passed (135)
+      Tests  1569 passed (1569)
+   Start at  15:37:11
+   Duration  359.22s (transform 4.18s, setup 10.52s, import 34.11s, tests 1015.73s, environment 12ms)
+

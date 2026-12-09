@@ -1,0 +1,24 @@
+{"ms":781,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":6226,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":11620,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":17225,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":22609,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":28170,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":33320,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":38908,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":44330,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":49782,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":55613,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":61296,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":67074,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":73406,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":79267,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":85169,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":90770,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":96586,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":102094,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":107504,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":112998,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+{"ms":118256,"mode":"live","phase":"drive","y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+sheet {"text":" The panel Stuck it 0.0/ 100 Retry RNext drillAll drills Run 1 Next run AssistOnrolls you out, levels and brakes Next jumpThe WallN RetryR Share Replay HomeH Initials Post Change Rookie modeeasier car · auto-land Three crashes in a row. Easy driving and Assist flying land it for you; switch back in Controls. Undo Ready for Pro? ×1.08 MoreWhat happened · the judges · post What happened Watch an ad · ask the panel again / 100 Retry Home Scores ","card":null}
+errs []

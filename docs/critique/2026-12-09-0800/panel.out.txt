@@ -1,0 +1,16 @@
+wall Perfect 10 94 "THE PANEL" swapped false
+wall Perfect 10 94 "THE JUDGES" swapped false
+wall Perfect 10 94 "OUR VERDICT" swapped false
+wall Perfect 10 94 "THE RESULTS ARE IN" swapped false
+wall Perfect 10 94 "TONIGHT’S STUNT" swapped false
+wall Perfect 10 94 "THE WALL" swapped true
+wall Perfect 10 94 "THE SHOW" swapped false
+wall Perfect 10 94 "A Flawless Vertical Execution" swapped false
+show Perfect 10 93.7 "THE PANEL" swapped false
+show Perfect 10 93.7 "THE JUDGES" swapped false
+show Perfect 10 93.7 "OUR VERDICT" swapped false
+show Perfect 10 93.7 "THE RESULTS ARE IN" swapped false
+show Perfect 10 93.7 "TONIGHT’S STUNT" swapped false
+show Perfect 10 93.7 "THE WALL" swapped false
+show Perfect 10 93.7 "THE SHOW" swapped true
+show Perfect 10 93.7 "A Flawless Vertical Execution" swapped false

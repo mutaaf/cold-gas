@@ -1,0 +1,9 @@
+"Perfection During THE SHOW" false
+"Perfection in The Show" true
+"Perfection Throughout THE SHOW" false
+"Perfection Over THE SHOW" false
+"Perfection With THE SHOW" false
+"THE SHOW STICKED IT" true
+"A Flawless Execution of THE SHOW" true
+"A FLAWLESS VERTICAL ASCENT" false
+"OVER THE ROW, WITH ROOM TO SPARE" false

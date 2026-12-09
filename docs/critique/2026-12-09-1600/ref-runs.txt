@@ -1,0 +1,3 @@
+show ticks 3501 score 97.3 Perfect 10
+wall ticks 4270 score 94.3 Perfect 10
+lineup ticks 3444 score 91.7 Stuck it

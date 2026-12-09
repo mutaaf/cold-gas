@@ -1,0 +1,10 @@
+// Critic 2026-12-09: does 0382/0448/0451's swap catch a headline that names nothing at all? (production's Wall sheet read "THE PANEL")
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { cards } from '/home/user/cold-gas/scripts/lib/daily-reach.mjs';
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+await initPhysics();
+for (const course of ['wall', 'show']) {
+  const c = cards('thumb', course, 1, 12345)[0];
+  for (const h of ['THE PANEL', 'THE JUDGES', 'OUR VERDICT', 'THE RESULTS ARE IN', 'TONIGHT’S STUNT', 'THE WALL', 'THE SHOW', 'A Flawless Vertical Execution'])
+    console.log(course, c.verdict, c.total, JSON.stringify(h), 'swapped', echoesVerdict(h, c));
+}

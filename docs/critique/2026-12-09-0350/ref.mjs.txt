@@ -1,0 +1,6 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const c of ['show','wall','lineup']) { const r = createRun(c), ap = createAutopilot(c); while (r.phase !== 'done') stepRun(r, ap(r)); const s = scoreRun(r.t, { assist: true }); console.log(c, 'ticks', r.tick, 'score', s.total, s.verdict); }

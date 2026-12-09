@@ -1,0 +1,29 @@
+// Critic 2026-12-09 16:00: 0455 re-review. Through src/input.js sample() as the page drives it (keys), on the Show and
+// the Wall: (1) Space held from Go, Assist/Pro; (2) Pro, Space tapped (down 0.25 s / up 0.25 s) from Go for 20 s, ↑ held or
+// not: does the capped burn re-arm on every fresh press and hold the car up (a "sustained hover", REVEAL_RESEARCH :210)?
+// Logs drive-phase peak, seconds spent > 3 m in drive, z reached in drive, phases, tank, end.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { sample, keyDown, keyUp, freshRun, pollPads } from '/home/user/cold-gas/src/input.js';
+await initPhysics();
+function go(course, tier, { tap = 0, up = false, secs = 25 }) {
+  freshRun(); if (up) keyDown('ArrowUp');
+  const run = createRun(course), inp = newInput(), y0 = run.car.pos.y; let released = false, peak = 0, above = 0, zMax = -1e9, phases = [], spaceDown = false;
+  while (run.phase !== 'done' && run.tick < 240 * secs) {
+    const want = tap ? (Math.floor(run.tick / (240 * tap)) % 2 === 0) : true;
+    if (want && !spaceDown) { keyDown('Space'); spaceDown = true; } else if (!want && spaceDown) { keyUp('Space'); spaceDown = false; }
+    pollPads();
+    const o = sample(run.phase, tier, inp, released, run.car);
+    if ((run.phase === 'ramp' && o.lift > 0) || run.phase === 'air') released = true;
+    if (run.phase === 'drive') { const h = run.car.pos.y - y0; peak = Math.max(peak, h); if (h > 3) above++; zMax = Math.max(zMax, run.car.pos.z); }
+    stepRun(run, o);
+    if (phases[phases.length - 1] !== run.phase) phases.push(run.phase);
+  }
+  keyUp('Space'); keyUp('ArrowUp');
+  return { course, tier, tap, up, drivePeakM: +peak.toFixed(2), driveSecsAbove3m: +(above / 240).toFixed(1), driveZMax: +zMax.toFixed(1), phases: phases.join('>'), n2LeftKg: +run.car.air.toFixed(1), simS: +(run.tick / 240).toFixed(1) };
+}
+for (const course of ['show', 'wall']) {
+  for (const tier of ['assist', 'pro']) console.log(JSON.stringify(go(course, tier, {})));
+  for (const up of [false, true]) for (const tap of [0.25, 0.5]) console.log(JSON.stringify(go(course, 'pro', { tap, up })));
+}
