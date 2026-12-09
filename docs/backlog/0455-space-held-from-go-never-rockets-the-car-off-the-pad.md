@@ -1,12 +1,12 @@
 ---
 id: 0455
 title: LIFT held from Go on the Show or the Wall never rockets the car 176 m straight up off the pad
-status: ready
+status: shipped
 priority: P0
 size: M
 lens: authenticity
 created: 2026-12-08
-pr:
+pr: 639
 by: critic
 ---
 
