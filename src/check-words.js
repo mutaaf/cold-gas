@@ -267,24 +267,36 @@ const mayEcho = (shown, card) => {
 // number, touchdown and event checks do that). "Over" and "under" say where the car went (over the row, under the ledge:
 // 0451's "OVER AND UNDER" keep). Only the headline: a remark is a judge's voice and may be general.
 const FLOWN_RE = new RegExp(`\\b(?:${[
-  'show', 'wall', 'line-?ups?', 'row', 'roofs?', 'evs?', 'cars?', 'semis?', 'trucks?', 'vans?', 'cabs?', 'sedans?', 'pickups?',
-  'crossovers?', 'ledge', 'curl', 'deck', 'concrete', 'steel', 'kicker', 'ramps?', 'run-?ups?', 'climb\\w*', 'ascen\\w*',
-  'descen\\w*', 'vertical\\w*', 'hang\\w*', 'hung', 'invert\\w*', 'upside', 'release\\w*', 'let-?go', 'carr(?:y|ies|ied|ying)',
-  'clear\\w*', 'over', 'under', 'roll\\w*', 'turns?', 'spin\\w*', 'rotat\\w*', 'twist\\w*', 'flip\\w*', 'kickflip\\w*', 'barrel\\w*',
-  'loop\\w*', 'orbit\\w*', 'tanks?', 'splash\\w*', 'water', 'wet', 'mud\\w*', 'marks?', 'bullseye', 'rings?', 'pads?', 'dot',
-  'target', 'touch\\w*', 'land\\w*', 'set-?down', 'sink\\w*', 'stick\\w*', 'stuck', 'wheels?', 'tyres?', 'tires?', 'air\\w*',
-  'aloft', 'apex', 'heights?', 'high\\w*', 'sky\\w*', 'gravity', 'fl(?:y|ies|ying|ew|own|ight)\\w*', 'jump\\w*', 'leap\\w*',
-  'launch\\w*', 'lift\\w*', 'soar\\w*', 'hover\\w*', 'float\\w*', 'drop\\w*', 'fall\\w*', 'fell', 'stall\\w*',
-  'thrust\\w*', 'thrusters?', 'jets?', 'nozzles?', 'valves?', 'nitrogen', 'gas', 'burn\\w*', 'retro\\w*', 'boost\\w*',
-  'brak\\w*', 'g', 'g-?force\\w*', 'speed\\w*', 'fast\\w*', 'control\\w*', 'precis\\w*', 'crash\\w*', 'wreck\\w*',
-  'smash\\w*', 'crunch\\w*', 'crumpl\\w*', 'dent\\w*', 'debris', 'metal', 'impact\\w*', 'contact', 'collision\\w*',
-  'carnage', 'destr\\w*', 'demoli\\w*', 'written', 'write-?off', 'total(?:l?ed)', 'scrap\\w*', 'damage\\w*', 'integrity',
+  'shows?', 'showstop\\w*', 'walls?', 'line[-\\s]?ups?', 'rows?', 'roofs?', 'evs?', 'cars?', 'semis?', 'trucks?', 'vans?', 'cabs?',
+  'sedans?', 'pickups?', 'crossovers?', 'ledges?', 'curl\\w*', 'decks?', 'concrete', 'steel', 'kickers?', 'ramps?', 'run-?ups?',
+  'edges?', 'climb\\w*', 'ascen\\w*', 'descen\\w*', 'vertical\\w*', 'hang\\w*', 'hung', 'cliffhang\\w*', 'invert\\w*', 'upside',
+  'release\\w*', 'let-?go', 'carr(?:y|ies|ied|ying)', 'clear(?:s|ed|ing|ance)?', 'over', 'under', 'roll\\w*', 'turns?',
+  'spin(?:s|ning)?', 'rotat\\w*', 'twist\\w*', 'flip\\w*', 'kickflip\\w*', 'barrel\\w*', 'loop\\w*', 'orbit\\w*', 'somersault\\w*',
+  'cartwheel\\w*', 'corkscrew\\w*', 'tumbl\\w*', 'tanks?', 'splash\\w*', 'water', 'wet', 'pool', 'dunk\\w*', 'plung\\w*', 'mud\\w*',
+  'marks?', 'bullseye', 'rings?', 'pads?', 'dots?', 'targets?', 'touch\\w*', 'land(?:s|ed|ing|ings)?', 'set-?down', 'sink\\w*',
+  'stick\\w*', 'stuck', 'wheels?', 'tyres?', 'tires?', 'air\\w*', 'aloft', 'apex', 'peaks?', 'heights?', 'highs?', 'higher',
+  'highest', 'sky\\w*', 'gravity', 'physics', 'momentum', 'arcs?', 'fl(?:y|ies|ying|ew|own|ight)\\w*', 'jump\\w*', 'leap\\w*',
+  'launch\\w*', 'lift\\w*', 'soar\\w*', 'hover\\w*', 'float\\w*', 'glid\\w*', 'rocket\\w*', 'blast\\w*', 'ride\\w*', 'div(?:e|es|ed|ing)',
+  'nose-?dives?', 'drop(?:s|ped|ping)?', 'fall\\w*', 'fell', 'stall\\w*', 'bounc\\w*', 'ground\\w*', 'thrust\\w*', 'thrusters?',
+  'jets?', 'nozzles?', 'valves?', 'nitrogen', 'gas', 'burn\\w*', 'retro\\w*', 'boost\\w*', 'brak\\w*', 'g-?force\\w*', 'speed\\w*',
+  'fast\\w*', 'control\\w*', 'precis\\w*', 'crash\\w*', 'wreck\\w*', 'smash\\w*', 'crunch\\w*', 'crumpl\\w*', 'dent\\w*', 'debris',
+  'metal', 'impact\\w*', 'contact', 'collision\\w*', 'flop\\w*', 'flam\\w*', 'carnage', 'destr\\w*', 'demoli\\w*', 'written',
+  'write-?off', 'total+ed', 'scrap\\w*', 'damage\\w*', 'integrity', 'near[-\\s]miss\\w*',
 ].join('|')})\\b`, 'i');
 const namesSomething = (text) => FLOWN_RE.test(String(text || '')) || statedNumbers(text).length > 0;
 export function namesNothing(headline, card) {
-  if (!headline || !card?.facts || !echoWords(headline).length) return false;
+  if (!headline || !card?.facts || !String(headline).trim()) return false;
+  // Nothing but marks ("🔥🔥🔥", "—", "!!!") names nothing either.
   return !namesSomething(headline);
 }
+// While it streams (0458 review): a headline that names nothing so far is held until it does, so "THE RESULTS ARE IN" is
+// never typed and then taken back. A headline that has opened on a praise word ("A FLAWLESS DISPLAY OF") is left to
+// type as before (the 0382 keep); its swap, if it ends naming nothing, waits for it to close.
+const OPENERS = new Set(['perfect', 'perfectly', 'flawless', 'flawlessly', 'masterful', 'masterfully', 'great', 'nice', 'solid', 'clean',
+  'cleanly', 'successful', 'successfully', 'stunning', 'stunningly', 'impressive', 'impressively', 'amazing', 'incredible',
+  'incredibly', 'spectacular', 'spectacularly', 'brilliant', 'brilliantly', 'excellent', 'superb', 'outstanding', 'phenomenal',
+  'fantastic', 'magnificent', 'epic', 'stellar', 'triumphant', 'commanding', 'bold', 'daring', 'masterly'].map(stem));
+const holdUnnamed = (shown, card) => namesNothing(shown, card) && !echoWords(shown).some((w) => OPENERS.has(stem(w)));
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
 // event the card isn't (0376). Truth only: an echoed headline (0382) is true, and faithfulWords decides what to show.
@@ -344,7 +356,7 @@ export function liveFaithful(words, card, brief = '', done = false) {
   // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
   if (out.headline) {
     const closed = done || WORD_KEYS.slice(1).some((k) => words[k]);
-    if (closed ? echoesVerdict(words.headline, card) || namesNothing(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
+    if (closed ? echoesVerdict(words.headline, card) || namesNothing(words.headline, card) : mayEcho(out.headline, card) || holdUnnamed(out.headline, card)) out.headline = '';
   }
   return out;
 }

@@ -78,6 +78,15 @@ describe('0458: a headline that names the event, something flown or a number is 
     const wreck = { ...CARDS.wall, verdict: 'Wrecked', facts: { ...CARDS.wall.facts, damagePct: 70 } };
     for (const line of ['TOTAL CARNAGE', 'METAL MEETS CONCRETE', 'A CRUMPLED FINISH', 'WRITTEN OFF']) expect(namesNothing(line, wreck), line).toBe(false);
   });
+  it('the Lineup by any spelling names the event; marks alone name nothing', () => {
+    for (const line of ['THE LINE UP', 'THE LINE-UP', 'THE LINEUP']) expect(namesNothing(line, CARDS.lineup), line).toBe(false);
+    for (const line of ['🔥🔥🔥', '—', '!!!']) {
+      expect(namesNothing(line, CARDS.lineup), line).toBe(true);
+      expect(shown(line, CARDS.lineup).reasons, line).toEqual(['empty']);
+    }
+    for (const line of ['THE G.O.A.T.', 'HIGHLY RECOMMENDED']) expect(namesNothing(line, CARDS.wall), line).toBe(true);
+    for (const line of ['DEFYING PHYSICS', 'A WILD RIDE', 'CLIFFHANGER', 'SHOWSTOPPER', 'OFF THE LEDGES', 'A NOSE DIVE', 'TOTALED']) expect(namesNothing(line, CARDS.wall), line).toBe(false);
+  });
   it('an empty headline, or a card with no facts, is never read', () => {
     expect(namesNothing('', CARDS.wall)).toBe(false);
     expect(namesNothing(undefined, CARDS.wall)).toBe(false);
@@ -98,6 +107,14 @@ describe('0458: the docked strip and the receipt', () => {
   it('once closed, "THE PANEL" is held off the eyebrow (the game\'s line goes there)', () => {
     expect(live({ headline: 'THE PANEL', engineer: 'Sink' })).toBe('');
     expect(live({ headline: 'THE PANEL' }, true)).toBe('');
+  });
+  it('while it streams, a headline that names nothing is never typed and then taken back (self-review)', () => {
+    for (const line of [...EMPTY, 'WHAT A NIGHT FOR EVERYONE', 'PERFECTION ON THE CONCRETE CURL', 'A FLAWLESS VERTICAL ASCENT', 'A HANG AT THE LEDGE']) {
+      const seen = [];
+      for (let i = 1; i <= line.length; i++) seen.push(live({ headline: line.slice(0, i) }));
+      seen.push(live({ headline: line, engineer: 'x' }), live({ headline: line, engineer: 'x' }, true));
+      for (let i = 1; i < seen.length; i++) if (seen[i - 1]) expect(seen[i].startsWith(seen[i - 1]), `${line}: ${seen[i - 1]} → ${seen[i]}`).toBe(true);
+    }
   });
   it('a headline that names something types as before', () => {
     expect(live({ headline: 'PERFECTION ON THE CONCRETE CURL', engineer: 'x' }, true)).toBe('PERFECTION ON THE CONCRETE CURL');
