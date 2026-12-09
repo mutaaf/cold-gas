@@ -1,0 +1,30 @@
+// Critic 2026-12-09 08:00: production judges' headlines on each event's reference run (createAutopilot, Assist), POSTed to
+// /coldgas/api/judge/stream as src/ai/stream.js does. For each: the model, the headline, whether echoesVerdict swaps it,
+// and whether it names anything the run is or did (the event, or a flown word). Usage: node hpall.mjs <n per event> [url]
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { parseWords } from '/home/user/cold-gas/src/worker/ai/prompt.js';
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+const [,, n = '8', url = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const FLOWN = /\b(show|wall|lineup|line-up|row|roofs?|evs?|ledge|curl|climb\w*|hang\w*|hung|inverted|upside|release\w*|carr\w*|ascent|descent|vertical|roll\w*|turns?|360|flip\w*|kickflip|barrel|semi|truck|tank|splash\w*|mark|rings?|pad|dot|touchdown|landing|landed|air|thrust\w*|jets?|nitrogen|gas|boost\w*|brak\w*|g)\b/i;
+await initPhysics();
+for (const course of ['show', 'wall', 'lineup']) {
+  const run = createRun(course), ap = createAutopilot(course); while (run.phase !== 'done') stepRun(run, ap(run));
+  const card = scoreRun(run.t, { assist: true });
+  console.log(JSON.stringify({ course, total: card.total, verdict: card.verdict }));
+  for (let i = 0; i < +n; i++) {
+    const res = await fetch(`${url}api/judge/stream`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ log: run.inputLog, t: JSON.parse(JSON.stringify(run.t)), assist: true, course, provider: 'edge' }) });
+    const text = await res.text(); let tokens = '', model = '';
+    for (const block of text.split('\n\n')) {
+      const ev = /^event: (.+)$/m.exec(block)?.[1], data = /^data: (.+)$/m.exec(block)?.[1];
+      if (!ev || !data) continue; const d = JSON.parse(data);
+      if (ev === 'token') tokens += d.text ?? d.t ?? '';
+      if (ev === 'done') { model = d.model || model; if (d.raw && !tokens) tokens = d.raw; if (d.words) tokens ||= JSON.stringify(d.words); }
+    }
+    const w = parseWords(tokens), h = w.headline || null, sw = echoesVerdict(h, card);
+    console.log(JSON.stringify({ course, i, status: res.status, model, headline: h, swapped: sw, namesFlown: !!h && FLOWN.test(h), kept_empty: !!h && !sw && !FLOWN.test(h) }));
+  }
+}

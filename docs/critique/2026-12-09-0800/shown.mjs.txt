@@ -1,0 +1,19 @@
+// Critic 2026-12-09 08:00: what the sheet SHOWS (main.js:1051 faithfulWords with localWords) for headlines production's
+// judges returned (headline-all.out.txt) and the one read live on the Wall ("THE PANEL", follow-wall/99-sheet.png).
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { faithfulWords } from '/home/user/cold-gas/src/check-words.js';
+import { localWords } from '/home/user/cold-gas/src/panel.js';
+import fs from 'node:fs';
+await initPhysics();
+const cards = {};
+for (const course of ['show', 'wall', 'lineup']) { const r = createRun(course), ap = createAutopilot(course); while (r.phase !== 'done') stepRun(r, ap(r)); cards[course] = scoreRun(r.t, { assist: true }); }
+const rows = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter((l) => l.includes('"i":')).map((l) => JSON.parse(l));
+rows.push({ course: 'wall', headline: 'THE PANEL', live: true }, { course: 'lineup', headline: 'THE SHOW STUCK THE LANDING' });
+for (const r of rows) {
+  const card = cards[r.course]; const words = { headline: r.headline, engineer: 'x', coordinator: 'y', designer: 'z' };
+  const out = faithfulWords(words, card, localWords);
+  console.log(JSON.stringify({ course: r.course, judge: r.headline, shown: out.words.headline, reasons: out.reasons }));
+}
