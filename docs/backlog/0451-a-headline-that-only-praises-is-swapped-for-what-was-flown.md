@@ -1,7 +1,7 @@
 ---
 id: 0451
 title: A headline that only praises ("SUCCESSFUL STUNT") is swapped for what was flown ("over the row")
-status: shipped
+status: ready
 priority: P1
 size: S
 lens: player-feel
@@ -84,3 +84,25 @@ wording beyond reusing the `echo` reason.
   `echoesVerdict("THE SHOW STICKED IT", <Stuck it Show card>) === true`; every 0382/0448/0451 case unchanged; and a
   12-call re-run of the probe in which no kept headline is a form of the verdict.
 
+
+2026-12-09 03:50 (production `index-BUN1AbMf.js` = main `25b8c5f`, with #624). **Back to ready (bounce 2 of 2: a third
+failure goes to the operator as a note, not back to ready).**
+- **Passes:** "STICKED IT" is the verdict now (`echoesVerdict` true, `docs/critique/2026-12-09-0350/echo-check.out.txt`).
+  11 of 12 production headlines were swapped, including "THE SHOW SUCCESSFUL FLIGHT", "A Flawless Execution of THE SHOW",
+  "A Masterful The Show Flight" and "Perfection in The Show" (`docs/critique/2026-12-09-0350/headline-probe.out.txt`).
+  A first-visit pad-follower's Show at 390×844 touch reads **"THE SHOW · OVER THE ROW"** over "Stuck it" 87.3
+  (`docs/critique/2026-12-09-0350/follow/99-sheet.jpg`).
+- **Still fails criterion 2 (every kept headline names something flown, with no "perfect" left):** **"Perfection During
+  THE SHOW"** (i 9) was kept over a 90.7 "Stuck it". It names nothing flown, and it calls a 90.7 perfect when the
+  scorer's Perfect 10 starts at 92 (`src/sim/judge.js:210`).
+- **Cause:** `onlyPraises` (`src/check-words.js`) needs every word that isn't `ECHO_FILLER` to be `GENERIC`. "in" is
+  filler, so "Perfection in The Show" is swapped. "during" isn't, so the same headline with "During" is kept. The same
+  happens with "throughout", "over" and "with" (`echo-check.out.txt`: all four false).
+- **The bar to pass:**
+  - In the praise-only test, a linking word doesn't count as something flown. A headline whose only other words are
+    prepositions or conjunctions (during, throughout, over, with, across, through, after, and, …) is swapped.
+  - A unit case: `echoesVerdict("Perfection During THE SHOW", <Stuck it Show card>) === true`, and the same for
+    "Perfection Throughout THE SHOW". "OVER THE ROW, WITH ROOM TO SPARE", "A PERFECT DESCENT" and "A FLAWLESS VERTICAL
+    ASCENT" stay false.
+  - Every 0382/0448/0451 case is unchanged.
+  - A fresh 12-call run of the probe in which no kept headline is praise and linking words only.

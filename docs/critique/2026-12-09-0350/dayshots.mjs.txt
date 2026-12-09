@@ -1,0 +1,21 @@
+// Critic 2026-12-09 03:50: production's title card on future Daily days (0453 stick-wall, 0452 hang-wall and skim-mark-show),
+// returning player, phone touch. Playwright's clock moves the page's Date to noon UTC of the day; time keeps flowing.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const [day, vp] of [['2026-12-17', '390x844'], ['2026-12-17', '320x700'], ['2026-12-22', '390x844'], ['2026-12-13', '390x844']]) {
+  const [w, h] = vp.split('x').map(Number);
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.clock.install({ time: new Date(`${day}T12:00:00Z`) });
+  await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+  await p.goto(URL, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${OUT}/title-${day}-${vp}.png` });
+  const txt = await p.evaluate(() => [...document.querySelectorAll('[data-screen="title"] *')].filter((e) => /daily/i.test(e.className) && e.offsetParent).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 4));
+  console.log(day, vp, JSON.stringify(txt), 'stick/stuck/perfect:', txt.some((t) => /stick|stuck|perfect/i.test(t)), 'errs', JSON.stringify(errs));
+  await c.close();
+}
+await b.close();
