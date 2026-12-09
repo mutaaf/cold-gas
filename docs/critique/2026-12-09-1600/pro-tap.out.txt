@@ -1,0 +1,12 @@
+{"course":"show","tier":"assist","tap":0,"up":false,"drivePeakM":0,"driveSecsAbove3m":0,"driveZMax":-6,"phases":"drive","n2LeftKg":297,"simS":25}
+{"course":"show","tier":"pro","tap":0,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":2,"driveZMax":-6,"phases":"drive","n2LeftKg":246,"simS":25}
+{"course":"show","tier":"pro","tap":0.25,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":6.2,"driveZMax":-6,"phases":"drive","n2LeftKg":1.1,"simS":25}
+{"course":"show","tier":"pro","tap":0.5,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":3.2,"driveZMax":-5.6,"phases":"drive","n2LeftKg":204.3,"simS":25}
+{"course":"show","tier":"pro","tap":0.25,"up":true,"drivePeakM":7.65,"driveSecsAbove3m":5.4,"driveZMax":4.3,"phases":"drive>ramp>done","n2LeftKg":10,"simS":16.3}
+{"course":"show","tier":"pro","tap":0.5,"up":true,"drivePeakM":7.65,"driveSecsAbove3m":3.2,"driveZMax":4.3,"phases":"drive>ramp>done","n2LeftKg":198.7,"simS":13.1}
+{"course":"wall","tier":"assist","tap":0,"up":false,"drivePeakM":0,"driveSecsAbove3m":0,"driveZMax":-6,"phases":"drive","n2LeftKg":297,"simS":25}
+{"course":"wall","tier":"pro","tap":0,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":2,"driveZMax":-6,"phases":"drive","n2LeftKg":246,"simS":25}
+{"course":"wall","tier":"pro","tap":0.25,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":6.2,"driveZMax":-6,"phases":"drive","n2LeftKg":1.1,"simS":25}
+{"course":"wall","tier":"pro","tap":0.5,"up":false,"drivePeakM":7.75,"driveSecsAbove3m":3.2,"driveZMax":-5.6,"phases":"drive","n2LeftKg":204.3,"simS":25}
+{"course":"wall","tier":"pro","tap":0.25,"up":true,"drivePeakM":7.66,"driveSecsAbove3m":5.5,"driveZMax":4.3,"phases":"drive>ramp","n2LeftKg":3.3,"simS":25}
+{"course":"wall","tier":"pro","tap":0.5,"up":true,"drivePeakM":7.66,"driveSecsAbove3m":3.2,"driveZMax":4.3,"phases":"drive>ramp","n2LeftKg":198.7,"simS":25}
