@@ -1,0 +1,19 @@
+// Critic 2026-12-09 03:50 (copy of 12-08 09:40): re-review of 0453 (#630) and 0452 (#632) on main 25b8c5f.
+// The careful one-thumb Wall population (scripts/lib/daily-reach.mjs, n 150, seed 12345): for each flight, the verdict the
+// sheet prints and whether "Stick it" is met. Also the Show population's gas left against gas-show.
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { cards } from '/home/user/cold-gas/scripts/lib/daily-reach.mjs';
+import { OBJECTIVES, evaluate } from '/home/user/cold-gas/src/daily.js';
+await initPhysics();
+const n = 150, seed = 12345;
+const stick = OBJECTIVES.find((o) => o.id === 'stick-wall'), gas = OBJECTIVES.find((o) => o.id === 'gas-show');
+const wall = cards('thumb', 'wall', n, seed), tally = {};
+for (const c of wall) { const ok = !!evaluate(stick, c, 'wall')?.ok; const k = `${c.verdict} · ${ok ? 'met' : 'missed'}`; tally[k] = (tally[k] || 0) + 1; }
+console.log('stick-wall', stick.goal(), JSON.stringify(tally));
+const miss10 = wall.filter((c) => c.verdict === 'Perfect 10' && !evaluate(stick, c, 'wall')?.ok).map((c) => c.total);
+console.log('Perfect 10 that miss "Stick it":', miss10.length, 'totals', JSON.stringify(miss10.slice(0, 12)));
+const ex = wall.find((c) => /Stuck it|Perfect 10/.test(c.verdict) && !evaluate(stick, c, 'wall')?.ok);
+if (ex) console.log('example', ex.verdict, ex.total, JSON.stringify(evaluate(stick, ex, 'wall')));
+const show = cards('thumb', 'show', n, seed), h = {};
+for (const c of show) { const k = `${c.facts?.airPct ?? c.airPct}%:${evaluate(gas, c, 'show')?.ok ? 'met' : 'miss'}`; h[k] = (h[k] || 0) + 1; }
+console.log('gas-show', gas.goal(), JSON.stringify(h));

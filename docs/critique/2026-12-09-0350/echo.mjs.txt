@@ -1,0 +1,4 @@
+// Critic 2026-12-09 03:50: echoesVerdict on production's kept headline and its neighbours, on a "Stuck it" Show card.
+import { echoesVerdict } from '/home/user/cold-gas/src/check-words.js';
+const card = { verdict: 'Stuck it', course: 'show', total: 90.7, facts: {} };
+for (const h of ['Perfection During THE SHOW','Perfection in The Show','Perfection Throughout THE SHOW','Perfection Over THE SHOW','Perfection With THE SHOW','THE SHOW STICKED IT','A Flawless Execution of THE SHOW','A FLAWLESS VERTICAL ASCENT','OVER THE ROW, WITH ROOM TO SPARE']) console.log(JSON.stringify(h), echoesVerdict(h, card));
