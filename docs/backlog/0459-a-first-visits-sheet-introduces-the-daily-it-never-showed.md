@@ -1,5 +1,5 @@
 ---
-id: 0456
+id: 0459
 title: A first visit's sheet introduces the Daily the title hid, not "need 90" for a goal the player never saw
 status: ready
 priority: P1
@@ -45,4 +45,6 @@ Add a comeback unit test that runs the results line with first-title on and off 
 an e2e or Playwright screenshot of the first sheet.
 
 ## Out of scope
-The title's first-visit card (0264 stands). The Daily goals themselves.
+The title's first-visit card (0264 stands). The Daily goals themselves. On later runs, the miss line repeating NEXT RUN is
+0457's (critic, 2026-12-09 03:50, PR #636). If 0457 ships first, this ticket only adds the first visit's invitation
+wording.
