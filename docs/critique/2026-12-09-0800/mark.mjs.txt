@@ -1,0 +1,16 @@
+// Critic 2026-12-09: 0453 re-review. "Land on the mark: score 94+" against the sheet's own "on the mark" (stunt-name.js ON_MARK)
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { cards } from '/home/user/cold-gas/scripts/lib/daily-reach.mjs';
+import { OBJECTIVES, evaluate } from '/home/user/cold-gas/src/daily.js';
+import { stuntName } from '/home/user/cold-gas/src/stunt-name.js';
+await initPhysics();
+const stick = OBJECTIVES.find((o) => o.id === 'stick-wall');
+const wall = cards('thumb', 'wall', 150, 12345); const t = {}; const ex = [];
+for (const c of wall) {
+  const ok = !!evaluate(stick, c, 'wall')?.ok; const name = stuntName(c); const onMark = /on the mark/.test(name);
+  const k = `${onMark ? 'name says on the mark' : 'name not on mark'} · ${ok ? 'met' : 'missed'}`; t[k] = (t[k] || 0) + 1;
+  if (onMark && !ok && ex.length < 6) ex.push({ total: c.total, verdict: c.verdict, padMiss: c.facts?.padMiss, name, miss: evaluate(stick, c, 'wall') });
+}
+console.log(JSON.stringify(t)); for (const e of ex) console.log(JSON.stringify(e));
+const pm = wall.filter((c) => !evaluate(stick, c, 'wall')?.ok).map((c) => +(c.facts?.padMiss ?? NaN).toFixed(1)).sort((a, b) => a - b);
+console.log('missed padMiss', JSON.stringify(pm));
