@@ -1,0 +1,30 @@
+# 0451 bounce 2 · builder 2026-12-09 · node headline-probe.mjs 12 (docs/critique/2026-12-09-0350/headline-probe.mjs.txt) against production's judges, scored with this branch's src/check-words.js
+## Run 1 (LINK only)
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A MASTERFUL SHOW","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A MASTERFUL SHOW PERFORMANCE","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A STUNNING SUCCESSFUL FLIGHT","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL FLIGHT","swapped":true}
+## Run 2 (final rule: LINK widened, the verdict's own words count as praise; self-review)
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless High Altitude Execution","swapped":false}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK IT","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection on the Concrete Curl","swapped":false}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK IT","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless Show","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STICKED THE LANDING","swapped":true}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A STUNNING THE SHOW PERFORMANCE","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+# Run 1: 12 of 12 swapped. Run 2: 10 of 12 swapped; kept 'A Flawless High Altitude Execution' (altitude) and 'Perfection on the Concrete Curl' (curl), both name something flown. No kept headline is praise and linking words only.
