@@ -351,3 +351,39 @@ for (const c of ECHO_CASES) {
     await page.close();
   });
 }
+
+// 0458: a model eyebrow that names nothing on the run ("THE PANEL", the fallback model's Wall headline on a newcomer's
+// first Wall, critic 2026-12-09 08:00) is swapped for the game's own line ("The Wall · hang 5.2 s"); the receipt says why.
+// The phone sheet first: the desktop sheet reads the same words (tests/unit/check-words-empty.test.js).
+test('0458 390×844 touch, the Wall: "THE PANEL" is swapped for the game\'s own line', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: echoed('THE PANEL') }));
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low&course=wall');
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+  await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
+  const mode = await page.evaluate(() => {
+    const g = window.__coldgas, S = g.S;
+    g.startRun('jump', true);
+    S.autopilot = g.createAutopilot(g.stage.course);
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return S.mode;
+  });
+  expect(mode).toBe('results');
+  const card = await page.evaluate(() => window.__coldgas.S.card);
+  await expect.poll(() => page.evaluate(() => window.__coldgas.S.callMeta?.replaced), { timeout: 120_000 }).toEqual(['headline']);
+  const own = localWords(card).headline;
+  expect(own).toMatch(/^The Wall · hang \d/);
+  await expect(page.locator('[data-r-headline]')).toHaveText(own, { timeout: 60_000 });
+  const more = page.locator('[data-r-more]');
+  if (await more.isVisible()) await more.tap();
+  await expect(page.locator('[data-rc-replaced]')).toHaveText('1 remark replaced with the game’s own line: it said nothing about the run', { timeout: 60_000 });
+  await page.screenshot({ path: test.info().outputPath('0458-wall.png') });
+  expect(errors).toEqual([]);
+  await page.close();
+});

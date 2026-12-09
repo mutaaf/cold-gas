@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-09 · #0458 · (#644) The line above your score never reads like an empty label ("THE PANEL", "OUR VERDICT"): when the judges' headline names nothing about your run, you see what you flew instead ("The Wall · hang 5.2 s"), and the receipt says why.
 2026-12-09 · #0457 · (#643) A missed Daily on the results sheet now gives just its number ("Daily: 87.3, need 90") when the NEXT RUN line under it already says how to aim, so the sheet says "slide onto the amber dot" once, not twice one line apart. Gas, skim and hang days keep their own hint.
 2026-12-09 · #0451 · (#641) The line above your score no longer lets a judge's praise through by tucking a small word in ("Perfection During The Show"): you see what you flew instead.
 2026-12-09 · #0455 · (#639) On the Show and the Wall, holding Space (or a pad's A) from Go no longer rockets the car hundreds of feet straight up off the pad and wrecks it. In Assist, LIFT waits for the ledge, where it's RELEASE. In Pro it's one short lift-off to the kickflip's height. A run that did leave the pad early is now told "Lifted off the pad: LIFT is for the ledge", not "Stopped on the climb".

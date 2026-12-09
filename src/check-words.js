@@ -259,6 +259,33 @@ const mayEcho = (shown, card) => {
   return echoDiff(shown, card).extra <= 1 || praiseOnly(shown, card).only;
 };
 
+// 0458: a headline that names nothing about the run: "THE PANEL" (the section's own label, the fallback model's Wall
+// headline on 2026-12-09), "THE JUDGES", "OUR VERDICT", "THE RESULTS ARE IN", "TONIGHT'S STUNT". It names no event, nothing
+// flown (the row, the ledge, the climb, the hang, the carry, a roll, the pad, the jets, a crash, …) and states no number.
+// Read as the critic read it (docs/critique/2026-12-09-0800/headline-all.mjs.txt FLOWN), widened to what a stunt or a
+// wreck can be called; a word here only has to name something real about a run, never to be true of this one (the
+// number, touchdown and event checks do that). "Over" and "under" say where the car went (over the row, under the ledge:
+// 0451's "OVER AND UNDER" keep). Only the headline: a remark is a judge's voice and may be general.
+const FLOWN_RE = new RegExp(`\\b(?:${[
+  'show', 'wall', 'line-?ups?', 'row', 'roofs?', 'evs?', 'cars?', 'semis?', 'trucks?', 'vans?', 'cabs?', 'sedans?', 'pickups?',
+  'crossovers?', 'ledge', 'curl', 'deck', 'concrete', 'steel', 'kicker', 'ramps?', 'run-?ups?', 'climb\\w*', 'ascen\\w*',
+  'descen\\w*', 'vertical\\w*', 'hang\\w*', 'hung', 'invert\\w*', 'upside', 'release\\w*', 'let-?go', 'carr(?:y|ies|ied|ying)',
+  'clear\\w*', 'over', 'under', 'roll\\w*', 'turns?', 'spin\\w*', 'rotat\\w*', 'twist\\w*', 'flip\\w*', 'kickflip\\w*', 'barrel\\w*',
+  'loop\\w*', 'orbit\\w*', 'tanks?', 'splash\\w*', 'water', 'wet', 'mud\\w*', 'marks?', 'bullseye', 'rings?', 'pads?', 'dot',
+  'target', 'touch\\w*', 'land\\w*', 'set-?down', 'sink\\w*', 'stick\\w*', 'stuck', 'wheels?', 'tyres?', 'tires?', 'air\\w*',
+  'aloft', 'apex', 'heights?', 'high\\w*', 'sky\\w*', 'gravity', 'fl(?:y|ies|ying|ew|own|ight)\\w*', 'jump\\w*', 'leap\\w*',
+  'launch\\w*', 'lift\\w*', 'soar\\w*', 'hover\\w*', 'float\\w*', 'drop\\w*', 'fall\\w*', 'fell', 'stall\\w*',
+  'thrust\\w*', 'thrusters?', 'jets?', 'nozzles?', 'valves?', 'nitrogen', 'gas', 'burn\\w*', 'retro\\w*', 'boost\\w*',
+  'brak\\w*', 'g', 'g-?force\\w*', 'speed\\w*', 'fast\\w*', 'control\\w*', 'precis\\w*', 'crash\\w*', 'wreck\\w*',
+  'smash\\w*', 'crunch\\w*', 'crumpl\\w*', 'dent\\w*', 'debris', 'metal', 'impact\\w*', 'contact', 'collision\\w*',
+  'carnage', 'destr\\w*', 'demoli\\w*', 'written', 'write-?off', 'total(?:l?ed)', 'scrap\\w*', 'damage\\w*', 'integrity',
+].join('|')})\\b`, 'i');
+const namesSomething = (text) => FLOWN_RE.test(String(text || '')) || statedNumbers(text).length > 0;
+export function namesNothing(headline, card) {
+  if (!headline || !card?.facts || !echoWords(headline).length) return false;
+  return !namesSomething(headline);
+}
+
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
 // event the card isn't (0376). Truth only: an echoed headline (0382) is true, and faithfulWords decides what to show.
 export function checkWords(words, card, brief = '') {
@@ -274,7 +301,7 @@ function checkReasons(words, card, brief) {
 }
 
 // The words to show: each unfaithful remark swapped for the same judge's own line. `replaced` names the swapped keys,
-// `reasons` why each was ('number', 'touchdown', 'event' or 'echo', in the same order).
+// `reasons` why each was ('number', 'touchdown', 'event', 'echo' or 'empty' (0458), in the same order).
 export function faithfulWords(words, card, local, brief = '') {
   if (!words) return { words, replaced: [], reasons: [] };
   const found = checkReasons(words, card, brief);
@@ -283,6 +310,9 @@ export function faithfulWords(words, card, local, brief = '') {
   // a splash's own headline is its verdict as well).
   if (!found.some((x) => x.key === 'headline') && echoesVerdict(words.headline, card) && !echoesVerdict((own = local(card)).headline, card)) {
     found.unshift({ key: 'headline', why: 'echo' });
+  } else if (!found.some((x) => x.key === 'headline') && namesNothing(words.headline, card) && !namesNothing((own ??= local(card)).headline, card)) {
+    // 0458: a true headline that names nothing on the run ("THE PANEL") is swapped for the game's line, which names the event.
+    found.unshift({ key: 'headline', why: 'empty' });
   }
   const replaced = found.map((x) => x.key), reasons = found.map((x) => x.why);
   if (!replaced.length) return { words, replaced, reasons };
@@ -314,7 +344,7 @@ export function liveFaithful(words, card, brief = '', done = false) {
   // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
   if (out.headline) {
     const closed = done || WORD_KEYS.slice(1).some((k) => words[k]);
-    if (closed ? echoesVerdict(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
+    if (closed ? echoesVerdict(words.headline, card) || namesNothing(words.headline, card) : mayEcho(out.headline, card)) out.headline = '';
   }
   return out;
 }
@@ -325,9 +355,11 @@ export function replacedLine(n, reasons = []) {
   const head = n === 1 ? '1 remark replaced with the game’s own line: it' : `${n} remarks replaced with the game’s own lines: they`;
   if (why.size > 1) {
     if (why.has('event')) return `${head} got the run wrong`;
+    if (why.has('empty')) return `${head} said nothing about the run or what it didn’t do`;
     return why.has('echo') ? `${head} repeated the verdict or said what the run didn’t do` : `${head} said what the run didn’t do`;
   }
   if (why.has('echo')) return `${head} only repeated the verdict`;
+  if (why.has('empty')) return `${head} said nothing about the run`;
   if (why.has('touchdown')) return `${head} praised a landing the run never made`;
   if (why.has('event')) return `${head} named the wrong event`;
   return n === 1 ? `${head} stated a number the run didn’t make` : `${head} stated numbers the run didn’t make`;
