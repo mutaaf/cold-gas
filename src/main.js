@@ -89,7 +89,7 @@ const coarse = device.coarse;
 // tablets start 'high'; only a phone reporting ≤ 2 GB starts 'low'. ?gfx= overrides.
 // [obs] …then this device's own history (src/obs/ledger.js) moves it: down after a bad session, back up
 // after several smooth ones. The reason shows in For nerds → Health.
-const tier = obs.boot({ forced: params.get('gfx'), deviceTier: pickDeviceTier(device).tier }).tier;
+let tier = obs.boot({ forced: params.get('gfx'), deviceTier: pickDeviceTier(device).tier }).tier;   // one down if the context needed a second ask (0179)
 obs.init({ deviceClass: deviceClass(navigator, coarse, deviceKind(device)) });
 // Audio is a breaker-guarded subsystem: if it throws, the game goes quiet instead of stopping.
 const splashSound = guard('audio', splash0), setSurfaces = guard('audio', setSurfaces0);
@@ -116,9 +116,19 @@ try {
     aa: pickAA({ tier, touch: coarse || isIOS(device) }),
     backdrop: obs.breaker('rocket').allow(), onBackdropError: (err) => obs.fail('rocket', err),
     warm: params.get('warm') === '1' ? true : null });   // [stage] ?warm=1: warm the other courses even on software GL (e2e)
+  // [obs] 0179: the first context was refused and the plain second ask was given: the game runs a tier down,
+  // and the beacon counts it (rec:webgl:ok) beside the first refusal's signature.
+  if (stage.retried) {
+    obs.error('webgl', stage.firstContextError);
+    tier = obs.tier = stage.tier;
+    if (obs.session) obs.session.tier = tier;
+    obs.recovery('webgl', true, `context asked again without MSAA or a power preference: ${tier}`);
+  }
 } catch (err) {
   console.error(err);
   obs.error('webgl', err);
+  // 0179: both asks refused. The beacon's recovery row ({ kind: 'webgl', ok: false }) is what says this was the second.
+  if (err?.retried) obs.recovery('webgl', false, 'retried: true; context refused twice');
   obs.flush('boot', { force: true });
   document.body.insertAdjacentHTML('beforeend', '<p class="noscript">COLD GAS needs WebGL. Try a current browser.</p>');
   throw err;

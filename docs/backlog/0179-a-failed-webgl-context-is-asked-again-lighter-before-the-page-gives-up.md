@@ -1,7 +1,7 @@
 ---
 id: 0179
 title: A failed WebGL context is asked for again, lighter, before the page says it needs WebGL
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: performance
@@ -31,10 +31,10 @@ Funnel number to move: `visit-new` → `run` on the devices that fail today (the
   add `retried: true` to the beacon's detail so the digest tells a second failure from a first.
 
 ## Acceptance criteria
-- [ ] With the first `getContext('webgl2')` call forced to return null, the title appears and a run starts, on the next tier down.
-- [ ] With every call forced to return null, the page shows the existing message once and the beacon carries `retried: true`.
-- [ ] A device whose first attempt succeeds takes the same path as today (no extra `getContext`, same tier, same pixels).
-- [ ] 390×844 touch and 1280×720: no layout change.
+- [x] With the first `getContext('webgl2')` call forced to return null, the title appears and a run starts, on the next tier down.
+- [x] With every call forced to return null, the page shows the existing message once and the beacon carries `retried: true`.
+- [x] A device whose first attempt succeeds takes the same path as today (no extra `getContext`, same tier, same pixels).
+- [x] 390×844 touch and 1280×720: no layout change.
 
 ## Test plan
 e2e in `tests/e2e/gfx-tier.spec.js`: an init script that wraps `HTMLCanvasElement.prototype.getContext` to return null
