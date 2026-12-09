@@ -89,7 +89,7 @@ const coarse = device.coarse;
 // tablets start 'high'; only a phone reporting ≤ 2 GB starts 'low'. ?gfx= overrides.
 // [obs] …then this device's own history (src/obs/ledger.js) moves it: down after a bad session, back up
 // after several smooth ones. The reason shows in For nerds → Health.
-const tier = obs.boot({ forced: params.get('gfx'), deviceTier: pickDeviceTier(device).tier }).tier;
+let tier = obs.boot({ forced: params.get('gfx'), deviceTier: pickDeviceTier(device).tier }).tier;   // one down if the context needed a second ask (0179)
 obs.init({ deviceClass: deviceClass(navigator, coarse, deviceKind(device)) });
 // Audio is a breaker-guarded subsystem: if it throws, the game goes quiet instead of stopping.
 const splashSound = guard('audio', splash0), setSurfaces = guard('audio', setSurfaces0);
@@ -108,7 +108,7 @@ for (const ev of ON_PORTAL ? ['pointerdown', 'keydown', 'touchend', 'click'] : [
   }, { capture: true, passive: true });
 }
 
-const canvas = document.getElementById('stage');
+let canvas = document.getElementById('stage');   // the stage's own after createStage (a retry may replace it, 0179)
 let stage;
 try {
   // [stage] ?course=wall|lineup practises one stunt; the Show (one flight off the Wall) is the default.
@@ -116,9 +116,20 @@ try {
     aa: pickAA({ tier, touch: coarse || isIOS(device) }),
     backdrop: obs.breaker('rocket').allow(), onBackdropError: (err) => obs.fail('rocket', err),
     warm: params.get('warm') === '1' ? true : null });   // [stage] ?warm=1: warm the other courses even on software GL (e2e)
+  canvas = stage.canvas;
+  // [obs] 0179: the first context was refused and the plain second ask was given: the game runs a tier down (even
+  // over a forced ?gfx=), and the beacon counts it as rec:webgl:ok, never as the webgl error a lost visit sends.
+  if (stage.retried) {
+    tier = obs.tier = stage.tier;
+    obs.tierReason = 'the first WebGL context was refused; asked again plainly, a tier down'; obs.tierFrom = 'webgl-retry';
+    if (obs.session) obs.session.tier = tier;
+    obs.recovery('webgl', true, `context asked again without MSAA or a power preference: ${tier}`);
+  }
 } catch (err) {
   console.error(err);
   obs.error('webgl', err);
+  // 0179: both asks refused. The beacon's recovery row ({ kind: 'webgl', ok: false }) is what says this was the second.
+  if (err?.retried) obs.recovery('webgl', false, 'retried: true; context refused twice');
   obs.flush('boot', { force: true });
   document.body.insertAdjacentHTML('beforeend', '<p class="noscript">COLD GAS needs WebGL. Try a current browser.</p>');
   throw err;

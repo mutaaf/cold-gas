@@ -82,3 +82,66 @@ test('the low tier draws to an antialiased canvas, except on a software rasteriz
   const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r.name);
   expect(r.aa).toBe(!software);
 });
+
+// 0179: a refused WebGL context is asked for again, plainly, before the page gives up. The init script refuses
+// the stage canvas's webgl2 context `fails` times (the renderer probe's own canvases are left alone).
+const refuseStage = (fails) => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  window.__stageAsks = [];
+  HTMLCanvasElement.prototype.getContext = function (kind, attrs) {
+    if (this.id === 'stage' && kind === 'webgl2') {
+      window.__stageAsks.push(attrs ? { antialias: !!attrs.antialias, power: attrs.powerPreference || '' } : null);
+      if (window.__stageAsks.length <= fails) return null;
+    }
+    return get.call(this, kind, attrs);
+  };
+};
+
+// One test, two pages (each in its own context), so the e2e shards' cut moves by one test, not two.
+test('a refused first context is asked for again, a tier down; refused twice, the message shows once and the beacon says retried', async ({ page, browser, baseURL }) => {
+  test.slow();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(refuseStage, 1);
+  await page.goto('/coldgas/?gfx=high');
+  await ready(page);
+  const r = await page.evaluate(() => ({
+    asks: window.__stageAsks, tier: window.__coldgas.stage.tier, retried: window.__coldgas.stage.retried,
+    obsTier: window.__coldgas.obs.tier, rec: window.__coldgas.obs.payload().rec, errs: window.__coldgas.obs.payload().errs.map((e) => e.msg),
+    noscript: !!document.querySelector('p.noscript'),
+    // what was granted, not only asked: three's bare probe left a default (MSAA) context on the first canvas, so the
+    // retry must be on a fresh one, the only #stage in the page
+    granted: window.__coldgas.stage.renderer.getContext().getContextAttributes().antialias,
+    stages: document.querySelectorAll('#stage').length, same: document.getElementById('stage') === window.__coldgas.stage.renderer.domElement,
+  }));
+  // The first ask is today's (high: no canvas MSAA, the discrete GPU preferred); three then asks bare to tell its two
+  // errors apart; the retry asks without MSAA or a preference.
+  expect(r.asks[0]).toEqual({ antialias: false, power: 'high-performance' });
+  expect(r.asks.at(-1)).toEqual({ antialias: false, power: 'default' });   // three's own value when none is asked
+  expect(r).toMatchObject({ tier: 'mid', retried: true, obsTier: 'mid', noscript: false, granted: false, stages: 1, same: true });
+  expect(r.errs.filter((m) => /WebGL context/.test(m))).toEqual([]);   // a recovered boot is a recovery, not the lost visit's error
+  expect(r.rec).toContainEqual({ kind: 'webgl', ok: true });
+  expect(errors).toEqual([]);
+  await expect(page.locator('[data-screen="title"]')).toBeVisible();
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
+  await page.evaluate(() => window.__coldgas.startRun('jump'));
+  await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 15_000 });
+  await page.close();
+
+  // Both asks refused: the existing message, once, and the beacon's recovery row says the second ask failed too.
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+  const p = await ctx.newPage();
+  await p.addInitScript(refuseStage, 99);
+  const beacons = [];
+  await p.route('**/coldgas/api/obs', (route) => { beacons.push(route.request().postData() || ''); route.fulfill({ status: 204 }); });
+  await p.addInitScript(() => { navigator.sendBeacon = (url, body) => { fetch(url, { method: 'POST', body, keepalive: true }).catch(() => {}); return true; }; });
+  await p.goto('/coldgas/?obs=1');
+  await expect(p.locator('p.noscript')).toHaveCount(1);
+  await expect(p.locator('p.noscript')).toHaveText('COLD GAS needs WebGL. Try a current browser.');
+  expect(await p.evaluate(() => window.__stageAsks.filter((a) => a?.power === 'default').length)).toBe(1);   // asked again once, plainly
+  await expect.poll(() => beacons.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  const body = JSON.parse(beacons[0]);
+  expect(body.rec).toContainEqual({ kind: 'webgl', ok: false });
+  expect(body.errs.some((e) => /WebGL context/.test(e.msg))).toBe(true);
+  await ctx.close();
+});
