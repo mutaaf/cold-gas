@@ -33,6 +33,8 @@ const leave = (page) => page.evaluate(() => {
   return all;
 });
 const leaves = (play) => Object.keys(play).filter((k) => k === 'title-left' || k.startsWith('left-')).sort();
+// 0445: the one dwell bucket beside a title-left (and its -back when that load then flew).
+const dwells = (play, back = false) => Object.keys(play).filter((k) => /^dwell-(fast|mid|long)$/.test(k.replace(/-back$/, '')) && k.endsWith('-back') === back);
 
 test('a first visit that looks and leaves posts one title-left with left-title, once', async ({ browser }) => {
   const { page, errors } = await boot(browser);
@@ -42,8 +44,11 @@ test('a first visit that looks and leaves posts one title-left with left-title, 
   expect(leaves(play)).toEqual(['left-title', 'title-left']);
   expect(play['title-left']).toBe(1);
   expect(play['jump-tap'] ?? 0).toBe(0);
+  expect(dwells(play)).toHaveLength(1);   // 0445: one dwell bucket, once
+  expect(play[dwells(play)[0]]).toBe(1);
   play = await leave(page);   // gone again: still one
   expect(play['title-left']).toBe(1);
+  expect(dwells(play).map((k) => play[k])).toEqual([1]);
   expect(play['title-back'] ?? 0).toBe(0);
   expect(errors).toEqual([]);
   await page.close();
@@ -65,6 +70,7 @@ test('a phone that goes hidden with the how-to card open (no pagehide) says left
   });
   expect(hid.reason).toBe('hidden');
   expect(leaves(hid.play)).toEqual(['left-howto', 'title-left']);
+  expect(dwells(hid.play)).toHaveLength(1);   // 0445: rides on the same hidden beacon
   expect(errors).toEqual([]);
   await page.close();
 });
@@ -85,6 +91,8 @@ test('Jump tapped while the engine loads, then the page goes: jump-tap once and 
   expect(play.run).toBe(1);
   expect(play['title-left']).toBe(1);   // once a load…
   expect(play['title-back']).toBe(1);   // …and taken back: that page came back (bfcache, an app switch) and flew
+  expect(dwells(play)).toHaveLength(1);   // 0445: its dwell, and that same bucket taken back
+  expect(dwells(play, true)).toEqual([`${dwells(play)[0]}-back`]);
   expect(errors).toEqual([]);
   await page.close();
 });
@@ -100,6 +108,7 @@ test('a visit whose Jump reaches a run posts jump-tap and run, and no title-left
   const play = await leave(page);
   expect(play).toMatchObject({ 'jump-tap': 1, run: 1 });
   expect(leaves(play)).toEqual([]);
+  expect(dwells(play)).toEqual([]);   // 0445: a load that played counts no dwell
   expect(errors).toEqual([]);
   await page.close();
 });

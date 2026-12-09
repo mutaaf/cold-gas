@@ -86,7 +86,9 @@ left in the tanks; on a wreck, combos that come from the physics.
     shares…, and a visit that ends on the title (0143, src/obs/title-leave.js: `jump-tap` once per page load before any run;
     `title-left` once when the page goes (pagehide or hidden) on the title never past it this load, beside one reason:
     `left-howto` the how-to card open, `left-starting` a start still waiting, `left-booting` the title not drawn yet,
-    `left-title` nothing; `title-back` if that load then comes back and plays, so leaves = title-left − title-back), and `words-replaced` when a model's remark was swapped for the game's own line (0282)), stored as `play:<event>` per day for
+    `left-title` nothing; `title-back` if that load then comes back and plays, so leaves = title-left − title-back; beside
+    each title-left one dwell bucket, how long the title had been up on the visible clock, `dwell-fast` < 3 s (a leave before it
+    was drawn is 0 s), `dwell-mid` 3–10 s, `dwell-long` > 10 s, taken back as `dwell-<bucket>-back` with title-back, 0445), and `words-replaced` when a model's remark was swapped for the game's own line (0282)), stored as `play:<event>` per day for
     people only; an automated browser (`navigator.webdriver`, i.e. our own agents and tests) is
     counted as `sessions:auto`, never as a player.
   - The iPhone app reports to the same `POST /obs` (0293, ios/ColdGas/App/Report.swift + ColdGasClient/Obs.swift: os.Logger, a

@@ -502,7 +502,10 @@ obs.beforeLeave(() => settleRun(true, true));   // the page going: the cause re-
 // A visit that ends on the title (0143, src/obs/title-leave.js): Jump tapped (jump-tap), and the page gone (pagehide or
 // hidden) never past the title this load (title-left + why: the how-to card, a start still waiting, the title not drawn
 // yet, or nothing); taken back (title-back) if that load then plays after all. setMode tells it every mode.
-stage.ready.then(() => { titleDrawn = true; }, () => {});
+stage.ready.then(() => { titleDrawn = true; titleLeave.drawn(); }, () => {});
+// 0445: the title's dwell runs on the page's visible clock.
+titleLeave.visible(!document.hidden);
+document.addEventListener('visibilitychange', () => titleLeave.visible(!document.hidden));
 obs.beforeHide(() => titleLeave.leave({ mode: S.mode, howto: !ui.screens.howto.hidden, starting: !!pendingBtn || !!startSay?.textContent, drawn: titleDrawn }));
 
 // Back to the title from anywhere, Free Drive and the Sandbox included (heal's escalation calls it

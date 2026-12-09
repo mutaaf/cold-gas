@@ -14,14 +14,28 @@
 // (title-back) if the same load then plays. Read the funnel's leaves as title-left − title-back.
 // "Past the title": any other mode (a run, the reference, a drill, Free Drive, the Sandbox). A page that goes from one of
 // those counts nothing. The reasons' names are LEAVE_EVENTS in signature.js (shared with the Worker's cleanObs).
+//   dwell-*     0445: beside title-left, how long the title had been up: fast < 3 s, mid 3 to 10 s, long > 10 s (DWELL_EVENTS),
+//               timed from drawn() on the page's visible clock (visible(false) pauses it); a leave before the title was drawn
+//               is 0 s. A title-back also counts <bucket>-back, so each bucket reads as dwell-x − dwell-x-back.
+import { dwellOf } from './signature.js';
 
-export function createTitleLeave(play) {
+export function createTitleLeave(play, now = () => performance.now()) {
   let ran = false, past = false, tapped = false, left = false, back = false;
+  let drawnYet = false, shown = true, seen = 0, since = null, dwell = null;   // the title's visible clock: seen ms + the open stretch
   const pastTitle = () => {
     past = true;
-    if (left && !back) { back = true; play('title-back'); }
+    if (left && !back) { back = true; play('title-back'); if (dwell) play(`${dwell}-back`); }
   };
+  const stop = () => { if (since !== null) { seen += now() - since; since = null; } };
   return {
+    // The title's first frame is up: its clock starts (once), if the page is in view.
+    drawn() { if (drawnYet) return; drawnYet = true; if (shown) since = now(); },
+    // The page went into or out of view (visibilitychange): the clock runs only while it is in view.
+    visible(v) {
+      shown = !!v;
+      if (!shown) stop();
+      else if (drawnYet && since === null && !left) since = now();
+    },
     // The title's Jump: counted once per page load, and only before a run.
     jumpTap() { if (ran || tapped) return; tapped = true; play('jump-tap'); },
     // A Jump run started (obs `run`).
@@ -34,8 +48,11 @@ export function createTitleLeave(play) {
       if (past || left || mode !== 'title') return null;
       left = true;
       const why = howto ? 'left-howto' : starting ? 'left-starting' : !drawn ? 'left-booting' : 'left-title';
+      stop();
+      dwell = dwellOf(seen);
       play('title-left');
       play(why);
+      play(dwell);
       return why;
     },
   };
