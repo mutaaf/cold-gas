@@ -11,7 +11,7 @@ import { SPEC } from '../../src/sim/spec.js';
 import { createOneThumb, thumbStage, markOffset, THUMB } from '../../src/onethumb.js';
 import { COURSES } from '../../src/sim/courses.js';
 import { coach } from '../../src/sim/coach.js';
-import { coachWords, pickPointer } from '../../src/pointer.js';
+import { coachWords, pickPointer, pointerAims } from '../../src/pointer.js';
 
 // The daily jump (src/daily.js): one objective a UTC day for everyone, judged from scoreRun's card,
 // and a streak of consecutive UTC days.
@@ -297,6 +297,41 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(ninety, ninety.check({ total: 70 }, { jumped: true, crossedRow: true, contact: true, padMiss: 6 }), thumb)).toBe('Daily: 70.0, need 90 — try again');
     expect(missLine(ninety, ninety.check({ total: 72 }, { jumped: true, crossedRow: true, padMiss: 6, sink: 2.4 }), thumb)).toBe('Daily: 72.0, need 90 — try again');
     expect(missLine(mark, mark.check({}, {}), thumb)).toBe('Daily: no clean landing yet — try again');
+  });
+
+  // 0457: the sheet's NEXT RUN line for the same card and ctx already names the aim, so the missed Daily's line is its
+  // number alone: one sentence once, not "slide onto the amber dot" twice one line apart.
+  it('a missed aim Daily under a NEXT RUN that names the aim is its number alone; other fixes keep their hint', () => {
+    const { items, flight } = coach(heldRun.inputLog, 'show', held, 0, coachWords(thumb));
+    const p = pickPointer(items, thumb, { card: held, flight });
+    expect(pointerAims(p)).toBe(true);
+    const clauses = (s) => s.replace(/^Daily:\s*/, '').split(/\s*[·,:—]\s*/).map((c) => c.trim().toLowerCase()).filter((c) => c.length > 8);
+    for (const o of [mark, ninety]) {
+      const r = evaluate(o, held, 'show', thumb);
+      const line = missLine(o, r, thumb, pointerAims(p));
+      expect(line).toBe(`Daily: ${r.miss}`);
+      for (const c of clauses(line)) expect(p.text.toLowerCase()).not.toContain(c);
+      expect(`${line} ${p.text}`.match(/slide onto the amber dot/g)).toHaveLength(1);
+      // Keys: the same miss is its number too, and NEXT RUN carries the lean.
+      const kp = pickPointer(coach(heldRun.inputLog, 'show', held, 0, coachWords(keys)).items, keys, { card: held, flight });
+      if (pointerAims(kp)) expect(missLine(o, r, keys, true)).toBe(`Daily: ${r.miss}`);
+    }
+    // The ticket's sheet: 87.3 on ninety-show, missed on the aim.
+    const r87 = ninety.check({ total: 87.3 }, { jumped: true, crossedRow: true, padMiss: 6 });
+    expect(missLine(ninety, r87, thumb, true)).toBe('Daily: 87.3, need 90');
+    expect(missLine(ninety, r87, thumb)).toMatch(/ · hold the pad in the air and slide onto the amber dot/);   // no NEXT RUN: as before
+    // A fix that isn't the aim keeps its hint byte for byte, whatever NEXT RUN says.
+    const gas = byId('gas-show'), short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
+    expect(missLine(gas, short, thumb, true)).toBe('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    const sk = evaluate(skim, held, 'show', thumb);
+    expect(sk.ok).toBe(false);
+    expect(missLine(skim, sk, thumb, true)).toBe(missLine(skim, sk, thumb));
+    // A "try again" miss has no hint to drop.
+    expect(missLine(ninety, ninety.check({ total: 60 }, { jumped: true, crashed: true, padMiss: 9 }), thumb, true)).toBe('Daily: 60.0, need 90 — try again');
+    // A NEXT RUN line that isn't the aim names nothing the Daily says: the hint stays.
+    expect(pointerAims({ id: 'gas', text: 'Save gas: shorter boosts, one hard late brake' })).toBe(false);
+    expect(pointerAims({ id: 'clean', text: 'Clean, 1.2 m from the mark. Next: try Pro and fly the landing yourself' })).toBe(false);
+    expect(pointerAims({ id: 'clean', text: 'Clean. Next: hold in the air and slide onto the amber dot to land on the mark' })).toBe(true);
   });
 
   // 0200: the Wall's stick day asks for the slide too. 84+ was met by every careful thumb (150/150): the computer sets the

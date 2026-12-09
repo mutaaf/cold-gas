@@ -194,8 +194,11 @@ export const goalOf = (obj, ctx) => formOf(obj, ctx).goal();
 
 // The results' line for a missed Daily (0139): the reason with its number, then what to change in this device's words
 // (ctx as src/pointer.js: { device, scheme, tier, course }) when the objective has one, else "try again".
-export function missLine(obj, r, ctx) {
+// 0457: `nextAims`, the sheet's NEXT RUN line names the aim (src/pointer.js pointerAims): a miss whose fix is the aim is
+// then its number alone, so the sheet says the fix once. Any other fix (gas, skim, hang, the call) keeps its hint.
+export function missLine(obj, r, ctx, nextAims = false) {
   const hint = r?.fix && obj?.hint ? obj.hint(ctx || {}, r) : '';
+  if (hint && nextAims && hint === aimHint(ctx || {})) return `Daily: ${r.miss}`;
   return hint ? `Daily: ${r.miss} · ${hint}` : `Daily: ${r.miss} — try again`;
 }
 // The sheet's NEXT RUN line on a missed Daily whose fix the coach would contradict (0150: skim on one thumb), else ''.

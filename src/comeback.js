@@ -47,6 +47,7 @@ export function createComeback(o) {
   // the challenger rides as the ghost in every run on its course until "Not now".
   let ch = null, armed = false;
   let last = null;   // { run, card, link: Promise<string> } for the run on the results sheet
+  let missed = null;   // 0457: { obj, r, how } of the missed Daily on the sheet, redrawn by nextRun
   let shownDay = dayNumber(now());
   let shownHint = '', shownGoal = '';   // the hint (0139) and the goal (0218: its form follows the device) last drawn
   // 0139: today's hint for this device, flown at the tier Play today's would set ('' when there is none, or done).
@@ -254,6 +255,7 @@ export function createComeback(o) {
   function results(run, card, { autopilot = false, drill = false } = {}) {
     const m = o.resultMount;
     last = null;
+    missed = null;
     if (m) m.replaceChildren();
     if (autopilot || drill || !run || !card) return null;
     last = { run, card, link: prepare(run, card) };
@@ -291,7 +293,7 @@ export function createComeback(o) {
           const t = objectiveFor(now() + DAY_MS);
           next = `<p class="xr xr-next" data-daily-next>${tomorrowLine(t, todayHow(t))}</p>`;
         }
-      } else text = missLine(obj, r, how);   // 0139: what to change, in the words of how it was flown
+      } else { text = missLine(obj, r, how); missed = { obj, r, how }; }   // 0139: what to change, in the words of how it was flown
       lines.push(`<p class="xr xr-daily${r.ok ? ' ok' : ''}" data-daily-line>${text}</p>${next}`);
     }
     render();   // the title's card under the sheet: where the challenge stands, the daily done, the streak
@@ -325,12 +327,18 @@ export function createComeback(o) {
     }
     return exact.length <= VS_MAX_CHARS ? url(exact) : o.base;
   }
+  // 0457: the sheet's NEXT RUN line arrives a beat after this one. When it names the aim, a missed Daily whose fix is the
+  // aim drops its hint and keeps the number, so the sheet says "slide onto the amber dot" once (src/daily.js missLine).
+  function nextRun(aims) {
+    const el = missed && o.resultMount?.querySelector('[data-daily-line]');
+    if (el) el.textContent = missLine(missed.obj, missed.r, missed.how, !!aims);
+  }
   // What a Share of `card` links to (a promise: it may still be packing).
   const linkFor = (card) => (last?.card === card ? last.link : Promise.resolve(o.base));
 
   render();
   return {
-    boot, ghost, results, linkFor, render, refresh, fit,
+    boot, ghost, results, nextRun, linkFor, render, refresh, fit,
     get active() { return armed; },
     // e2e
     get state() { return ch ? { state: ch.state, armed, initials: ch.dec.initials, score: ch.dec.score, course: ch.dec.course, tier: ch.dec.tier, name: ch.name || '' } : null; },
