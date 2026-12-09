@@ -313,8 +313,11 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
       for (const c of clauses(line)) expect(p.text.toLowerCase()).not.toContain(c);
       expect(`${line} ${p.text}`.match(/slide onto the amber dot/g)).toHaveLength(1);
       // Keys: the same miss is its number too, and NEXT RUN carries the lean.
-      const kp = pickPointer(coach(heldRun.inputLog, 'show', held, 0, coachWords(keys)).items, keys, { card: held, flight });
-      if (pointerAims(kp)) expect(missLine(o, r, keys, true)).toBe(`Daily: ${r.miss}`);
+      const kc = coach(heldRun.inputLog, 'show', held, 0, coachWords(keys));
+      const kp = pickPointer(kc.items, keys, { card: held, flight: kc.flight });
+      expect(kp.id).toBe('mark');
+      expect(kp.text).toMatch(/lean toward the pad/);
+      expect(missLine(o, r, keys, pointerAims(kp))).toBe(`Daily: ${r.miss}`);
     }
     // The ticket's sheet: 87.3 on ninety-show, missed on the aim.
     const r87 = ninety.check({ total: 87.3 }, { jumped: true, crossedRow: true, padMiss: 6 });
