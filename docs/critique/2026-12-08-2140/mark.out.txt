@@ -1,0 +1,5 @@
+goal Land on the mark: score 94+ SHOW_MARK_RING 2
+padMiss (0, 2] m: n 27, met 27, missed 0 missed totals []
+padMiss (2, 3.5] m: n 61, met 40, missed 21 missed totals [[93.7,3.3,"Perfect 10"],[93.7,3.4,"Perfect 10"],[93.7,3.3,"Perfect 10"],[93.7,3.3,"Perfect 10"],[84.7,3.4,"Stuck it"],[93.3,3.5,"Perfect 10"],[93.7,3.1,"Perfect 10"],[84.7,3.3,"Stuck it"],[93.7,3.3,"Perfect 10"],[93.7,3.2,"Perfect 10"]]
+padMiss (3.5, 99] m: n 63, met 0, missed 63 missed totals [[91.7,5.1,"Stuck it"],[85,6.6,"Stuck it"],[85,6.6,"Stuck it"],[86.7,6.2,"Stuck it"],[86.7,6.1,"Stuck it"],[87,6.1,"Stuck it"],[84.7,3.8,"Stuck it"],[85,6.6,"Stuck it"],[93.3,3.5,"Perfect 10"],[87,6.1,"Stuck it"]]
+padMiss unread 0
