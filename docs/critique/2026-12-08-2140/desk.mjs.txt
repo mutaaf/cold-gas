@@ -1,0 +1,25 @@
+// Critic 2026-12-08 21:40: desktop 1440×900, keyboard, returning player. Taps Jump, then HOLDS Space the whole run
+// (the one key the cues name) and lets go at the sheet. Real time. Screenshots every 2 s and at the sheet; logs phase,
+// height, the cue and the sheet. argv: OUT URL [MODE: hold | none]
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', MODE = 'hold'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/00-title.png` });
+await p.locator('[data-start]').first().click();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+if (MODE === 'hold') await p.keyboard.down('Space');
+const t0 = Date.now(); let k = 1, last = 0;
+while (Date.now() - t0 < 120000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { mode: S.mode, phase: r?.phase, y: r ? +r.car.pos.y.toFixed(1) : null, cue: document.querySelector('[data-cue], .cue')?.innerText?.replace(/\s+/g, ' ') || '' }; });
+  if (Date.now() - last > 2000) { last = Date.now(); console.log(JSON.stringify({ ms: Date.now() - t0, ...s })); await p.screenshot({ path: `${OUT}/${String(k++).padStart(2, '0')}-${s.mode}-${s.phase}.png` }); }
+  if (s.mode === 'results') break;
+  await p.waitForTimeout(100);
+}
+await p.keyboard.up('Space'); await p.waitForTimeout(6000);
+await p.screenshot({ path: `${OUT}/99-sheet.png` });
+console.log('sheet', JSON.stringify(await p.evaluate(() => ({ text: document.querySelector('[data-screen="results"]')?.innerText.replace(/\s+/g, ' ').slice(0, 700), card: window.__coldgas.S.card ? { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total } : null }))));
+console.log('errs', JSON.stringify(errs)); await b.close();
