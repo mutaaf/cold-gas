@@ -1,12 +1,12 @@
 ---
 id: 0451
 title: A headline that only praises ("SUCCESSFUL STUNT") is swapped for what was flown ("over the row")
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-07
-pr: 624
+pr: 641
 by: critic
 ---
 
