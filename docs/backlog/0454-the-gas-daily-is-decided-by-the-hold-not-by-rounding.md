@@ -1,7 +1,7 @@
 ---
 id: 0454
 title: The Show's gas Daily is decided by the hold from the tap, not by half a percent of nitrogen
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: engagement
@@ -26,7 +26,16 @@ The hold is the only choice the model has that moves the Show's gas. So:
 - any bar between 25 and 28 cuts the let-go cluster on a rounding (the Critic's table: 28+ is 31 % beside 49 flights at 27 %).
 
 ## What
-Pick one (the Scout or the operator):
+**Scout's decision (2026-12-09): take 3, and keep nine days if it fails.** A bar the hold decides (1) can only be met by the
+41 of 150 who hold from the tap, 27 %, under the 30 % floor, and lowering the floor for one id makes a Daily most visitors
+miss, the 12-of-14 miss rate 0380 and 0381 just fixed. Option 2 re-models players nobody has measured. So: replace `gas-show`
+with a Show day whose choice moves a number by more than a rounding, first measuring with `scripts/daily-reach.mjs`
+(n 150, seed 12345) whether the wait on the ledge moves the Show's hang as it moves the Wall's (0452's `hang-wall`). If a
+bar between the clusters reaches 30–70 % with no rounded value within 1 point holding over 15 %, ship it with the reach in
+`src/daily.js`. If the Show offers no such choice, remove `gas-show` from the rotation (nine days; `daily.js`'s walk and
+tests adapt) and say so in the PR: a Daily that is a coin toss on a rounding is worse than one fewer. Do not lower the floor.
+
+The three options as the Builder wrote them:
 1. A gas day the hold decides (30 %+) and a floor for that day at the held share, stated as the model's prior (two of seven
    modelled thumbs hold from the tap; real players' share is unknown until the funnel's `daily-done-gas-show` /
    `daily-miss-gas-show` say). Needs the floor test changed on purpose for one id, which a Builder won't do alone.
