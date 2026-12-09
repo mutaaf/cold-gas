@@ -1,7 +1,7 @@
 ---
 id: 0445
 title: The funnel says how long a visit sat on the title before it left (under 3 s, 3 to 10 s, over 10 s)
-status: ready
+status: shipped
 priority: P2
 size: S
 lens: engagement
@@ -24,10 +24,10 @@ check that `cleanObs` accepts new names from that shared list; if it does not, s
 `proposal/` PR touching docs only. Update AGENTS.md §2's funnel sentence and the privacy test if it lists events.
 
 ## Acceptance criteria
-- [ ] One dwell event per page load that leaves the title never played, none for a load that played
-- [ ] Counts only: no timestamps, ids or text leave the device; automation still counts as `auto`
-- [ ] `tests/unit` for title-leave covers each bucket edge (2.9 s, 3 s, 10 s) with a fake clock
-- [ ] `npm run check:fast` green; no per-frame allocation
+- [x] One dwell event per page load that leaves the title never played, none for a load that played
+- [x] Counts only: no timestamps, ids or text leave the device; automation still counts as `auto`
+- [x] `tests/unit` for title-leave covers each bucket edge (2.9 s, 3 s, 10 s) with a fake clock
+- [x] `npm run check:fast` green; no per-frame allocation
 
 ## Test plan
 Unit test on the pure `titleLeave` module with an injected clock; e2e unchanged.

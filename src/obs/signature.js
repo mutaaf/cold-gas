@@ -118,6 +118,13 @@ export const MODULE_IDS = ['app', 'render', 'webgl', 'shader', 'physics', 'audio
 // reason (LEAVE_EVENTS: the how-to card open, a start still waiting, the title not drawn yet, or nothing); title-back: that
 // load came back and played after all (leaves = title-left − title-back). src/obs/title-leave.js.
 export const LEAVE_EVENTS = ['left-howto', 'left-starting', 'left-booting', 'left-title'];
+// 0445: beside each title-left, how long the title had been up on the page's visible clock: dwell-fast (< 3 s: a bounce,
+// a slow load or a wrong click; a leave before the title was drawn is 0 s), dwell-mid (3 to 10 s), dwell-long (> 10 s:
+// read and chose not to play). A load that came back and played takes it back with <bucket>-back, as title-back does.
+// Counts only: the bucket's name, never the time.
+export const DWELL_EVENTS = ['dwell-fast', 'dwell-mid', 'dwell-long'];
+const DWELL_BACK_EVENTS = DWELL_EVENTS.map((k) => `${k}-back`);
+export const dwellOf = (ms) => (ms < 3000 ? 'dwell-fast' : ms <= 10000 ? 'dwell-mid' : 'dwell-long');
 export const CTL_EVENTS = ['ctl-thumb', 'ctl-classic', 'ctl-keys', 'ctl-pad'];
 export const FLY_EVENTS = ['fly-assist', 'fly-pro', 'fly-advanced'];
 // 0276: a brake wreck also counts the coach's own id (wreck-no-brake|late-brake|late-land: each has its own fix), beside
@@ -142,7 +149,7 @@ export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COUR
 export const CARD_EVENTS = ['card-next', 'card-home'];
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
   'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
-  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS];
+  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...DWELL_EVENTS, ...DWELL_BACK_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
 // curl's side; the release; the Lineup's lift that never got over the roofs. Anything else (the mark, the gas, clean, no coach) is `other`.
