@@ -364,3 +364,40 @@ describe('0451: a headline word named like an object property is just a word', (
     it(`praise only: "${line}"`, () => expect(echoesVerdict(line, stuck)).toBe(true));
   }
 });
+
+// 0451 bounce 2 (critic 2026-12-09 03:50): the judges wrote "Perfection During THE SHOW" over a 90.7 "Stuck it" and it
+// was kept, while "Perfection in The Show" was swapped: "in" was filler, "during" counted as something flown. A linking
+// word (a preposition or a conjunction) names nothing, so the praise-only test reads past it.
+describe('0451: a linking word between praise words names nothing flown', () => {
+  const stuck = { ...CARDS.show, verdict: 'Stuck it' };
+  const SWAP = ['Perfection During THE SHOW', 'Perfection Throughout THE SHOW', 'Perfection Over THE SHOW', 'Perfection With THE SHOW',
+    'PERFECTION ACROSS THE SHOW', 'FLAWLESS THROUGH THE SHOW', 'SUCCESS AFTER THE SHOW', 'PERFECT AND FLAWLESS', 'A SUCCESS WITHIN THE SHOW'];
+  for (const line of SWAP) {
+    it(`swapped: "${line}" over "Stuck it"`, () => {
+      expect(echoesVerdict(line, stuck)).toBe(true);
+      const out = faithfulWords(words(line), stuck, localWords, userPrompt(stuck));
+      expect(out.replaced).toEqual(['headline']);
+      expect(out.reasons).toEqual(['echo']);
+      expect(out.words.headline).toMatch(/over the row/);
+    });
+  }
+  it('the docked strip never types one, while it streams or once closed', () => {
+    const live = (w, done = false) => liveFaithful({ headline: '', engineer: '', coordinator: '', designer: '', ...w }, stuck, userPrompt(stuck), done).headline;
+    for (const line of SWAP) {
+      for (let i = 1; i <= line.length; i++) expect(live({ headline: line.slice(0, i) }), line.slice(0, i)).toBe('');
+      expect(live({ headline: line, engineer: 'Sink' })).toBe('');
+      expect(live({ headline: line }, true)).toBe('');
+    }
+  });
+  const KEEP = [['OVER THE ROW, WITH ROOM TO SPARE', stuck], ['A PERFECT DESCENT', stuck], ['A FLAWLESS VERTICAL ASCENT', stuck],
+    ['A FLAWLESS VERTICAL ASCENT', CARDS.wall], ['PERFECTION OVER THE ROW', stuck], ['FLAWLESS THROUGH THE CURL', stuck],
+    ['A FLAWLESS DISPLAY OF CONTROL', stuck], ['A Kickflip Over Five', CARDS.lineup]];
+  for (const [line, card] of KEEP) {
+    it(`kept: "${line}" over "${card.verdict}"`, () => {
+      expect(echoesVerdict(line, card)).toBe(false);
+      expect(faithfulWords(words(line), card, localWords, userPrompt(card)).replaced).toEqual([]);
+      const live = liveFaithful({ headline: line, engineer: 'x', coordinator: '', designer: '' }, card, userPrompt(card), true).headline;
+      expect(live).toBe(line);
+    });
+  }
+});

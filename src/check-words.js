@@ -226,8 +226,15 @@ const GENERIC = new Set(['perfect', 'perfection', 'perfectly', 'flawless', 'flaw
   'excellent', 'superb', 'triumph', 'triumphant', 'incredibly', 'spectacularly', 'brilliantly', 'outstanding', 'phenomenal',
   'fantastic', 'magnificent', 'epic', 'stellar'].map(stem));
 const genericOnly = (stems) => [...stems].every((w) => GENERIC.has(w));
+// 0451 bounce 2: a linking word names nothing flown either. "Perfection in The Show" was swapped ("in" is filler) and
+// "Perfection During THE SHOW" kept, so the praise-only test reads past prepositions and conjunctions. Only here: the
+// 0382/0448 echo count (echoDiff) is unchanged. "OVER THE ROW" still names the row; "up" and "down" say where it went.
+const LINK = new Set(['during', 'throughout', 'over', 'with', 'without', 'across', 'through', 'after', 'before', 'and', 'or', 'but',
+  'into', 'onto', 'upon', 'under', 'above', 'by', 'to', 'within', 'amid', 'as', 'then', 'yet', 'so', 'while', 'at']);
+const praiseStems = (text, event) => new Set(echoWords(text).filter((w) => !ECHO_FILLER.has(w) && !LINK.has(w) && w !== event)
+  .map(stem).filter((w) => w !== event));
 const onlyPraises = (headline, card) => {
-  const h = stemsOf(headline, courseOf(card));
+  const h = praiseStems(headline, courseOf(card));
   return h.size > 0 && genericOnly(h);
 };
 export function echoesVerdict(headline, card) {
@@ -241,7 +248,7 @@ export function echoesVerdict(headline, card) {
 // word on screen is a praise or a result word ("Perfect Execution of" may still end "THE SHOW").
 const mayEcho = (shown, card) => {
   if (!card?.verdict || !card.facts) return false;
-  return echoDiff(shown, card).extra <= 1 || genericOnly(stemsOf(shown, courseOf(card)));
+  return echoDiff(shown, card).extra <= 1 || genericOnly(praiseStems(shown, courseOf(card)));
 };
 
 // Which of the four remarks state a number the run didn't make, praise a touchdown it never made (0372), or name an
