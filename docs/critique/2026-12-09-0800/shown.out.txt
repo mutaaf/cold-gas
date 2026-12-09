@@ -1,0 +1,32 @@
+{"course":"show","judge":"A PERFECT TEN FOR THE SHOW","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"THE SHOW PERFECT TEN","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"A PERFECT TEN SHOW","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"THE SHOW PERFECT TEN VERDICT","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"PERFECT TEN PERFORMANCE","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"THE SHOW PERFECT TEN","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"PERFECT TEN AT THE SHOW","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"A Flawless Execution of THE SHOW","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"THE SHOW PERFECT TEN","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"show","judge":"THE SHOW PERFECT TEN","shown":"The Show · over the row · on the mark","reasons":["echo"]}
+{"course":"wall","judge":"THE WALL PERFECT TEN","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECT TEN ON THE WALL","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECT TEN ON THE WALL","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"THE WALL PERFECT TEN","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECT TEN ON THE WALL","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECT TEN ON THE WALL","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"THE WALL PERFECT TEN","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECT TEN ON THE WALL","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"THE WALL PERFECT TEN","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"course":"wall","judge":"PERFECTION ON THE CONCRETE CURL","shown":"PERFECTION ON THE CONCRETE CURL","reasons":[]}
+{"course":"lineup","judge":"Perfection on the landing","shown":"The Lineup · 360 · over five · on the mark","reasons":["echo"]}
+{"course":"lineup","judge":"Perfect Landing In The Show","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"PERFECT LANDING ON THE SHOW","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"PERFECT LANDING ON THE LINEUP","shown":"The Lineup · 360 · over five · on the mark","reasons":["echo"]}
+{"course":"lineup","judge":"Perfect Landing in THE SHOW","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"Perfect Landing on The Show","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"Perfect Landing on The Show","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"Perfect Landing on The Show","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}
+{"course":"lineup","judge":"Perfect Landing On The Lineup","shown":"The Lineup · 360 · over five · on the mark","reasons":["echo"]}
+{"course":"lineup","judge":"PERFECT LANDING STUCK IT","shown":"The Lineup · 360 · over five · on the mark","reasons":["echo"]}
+{"course":"wall","judge":"THE PANEL","shown":"THE PANEL","reasons":[]}
+{"course":"lineup","judge":"THE SHOW STUCK THE LANDING","shown":"The Lineup · 360 · over five · on the mark","reasons":["event"]}

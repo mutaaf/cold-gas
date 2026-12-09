@@ -1,0 +1,33 @@
+{"course":"show","total":97.3,"verdict":"Perfect 10"}
+{"course":"show","i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A PERFECT TEN FOR THE SHOW","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A PERFECT TEN SHOW","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW PERFECT TEN VERDICT","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN PERFORMANCE","swapped":true,"namesFlown":false,"kept_empty":false}
+{"course":"show","i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN AT THE SHOW","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless Execution of THE SHOW","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"show","i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","total":94.3,"verdict":"Perfect 10"}
+{"course":"wall","i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE WALL PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE WALL PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE WALL PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT TEN ON THE WALL","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE WALL PERFECT TEN","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"wall","i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECTION ON THE CONCRETE CURL","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","total":91.7,"verdict":"Stuck it"}
+{"course":"lineup","i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection on the landing","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing In The Show","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT LANDING ON THE SHOW","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT LANDING ON THE LINEUP","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing in THE SHOW","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing on The Show","swapped":false,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Landing On The Lineup","swapped":true,"namesFlown":true,"kept_empty":false}
+{"course":"lineup","i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT LANDING STUCK IT","swapped":true,"namesFlown":true,"kept_empty":false}
