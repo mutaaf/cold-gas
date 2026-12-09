@@ -20,7 +20,8 @@
 //            held then counts again only once it is pressed again (0099). Gamepad Start pauses.
 //            On Assist, ↑/W ↓/S held across a take-off or a touchdown wait for a fresh press too (0275).
 // Lift-off   On the Lineup in Assist, LIFT pressed on the run-up burns to the kickflip's height and stops by itself,
-//            held or not (0362, src/lift-off.js); a fresh press in the air is LIFT as ever.
+//            held or not (0362, src/lift-off.js); a fresh press in the air is LIFT as ever. On the Show and the Wall's
+//            run-up LIFT never rockets the car off the pad: nothing in Assist, the same capped burn in Pro (0455).
 import { newInput, clearInput, VALVE_KEYS } from './sim/vehicle.js';
 import { createKeyRamp, padValves, bindNozzlePad, VALVES } from './valves.js';
 import { createOneThumb } from './onethumb.js';
@@ -452,7 +453,8 @@ export function sample(phase, tier, out = newInput(), released = false, car = nu
     // through the touchdown used to fire the rear jets and launch the car off the pad.
     out.thrust = phase === 'drive' && land && !brk ? 1 : 0;
   }
-  // 0362: the Lineup's lift-off on Assist is one burn to the kickflip's height, however long LIFT is held.
+  // 0362: the Lineup's lift-off on Assist is one burn to the kickflip's height, however long LIFT is held; 0455: the Show
+  // and the Wall's run-up never lifts the car off the pad in Assist, and only that capped burn in Pro.
   if (car && !ctx?.free) liftOff(phase, car, out);
   return out;
 }

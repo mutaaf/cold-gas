@@ -46,8 +46,11 @@ export function readFlight(inputLog, courseId, fromTick = 0, simVersion = undefi
     // Where that press of LIFT began (0370): m past the lift-off line (negative: before it), as the car's centre was on
     // the press's first tick; 0 when LIFT was never pressed there (read it with liftHeld).
     liftAtZ: 0,
+    // The Show and the Wall's run-up (0455): how high the car rose off the pad (m over where its run-up began, phase
+    // `drive`), 0 when it never did. A LIFT held from Go used to fly it 176 m straight up before the Wall.
+    padLiftH: 0,
   };
-  let lastPhase = '', wasInverted = false, liftFrom = -1, liftFromZ = 0;
+  let lastPhase = '', wasInverted = false, liftFrom = -1, liftFromZ = 0, padY = NaN;
   const lineZ = courseId === 'lineup' ? LINEUP_LINE : NaN;
   const run = simulate(inputLog, courseId, undefined, (r, inp) => {
     const c = r.car, t = r.tick;
@@ -61,6 +64,10 @@ export function readFlight(inputLog, courseId, fromTick = 0, simVersion = undefi
           liftFrom = -1;
         }
       }
+    }
+    if (courseId !== 'lineup' && r.phase === 'drive' && t >= fromTick) {
+      if (Number.isNaN(padY)) padY = c.pos.y;
+      else if (c.pos.y - padY > f.padLiftH) f.padLiftH = c.pos.y - padY;
     }
     if (r.phase === 'air' && lastPhase !== 'air' && f.releaseTick < 0) {
       f.releaseTick = r.t.airStartTick; f.releaseH = r.t.launchHeight - SPEC.comHeight; f.releaseProgress = r.t.launchProgress;
@@ -190,6 +197,12 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
     lineupWrecks(t, f, course, say, crashed, add, card?.tier || t.tier);
     heldLift(t, f, say, add, card?.tier || t.tier);
   }
+  // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off, not the Wall.
+  if (wall && f.padLiftH > PAD_LIFT_H && (t.airStartTick < 0 || crashed)) {
+    add('pad-lift', 10.5, 'Lifted off the pad', `You lifted off the pad before the Wall, ${r1(f.padLiftH)} m up.`,
+      say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to the Wall and let go upside down on it.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to the Wall.`);
+    if (t.airStartTick < 0) return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
+  }
   if (wall && t.airStartTick < 0) {
     if (t.fellOff) add('fell-off', 10, 'Slid off the deck', `The car left the side of the curl ${r1(t.maxRampHeight)} m up.`, 'Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.');
     // 0189: a car that stopped short of the ledge (a thumb lifted on the climb) never got to the let-go: name the
@@ -286,6 +299,9 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
 // The fix names what decides this course: the speed at the line (the reveal's 25–30 km/h run-up) and the LIFT hold.
 const INTO_ROW_H = 1.5;
 // A crash with nothing else to name (finish), and a Lineup crash whose run-up, press and hold were all in the band (0370).
+// m: a rise off the pad on the Show and the Wall's run-up this high is a lift-off (the run-up's own rise under the wheels is
+// under 1 m; 0455).
+export const PAD_LIFT_H = 2;
 const CRASH_FIX = 'Run it again and follow the cues: each one calls its step as you reach it.';
 function lineupWrecks(t, f, course, say, crashed, add, tier) {
   const apexH = t.airStartTick >= 0 ? Math.max(0, t.apex - SPEC.comHeight) : 0;
