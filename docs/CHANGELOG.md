@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-09 · #0445 · (#637) Nothing you see changes: when a visit leaves from the title without playing, the game now counts (numbers only) whether the title had been up under 3 s, 3 to 10 s, or longer, so we can tell a slow load or a mis-tap from a player who read it and chose not to fly.
 2026-12-09 · #0179 · (#635) If your browser refuses the game's first request for 3D graphics, it now asks once more, plainly and a step lighter, so the title and your Jump come up instead of "COLD GAS needs WebGL".
 2026-12-08 · #0452 · (#632) Two Daily jumps ask you to choose something again. The Wall's "touch down softly" day is now "Hang upside down 7 s, then land clean": wait two seconds on the ledge before you tap. The Show's "no scratch" day is now "Skim the roofs under 6.6 ft, land within 6.6 ft of the mark": let go after the tap, then press again and slide onto the amber dot. Every careful flight met the old two without choosing anything; a miss now says which choice it was.
 2026-12-08 · #0303 · (#631) Nothing you see changes: the game now counts (numbers only) whether a player who just landed pressed Next jump or Home on the results card, so we can tell who keeps flying from who leaves.
