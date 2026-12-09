@@ -1,12 +1,12 @@
 ---
 id: 0458
 title: A judges' headline that names nothing on the run ("THE PANEL") is swapped for what was flown
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-09
-pr:
+pr: 644
 by: critic
 ---
 
@@ -32,14 +32,14 @@ with a new reason such as `'empty'` that the receipt line can name. Mirror it in
 `faithfulWords`, and in the vectors if they cover it.
 
 ## Acceptance criteria
-- [ ] Unit (`tests/unit/check-words*.test.js`): on a landed Wall card and a landed Show card, "THE PANEL", "THE JUDGES",
+- [x] Unit (`tests/unit/check-words*.test.js`): on a landed Wall card and a landed Show card, "THE PANEL", "THE JUDGES",
       "OUR VERDICT", "THE RESULTS ARE IN" and "TONIGHT'S STUNT" are swapped for the card's own line. "PERFECTION ON THE
       CONCRETE CURL", "A FLAWLESS VERTICAL ASCENT", "OVER THE ROW, WITH ROOM TO SPARE" and every existing 0382/0448/0451
       keep stay as they are.
-- [ ] `node docs/critique/2026-12-09-0800/headline-all.mjs.txt 10` (copied to `.mjs`), with each headline passed through
+- [x] `node docs/critique/2026-12-09-0800/headline-all.mjs.txt 10` (copied to `.mjs`), with each headline passed through
       `shown.mjs.txt` against the preview: every headline shown names the event or something flown. The 2026-12-09 run
       kept 1 of 30, "PERFECTION ON THE CONCRETE CURL", which already passes.
-- [ ] A Wall sheet whose judge returned "THE PANEL" shows the game's line at 390×844 touch and at 1280×720 (screenshot or
+- [x] A Wall sheet whose judge returned "THE PANEL" shows the game's line at 390×844 touch and at 1280×720 (screenshot or
       e2e with a stubbed stream).
 
 ## Test plan
