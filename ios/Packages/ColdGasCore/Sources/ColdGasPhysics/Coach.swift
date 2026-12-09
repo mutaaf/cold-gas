@@ -28,8 +28,9 @@ public let COACH_LINEUP_TAP_BEFORE = 5.0
 public let COACH_LINEUP_LIFT_LATE = 1.25
 /// aim-words.js LINEUP_LIFT_HIGH, KICKFLIP_APEX (0362): Pro's lift-off burn past this peak (m) is named as a held LIFT.
 public let COACH_LINEUP_LIFT_HIGH = 12.0
-/// coach.js PAD_LIFT_H (0455): m off the Show or the Wall's pad on the run-up that reads as a lift-off.
-public let COACH_PAD_LIFT_H = 2.0
+/// coach.js PAD_LIFT_H (0455): m off the Show or the Wall's pad on the run-up that reads as an uncapped lift-off (Pro's
+/// capped burn peaks near 8 m and isn't the finding).
+public let COACH_PAD_LIFT_H = 10.0
 public let COACH_KICKFLIP_APEX = 8.0
 
 // MARK: - pointer.js: the words
@@ -304,7 +305,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
     // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off.
     if wall && f.padLiftH > COACH_PAD_LIFT_H && (t.airStartTick < 0 || crashed) {
         add("pad-lift", 10.5, "Lifted off the pad", "You lifted off the pad before the Wall, \(s(r1(f.padLiftH))) m up.",
-            say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to the Wall and let go upside down on it." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to the Wall.")
+            say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to the Wall." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to the Wall.")
         if t.airStartTick < 0 { return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill) }
     }
     if wall && t.airStartTick < 0 {

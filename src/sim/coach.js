@@ -200,7 +200,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
   // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off, not the Wall.
   if (wall && f.padLiftH > PAD_LIFT_H && (t.airStartTick < 0 || crashed)) {
     add('pad-lift', 10.5, 'Lifted off the pad', `You lifted off the pad before the Wall, ${r1(f.padLiftH)} m up.`,
-      say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to the Wall and let go upside down on it.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to the Wall.`);
+      say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to the Wall.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to the Wall.`);
     if (t.airStartTick < 0) return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
   }
   if (wall && t.airStartTick < 0) {
@@ -298,10 +298,10 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
 // - row: it rose above the roofs and still came down on them (t.contact).
 // The fix names what decides this course: the speed at the line (the reveal's 25–30 km/h run-up) and the LIFT hold.
 const INTO_ROW_H = 1.5;
+// m: a rise off the pad on the Show and the Wall's run-up this high is an uncapped lift-off (0455: the ticket's 10 m). Pro's
+// capped burn (src/lift-off.js) peaks near 8 m and isn't the finding; the run-up's own rise under the wheels is under 1 m.
+export const PAD_LIFT_H = 10;
 // A crash with nothing else to name (finish), and a Lineup crash whose run-up, press and hold were all in the band (0370).
-// m: a rise off the pad on the Show and the Wall's run-up this high is a lift-off (the run-up's own rise under the wheels is
-// under 1 m; 0455).
-export const PAD_LIFT_H = 2;
 const CRASH_FIX = 'Run it again and follow the cues: each one calls its step as you reach it.';
 function lineupWrecks(t, f, course, say, crashed, add, tier) {
   const apexH = t.airStartTick >= 0 ? Math.max(0, t.apex - SPEC.comHeight) : 0;

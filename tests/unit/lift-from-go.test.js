@@ -9,7 +9,8 @@ import { createRun, stepRun } from '../../src/sim/run.js';
 import { newInput } from '../../src/sim/vehicle.js';
 import { scoreRun } from '../../src/sim/judge.js';
 import { coach, KEY_WORDS } from '../../src/sim/coach.js';
-import { LIFT_OFF_APEX } from '../../src/lift-off.js';
+import { LIFT_OFF_APEX, createLiftOff } from '../../src/lift-off.js';
+const gate = createLiftOff();
 import { sample, keyDown, keyUp, freshRun, pollPads } from '../../src/input.js';
 import { pointerText } from '../../src/pointer.js';
 import { wreckCause } from '../../src/obs/signature.js';
@@ -114,10 +115,21 @@ describe('0455: the coach names a lift-off before the Wall', () => {
   it('has a pointer on every device', () => {
     for (const device of ['key', 'pad', 'touch']) expect(pointerText('pad-lift', { device, scheme: 'classic', tier: 'assist', course: 'show' })).toMatch(/ledge/);
   });
-  it('a car that never left the pad still reads "Stopped on the climb"', () => {
-    const run = createRun('show');
-    while (run.phase !== 'done' && run.tick < 240 * 60) stepRun(run, newInput());
-    if (run.phase !== 'done') return;   // no end without input: nothing to coach
-    expect(coach(run.inputLog, 'show', scoreRun(run.t), 0, KEY_WORDS).items[0].id).toBe('stopped-climb');
+  it('a car that stopped on the climb, or hopped Pro\'s capped burn, still reads "Stopped on the climb"', () => {
+    // ↑ to the Wall, let go 3 m up the curl (coach-climb.test.js's stop); `hop`: Pro, Space held for the first 3 s.
+    for (const hop of [false, true]) {
+      const run = createRun('show');
+      let stopped = false;
+      while (run.phase !== 'done' && run.tick < 240 * 90) {
+        const i = newInput(); i.assist = hop ? 0 : 1;
+        if (run.phase === 'ramp' && run.car.pos.y > 3) stopped = true;
+        if (!stopped) i.throttle = 1;
+        if (hop && run.tick < 720 && run.phase === 'drive') i.lift = 1;
+        stepRun(run, hop ? (gate(run.phase, run.car, i), i) : i);
+      }
+      expect(run.phase, `hop ${hop}`).toBe('done');
+      const items = coach(run.inputLog, 'show', scoreRun(run.t), 0, KEY_WORDS).items;
+      expect(items[0].id, `hop ${hop}`).toBe('stopped-climb');
+    }
   });
 });
