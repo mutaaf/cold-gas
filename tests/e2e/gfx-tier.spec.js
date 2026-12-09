@@ -107,14 +107,19 @@ test('a refused first context is asked for again, a tier down; refused twice, th
   await ready(page);
   const r = await page.evaluate(() => ({
     asks: window.__stageAsks, tier: window.__coldgas.stage.tier, retried: window.__coldgas.stage.retried,
-    obsTier: window.__coldgas.obs.tier, rec: window.__coldgas.obs.payload().rec,
+    obsTier: window.__coldgas.obs.tier, rec: window.__coldgas.obs.payload().rec, errs: window.__coldgas.obs.payload().errs.map((e) => e.msg),
     noscript: !!document.querySelector('p.noscript'),
+    // what was granted, not only asked: three's bare probe left a default (MSAA) context on the first canvas, so the
+    // retry must be on a fresh one, the only #stage in the page
+    granted: window.__coldgas.stage.renderer.getContext().getContextAttributes().antialias,
+    stages: document.querySelectorAll('#stage').length, same: document.getElementById('stage') === window.__coldgas.stage.renderer.domElement,
   }));
   // The first ask is today's (high: no canvas MSAA, the discrete GPU preferred); three then asks bare to tell its two
   // errors apart; the retry asks without MSAA or a preference.
   expect(r.asks[0]).toEqual({ antialias: false, power: 'high-performance' });
   expect(r.asks.at(-1)).toEqual({ antialias: false, power: 'default' });   // three's own value when none is asked
-  expect(r).toMatchObject({ tier: 'mid', retried: true, obsTier: 'mid', noscript: false });
+  expect(r).toMatchObject({ tier: 'mid', retried: true, obsTier: 'mid', noscript: false, granted: false, stages: 1, same: true });
+  expect(r.errs.filter((m) => /WebGL context/.test(m))).toEqual([]);   // a recovered boot is a recovery, not the lost visit's error
   expect(r.rec).toContainEqual({ kind: 'webgl', ok: true });
   expect(errors).toEqual([]);
   await expect(page.locator('[data-screen="title"]')).toBeVisible();
@@ -124,7 +129,8 @@ test('a refused first context is asked for again, a tier down; refused twice, th
   await page.close();
 
   // Both asks refused: the existing message, once, and the beacon's recovery row says the second ask failed too.
-  const p = await (await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } })).newPage();
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 } });
+  const p = await ctx.newPage();
   await p.addInitScript(refuseStage, 99);
   const beacons = [];
   await p.route('**/coldgas/api/obs', (route) => { beacons.push(route.request().postData() || ''); route.fulfill({ status: 204 }); });
@@ -137,4 +143,5 @@ test('a refused first context is asked for again, a tier down; refused twice, th
   const body = JSON.parse(beacons[0]);
   expect(body.rec).toContainEqual({ kind: 'webgl', ok: false });
   expect(body.errs.some((e) => /WebGL context/.test(e.msg))).toBe(true);
+  await ctx.close();
 });

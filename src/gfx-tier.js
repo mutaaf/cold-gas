@@ -75,18 +75,22 @@ export function probeRenderer(doc = globalThis.document, ua = globalThis.navigat
 // 0179: the stage's WebGL context, asked for twice at most. The first ask is today's (canvas MSAA only on
 // 'low' off a software rasterizer, and the discrete GPU preferred); a device that gives it takes exactly
 // that path. Both are hints a browser may refuse (MDN getContext), and a hybrid-GPU laptop or a phone out of
-// contexts refuses them more often than a plain request, so on a throw it asks once more with neither, on the
-// same canvas (a failed getContext leaves it without a context, so the plain ask is a fresh one), one tier down
-// so the frame budget fits the lighter context. A second throw is marked `retried` for the caller's beacon.
+// contexts refuses them more often than a plain request, so on a throw it asks once more with neither, one tier
+// down so the frame budget fits the lighter context. When the hints were what it refused, three has already
+// asked the canvas bare to word its error ("…with your selected attributes"), so that canvas now holds a context
+// with the browser's defaults (MSAA on) and would hand it back whatever we ask: the retry then goes on a fresh
+// canvas from `replace(canvas)`. Any other refusal left no context, so the same canvas is asked again.
+// A second throw is marked `retried` for the caller's beacon.
 // make(options) → renderer (new THREE.WebGLRenderer); pure otherwise, for tests/unit/gfx-tier.test.js.
 const TIER_DOWN = { high: 'mid', mid: 'low', low: 'low' };
-export function openContext(make, { canvas, tier = 'high', software = false } = {}) {
+export function openContext(make, { canvas, tier = 'high', software = false, replace = (c) => c } = {}) {
   let first;
   try {
     return { renderer: make({ canvas, antialias: tier === 'low' && !software, powerPreference: 'high-performance' }), tier, retried: false, first: null };
   } catch (err) { first = err; }
   try {
-    return { renderer: make({ canvas, antialias: false }), tier: TIER_DOWN[tier] || 'low', retried: true, first };
+    const fresh = /selected attributes/.test(first?.message || '') ? replace(canvas) : canvas;
+    return { renderer: make({ canvas: fresh, antialias: false }), tier: TIER_DOWN[tier] || 'low', retried: true, first };
   } catch (err) {
     try { err.retried = true; } catch { /* a frozen throw: the caller still sees it */ }
     throw err;

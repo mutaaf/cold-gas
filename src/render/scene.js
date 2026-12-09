@@ -433,7 +433,7 @@ async function buildSliced(look) {
 }
 
 // createStage(canvas, { tier: 'low' | 'mid' | 'high', course: 'show' | 'wall' | 'lineup', aa: 'smaa' | 'fxaa' })
-//   → { renderer, tier (one down if the context was asked twice, 0179), retried, scene, camera, hero, key, course, ready, resize, reshape, render(time), setCourse(id), titlePose() }
+//   → { renderer, canvas (renderer.domElement: a fresh one if the context was asked twice), tier (one down then, 0179), retried, scene, camera, hero, key, course, ready, resize, reshape, render(time), setCourse(id), titlePose() }
 //
 // First load: createStage returns as soon as the renderer, camera and car exist, so the title is
 // wired and usable at once. The course is then built in slices between frames, the environment
@@ -448,9 +448,11 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
   const software = isSoftwareRenderer(probeRenderer());
   // 0179: a refused context is asked for once more, plainly, a tier down (src/gfx-tier.js openContext);
   // the edges then follow that tier's default.
-  const ctx = openContext((o) => new THREE.WebGLRenderer(o), { canvas, tier, software });
+  // A fresh canvas takes the old one's place in the page (same id and class) when the old one holds a context.
+  const ctx = openContext((o) => new THREE.WebGLRenderer(o), { canvas, tier, software,
+    replace: (c) => { const n = c.cloneNode(false); c.replaceWith(n); return n; } });
   const renderer = ctx.renderer;
-  if (ctx.retried) { tier = ctx.tier; aa = null; }
+  if (ctx.retried) { tier = ctx.tier; aa = null; canvas = renderer.domElement; }
   // The drawing buffer's pixel ratio: the device's (capped by tier) × the resolution governor's scale.
   // The device's is read again whenever it changes (another monitor, browser zoom, Stage Manager): render()
   // compares it every frame, a number read with no allocation, and refits.
@@ -553,7 +555,7 @@ export function createStage(canvas, { tier = 'high', course = 'show', aa = null,
     current.setDeck(k);
     film?.setDeck(k);
   }
-  const stage = { renderer, tier, retried: ctx.retried, firstContextError: ctx.first, scene, camera, hero, key, course: null, ready: null, backdrop: null, warm: null, warmGate: () => true, rocket: null, film: null, aa: null, aaKind: '', resize, reshape, render, setCourse, titlePose, setBodies, setLook, setDeck, bloom, setPixelScale, restoreGL, onResize };
+  const stage = { renderer, canvas, tier, retried: ctx.retried, scene, camera, hero, key, course: null, ready: null, backdrop: null, warm: null, warmGate: () => true, rocket: null, film: null, aa: null, aaKind: '', resize, reshape, render, setCourse, titlePose, setBodies, setLook, setDeck, bloom, setPixelScale, restoreGL, onResize };
   // The forge's models in (0211): swap the rows, then redraw the shadow map (the title redraws it only when the hero moves).
   // A swapped car joins the wet slab's mirror like everything built after the film arrived (tag).
   stage.useForged = () => {

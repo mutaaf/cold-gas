@@ -108,7 +108,7 @@ for (const ev of ON_PORTAL ? ['pointerdown', 'keydown', 'touchend', 'click'] : [
   }, { capture: true, passive: true });
 }
 
-const canvas = document.getElementById('stage');
+let canvas = document.getElementById('stage');   // the stage's own after createStage (a retry may replace it, 0179)
 let stage;
 try {
   // [stage] ?course=wall|lineup practises one stunt; the Show (one flight off the Wall) is the default.
@@ -116,11 +116,12 @@ try {
     aa: pickAA({ tier, touch: coarse || isIOS(device) }),
     backdrop: obs.breaker('rocket').allow(), onBackdropError: (err) => obs.fail('rocket', err),
     warm: params.get('warm') === '1' ? true : null });   // [stage] ?warm=1: warm the other courses even on software GL (e2e)
-  // [obs] 0179: the first context was refused and the plain second ask was given: the game runs a tier down,
-  // and the beacon counts it (rec:webgl:ok) beside the first refusal's signature.
+  canvas = stage.canvas;
+  // [obs] 0179: the first context was refused and the plain second ask was given: the game runs a tier down (even
+  // over a forced ?gfx=), and the beacon counts it as rec:webgl:ok, never as the webgl error a lost visit sends.
   if (stage.retried) {
-    obs.error('webgl', stage.firstContextError);
     tier = obs.tier = stage.tier;
+    obs.tierReason = 'the first WebGL context was refused; asked again plainly, a tier down'; obs.tierFrom = 'webgl-retry';
     if (obs.session) obs.session.tier = tier;
     obs.recovery('webgl', true, `context asked again without MSAA or a power preference: ${tier}`);
   }

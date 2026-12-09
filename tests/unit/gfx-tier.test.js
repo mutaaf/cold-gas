@@ -107,6 +107,18 @@ describe('openContext', () => {
       expect(r.first.message).toMatch(/creating WebGL context/);
     }
   });
+  it('retries on a fresh canvas only when the hints were refused (three then left a default context on the old one)', () => {
+    const fresh = { fresh: true };
+    for (const [msg, want] of [['THREE.WebGLRenderer: Error creating WebGL context with your selected attributes.', fresh], ['THREE.WebGLRenderer: Error creating WebGL context.', canvas]]) {
+      const asks = [];
+      const r = openContext((o) => { asks.push(o); if (asks.length === 1) throw new Error(msg); return {}; }, { canvas, tier: 'high', replace: () => fresh });
+      expect(asks[1].canvas).toBe(want);
+      expect(r.retried).toBe(true);
+    }
+    const once = [];
+    openContext((o) => { once.push(o); return {}; }, { canvas, tier: 'high', replace: () => { throw new Error('never on success'); } });
+    expect(once).toHaveLength(1);
+  });
   it('throws the second failure marked retried when both fail', () => {
     const f = fake(2);
     let err;
