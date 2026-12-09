@@ -1,0 +1,14 @@
+{"total":90.7,"verdict":"Stuck it"}
+{"h":"Perfection During THE SHOW","echo":true}
+{"h":"Perfection Throughout THE SHOW","echo":true}
+{"h":"Perfection Over THE SHOW","echo":true}
+{"h":"Perfection With THE SHOW","echo":true}
+{"h":"THE SHOW STICKED IT","echo":true}
+{"h":"Brilliance Amid THE SHOW","echo":false}
+{"h":"Excellence Beneath THE SHOW","echo":false}
+{"h":"Sheer Perfection, THE SHOW","echo":false}
+{"h":"Simply Perfect: THE SHOW","echo":false}
+{"h":"OVER THE ROW, WITH ROOM TO SPARE","echo":false}
+{"h":"A PERFECT DESCENT","echo":false}
+{"h":"A FLAWLESS VERTICAL ASCENT","echo":false}
+{"h":"PERFECTION ON THE CONCRETE CURL","echo":false}

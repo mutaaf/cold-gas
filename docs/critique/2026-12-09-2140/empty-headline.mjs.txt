@@ -1,0 +1,18 @@
+// Critic 2026-12-09 21:40: is 0458's "THE PANEL" a model headline, or src/ui.js:474's placeholder left when the judge's
+// words carry no headline? faithfulWords (main.js:1051) on a landed Wall card with headline '', undefined and 'THE PANEL'.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { faithfulWords } from '/home/user/cold-gas/src/check-words.js';
+import { localWords } from '/home/user/cold-gas/src/panel.js';
+import { parseWords } from '/home/user/cold-gas/src/worker/ai/prompt.js';
+await initPhysics();
+const r = createRun('wall'), ap = createAutopilot('wall'); while (r.phase !== 'done') stepRun(r, ap(r));
+const card = scoreRun(r.t, { assist: true });
+for (const h of ['', undefined, 'THE PANEL']) {
+  const o = faithfulWords({ headline: h, engineer: 'Clean hang.', coordinator: 'Good release.', designer: 'Soft landing.' }, card, localWords);
+  console.log(JSON.stringify({ in: h ?? null, shown: o.words.headline ?? null, reasons: o.reasons }));
+}
+// What parseWords makes of a reply with no HEADLINE line (a small model that skips it):
+console.log(JSON.stringify(parseWords('ENGINEER: Clean hang.\nCOORDINATOR: Good release.\nDESIGNER: Soft landing.')));
