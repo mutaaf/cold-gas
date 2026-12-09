@@ -8,6 +8,14 @@
 // key is let go early or still held, then stop by themselves. A key still down after
 // the burn counts as let go until it is pressed again; a LIFT pressed afresh in the air is LIFT as it always was.
 //
+// The Show and the Wall (0455): their stunt starts on the Wall, and the real car never left the pad on the way there (it
+// released from the inverted ledge; "no sustained hover", docs/REVEAL_RESEARCH.md :179, :210). A LIFT held from Go used
+// to be the four down-jets at 3.3 T/W for as long as the key was down: 176 m straight up off the pad in phase `drive`,
+// the tank spent and a 57 m/s fall, Wrecked. On their run-up (phase `drive`) LIFT is now, in Assist, nothing (on the
+// Wall it is RELEASE), and in Pro the same one lift-off burn to LIFT_OFF_APEX as the Lineup's, the most the real car ever
+// lifted off flat ground. Either way a LIFT still down when the car meets the Wall waits for a fresh press, so a key
+// held from Go never lets go at the foot of the curl.
+//
 // src/input.js sample() runs it on every tick it samples (keys, a pad, the touch buttons); freshRun() resets it.
 // The gate writes only `lift`, before stepRun quantises and logs it, so the log records the burn the car flew: the
 // Worker's replay, a challenge and the ghost need nothing new, and the sim is unchanged (no version bump). One thumb
@@ -24,7 +32,7 @@ import { G } from './sim/vehicle.js';
 // 7.375 → 192, 7.5 → 190; every hold up to 1 s lands from 7.25 on).
 export const LIFT_OFF_APEX = 7.25;
 
-/** A run's gate: `gate(phase, car, input)` rewrites input.lift in place and returns the input (`phase` the run's,
+/** A run's gate (the Lineup in Assist; the Show and the Wall in Assist and Pro, never Advanced): `gate(phase, car, input)` rewrites input.lift in place and returns the input (`phase` the run's,
  *  `car` its vehicle: the course is car.course.id). One per run (`reset` between). */
 export function createLiftOff(apex = LIFT_OFF_APEX) {
   // burning: a lift-off burn is on; spent: it ended, and the LIFT still down then waits for a fresh press.
@@ -32,10 +40,19 @@ export function createLiftOff(apex = LIFT_OFF_APEX) {
   function gate(phase, car, inp) {
     const down = inp.lift > 0, fresh = down && !st.was;
     st.was = down;
-    if (car?.course?.id !== 'lineup' || !inp.assist || inp.manual) { st.burning = false; st.spent = false; return inp; }
+    const id = car?.course?.id, walled = id === 'show' || id === 'wall';
+    if (inp.manual || !(walled || (id === 'lineup' && inp.assist))) { st.burning = false; st.spent = false; return inp; }
     if (st.spent) {
       if (fresh) st.spent = false;   // pressed again: LIFT as it always was
       else if (down) { inp.lift = 0; return inp; }
+    }
+    if (walled) {
+      // 0455: off the run-up a burn never carries on (on the Wall LIFT is RELEASE); a key still down waits for a fresh press.
+      if (phase !== 'drive') {
+        if (st.burning) { st.burning = false; st.spent = down; if (down) inp.lift = 0; }
+        return inp;
+      }
+      if (inp.assist) { st.spent = down; inp.lift = 0; return inp; }   // Assist: no lift off the pad at all
     }
     if (!st.burning && fresh && phase === 'drive') st.burning = true;
     if (st.burning) {

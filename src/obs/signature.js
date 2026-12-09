@@ -161,6 +161,8 @@ const WRECK_OF = {
   row: 'short', 'no-lift': 'lift',
   // 0362: Pro's LIFT held from the line past the kickflip's height is the lift's too.
   'held-lift': 'lift',
+  // 0455: LIFT held from Go off the Show or the Wall's pad.
+  'pad-lift': 'lift',
 };
 export const wreckCause = (items) => `wreck-${WRECK_OF[items?.[0]?.id] || 'other'}`;
 // Every name a wreck counts: its cause and, for the three brake findings, the coach's own id beside it (0276).

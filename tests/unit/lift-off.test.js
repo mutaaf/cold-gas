@@ -131,9 +131,9 @@ describe('0362: the lift-off burn (Assist, the Lineup, keys)', () => {
     expect(flyKeys(1.0, { tier: 'pro' }).t.apex).toBeGreaterThan(30);
   });
 
-  it('off the Lineup, and on Advanced, the gate passes the input through', () => {
+  it('on Advanced anywhere, and the Lineup in Pro, the gate passes the input through (the Show and the Wall: 0455)', () => {
     const gate = createLiftOff();
-    for (const [id, assist, manual] of [['show', 1, 0], ['wall', 1, 0], ['lineup', 0, 1]]) {
+    for (const [id, assist, manual] of [['lineup', 0, 1], ['lineup', 0, 0], ['show', 1, 1], ['wall', 0, 1]]) {
       const run = createRun(id);
       for (let i = 0; i < 2400; i++) {
         const inp = newInput(); inp.assist = assist; inp.manual = manual; inp.lift = 1;

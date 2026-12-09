@@ -1,0 +1,17 @@
+// Critic 2026-12-08 21:40: 0453's "Land on the mark: score 94+" (stick-wall) against where the flight actually landed.
+// The careful one-thumb Wall population (scripts/lib/daily-reach.mjs, n 150, seed 12345), as 0453's own measurement.
+// For each flight: padMiss (m), total, whether the day is met. A flight that landed ON the mark and is told it missed
+// "Land on the mark" is the same contradiction 0453 removed for "Stick it".
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { cards } from '/home/user/cold-gas/scripts/lib/daily-reach.mjs';
+import { OBJECTIVES, evaluate } from '/home/user/cold-gas/src/daily.js';
+import { SHOW_MARK_RING } from '/home/user/cold-gas/src/sim/judge.js';
+await initPhysics();
+const stick = OBJECTIVES.find((o) => o.id === 'stick-wall');
+const wall = cards('thumb', 'wall', 150, 12345);
+const rows = wall.map((c) => ({ miss: +(c.facts?.padMiss ?? c.padMiss ?? NaN), total: c.total, verdict: c.verdict, ok: !!evaluate(stick, c, 'wall')?.ok, line: evaluate(stick, c, 'wall') }));
+const bins = [[0, SHOW_MARK_RING], [SHOW_MARK_RING, 3.5], [3.5, 99]];
+console.log('goal', stick.goal(), 'SHOW_MARK_RING', SHOW_MARK_RING);
+for (const [a, b] of bins) { const r = rows.filter((x) => x.miss > a - 1e-9 && x.miss <= b); console.log(`padMiss (${a}, ${b}] m: n ${r.length}, met ${r.filter((x) => x.ok).length}, missed ${r.filter((x) => !x.ok).length}`, 'missed totals', JSON.stringify(r.filter((x) => !x.ok).map((x) => [x.total, +x.miss.toFixed(2), x.verdict]).slice(0, 10))); }
+const ex = rows.find((x) => !x.ok && x.miss <= SHOW_MARK_RING); if (ex) console.log('example', JSON.stringify(ex));
+const nan = rows.filter((x) => Number.isNaN(x.miss)).length; console.log('padMiss unread', nan);

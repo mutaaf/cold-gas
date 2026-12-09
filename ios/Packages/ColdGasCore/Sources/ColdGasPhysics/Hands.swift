@@ -299,7 +299,9 @@ public final class InputSampler {
 
 /// src/lift-off.js (0362), line for line. On the Lineup in Assist, a LIFT pressed on the run-up burns the down-jets until
 /// the projected apex (pos.y + vy²/2g) reaches LIFT_OFF_APEX, held or let go, then stops; a LIFT still held after the
-/// burn counts as let go until it is pressed again. Writes only `lift`, before the log quantises it.
+/// burn counts as let go until it is pressed again. Writes only `lift`, before the log quantises it. On the Show and the
+/// Wall (0455) the run-up never lifts the car off the pad: nothing in Assist, the same burn in Pro, and a LIFT still
+/// down as the car meets the Wall waits for a fresh press.
 public let LIFT_OFF_APEX = 7.25
 public final class LiftOff {
     var burning = false, spent = false, was = false
@@ -309,10 +311,18 @@ public final class LiftOff {
     @discardableResult public func gate(_ phase: Phase, _ car: Vehicle, _ inp: Input) -> Input {
         let down = inp.lift > 0, fresh = down && !was
         was = down
-        if car.course.id != "lineup" || !truthy(inp.assist) || truthy(inp.manual) { burning = false; spent = false; return inp }
+        let id = car.course.id, walled = id == "show" || id == "wall"
+        if truthy(inp.manual) || !(walled || (id == "lineup" && truthy(inp.assist))) { burning = false; spent = false; return inp }
         if spent {
             if fresh { spent = false }
             else if down { inp.lift = 0; return inp }
+        }
+        if walled {
+            if phase != .drive {
+                if burning { burning = false; spent = down; if down { inp.lift = 0 } }
+                return inp
+            }
+            if truthy(inp.assist) { spent = down; inp.lift = 0; return inp }
         }
         if !burning && fresh && phase == .drive { burning = true }
         if burning {

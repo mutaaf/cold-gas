@@ -28,6 +28,9 @@ public let COACH_LINEUP_TAP_BEFORE = 5.0
 public let COACH_LINEUP_LIFT_LATE = 1.25
 /// aim-words.js LINEUP_LIFT_HIGH, KICKFLIP_APEX (0362): Pro's lift-off burn past this peak (m) is named as a held LIFT.
 public let COACH_LINEUP_LIFT_HIGH = 12.0
+/// coach.js PAD_LIFT_H (0455): m off the Show or the Wall's pad on the run-up that reads as an uncapped lift-off (Pro's
+/// capped burn peaks near 8 m and isn't the finding).
+public let COACH_PAD_LIFT_H = 10.0
 public let COACH_KICKFLIP_APEX = 8.0
 
 // MARK: - pointer.js: the words
@@ -98,6 +101,9 @@ public final class CoachFlight {
     public internal(set) var contactH = -1.0, contactVy = 0.0, contactSpeed = -1.0
     /// Where that press of LIFT began (0370): m past the lift-off line (negative: before it); 0 when never pressed there.
     public internal(set) var liftAtZ = 0.0
+    /// The Show and the Wall's run-up (0455): how high the car rose off the pad (m over where its run-up began, phase
+    /// `drive`); 0 when it never did.
+    public internal(set) var padLiftH = 0.0
     /// The re-flown run's telemetry; set once the replay is over.
     public internal(set) var t: Telemetry!
     init(_ course: String) { self.course = course }
@@ -119,6 +125,7 @@ public final class CoachFlight {
         n("lineSpeed", lineSpeed); n("liftHeld", liftHeld)
         n("contactH", contactH); n("contactVy", contactVy); n("contactSpeed", contactSpeed)
         n("liftAtZ", liftAtZ)
+        n("padLiftH", padLiftH)
         return kv
     }
 }
@@ -130,7 +137,7 @@ public func readFlight(_ inputLog: [[Int]], _ courseId: String, fromTick: Int = 
     let course = COURSES[courseId] ?? COURSES[DEFAULT_COURSE]!
     let pr = Prediction(), u = V3(), fwd = V3()
     let f = CoachFlight(courseId)
-    var lastPhase: Phase? = nil, wasInverted = false, liftFrom = -1.0, liftFromZ = 0.0
+    var lastPhase: Phase? = nil, wasInverted = false, liftFrom = -1.0, liftFromZ = 0.0, padY = Double.nan
     let start = Double(fromTick) + (fromTick > 0 ? 24 : 0)
     let lineZ = courseId == "lineup" ? COACH_LINEUP_LINE : .nan
     let run = try simulateReading(inputLog, courseId, simVersion: simVersion) { r, inp in
@@ -145,6 +152,10 @@ public func readFlight(_ inputLog: [[Int]], _ courseId: String, fromTick: Int = 
                     liftFrom = -1
                 }
             }
+        }
+        if courseId != "lineup" && r.phase == .drive && t >= Double(fromTick) {
+            if padY.isNaN { padY = c.pos.y }
+            else if c.pos.y - padY > f.padLiftH { f.padLiftH = c.pos.y - padY }
         }
         if r.phase == .air && lastPhase != .air && f.releaseTick < 0 {
             f.releaseTick = r.t.airStartTick; f.releaseH = r.t.launchHeight - SPEC.comHeight; f.releaseProgress = r.t.launchProgress
@@ -291,6 +302,12 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
         coachHeldLift(t, f, say, add, card?.tier ?? t.tier)
     }
 
+    // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off.
+    if wall && f.padLiftH > COACH_PAD_LIFT_H && (t.airStartTick < 0 || crashed) {
+        add("pad-lift", 10.5, "Lifted off the pad", "You lifted off the pad before the Wall, \(s(r1(f.padLiftH))) m up.",
+            say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to the Wall." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to the Wall.")
+        if t.airStartTick < 0 { return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill) }
+    }
     if wall && t.airStartTick < 0 {
         // 0189: stopped short of the ledge (a thumb lifted on the climb) names the climb, not the release.
         if t.fellOff { add("fell-off", 10, "Slid off the deck", "The car left the side of the curl \(s(r1(t.maxRampHeight))) m up.", "Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.") }

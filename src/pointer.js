@@ -113,6 +113,8 @@ export function pointerText(id, ctx, flight = null, card = null) {
     case 'fell-off': return thumbOn(ctx) ? 'Stay on the Wall: hold the pad and let it crawl; let go to stop' : `Crawl up the Wall: ${ctl(ctx, 'drive')} gently, about 20 km/h, small steering`;
     // 0189: stopped on the curl before the ledge (a thumb lifted on the climb): the step before the let-go.
     case 'stopped-climb': return thumbOn(ctx) ? 'Climb to the ledge: keep holding the pad until you’re upside down on it' : `Climb to the ledge: ${ctl(ctx, 'drive')} until you’re upside down on it`;
+    // 0455: LIFT held from Go flew the car off the pad before the Wall (src/sim/coach.js).
+    case 'pad-lift': return `LIFT is for the ledge: ${ctl(ctx, 'drive')} to the Wall, then ${ctl(ctx, 'release')} upside down on the ledge`;
     case 'no-release': return `Let go on the ledge: ${ctl(ctx, 'release')} when you’re upside down`;
     case 'early-release': return `Wait for the ledge: ${ctl(ctx, 'release')} only once you’re upside down on it`;
     case 'short': return thumbOn(ctx) ? 'Over the row: hold the pad right after you let go' : `Boost over the row: ${ctl(ctx, 'boost')} right after you let go`;
@@ -319,7 +321,7 @@ function cleanLine(ctx, card) {
 const BETTER = {
   'no-brake': 'sink', 'late-brake': 'sink', 'late-land': 'sink', 'ran-out': 'sink', flipped: 'sink', tilt: 'tilt',
   short: 'clear', 'no-release': 'release', 'early-release': 'release', 'late-roll': 'roll', 'no-roll': 'roll', 'over-roll': 'roll',
-  mark: 'mark', gas: 'gas', 'fell-off': 'height', 'stopped-climb': 'height', row: 'clear', 'no-lift': 'clear',
+  mark: 'mark', gas: 'gas', 'fell-off': 'height', 'stopped-climb': 'height', 'pad-lift': 'height', row: 'clear', 'no-lift': 'clear',
 };
 export function betterText(id, card) {
   const f = card?.facts || {};

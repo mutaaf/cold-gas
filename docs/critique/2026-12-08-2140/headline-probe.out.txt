@@ -1,0 +1,27 @@
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL FLIGHT","swapped":true}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STICK IT VERDICT","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Perfect Display of THE SHOW","swapped":false}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless Display of Control","swapped":false}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL COMPLETION","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+## run 2
+{"course":"show","total":90.7,"verdict":"Stuck it","crossedRow":true}
+{"i":0,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Flawless High Altitude Flight","swapped":false}
+{"i":1,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"PERFECT EXECUTION OF THE SHOW","swapped":true}
+{"i":2,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW: STUCK IT","swapped":true}
+{"i":3,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW STUCK THE LANDING","swapped":true}
+{"i":4,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL STICKING LANDING","swapped":true}
+{"i":5,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":6,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfection on the Concrete Curl","swapped":false}
+{"i":7,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Execution of THE SHOW","swapped":true}
+{"i":8,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"THE SHOW SUCCESSFUL LANDING","swapped":true}
+{"i":9,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Masterful Display of Control","swapped":false}
+{"i":10,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"Perfect Execution of THE SHOW","swapped":true}
+{"i":11,"status":200,"model":"@cf/google/gemma-4-26b-a4b-it","headline":"A Masterful THE SHOW Execution","swapped":true}
