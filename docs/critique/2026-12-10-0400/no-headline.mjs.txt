@@ -1,0 +1,31 @@
+// Critic 2026-12-10 04:00: 0458's added bar, end to end. Local build of main effd3ac (= production index-Bv8HTmVN.js),
+// 390x844 touch, the Wall flown by createAutopilot, the judge stream stubbed with a reply that has NO HEADLINE line
+// (what parseWords makes of a small model that skips it). What does the sheet's eyebrow end on?
+import { chromium } from 'playwright';
+const BASE = process.argv[2] || 'http://localhost:4317', OUT = process.argv[3] || '.';
+const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
+const words = { headline: '', engineer: 'A clean hang under the ledge.', coordinator: 'Good release.', designer: 'Soft landing on the pad.', source: 'ai' };
+const raw = `ENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
+const tokens = raw.match(/[\s-]?[^\s-]+/g);
+const body = ev('verify', { ticks: 2400, ms: 30, card: { total: 90 } })
+  + ev('prompt', { provider: 'edge', providerLabel: 'Free', vendor: 'Workers AI', model: '@cf/meta/llama-3.1-8b-instruct-fp8', where: 'Cloudflare edge', system: 's', user: 'u', inTokensEst: 600 })
+  + tokens.map((t) => ev('token', { t })).join('')
+  + ev('done', { words, raw, inTokens: 600, outTokens: tokens.length, ttftMs: 300, totalMs: 900, tokensPerSec: 40, neurons: 13, costUsd: null });
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const [name, opt] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desk', { viewport: { width: 1280, height: 720 } }]]) {
+  const page = await b.newPage(opt);
+  await page.route('**/coldgas/api/judge/stream', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream', body }));
+  await page.route('**/coldgas/api/obs/**', (r) => r.abort());
+  await page.goto(`${BASE}/coldgas/?gfx=low&course=wall`);
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+  await page.evaluate(() => { const g = window.__coldgas, S = g.S; g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); });
+  await page.waitForFunction(() => window.__coldgas.S.callMeta, null, { timeout: 120_000 });
+  await page.waitForTimeout(3000);
+  const r = await page.evaluate(() => ({ verdict: document.querySelector('[data-r-verdict]')?.textContent, eyebrow: document.querySelector('[data-r-headline]')?.textContent,
+    shownHeadline: window.__coldgas.S.words?.headline, replaced: window.__coldgas.S.callMeta?.replaced, receipt: document.querySelector('[data-rc-replaced]')?.textContent || '' }));
+  console.log(name, JSON.stringify(r));
+  await page.screenshot({ path: `${OUT}/no-headline-${name}.jpg`, quality: 70 });
+  await page.close();
+}
+await b.close();
