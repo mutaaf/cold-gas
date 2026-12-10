@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 // ≥ 16 px on a coarse pointer.
 
 test('the telemetry strip holds still through a whole Show run (1280×720)', async ({ page }) => {
-  test.slow();   // the full reveal on CI's software GL
+  test.setTimeout(360_000);   // the full reveal on CI's software GL: ≈ 2× its slowest green run (3.0 min)
   await page.addInitScript(() => localStorage.setItem('coldgas_hud', 'full'));
   await page.goto('/coldgas/?gfx=low&course=show');
   await page.waitForFunction(() => !!window.__coldgas?.stage, null, { timeout: 60_000 });
@@ -29,8 +29,8 @@ test('the telemetry strip holds still through a whole Show run (1280×720)', asy
     // The reference flight on the Show: the same HUD a player sees, flown the same way every time.
     window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown();
   });
-  // No cap of its own: the flight runs in real time on software GL, 1.5–3.0 min on green CI runs, and a 150 s cap here
-  // failed a 1.37× runner (main red on b3ff278) while the test's own slow() budget had a minute and a half left.
+  // No cap of its own: the flight runs in real time on software GL (the whole test took 1.5–3.0 min on green CI runs),
+  // and a 150 s cap here failed a 1.37× runner (main red on b3ff278) with the test's own budget still running.
   await page.waitForFunction(() => window.__coldgas.S.run?.phase === 'done' || window.__coldgas.S.mode === 'results', null, { timeout: 0 });
   const m = await page.evaluate(() => ({ ...window.__steady, air: [...window.__steady.air], pitch: [...window.__steady.pitch], fan: [...window.__steady.fan] }));
   expect(m.xs.length, 'frames sampled').toBeGreaterThan(30);
