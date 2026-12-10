@@ -292,7 +292,8 @@ const ECHO_REPLACED = '1 remark replaced with the game’s own line: it only rep
 const echoed = (headline) => {
   const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
   const words = { headline, engineer: 'Touchdown sink rate of 0.8 m/s was excellent.', coordinator: 'Pure nerve over the row.', designer: 'Clean lines with gas to spare.', source: 'ai' };
-  const raw = `HEADLINE: ${words.headline}\nENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
+  // 0458 bounce: an empty headline is a reply with no HEADLINE line at all (a small model skips it).
+  const raw = `${headline ? `HEADLINE: ${words.headline}\n` : ''}ENGINEER: ${words.engineer}\nCOORDINATOR: ${words.coordinator}\nDESIGNER: ${words.designer}`;
   const tokens = raw.match(/[\s-]?[^\s-]+/g);
   return ev('verify', { ticks: 2400, ms: 30, card: { total: 90 } })
     + ev('prompt', { provider: 'edge', providerLabel: 'Free', vendor: 'Workers AI', model: '@cf/test/model', where: 'Cloudflare edge', system: 's', user: 'u', inTokensEst: 600 })
@@ -352,13 +353,14 @@ for (const c of ECHO_CASES) {
   });
 }
 
-// 0458: a model eyebrow that names nothing on the run ("THE PANEL", the fallback model's Wall headline on a newcomer's
-// first Wall, critic 2026-12-09 08:00) is swapped for the game's own line ("The Wall · hang 5.2 s"); the receipt says why.
-// The phone sheet first: the desktop sheet reads the same words (tests/unit/check-words-empty.test.js).
-test('0458 390×844 touch, the Wall: "THE PANEL" is swapped for the game\'s own line', async ({ browser }) => {
+// 0458: the live "THE PANEL" on a newcomer's first Wall (critic 2026-12-09 08:00) was the sheet's placeholder, left up
+// because the fallback model's reply had no HEADLINE line (critic 2026-12-10 04:00). The eyebrow gets the game's own line
+// ("The Wall · hang 5.2 s"); the receipt says why. A model headline that names nothing ("THE PANEL" itself) takes the same
+// path (tests/unit/check-words-empty.test.js). The phone sheet first: the desktop sheet reads the same words.
+test('0458 390×844 touch, the Wall: a reply with no headline never leaves "The panel" up', async ({ browser }) => {
   test.setTimeout(180_000);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: echoed('THE PANEL') }));
+  await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: echoed('') }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/coldgas/?gfx=low&course=wall');

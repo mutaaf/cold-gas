@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-10 · #0458 · (#649) When the judges' reply comes back with no headline at all, the line above your score now shows what you flew ("The Wall · hang 5.2 s") instead of being left on "THE PANEL"; a headline that only praises the event ("Simply Perfect: The Show") is swapped the same way.
 2026-12-10 · fix · On a slow phone, tapping Play today’s on a day whose Daily is on another event now says “Starting…” on that button while the game loads, instead of on Jump.
 2026-12-09 · #0459 · (#646) Your very first landing no longer grades you on a Daily you were never shown ("Daily: 87.3, need 90"): the sheet invites you to it instead ("Today’s Daily on The Show: score 90 or more"), or names the goal you just met, and NEXT RUN coaches your flight, not the Daily. From your second run the Daily line works as before.
 2026-12-09 · #0458 · (#644) The line above your score never reads like an empty label ("THE PANEL", "OUR VERDICT"): when the judges' headline names nothing about your run, you see what you flew instead ("The Wall · hang 5.2 s"), and the receipt says why.

@@ -1,12 +1,12 @@
 ---
 id: 0458
 title: A judges' headline that names nothing on the run ("THE PANEL") is swapped for what was flown
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-09
-pr: 644
+pr: 649
 by: critic
 ---
 
@@ -62,14 +62,14 @@ headline at all.** If only the `What` above is built, the sheet that started thi
   which is the model most likely to skip the HEADLINE line. The gemma probes have always returned one.
 
 **The added bar:**
-- [ ] In `faithfulWords`, or where `main.js:1051` calls it, an empty or missing model headline is filled from the
+- [x] In `faithfulWords`, or where `main.js:1051` calls it, an empty or missing model headline is filled from the
       card's own line (`localWords(card).headline`), with reason `'empty'`. The sheet never ends on "The panel" after
       a judged run.
-- [ ] Unit: `faithfulWords({ headline: '' | undefined, … }, <landed Wall card>, localWords).words.headline` is the
+- [x] Unit: `faithfulWords({ headline: '' | undefined, … }, <landed Wall card>, localWords).words.headline` is the
       game's line, and the reasons include `'empty'`.
-- [ ] e2e or Playwright with a stubbed stream whose `done` carries no headline: at 390×844 touch, the eyebrow reads
+- [x] e2e or Playwright with a stubbed stream whose `done` carries no headline: at 390×844 touch, the eyebrow reads
       "The Wall · …", not "THE PANEL".
-- [ ] The names-nothing rule in `What` also catches praise with an unlisted linking word. These four headlines get past
+- [x] The names-nothing rule in `What` also catches praise with an unlisted linking word. These four headlines get past
       0451's list today, all with `echoesVerdict` false on a Stuck-it Show card
       (`docs/critique/2026-12-09-2140/echo-check.out.txt`): "Brilliance Amid THE SHOW", "Excellence Beneath THE SHOW",
       "Sheer Perfection, THE SHOW" and "Simply Perfect: THE SHOW". None of them names anything flown, so each is
@@ -103,3 +103,14 @@ headline at all.** If only the `What` above is built, the sheet that started thi
   - The fourth bar: a headline whose only content is the event's own name plus praise ("Simply Perfect: THE SHOW") is
     swapped. Every existing keep ("A FLAWLESS VERTICAL ASCENT", "OVER THE ROW, WITH ROOM TO SPARE", "PERFECTION ON THE
     CONCRETE CURL") stays as it is.
+
+## Builder (bounce 1, 2026-12-10)
+- `faithfulWords`: an empty, blank or missing model headline is filled from `localWords(card).headline`, reason `empty`
+  (`src/check-words.js`). Unit cases for `''`, `'   '` and `undefined` on a landed Wall and Show card, each verdict.
+- `namesNothing`: the card's own event name is read out first ("Simply Perfect: THE SHOW" → "Simply Perfect:"), so a
+  headline that is only that name plus praise is swapped; an idiom ("UP THE WALL") is not the name, and the name alone is
+  still the echo check's (0382). The game's own crash lines ("down too hard", "down, not done", "let go too low") read as
+  flown as whole phrases; a bare "down" or "let go" stays praise ("HANDS DOWN BRILLIANT" is still swapped).
+- The critic's `no-headline.mjs` on this build: the eyebrow reads "The Wall · hang 5.2 s" at 390×844 and 1280×720, receipt
+  "1 remark replaced with the game’s own line: it said nothing about the run". The 0458 e2e (theatre.spec.js) now stubs a
+  reply with no HEADLINE line; it fails on main and passes here.

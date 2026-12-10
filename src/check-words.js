@@ -265,7 +265,8 @@ const mayEcho = (shown, card) => {
 // Read as the critic read it (docs/critique/2026-12-09-0800/headline-all.mjs.txt FLOWN), widened to what a stunt or a
 // wreck can be called; a word here only has to name something real about a run, never to be true of this one (the
 // number, touchdown and event checks do that). "Over" and "under" say where the car went (over the row, under the ledge:
-// 0451's "OVER AND UNDER" keep). Only the headline: a remark is a judge's voice and may be general.
+// 0451's "OVER AND UNDER" keep), and the game's own crash lines ("down too hard", "down, not done",
+// "let go too low") as whole phrases: a bare "down" or "let go" is praise ("HANDS DOWN BRILLIANT", "LET GO OF DOUBT"). Only the headline: a remark is a judge's voice and may be general.
 const FLOWN_RE = new RegExp(`\\b(?:${[
   'shows?', 'showstop\\w*', 'walls?', 'line[-\\s]?ups?', 'rows?', 'roofs?', 'evs?', 'cars?', 'semis?', 'trucks?', 'vans?', 'cabs?',
   'sedans?', 'pickups?', 'crossovers?', 'ledges?', 'curl\\w*', 'decks?', 'concrete', 'steel', 'kickers?', 'ramps?', 'run-?ups?',
@@ -274,7 +275,7 @@ const FLOWN_RE = new RegExp(`\\b(?:${[
   'spin(?:s|ning)?', 'rotat\\w*', 'twist\\w*', 'flip\\w*', 'kickflip\\w*', 'barrel\\w*', 'loop\\w*', 'orbit\\w*', 'somersault\\w*',
   'cartwheel\\w*', 'corkscrew\\w*', 'tumbl\\w*', 'tanks?', 'splash\\w*', 'water', 'wet', 'pool', 'dunk\\w*', 'plung\\w*', 'mud\\w*',
   'marks?', 'bullseye', 'rings?', 'pads?', 'dots?', 'targets?', 'touch\\w*', 'land(?:s|ed|ing|ings)?', 'set-?down', 'sink\\w*',
-  'stick\\w*', 'stuck', 'wheels?', 'tyres?', 'tires?', 'air\\w*', 'aloft', 'apex', 'peaks?', 'heights?', 'highs?', 'higher',
+  'stick\\w*', 'stuck', 'down,?\\s+(?:not\\s+done|too\\s+hard)', 'let\\s+go\\s+too\\s+low', 'wheels?', 'tyres?', 'tires?', 'air\\w*', 'aloft', 'apex', 'peaks?', 'heights?', 'highs?', 'higher',
   'highest', 'sky\\w*', 'gravity', 'physics', 'momentum', 'arcs?', 'fl(?:y|ies|ying|ew|own|ight)\\w*', 'jump\\w*', 'leap\\w*',
   'launch\\w*', 'lift\\w*', 'soar\\w*', 'hover\\w*', 'float\\w*', 'glid\\w*', 'rocket\\w*', 'blast\\w*', 'ride\\w*', 'div(?:e|es|ed|ing)',
   'nose-?dives?', 'drop(?:s|ped|ping)?', 'fall\\w*', 'fell', 'stall\\w*', 'bounc\\w*', 'ground\\w*', 'thrust\\w*', 'thrusters?',
@@ -284,10 +285,25 @@ const FLOWN_RE = new RegExp(`\\b(?:${[
   'write-?off', 'total+ed', 'scrap\\w*', 'damage\\w*', 'integrity', 'near[-\\s]miss\\w*',
 ].join('|')})\\b`, 'i');
 const namesSomething = (text) => FLOWN_RE.test(String(text || '')) || statedNumbers(text).length > 0;
+// 0458 bounce: the card's own event name, as a name ("THE SHOW", not "UP THE WALL"), taken out of a headline. What is
+// left is what the headline says about the run: "Simply Perfect: THE SHOW" says "Simply Perfect:", which names nothing.
+function withoutOwnName(text, card) {
+  const s = String(text || ''), res = NAME_RES[courseOf(card)];
+  if (!res) return s;
+  const idiom = IDIOM_RE[courseOf(card)];
+  let out = s;
+  // An idiom before it is not the name (the same reading as eventAt): "UP THE WALL" still says where the car went.
+  for (const re of res) out = out.replace(re, (m, at, str) => (idiom?.test(str.slice(0, at)) ? m : ' '));
+  return out;
+}
 export function namesNothing(headline, card) {
   if (!headline || !card?.facts || !String(headline).trim()) return false;
   // Nothing but marks ("🔥🔥🔥", "—", "!!!") names nothing either.
-  return !namesSomething(headline);
+  if (!namesSomething(headline)) return true;
+  // 0458 bounce: the event's own name with only praise beside it ("Brilliance Amid THE SHOW") names nothing flown. The
+  // name alone ("THE LINEUP") is left to the echo check (0382), which already swaps it.
+  const rest = withoutOwnName(headline, card);
+  return /[\p{L}\p{N}]/u.test(rest) && rest !== String(headline) && !namesSomething(rest);
 }
 // While it streams (0458 review): a headline that names nothing so far is held until it does, so "THE RESULTS ARE IN" is
 // never typed and then taken back. A headline that has opened on a praise word ("A FLAWLESS DISPLAY OF") is left to
@@ -318,9 +334,14 @@ export function faithfulWords(words, card, local, brief = '') {
   if (!words) return { words, replaced: [], reasons: [] };
   const found = checkReasons(words, card, brief);
   let own = null;
-  // 0382: a true headline that only repeats the verdict is swapped too, but only for a line that says more (a wreck's or
-  // a splash's own headline is its verdict as well).
-  if (!found.some((x) => x.key === 'headline') && echoesVerdict(words.headline, card) && !echoesVerdict((own = local(card)).headline, card)) {
+  // 0458 bounce: a reply with no headline at all (a small model skips the HEADLINE line; parseWords makes it '') would
+  // leave the sheet's placeholder, "The panel", up as the eyebrow. It is filled with the game's line, reason 'empty'.
+  const missing = card?.facts && !String(words.headline ?? '').trim();
+  if (missing) {
+    if ((own = local(card)).headline) found.unshift({ key: 'headline', why: 'empty' });
+  } else if (!found.some((x) => x.key === 'headline') && echoesVerdict(words.headline, card) && !echoesVerdict((own = local(card)).headline, card)) {
+    // 0382: a true headline that only repeats the verdict is swapped too, but only for a line that says more (a wreck's or
+    // a splash's own headline is its verdict as well).
     found.unshift({ key: 'headline', why: 'echo' });
   } else if (!found.some((x) => x.key === 'headline') && namesNothing(words.headline, card) && !namesNothing((own ??= local(card)).headline, card)) {
     // 0458: a true headline that names nothing on the run ("THE PANEL") is swapped for the game's line, which names the event.
