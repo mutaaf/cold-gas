@@ -133,6 +133,25 @@ test('Play today\'s tapped while the engine loads says Starting… on its own bu
   expect(await G(page, () => document.querySelectorAll('[data-pending]').length)).toBe(0);
 });
 
+// fix (main red on 748bfe2, 2026-12-10): on a day whose Daily is on another course, Play today's builds that course's set inside
+// the tap (≈ 0.6 s here, 1+ s on a CI runner or a slow phone). The press must still own "Starting…" however long its own
+// handlers took, not fall back to Jump once a wall-clock second has passed. A busy capture listener stands in for the slow set.
+test('Play today\'s whose tap runs longer than a second still says Starting… on its own button', async ({ page }) => {
+  const release = await boot(page);
+  const daily = page.locator('[data-daily-play]');
+  await expect(daily).toBeVisible();
+  await G(page, () => document.querySelector('[data-daily-play]').addEventListener('click', () => {
+    window.__busy = 1; const t = performance.now(); while (performance.now() - t < 1500) { /* a slow phone building the Daily's set */ }
+  }, true));
+  await daily.tap();
+  const s = await G(page, () => ({ pending: !!document.querySelector('[data-daily-play]')?.hasAttribute('data-pending'),
+    jump: document.querySelector('[data-start]').hasAttribute('data-pending'), busy: window.__busy }));
+  expect(s).toEqual({ pending: true, jump: false, busy: 1 });   // busy: the slow tap really ran (a redrawn card would drop it)
+  release();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown', null, { timeout: 60_000 });
+  expect(await G(page, () => document.querySelectorAll('[data-pending]').length)).toBe(0);
+});
+
 test('Take the challenge tapped before the engine is up says Starting… until the race begins', async ({ browser }) => {
   test.setTimeout(180_000);
   // A link from a real run (a crash into the Wall is enough for a challenge).
