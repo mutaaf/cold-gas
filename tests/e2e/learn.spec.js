@@ -42,16 +42,22 @@ test('the landing HUD is up in the air: the sink in its band, the BRAKE line, th
   test.slow();
   await page.goto('/coldgas/?gfx=low');
   await ready(page);
-  await page.evaluate(() => { window.__coldgas.setTier('pro'); window.__coldgas.startDrill('land'); });
-  await live(page);
-  // The marker first: since SIM_VERSION 15 the reference brakes late, so the drill starts at the
-  // fastest point of the fall and is under 0.6 s from the ground with hands off.
-  await page.waitForFunction(() => window.__coldgas.landing.marker.visible, null, { timeout: 5_000 });
+  // The test holds the live clock (S.holdLive) and steps it in the page. Since SIM_VERSION 15 the
+  // reference brakes late, so the drill starts at the fastest point of the fall, under 0.6 s of sim
+  // from the ground with hands off: on a slow software-GL runner that went by in the gap between
+  // live() resolving and the marker's wait starting, and the marker was never seen (main red on 73451f7).
+  await page.evaluate(() => { const g = window.__coldgas; g.S.holdLive = true; g.setTier('pro'); g.startDrill('land'); });
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'live' && window.__coldgas.S.drill?.id === 'land', null, { timeout: 60_000 });
+  // Past the drill's 0.8 s freeze, then four ticks into the fall: the HUD as the first frame of the drill draws it.
+  await page.evaluate(() => { const g = window.__coldgas; g.liveStep(0.9); g.liveStep(1 / 60); });
+  expect(await page.evaluate(() => window.__coldgas.S.freezeT <= 0 && window.__coldgas.S.run.phase)).toBe('air');
+  expect(await page.evaluate(() => window.__coldgas.landing.marker.visible)).toBe(true);
   await expect(page.locator('[data-descent]')).toBeVisible();
   await expect(page.locator('[data-d-sink]')).toHaveText(/^\d+\.\d$/);
   await expect(page.locator('[data-descent]')).toHaveAttribute('data-status', /green|amber|red/);
   await expect(page.locator('[data-d-brake-lbl]')).toContainText('BRAKE');
-  // Hands off from 10 m, falling 13 m/s: the band goes red before the ground.
+  // The live clock again. Hands off from 10 m, falling 13 m/s: the band goes red before the ground.
+  await page.evaluate(() => { window.__coldgas.S.holdLive = false; });
   await page.waitForFunction(() => document.querySelector('[data-descent]').dataset.status === 'red' || window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
   // On the keyboard the box still names the brake (0133: only the one-thumb pad's words change).
   expect(await page.locator('[data-d-state]').textContent()).toMatch(/^(Brake|Too fast|Roll out · now)$/);
