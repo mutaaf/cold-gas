@@ -1,12 +1,12 @@
 ---
 id: 0460
 title: A judges' headline cut mid-stream never leaves its stub on the eyebrow ("Perfect Landing On")
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-10
-pr:
+pr: 657
 by: critic
 ---
 
