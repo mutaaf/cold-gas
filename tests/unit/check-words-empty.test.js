@@ -143,3 +143,62 @@ describe('0458: the 2026-12-09 production sample', () => {
     expect(kept).toEqual(['PERFECTION ON THE CONCRETE CURL']);
   });
 });
+
+// 0458 bounce 1 (critic 2026-12-10 04:00): the live "THE PANEL" was the sheet's placeholder, left up because the judge's
+// reply had no HEADLINE line at all (parseWords makes it ''). An empty, blank or missing model headline is filled from the
+// card's own line, with reason 'empty'. And a headline whose only content is the card's own event name plus praise
+// ("Simply Perfect: THE SHOW") names nothing flown: it is swapped too.
+describe('0458 bounce: a reply with no headline never leaves the placeholder up', () => {
+  for (const id of ['wall', 'show']) {
+    for (const card of [CARDS[id], stuck(CARDS[id])]) {
+      for (const [label, line] of [['empty', ''], ['blank', '   '], ['undefined', undefined]]) {
+        it(`${id} "${card.verdict}": ${label}`, () => {
+          const out = shown(line, card);
+          expect(out.replaced).toEqual(['headline']);
+          expect(out.reasons).toEqual(['empty']);
+          expect(out.words.headline).toBe(localWords(card).headline);
+          expect(out.words.headline).toMatch(CRITIC_FLOWN);
+          expect(out.words.engineer).toBe('Clean.');
+        });
+      }
+    }
+  }
+  it('the Wall\'s missing headline reads as the hang, and the receipt says why', () => {
+    const out = shown('', CARDS.wall);
+    expect(out.words.headline).toMatch(/^The Wall · hang \d/);
+    expect(replacedLine(out.replaced.length, out.reasons)).toBe('1 remark replaced with the game’s own line: it said nothing about the run');
+  });
+  it('a missing headline beside a remark that lies is filled too, the lie still swapped', () => {
+    const out = faithfulWords({ ...words(''), coordinator: 'That thirty-six second hang under the ledge was pure nerve.' }, CARDS.wall, localWords, userPrompt(CARDS.wall));
+    expect(out.replaced).toEqual(['headline', 'coordinator']);
+    expect(out.reasons).toEqual(['empty', 'number']);
+    expect(out.words.headline).toBe(localWords(CARDS.wall).headline);
+  });
+});
+
+describe('0458 bounce: the card\'s own event name plus praise names nothing flown', () => {
+  const s = stuck(CARDS.show);
+  const PRAISE = ['Brilliance Amid THE SHOW', 'Excellence Beneath THE SHOW', 'Sheer Perfection, THE SHOW', 'Simply Perfect: THE SHOW'];
+  for (const card of [CARDS.show, s]) {
+    for (const line of PRAISE) {
+      it(`show "${card.verdict}": "${line}"`, () => {
+        expect(echoesVerdict(line, card)).toBe(false);
+        expect(namesNothing(line, card)).toBe(true);
+        const out = shown(line, card);
+        expect(out.reasons).toEqual(['empty']);
+        expect(out.words.headline).toBe(localWords(card).headline);
+      });
+    }
+  }
+  it('on the Wall and the Lineup, their own name plus praise is swapped too', () => {
+    expect(shown('Simply Perfect: THE WALL', CARDS.wall).reasons).toEqual(['empty']);
+    expect(shown('Sheer Brilliance on THE LINEUP', CARDS.lineup).reasons).toEqual(['empty']);
+  });
+  it('the event\'s name beside something flown is kept, and an idiom is not the name', () => {
+    for (const [line, card] of [['THE SHOW: A 360 OVER THE ROW', s], ['THE WALL: A HANG AT THE LEDGE', CARDS.wall], ['A Kickflip on THE LINEUP', CARDS.lineup],
+      ['PERFECTION ON THE CONCRETE CURL', CARDS.wall], ['A FLAWLESS VERTICAL ASCENT', CARDS.wall], ['OVER THE ROW, WITH ROOM TO SPARE', s], ['SHOWSTOPPER', s], ['UP THE WALL', CARDS.wall]]) {
+      expect(namesNothing(line, card), line).toBe(false);
+      expect(shown(line, card).replaced, line).toEqual([]);
+    }
+  });
+});
