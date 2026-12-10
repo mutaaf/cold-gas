@@ -1,0 +1,46 @@
+## wall total=94.3 verdict=Perfect 10
+{"in":"","shown":"","reasons":[]}
+{"in":null,"shown":null,"reasons":[]}
+{"in":"THE PANEL","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"THE JUDGES","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"OUR VERDICT","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"THE RESULTS ARE IN","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"TONIGHT'S STUNT","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"Brilliance Amid THE SHOW","shown":"The Wall · hang 5.2 s","reasons":["event"]}
+{"in":"Excellence Beneath THE SHOW","shown":"The Wall · hang 5.2 s","reasons":["event"]}
+{"in":"Sheer Perfection, THE SHOW","shown":"The Wall · hang 5.2 s","reasons":["event"]}
+{"in":"Simply Perfect: THE SHOW","shown":"The Wall · hang 5.2 s","reasons":["event"]}
+{"in":"Brilliance Amid THE WALL","shown":"Brilliance Amid THE WALL","reasons":[]}
+{"in":"Pure Class","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"What A Night","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"Simply Stunning","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"Textbook","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"Nailed It","shown":"The Wall · hang 5.2 s","reasons":["echo"]}
+{"in":"Mission Accomplished","shown":"The Wall · hang 5.2 s","reasons":["empty"]}
+{"in":"PERFECTION ON THE CONCRETE CURL","shown":"PERFECTION ON THE CONCRETE CURL","reasons":[]}
+{"in":"A FLAWLESS VERTICAL ASCENT","shown":"A FLAWLESS VERTICAL ASCENT","reasons":[]}
+{"in":"OVER THE ROW, WITH ROOM TO SPARE","shown":"OVER THE ROW, WITH ROOM TO SPARE","reasons":[]}
+{"in":"A PERFECT DESCENT","shown":"A PERFECT DESCENT","reasons":[]}
+## show total=90.7 verdict=Stuck it
+{"in":"","shown":"","reasons":[]}
+{"in":null,"shown":null,"reasons":[]}
+{"in":"THE PANEL","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"THE JUDGES","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"OUR VERDICT","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"THE RESULTS ARE IN","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"TONIGHT'S STUNT","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"Brilliance Amid THE SHOW","shown":"Brilliance Amid THE SHOW","reasons":[]}
+{"in":"Excellence Beneath THE SHOW","shown":"Excellence Beneath THE SHOW","reasons":[]}
+{"in":"Sheer Perfection, THE SHOW","shown":"Sheer Perfection, THE SHOW","reasons":[]}
+{"in":"Simply Perfect: THE SHOW","shown":"Simply Perfect: THE SHOW","reasons":[]}
+{"in":"Brilliance Amid THE WALL","shown":"Brilliance Amid THE WALL","reasons":[]}
+{"in":"Pure Class","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"What A Night","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"Simply Stunning","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"Textbook","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"Nailed It","shown":"The Show · over the row","reasons":["echo"]}
+{"in":"Mission Accomplished","shown":"The Show · over the row","reasons":["empty"]}
+{"in":"PERFECTION ON THE CONCRETE CURL","shown":"PERFECTION ON THE CONCRETE CURL","reasons":[]}
+{"in":"A FLAWLESS VERTICAL ASCENT","shown":"A FLAWLESS VERTICAL ASCENT","reasons":[]}
+{"in":"OVER THE ROW, WITH ROOM TO SPARE","shown":"OVER THE ROW, WITH ROOM TO SPARE","reasons":[]}
+{"in":"A PERFECT DESCENT","shown":"A PERFECT DESCENT","reasons":[]}

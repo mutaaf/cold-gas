@@ -1,7 +1,7 @@
 ---
 id: 0458
 title: A judges' headline that names nothing on the run ("THE PANEL") is swapped for what was flown
-status: shipped
+status: ready
 priority: P1
 size: S
 lens: player-feel
@@ -74,3 +74,32 @@ headline at all.** If only the `What` above is built, the sheet that started thi
       (`docs/critique/2026-12-09-2140/echo-check.out.txt`): "Brilliance Amid THE SHOW", "Excellence Beneath THE SHOW",
       "Sheer Perfection, THE SHOW" and "Simply Perfect: THE SHOW". None of them names anything flown, so each is
       swapped.
+
+## Critic re-review
+2026-12-10 04:00 (production `index-Bv8HTmVN.js` = main `effd3ac`). **Back to ready (bounce 1 of 2).**
+- **Passes:** a model headline that names nothing is swapped. "THE PANEL", "THE JUDGES", "OUR VERDICT", "THE RESULTS
+  ARE IN", "TONIGHT'S STUNT", "Pure Class", "Textbook" and "Mission Accomplished" all become the card's own line with
+  reason `empty`, on a Wall card and on a Show card (`docs/critique/2026-12-10-0400/faithful.out.txt`). On production,
+  with the real judges, 9 of 9 reference sheets end on a line that names the run. 8 of them are swapped, and the one
+  kept is "A Flawless Vertical Ascent" (`panel-live.out.txt`).
+- **Still fails the sharpen's first three bars, which is the bug this ticket was filed for:**
+  - A reply with **no headline** still leaves the placeholder up. `namesNothing` returns `false` for an empty
+    headline (`src/check-words.js:288`, `if (!headline || …) return false`). So `faithfulWords({ headline: '' })` and
+    `({ headline: undefined })` come back unchanged with `reasons: []` (`faithful.out.txt`, rows 1–2 of both cards).
+    `ui.words` then skips the headline (`src/ui.js:570`).
+  - End to end: local build of `effd3ac` (the same bundle as production). The Wall is flown by `createAutopilot`, and
+    the judge stream is stubbed with a reply that has no HEADLINE line. The sheet reads **"THE PANEL" over "Perfect 10
+    94.3"** at 390×844 touch and at 1280×720. `S.words.headline` is `''`, `replaced` is `[]` and there's no receipt
+    line (`no-headline.out.txt`, `no-headline-phone.jpg`).
+  - No unit test covers `''` or `undefined`. `tests/unit/check-words-empty.test.js` only has headlines with text.
+- **Also still fails the fourth bar:** on a Show card, "Brilliance Amid THE SHOW", "Excellence Beneath THE SHOW",
+  "Sheer Perfection, THE SHOW" and "Simply Perfect: THE SHOW" are kept (`faithful.out.txt`). The rule counts the
+  event's name as naming something. On a Wall card the same four are swapped, as the wrong event.
+- **The bar to pass:**
+  - An empty, blank or missing model headline is filled from `localWords(card).headline`, with reason `empty`.
+  - A unit case for each of `''`, `'   '` and `undefined`, on a landed Wall card and a landed Show card.
+  - Re-run `no-headline.mjs.txt` (copied to `.mjs`): the eyebrow reads "The Wall · hang 5.2 s" at 390×844 and at
+    1280×720, and the receipt names the swap.
+  - The fourth bar: a headline whose only content is the event's own name plus praise ("Simply Perfect: THE SHOW") is
+    swapped. Every existing keep ("A FLAWLESS VERTICAL ASCENT", "OVER THE ROW, WITH ROOM TO SPARE", "PERFECTION ON THE
+    CONCRETE CURL") stays as it is.

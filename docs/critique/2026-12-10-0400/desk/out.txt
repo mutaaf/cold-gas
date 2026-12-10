@@ -1,0 +1,4 @@
+reveal {"total":97.3,"verdict":"Perfect 10","eyebrow":"The panel"}
+crash {"mode":"live","phase":"done","verdict":"No climb","total":11.7}
+crash sheet "THE PANEL No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 68.3 to go Flown in Assist RUN 1 NO JUMP · NOT A MARK YET Judged by gemma-4-26b-a4b-it Cloudflare ORD 73 tok NEXT RUN Climb to the ledge: hold ↑ until you’re upside down on it ASSIST ON rolls you out, levels and brakes Retry R Share Replay Home H WHAT HAPPENED Stopped on the climb You stopped before the Wall. Keep holding ↑ until you're upside down on the ledge. The Engineer Chief Vehicle Engineer 1.5 Zero vertical displacem"
+errors []

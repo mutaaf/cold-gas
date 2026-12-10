@@ -1,0 +1,38 @@
+// Critic 2026-12-10 04:00: desktop 1440x900 on production, from scripts/shots-show.mjs but waiting for physicsReady
+// (shots-show starts the run 2.5 s after load and times out on this runner). The reveal reference run at each moment,
+// then a deliberate crash: the Show, Assist off, full throttle, no lift (startRun('jump') with no input).
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, out, url = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.route('**/coldgas/api/obs**', (r) => r.abort());
+await page.goto(url, { timeout: 180000 });
+await page.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${out}/0-title.jpg`, quality: 70 });
+await page.evaluate(() => window.__coldgas.startRun('reveal'));
+await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const shots = [
+  ['1-start', (S) => S.run.car.pos.z > -5.5], ['2-climb', (S) => S.run.phase === 'ramp' && S.run.car.pos.y > 8],
+  ['3-inverted', (S) => S.run.phase === 'ramp' && S.run.t.invertedTime > 0.2], ['4-release', (S) => S.run.phase === 'air'],
+  ['5-over-row', (S) => S.run.phase === 'air' && S.run.car.pos.z < -16], ['6-rollout', (S) => S.run.phase === 'air' && S.run.car.pos.y < 8],
+  ['7-touchdown', (S) => S.run.phase === 'landed'],
+];
+for (const [name, pred] of shots) {
+  await page.waitForFunction(`(${pred.toString()})(window.__coldgas.S)`, null, { timeout: 90000 }).catch(() => console.log('missed', name));
+  await page.screenshot({ path: `${out}/${name}.jpg`, quality: 70 });
+}
+await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 }).catch(() => {});
+await page.waitForTimeout(9000);
+await page.screenshot({ path: `${out}/8-results.jpg`, quality: 70 });
+console.log('reveal', JSON.stringify(await page.evaluate(() => ({ total: window.__coldgas.S.card?.total, verdict: window.__coldgas.S.card?.verdict, eyebrow: document.querySelector('[data-r-headline]')?.textContent }))));
+// The crash: hold throttle only (no fan, no lift), Assist off.
+const crash = await page.evaluate(() => { const g = window.__coldgas, S = g.S; g.startRun('jump', false); g.skipCountdown?.();
+  for (let i = 0; i < 3000 && !S.card; i++) { if (S.run) { S.keys = S.keys || {}; } g.liveStep(0.05); } return { mode: S.mode, phase: S.run?.phase, verdict: S.card?.verdict, total: S.card?.total }; });
+console.log('crash', JSON.stringify(crash));
+await page.waitForTimeout(9000);
+await page.screenshot({ path: `${out}/9-crash-sheet.jpg`, quality: 70 });
+console.log('crash sheet', JSON.stringify(await page.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 500))));
+console.log('errors', JSON.stringify(errors));
+await b.close();

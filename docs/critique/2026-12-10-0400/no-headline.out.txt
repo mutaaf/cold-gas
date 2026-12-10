@@ -1,0 +1,2 @@
+phone {"verdict":"Perfect 10","eyebrow":"The panel","shownHeadline":"","replaced":[],"receipt":""}
+desk {"verdict":"Perfect 10","eyebrow":"The panel","shownHeadline":"","replaced":[],"receipt":""}
