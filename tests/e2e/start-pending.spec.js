@@ -141,12 +141,12 @@ test('Play today\'s whose tap runs longer than a second still says Starting… o
   const daily = page.locator('[data-daily-play]');
   await expect(daily).toBeVisible();
   await G(page, () => document.querySelector('[data-daily-play]').addEventListener('click', () => {
-    const t = performance.now(); while (performance.now() - t < 1500) { /* a slow phone building the Daily's set */ }
+    window.__busy = 1; const t = performance.now(); while (performance.now() - t < 1500) { /* a slow phone building the Daily's set */ }
   }, true));
   await daily.tap();
   const s = await G(page, () => ({ pending: !!document.querySelector('[data-daily-play]')?.hasAttribute('data-pending'),
-    jump: document.querySelector('[data-start]').hasAttribute('data-pending') }));
-  expect(s).toEqual({ pending: true, jump: false });
+    jump: document.querySelector('[data-start]').hasAttribute('data-pending'), busy: window.__busy }));
+  expect(s).toEqual({ pending: true, jump: false, busy: 1 });   // busy: the slow tap really ran (a redrawn card would drop it)
   release();
   await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown', null, { timeout: 60_000 });
   expect(await G(page, () => document.querySelectorAll('[data-pending]').length)).toBe(0);
