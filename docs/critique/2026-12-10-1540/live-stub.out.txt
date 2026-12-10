@@ -1,0 +1,11 @@
+{"course":"lineup","model":"Perfect Landing On THE SHOW","liveShown":["Perfect Landing On"],"final":"The Lineup · 360 · over five · on the mark","reasons":["event"],"strayFragments":["Perfect Landing On"]}
+{"course":"lineup","model":"Perfection on The Show","liveShown":["Perfection on"],"final":"The Lineup · 360 · over five · on the mark","reasons":["event"],"strayFragments":["Perfection on"]}
+{"course":"lineup","model":"THE SHOW STUCK THE LANDING","liveShown":[],"final":"The Lineup · 360 · over five · on the mark","reasons":["event"],"strayFragments":[]}
+{"course":"lineup","model":"A clean roll over the five","liveShown":["A clean roll","A clean roll over","A clean roll over the five","A clean roll over"],"final":"A clean roll over the five","reasons":[],"strayFragments":[]}
+{"course":"lineup","model":"Stuck it over the five","liveShown":["Stuck it over the five","Stuck it over"],"final":"Stuck it over the five","reasons":[],"strayFragments":[]}
+{"course":"show","model":"Perfect Landing On THE WALL","liveShown":["Perfect Landing On"],"final":"Perfect Landing On THE WALL","reasons":[],"strayFragments":[]}
+{"course":"show","model":"Over the row and down","liveShown":["Over the row","Over the row and down","Over the row and"],"final":"Over the row and down","reasons":[],"strayFragments":[]}
+{"course":"show","model":"PERFECT TEN FOR THE SHOW","liveShown":[],"final":"The Show · over the row · on the mark","reasons":["echo"],"strayFragments":[]}
+{"course":"wall","model":"A flawless vertical ascent","liveShown":["A flawless vertical ascent","A flawless vertical"],"final":"A flawless vertical ascent","reasons":[],"strayFragments":[]}
+{"course":"wall","model":"Soft landing on the Show","liveShown":["Soft landing on"],"final":"The Wall · hang 5.2 s","reasons":["event"],"strayFragments":["Soft landing on"]}
+{"course":"wall","model":"Hanging under the ledge","liveShown":["Hanging under","Hanging under the ledge","Hanging under"],"final":"Hanging under the ledge","reasons":[],"strayFragments":[]}

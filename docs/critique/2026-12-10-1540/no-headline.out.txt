@@ -1,0 +1,2 @@
+phone {"verdict":"Perfect 10","eyebrow":"The Wall · hang 5.2 s","shownHeadline":"The Wall · hang 5.2 s","replaced":["headline"],"receipt":"1 remark replaced with the game’s own line: it said nothing about the run"}
+desk {"verdict":"Perfect 10","eyebrow":"The Wall · hang 5.2 s","shownHeadline":"The Wall · hang 5.2 s","replaced":["headline"],"receipt":"1 remark replaced with the game’s own line: it said nothing about the run"}

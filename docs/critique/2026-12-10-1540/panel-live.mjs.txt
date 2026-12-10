@@ -1,0 +1,25 @@
+// Critic 2026-12-10 15:40: reused unchanged (panel-live run as: <out> 2 https://mutaafaziz.com/coldgas/ phone).
+// Critic 2026-12-10 04:00: on production, after the judges' call has finished, what does the eyebrow say, and what did the
+// model send? N reference runs per course (createAutopilot, fast-stepped), 1440x900, real judge stream (not stubbed).
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, out, N = '3', url = 'https://mutaafaziz.com/coldgas/', phone = ''] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const course of ['show', 'wall', 'lineup']) for (let i = 0; i < +N; i++) {
+  const page = await b.newPage(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+  await page.route('**/coldgas/api/obs**', (r) => r.abort());
+  await page.goto(`${url}?gfx=low&course=${course}`, { timeout: 180000 });
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 180000 });
+  await page.evaluate(() => { window.__coldgas.stage.render = () => {}; window.__eb = []; const el = document.querySelector('[data-r-headline]');
+    new MutationObserver(() => { const t = el.textContent; if (window.__eb[window.__eb.length - 1] !== t) window.__eb.push(t); }).observe(el, { subtree: true, childList: true, characterData: true }); });
+  await page.evaluate(() => { const g = window.__coldgas, S = g.S; g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let k = 0; k < 4000 && !S.card; k++) g.liveStep(0.1); S.autopilot = null; for (let k = 0; k < 4000 && S.mode !== 'results'; k++) g.liveStep(0.1); });
+  await page.waitForFunction(() => window.__coldgas.S.callMeta, null, { timeout: 120000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  const r = await page.evaluate(() => { const S = window.__coldgas.S, m = S.callMeta || {};
+    return { verdict: S.card?.verdict, total: S.card?.total, eyebrow: document.querySelector('[data-r-headline]')?.textContent, seen: window.__eb,
+      shown: S.words?.headline ?? null, src: S.words?.source, model: m.model, ok: m.ok, replaced: m.replaced, raw: (m.raw || '').slice(0, 160) }; });
+  console.log(course, i, JSON.stringify(r));
+  if (i === 0) await page.screenshot({ path: `${out}/panel-${course}.jpg`, quality: 70 });
+  await page.close();
+}
+await b.close();
