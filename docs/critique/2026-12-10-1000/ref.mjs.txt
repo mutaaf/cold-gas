@@ -1,0 +1,9 @@
+// Critic 2026-12-10 10:00: reused unchanged from 04:00.
+// Critic 2026-12-09 21:40: reused unchanged from 12-09 16:00.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const c of ['show', 'wall', 'lineup']) { const run = createRun(c), ap = createAutopilot(c); while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, ap(run));
+  const card = scoreRun(run.t, { assist: true }); console.log(c, 'ticks', run.tick, 'score', card.total, card.verdict); }
