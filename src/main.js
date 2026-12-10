@@ -156,7 +156,12 @@ let boardJumpAt = -1e9;
 addEventListener('click', (e) => {
   if (e.isTrusted && performance.now() - boardJumpAt < 400 && !e.target?.closest?.('[data-board-jump]')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-addEventListener('click', (e) => { const b = e.target?.closest?.('button'); if (b) { pressed = b; pressedAt = performance.now(); } }, true);
+// The press owns "Starting…" for its whole click task, however long its own handlers run (Play today's on another course builds
+// that set first: 1+ s on a slow phone), and for a second after the task ends (a start that waits on a promise).
+addEventListener('click', (e) => {
+  const b = e.target?.closest?.('button');
+  if (b) { pressed = b; pressedAt = Infinity; setTimeout(() => { if (pressed === b) pressedAt = performance.now(); }, 0); }
+}, true);
 const startSay = document.querySelector('[data-start-say]');
 const shown = (el) => (el?.getClientRects().length ? el : null);
 function pendingTarget() {
