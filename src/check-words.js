@@ -265,16 +265,17 @@ const mayEcho = (shown, card) => {
 // Read as the critic read it (docs/critique/2026-12-09-0800/headline-all.mjs.txt FLOWN), widened to what a stunt or a
 // wreck can be called; a word here only has to name something real about a run, never to be true of this one (the
 // number, touchdown and event checks do that). "Over" and "under" say where the car went (over the row, under the ledge:
-// 0451's "OVER AND UNDER" keep), and "down" how it came back ("The Lineup · down too hard", the game's own crash line). Only the headline: a remark is a judge's voice and may be general.
+// 0451's "OVER AND UNDER" keep), and the game's own crash lines ("down too hard", "down, not done",
+// "let go too low") as whole phrases: a bare "down" or "let go" is praise ("HANDS DOWN BRILLIANT", "LET GO OF DOUBT"). Only the headline: a remark is a judge's voice and may be general.
 const FLOWN_RE = new RegExp(`\\b(?:${[
   'shows?', 'showstop\\w*', 'walls?', 'line[-\\s]?ups?', 'rows?', 'roofs?', 'evs?', 'cars?', 'semis?', 'trucks?', 'vans?', 'cabs?',
   'sedans?', 'pickups?', 'crossovers?', 'ledges?', 'curl\\w*', 'decks?', 'concrete', 'steel', 'kickers?', 'ramps?', 'run-?ups?',
   'edges?', 'climb\\w*', 'ascen\\w*', 'descen\\w*', 'vertical\\w*', 'hang\\w*', 'hung', 'cliffhang\\w*', 'invert\\w*', 'upside',
-  'release\\w*', 'let[-\\s]?go', 'carr(?:y|ies|ied|ying)', 'clear(?:s|ed|ing|ance)?', 'over', 'under', 'roll\\w*', 'turns?',
+  'release\\w*', 'let-?go', 'carr(?:y|ies|ied|ying)', 'clear(?:s|ed|ing|ance)?', 'over', 'under', 'roll\\w*', 'turns?',
   'spin(?:s|ning)?', 'rotat\\w*', 'twist\\w*', 'flip\\w*', 'kickflip\\w*', 'barrel\\w*', 'loop\\w*', 'orbit\\w*', 'somersault\\w*',
   'cartwheel\\w*', 'corkscrew\\w*', 'tumbl\\w*', 'tanks?', 'splash\\w*', 'water', 'wet', 'pool', 'dunk\\w*', 'plung\\w*', 'mud\\w*',
   'marks?', 'bullseye', 'rings?', 'pads?', 'dots?', 'targets?', 'touch\\w*', 'land(?:s|ed|ing|ings)?', 'set-?down', 'sink\\w*',
-  'stick\\w*', 'stuck', 'down', 'wheels?', 'tyres?', 'tires?', 'air\\w*', 'aloft', 'apex', 'peaks?', 'heights?', 'highs?', 'higher',
+  'stick\\w*', 'stuck', 'down,?\\s+(?:not\\s+done|too\\s+hard)', 'let\\s+go\\s+too\\s+low', 'wheels?', 'tyres?', 'tires?', 'air\\w*', 'aloft', 'apex', 'peaks?', 'heights?', 'highs?', 'higher',
   'highest', 'sky\\w*', 'gravity', 'physics', 'momentum', 'arcs?', 'fl(?:y|ies|ying|ew|own|ight)\\w*', 'jump\\w*', 'leap\\w*',
   'launch\\w*', 'lift\\w*', 'soar\\w*', 'hover\\w*', 'float\\w*', 'glid\\w*', 'rocket\\w*', 'blast\\w*', 'ride\\w*', 'div(?:e|es|ed|ing)',
   'nose-?dives?', 'drop(?:s|ped|ping)?', 'fall\\w*', 'fell', 'stall\\w*', 'bounc\\w*', 'ground\\w*', 'thrust\\w*', 'thrusters?',

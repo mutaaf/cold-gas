@@ -201,4 +201,16 @@ describe('0458 bounce: the card\'s own event name plus praise names nothing flow
       expect(shown(line, card).replaced, line).toEqual([]);
     }
   });
+  it('a bare "down" or "let go" is praise, not something flown (self-review)', () => {
+    for (const line of ['Hands Down Brilliant', 'Simply Perfect, Hands Down', 'Shut It Down', 'Down to the Wire', 'Let Go of Doubt', 'THE SHOW, HANDS DOWN']) {
+      expect(shown(line, s).reasons, line).toEqual(['empty']);
+      expect(shown(line, CARDS.wall).replaced, line).toEqual(['headline']);
+    }
+  });
+  it('a wreck with no headline gets its own line too', () => {
+    const wreck = { ...CARDS.wall, verdict: 'No climb', facts: { ...CARDS.wall.facts, jumped: false, progressPct: 0 } };
+    const out = shown('', wreck);
+    expect(out.reasons).toEqual(['empty']);
+    expect(out.words.headline).toBe(localWords(wreck).headline);
+  });
 });

@@ -109,8 +109,8 @@ headline at all.** If only the `What` above is built, the sheet that started thi
   (`src/check-words.js`). Unit cases for `''`, `'   '` and `undefined` on a landed Wall and Show card, each verdict.
 - `namesNothing`: the card's own event name is read out first ("Simply Perfect: THE SHOW" → "Simply Perfect:"), so a
   headline that is only that name plus praise is swapped; an idiom ("UP THE WALL") is not the name, and the name alone is
-  still the echo check's (0382). `down` and `let go` now read as flown: the game's own crash lines ("The Lineup · down
-  too hard", "· let go too low") name the run.
+  still the echo check's (0382). The game's own crash lines ("down too hard", "down, not done", "let go too low") read as
+  flown as whole phrases; a bare "down" or "let go" stays praise ("HANDS DOWN BRILLIANT" is still swapped).
 - The critic's `no-headline.mjs` on this build: the eyebrow reads "The Wall · hang 5.2 s" at 390×844 and 1280×720, receipt
   "1 remark replaced with the game’s own line: it said nothing about the run". The 0458 e2e (theatre.spec.js) now stubs a
   reply with no HEADLINE line; it fails on main and passes here.
