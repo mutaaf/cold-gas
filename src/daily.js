@@ -201,6 +201,11 @@ export function missLine(obj, r, ctx, nextAims = false) {
   if (hint && nextAims && hint === aimHint(ctx || {})) return `Daily: ${r.miss}`;
   return hint ? `Daily: ${r.miss} · ${hint}` : `Daily: ${r.miss} — try again`;
 }
+// 0459: a first visit's sheet (the title showed the Daily as its header only, 0264). A miss isn't graded: it names today's
+// goal once, as an invitation, with no number to reach and no hint (NEXT RUN coaches); a met day names the goal it met.
+const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+export const inviteLine = (obj, ctx) => `Today’s Daily on ${courseName(obj.course)}: ${lower(goalOf(obj, ctx))}`;
+export const firstMetLine = (obj, ctx, streak) => `Daily ✓ ${lower(goalOf(obj, ctx))} · streak ${streak}`;
 // The sheet's NEXT RUN line on a missed Daily whose fix the coach would contradict (0150: skim on one thumb), else ''.
 // ctx: the words of the run to come (src/main.js pointerCtx).
 export const dailyCoach = (obj, r, ctx) => (r && !r.ok && r.fix && obj?.coach ? obj.coach(ctx || {}, r) : '');

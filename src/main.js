@@ -631,7 +631,9 @@ function finishRun() {
   resultsEl.removeAttribute('data-first-wreck');   // 0248: set again below for a guided first jump's wreck only
   if (S.runKind === 'jump' && S.card) track('game_over', { score: S.card.total, duration_s: Math.round(run.tick / 24) / 10, course: stage.course, tier: S.card.tier, landed: !S.card.facts?.crashed });
   poster?.reset();   // Post · ABC beside Retry when this is a board jump (src/post.js)
-  S.vs = comeback.results(run, S.card, { autopilot: !!S.autopilot, drill: !!S.drill });   // [comeback] "You beat ABC by 2.1", the daily's line
+  // 0459: flown before this device had landed a Jump (the first title, its Daily folded to the header): the Daily's line invites.
+  S.firstDaily = calmable && (!!S.firstLanding || !funnel.landedEver);
+  S.vs = comeback.results(run, S.card, { autopilot: !!S.autopilot, drill: !!S.drill, first: S.firstDaily });   // [comeback] "You beat ABC by 2.1", the daily's line
   // The coach re-flies the log (≈30–60 ms) a beat after the sheet slides in.
   const coachRun = () => setTimeout(() => {
     if (S.run !== run) return;
@@ -777,7 +779,8 @@ function flownCtx(how, course, tier) {
 // `items`: for the "What happened" swap, only where the day's fix contradicts holding the pad (0198: not the Lineup's call).
 function dailyLine(run, items = false) {
   // 0294: a wreck is not a missed Daily, so its sheet says nothing of the Daily (comeback.js draws no line either).
-  if (S.drill || S.runKind !== 'jump' || isCrash(S.card) || streakNow(loadDaily(), Date.now()).doneToday) return '';
+  // 0459: nor does a first visit's (the title showed the Daily as its header only): the sheet invites, NEXT RUN coaches the flight.
+  if (S.drill || S.runKind !== 'jump' || S.firstDaily || isCrash(S.card) || streakNow(loadDaily(), Date.now()).doneToday) return '';
   const obj = objectiveFor(Date.now());
   if (items && !dailySwapsHold(obj)) return '';
   // 0218: judged in the form the run was flown in (comeback.js's results line does the same).

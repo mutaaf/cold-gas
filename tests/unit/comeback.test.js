@@ -403,3 +403,62 @@ describe('tomorrow’s Daily on the sheet', () => {
     expect(next.next).toMatch(/^Tomorrow · The /);
   });
 });
+
+// 0459: a first visit's title folds the Daily to its header, so the first sheet doesn't grade a goal the player never saw:
+// a miss names today's goal as an invitation (no "need N", no hint NEXT RUN repeats); a met day names the goal it met.
+// From the second run the lines are as before. The funnel counts done / miss either way.
+describe('a first visit’s Daily line', () => {
+  const NINETY = Date.parse('2026-12-09T12:00:00Z');
+  const sheet = (card, first) => {
+    const el = { textContent: 'drawn' };
+    const resultMount = { innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: (q) => (q === '[data-daily-line]' ? el : null) };
+    const store = new Map(), ls = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    try {
+      const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => NINETY,
+        how: (course, tier) => ({ device: 'touch', scheme: 'thumb', tier, course }) });
+      cb.results({ inputLog: ref.log, course: 'show' }, card, first === undefined ? {} : { first });
+      const drawn = resultMount.innerHTML;
+      el.textContent = drawn.replace(/<[^>]+>/g, '');
+      cb.nextRun(true);   // NEXT RUN names the aim a beat later
+      return { line: drawn.replace(/<[^>]+>/g, ''), after: el.textContent, streak: store.get('coldgas_daily') ?? null };
+    } finally { globalThis.localStorage = ls; }
+  };
+  const missed = () => ({ ...ref.card, total: 87.3, facts: { ...ref.card.facts, padMiss: 6 } });
+  const met = () => ({ ...ref.card, total: 95.1 });
+  it('the day is a ninety-show day', async () => {
+    const { objectiveFor } = await import('../../src/daily.js');
+    expect(objectiveFor(NINETY).id).toBe('ninety-show');
+  });
+  it('a first visit’s landed miss names today’s goal, with no number to reach and no coaching', () => {
+    const s = sheet(missed(), true);
+    expect(s.line).toBe('Today’s Daily on The Show: score 90 or more');
+    expect(s.line).not.toMatch(/need|amber|slide|try again/);
+    expect(s.after).toBe(s.line);   // NEXT RUN doesn't turn it back into a grade
+    expect(s.streak).toBe(null);
+  });
+  it('a first visit’s met Daily names the goal it met, and starts the streak', () => {
+    const s = sheet(met(), true);
+    expect(s.line).toMatch(/^Daily ✓ score 90 or more · streak 1/);
+    expect(s.streak).not.toBe(null);
+  });
+  it('from the second run the lines are unchanged', () => {
+    for (const first of [false, undefined]) {
+      const m = sheet(missed(), first);
+      expect(m.line).toBe('Daily: 87.3, need 90 · hold the pad in the air and slide onto the amber dot, following it down');
+      expect(m.after).toBe('Daily: 87.3, need 90');
+      expect(sheet(met(), first).line).toMatch(/^Daily ✓ complete · streak 1/);
+    }
+  });
+  it('the funnel still counts the miss and the done on a first visit', async () => {
+    const { obs } = await import('../../src/obs/index.js');
+    obs.sendEnabled = false;
+    obs.flush('test', { force: true });
+    sheet(missed(), true);
+    expect(obs.payload().play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-ninety-show': 1 });
+    obs.flush('test', { force: true });
+    sheet(met(), true);
+    expect(obs.payload().play).toEqual({ 'daily-done': 1, 'daily-done-ninety-show': 1 });
+    obs.flush('test', { force: true });
+  });
+});

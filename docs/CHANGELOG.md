@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-09 · #0459 · (#646) Your very first landing no longer grades you on a Daily you were never shown ("Daily: 87.3, need 90"): the sheet invites you to it instead ("Today’s Daily on The Show: score 90 or more"), or names the goal you just met, and NEXT RUN coaches your flight, not the Daily. From your second run the Daily line works as before.
 2026-12-09 · #0458 · (#644) The line above your score never reads like an empty label ("THE PANEL", "OUR VERDICT"): when the judges' headline names nothing about your run, you see what you flew instead ("The Wall · hang 5.2 s"), and the receipt says why.
 2026-12-09 · #0457 · (#643) A missed Daily on the results sheet now gives just its number ("Daily: 87.3, need 90") when the NEXT RUN line under it already says how to aim, so the sheet says "slide onto the amber dot" once, not twice one line apart. Gas, skim and hang days keep their own hint.
 2026-12-09 · #0451 · (#641) The line above your score no longer lets a judge's praise through by tucking a small word in ("Perfection During The Show"): you see what you flew instead.

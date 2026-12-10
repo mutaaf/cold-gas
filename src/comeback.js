@@ -10,7 +10,7 @@ import { stuntName, dareText, landedCard } from './stunt-name.js';
 import { getMedals } from './medals.js';
 import { obs } from './obs/index.js';
 import { isCrash } from './rookie.js';
-import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf, tomorrowLine } from './daily.js';
+import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf, tomorrowLine, inviteLine, firstMetLine } from './daily.js';
 import { packFrames } from './ghost.js';
 import { freeWorld } from './sim/world.js';
 import { onUnits } from './units.js';
@@ -252,7 +252,8 @@ export function createComeback(o) {
   const ghost = (course) => (armed && ch?.state === 'ready' && ch.dec.course === course ? ch.ghost : null);
 
   // --- the results ------------------------------------------------------------------------------------
-  function results(run, card, { autopilot = false, drill = false } = {}) {
+  // `first` (0459): flown before this device had landed a Jump, under the first title's folded Daily (src/main.js).
+  function results(run, card, { autopilot = false, drill = false, first = false } = {}) {
     const m = o.resultMount;
     last = null;
     missed = null;
@@ -287,13 +288,14 @@ export function createComeback(o) {
       if (r.ok) {
         const before = loadStreak(), s = complete(before, now());
         saveStreak(s);
-        text = `Daily ✓ complete · streak ${s.streak}`;
+        text = first ? firstMetLine(obj, how, s.streak) : `Daily ✓ complete · streak ${s.streak}`;
         // 0137: the run that meets today's names tomorrow's (UTC), once: a Play again met the same day doesn't repeat it.
         if (!streakNow(before, now()).doneToday) {
           const t = objectiveFor(now() + DAY_MS);
           next = `<p class="xr xr-next" data-daily-next>${tomorrowLine(t, todayHow(t))}</p>`;
         }
-      } else { text = missLine(obj, r, how); missed = { obj, r, how }; }   // 0139: what to change, in the words of how it was flown
+      } else if (first) text = inviteLine(obj, how);   // 0459: an invitation, never redrawn by nextRun
+      else { text = missLine(obj, r, how); missed = { obj, r, how }; }   // 0139: what to change, in the words of how it was flown
       lines.push(`<p class="xr xr-daily${r.ok ? ' ok' : ''}" data-daily-line>${text}</p>${next}`);
     }
     render();   // the title's card under the sheet: where the challenge stands, the daily done, the streak

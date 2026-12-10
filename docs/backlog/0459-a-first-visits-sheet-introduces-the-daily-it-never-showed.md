@@ -1,12 +1,12 @@
 ---
 id: 0459
 title: A first visit's sheet introduces the Daily the title hid, not "need 90" for a goal the player never saw
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-09
-pr:
+pr: 646
 by: critic
 ---
 

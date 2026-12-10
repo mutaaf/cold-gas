@@ -235,3 +235,51 @@ test('R during the beat settles the run (counted, its best kept) and retries', a
   expect(await page.evaluate(() => window.__coldgas.S.attempts.show)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+// 0459: the first title folds the Daily to its header, so the first sheet invites instead of grading: a missed Daily names
+// today's goal (no "need 90", no aim NEXT RUN already gives); from the second run the miss line is graded as before.
+for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  test(`phone ${width}, first visit: a missed Daily on the first sheet is today's goal, not a grade; the next sheet grades`, async ({ browser }) => {
+    const page = await phone(browser, { viewport: { width, height } });
+    await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));   // ninety-show (src/daily.js objectiveFor)
+    const errors = await boot(page, { firstVisit: true, course: 'show' });
+    const missAt90 = async () => {
+      await flyTo(page);
+      await page.evaluate(() => { const c = window.__coldgas.S.card; c.total = 87.3; c.facts.padMiss = 6; });   // a clean 87.3 off the mark
+      expect(await toSheet(page)).toBe('results');
+      await expect(page.locator('[data-pointer]')).toBeVisible();   // NEXT RUN has spoken
+    };
+    await missAt90();
+    const line = page.locator('[data-daily-line]');
+    await expect(line).toHaveText('Today’s Daily on The Show: score 90 or more');
+    await expect(line).toBeInViewport();
+    await page.screenshot({ path: test.info().outputPath(`first-sheet-daily-${width}.png`) });
+    expect(await page.evaluate(() => window.__coldgas.obs.payload().play)).toMatchObject({ 'daily-miss': 1, 'daily-miss-ninety-show': 1 });
+    await page.locator('[data-screen="results"] .retry-btn').tap();
+    await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode));
+    await missAt90();
+    await expect(line).toHaveText(/^Daily: 87\.3, need 90( · \S.*)?$/);   // graded again (the hint is 0457's call on NEXT RUN)
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+}
+
+// 0459: on a skim day the one thumb's NEXT RUN would say "For the Daily: let go of the pad…" (0150). A first visit's sheet
+// invites, so NEXT RUN coaches the flight as on any first landing; the next sheet coaches the Daily again.
+test('phone, first visit on a skim day: NEXT RUN doesn’t coach the Daily the title never showed', async ({ browser }) => {
+  const page = await phone(browser);
+  await page.clock.setFixedTime(new Date('2026-11-16T15:00:00Z'));   // skim-show (src/daily.js objectiveFor)
+  const errors = await boot(page, { firstVisit: true, course: 'show' });
+  const next = page.locator('[data-pointer-text]');
+  const flyOnce = async () => { await flyTo(page); expect(await toSheet(page)).toBe('results'); await expect(page.locator('[data-pointer]')).toBeVisible(); };
+  await flyOnce();   // the reference: 5.1 m over the roofs, a miss
+  await expect(page.locator('[data-daily-line]')).toHaveText(/^Today’s Daily on The Show: clear the roofs by under [\d.]+ (ft|m) and land clean$/);
+  await expect(next).not.toHaveText(/For the Daily/);
+  await page.locator('[data-screen="results"] .retry-btn').tap();
+  await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode));
+  await flyOnce();
+  await expect(page.locator('[data-daily-line]')).toHaveText(/^Daily: cleared by /);
+  await expect(next).toHaveText('For the Daily: let go of the pad right after the tap and stay off it', { timeout: 10_000 });
+  expect(errors).toEqual([]);
+  await page.close();
+});
