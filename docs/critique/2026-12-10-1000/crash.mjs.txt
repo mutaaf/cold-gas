@@ -1,0 +1,35 @@
+// Critic 2026-12-10 10:00: a deliberate crash, real time, production. Viewport argv (390x844 touch or 1440x900), Pro
+// (setTier('pro')). Keys: ArrowUp held on the run-up and the climb until the car has hung inverted 0.3 s, then Space
+// (the ledge's release) for 100 ms, then hands off. Shoots the fall, the impact, the sheet and the replay. argv: OUT VP URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, VP = '390x844', URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const [W, H] = VP.split('x').map(Number), phone = W < 500;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.evaluate(() => window.__coldgas.setTier('pro'));
+await p.waitForTimeout(1200);
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await p.keyboard.down('ArrowUp');
+const t0 = Date.now(); let state = 'hold', last = '', k = 0, lastShot = 0;
+while (Date.now() - t0 < 150000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, R = S.run; const q = (x) => (document.querySelector(x)?.innerText || '').replace(/\s+/g, ' ').trim();
+    return { mode: S.mode, tier: S.flyTier, phase: R?.phase, t: R ? +(R.tick / 240).toFixed(2) : null, y: R ? +R.car.pos.y.toFixed(1) : null, z: R ? +R.car.pos.z.toFixed(1) : null, vy: R ? +R.car.vel.y.toFixed(1) : null, inv: R ? +R.t.invertedTime?.toFixed(2) : null, cue: q('[data-cue].on'), stage: q('.h-phase, [data-phase-name]') }; });
+  const key = `${s.mode}|${s.phase}|${s.cue}|${state}`; if (key !== last) { console.log(JSON.stringify({ ms: Date.now() - t0, ...s, state })); last = key; }
+  if (s.mode === 'results') break;
+  if (state === 'hold' && s.phase === 'ramp' && s.inv > 0.3) { await p.keyboard.up('ArrowUp'); await p.keyboard.down('Space'); await p.waitForTimeout(100); await p.keyboard.up('Space'); state = 'off'; }
+  const gap = s.phase === 'air' || s.phase === 'landed' || s.phase === 'done' ? 300 : 2500;
+  if (Date.now() - lastShot > gap) { lastShot = Date.now(); await p.screenshot({ path: `${OUT}/${String(k++).padStart(2, '0')}-${s.phase}-${s.t}-y${s.y}.jpg`, quality: 70 }); }
+  await p.waitForTimeout(30);
+}
+const card = await p.evaluate(() => { const S = window.__coldgas.S, R = S.run, T = R?.t || {}; return { total: S.card?.total, verdict: S.card?.verdict, cats: S.card?.categories?.map?.((x) => [x.name ?? x.id, x.score]) ?? null, landSpeed: T.landSpeed, contactSpeed: T.contactSpeed, sink: T.sink, apex: T.apex, impacts: R?.impacts?.count ?? R?.impacts?.n ?? null, end: R?.end ?? R?.endReason ?? null }; });
+console.log('card', JSON.stringify(card));
+for (const [i, ms] of [[0, 1200], [1, 3000], [2, 6000]]) { await p.waitForTimeout(ms); await p.screenshot({ path: `${OUT}/90-sheet-${i}.jpg`, quality: 70 }); }
+console.log('sheet', JSON.stringify((await p.locator('[data-screen="results"]').innerText()).replace(/\s+/g, ' ').slice(0, 1200)));
+const rep = p.locator('[data-replay]:visible').first();
+if (await rep.count()) { await rep.click(); for (let i = 0; i < 16; i++) { await p.waitForTimeout(800); const st = await p.evaluate(() => window.__coldgas.S.mode); await p.screenshot({ path: `${OUT}/95-replay-${String(i).padStart(2, '0')}-${st}.jpg`, quality: 70 }); } } else console.log('no visible Replay');
+console.log('errs', JSON.stringify(errs)); await b.close();
