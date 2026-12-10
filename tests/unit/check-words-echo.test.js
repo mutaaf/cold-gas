@@ -137,7 +137,10 @@ describe('0382: the docked phone sheet never types the echo while the call strea
   });
   it('a headline that says something types as before', () => {
     expect(live({ headline: 'A FLAWLESS DISPLAY OF' })).toBe('A FLAWLESS DISPLAY');
-    expect(live({ headline: 'A Flawless Display of Control', engineer: 'x' })).toBe('A Flawless Display of');   // the last word waits for done, as ever
+    // 0460: a remark has begun, so the headline's line has ended (parseWords reads ENGINEER only after its newline): its
+    // last word has landed and shows; it used to wait for done, leaving "A Flawless Display of" up while the remarks streamed.
+    expect(live({ headline: 'A Flawless Display of Control', engineer: 'x' })).toBe('A Flawless Display of Control');
+    expect(live({ headline: 'A Flawless Display of Contr' })).toBe('A Flawless Display');   // still open: "of" waits for its word
     expect(live({ headline: 'A Flawless Display of Control', engineer: 'x' }, true)).toBe('A Flawless Display of Control');
     expect(live({ headline: 'A PERFECT DESCENT' }, true)).toBe('A PERFECT DESCENT');
   });

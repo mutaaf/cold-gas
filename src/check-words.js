@@ -359,20 +359,30 @@ export function faithfulWords(words, card, local, brief = '') {
 // still growing ("thirty" may become "thirty-six", "3." become "3.7"), so it is never shown: each remark shows only
 // what is already closed. A remark that has stated a wrong number stops just before it, and stays there until the
 // final words land (the judge's own line).
+// 0460: words a live headline never ends on (the stub of a phrase), held with any run of them until the next word lands.
+const DANGLING = /(?:^|\s)(?:(?:the|a|an|and|or|on|onto|of|off|over|for|to|into|at|in|with|from|by|under|above)\s+)*(?:the|a|an|and|or|on|onto|of|off|over|for|to|into|at|in|with|from|by|under|above)\s*$/i;
 let liveMemo = { card: null, brief: null, allowed: null, none: false };
 export function liveFaithful(words, card, brief = '', done = false) {
   if (!words) return words;
   if (liveMemo.card !== card || liveMemo.brief !== brief) liveMemo = { card, brief, allowed: allowedNumbers(card, brief), none: noTouchdown(card) };
   const out = { ...words };
-  for (const k of WORD_KEYS) {
-    if (!out[k]) continue;
-    const closed = done ? out[k] : out[k].replace(/\S*$/, '');
+  let headCut = false;
+  WORD_KEYS.forEach((k, i) => {
+    if (!out[k]) return;
+    // 0460: the headline is closed once the call is done or a remark has begun; its last word has landed then.
+    const ended = done || (k === 'headline' && WORD_KEYS.slice(i + 1).some((j) => words[j]));
+    const closed = ended ? out[k] : out[k].replace(/\S*$/, '');
     // 0376: "on the" may become "on the Show"; hold a trailing "the" until its next word lands.
     // 0448: on the Lineup, "line" may become "line up" (the event's name), so it waits for its next word too.
-    const shown = done ? closed : closed.replace(/\bthe\s*$/i, '').replace(courseOf(card) === 'lineup' ? /\bline\s*$/i : /$^/, '');
+    // 0460: on the headline, so does a trailing preposition, article or "and": "Perfect Landing On" may become "… On THE SHOW".
+    const shown = ended ? closed : closed.replace(k === 'headline' ? DANGLING : /\bthe\s*$/i, '').replace(courseOf(card) === 'lineup' ? /\bline\s*$/i : /$^/, '');
     const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
+    if (bad && k === 'headline') headCut = true;
     out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
-  }
+  });
+  // 0460: a headline cut as untrue is held whole, never its stub ("Perfect Landing On" before THE SHOW): the eyebrow stays
+  // "The panel" until faithfulWords puts the game's line there.
+  if (headCut) out.headline = '';
   // 0382: a headline that is (or may still become) the verdict again is never typed onto the eyebrow; once it's closed
   // (a later remark has begun, or the call is done) an echo stays held. faithfulWords then puts the game's line there.
   if (out.headline) {

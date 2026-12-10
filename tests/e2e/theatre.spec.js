@@ -389,3 +389,45 @@ test('0458 390×844 touch, the Wall: a reply with no headline never leaves "The 
   expect(errors).toEqual([]);
   await page.close();
 });
+
+// 0460: a model headline that names the wrong event ("Perfect Landing On THE SHOW" on a Lineup, critic 2026-12-10 15:40)
+// is held whole while it streams: the eyebrow never shows its stub ("Perfect Landing On"), only "The panel" and then the
+// game's own line. The phone first; the desktop sheet reads the same words.
+const STUB_CASES = [
+  { name: '390×844 touch, the Lineup', course: 'lineup', headline: 'Perfect Landing On THE SHOW', phone: true },
+  { name: '1280×720 keys, the Wall', course: 'wall', headline: 'Soft landing on the Show', phone: false },
+];
+for (const c of STUB_CASES) {
+  test(`0460 ${c.name}: "${c.headline}" never leaves its stub on the eyebrow`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const page = await browser.newPage(c.phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
+    await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: echoed(c.headline) }));
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`/coldgas/?gfx=low&course=${c.course}`);
+    await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+    await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
+    await watchEyebrow(page);
+    const mode = await page.evaluate(() => {
+      const g = window.__coldgas, S = g.S;
+      g.startRun('jump', true);
+      S.autopilot = g.createAutopilot(g.stage.course);
+      g.skipCountdown();
+      for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+      S.autopilot = null;
+      for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+      return S.mode;
+    });
+    expect(mode).toBe('results');
+    const card = await page.evaluate(() => window.__coldgas.S.card);
+    await expect.poll(() => page.evaluate(() => window.__coldgas.S.callMeta?.replaced), { timeout: 120_000 }).toEqual(['headline']);
+    const own = localWords(card).headline;
+    await expect(page.locator('[data-r-headline]')).toHaveText(own, { timeout: 60_000 });
+    // Only ever "The panel" or (a prefix of) the final line: never "Perfect Landing On", "Soft landing on" or any part of it.
+    const seen = await page.evaluate(() => [...window.__eyebrows]);
+    expect(seen.filter((t) => t !== 'The panel' && !own.toLowerCase().startsWith(t.toLowerCase())), seen.join(' | ')).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`0460-${c.course}.png`) });
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+}
