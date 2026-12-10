@@ -29,7 +29,9 @@ test('the telemetry strip holds still through a whole Show run (1280×720)', asy
     // The reference flight on the Show: the same HUD a player sees, flown the same way every time.
     window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown();
   });
-  await page.waitForFunction(() => window.__coldgas.S.run?.phase === 'done' || window.__coldgas.S.mode === 'results', null, { timeout: 150_000 });
+  // No cap of its own: the flight runs in real time on software GL, 1.5–3.0 min on green CI runs, and a 150 s cap here
+  // failed a 1.37× runner (main red on b3ff278) while the test's own slow() budget had a minute and a half left.
+  await page.waitForFunction(() => window.__coldgas.S.run?.phase === 'done' || window.__coldgas.S.mode === 'results', null, { timeout: 0 });
   const m = await page.evaluate(() => ({ ...window.__steady, air: [...window.__steady.air], pitch: [...window.__steady.pitch], fan: [...window.__steady.fan] }));
   expect(m.xs.length, 'frames sampled').toBeGreaterThan(30);
   // The run covers the cases that used to move it: both layouts, and readouts of different lengths.
