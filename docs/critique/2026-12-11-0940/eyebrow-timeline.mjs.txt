@@ -1,0 +1,27 @@
+// Critic 2026-12-11 09:40: reused from 12-10 15:40 with a viewport arg (phone|desk) and a prefix check for 0460.
+// Critic 2026-12-10 15:40: what does the results eyebrow show, and for how long, while the judges' reply streams in?
+// Production, 390x844 touch, real judge stream (not stubbed). Each course is flown by createAutopilot (fast-stepped);
+// a MutationObserver logs every eyebrow text with performance.now(), and every model token arrival, until callMeta lands.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, out, N = '3', url = 'https://mutaafaziz.com/coldgas/', vp = 'phone'] = process.argv;
+const ctx = vp === 'desk' ? { viewport: { width: 1280, height: 720 } } : { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const course of ['lineup', 'show', 'wall']) for (let i = 0; i < +N; i++) {
+  const page = await b.newPage(ctx);
+  await page.route('**/coldgas/api/obs**', (r) => r.abort());
+  await page.goto(`${url}?gfx=low&course=${course}`, { timeout: 180000 });
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 180000 });
+  await page.evaluate(() => { window.__coldgas.stage.render = () => {}; window.__eb = []; const el = document.querySelector('[data-r-headline]');
+    new MutationObserver(() => { const t = el.textContent; const l = window.__eb[window.__eb.length - 1]; if (!l || l.t !== t) window.__eb.push({ t, at: Math.round(performance.now()) }); }).observe(el, { subtree: true, childList: true, characterData: true }); });
+  await page.evaluate(() => { const g = window.__coldgas, S = g.S; g.startRun('jump', true); S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown();
+    for (let k = 0; k < 4000 && !S.card; k++) g.liveStep(0.1); S.autopilot = null; for (let k = 0; k < 4000 && S.mode !== 'results'; k++) g.liveStep(0.1); });
+  await page.waitForFunction(() => window.__coldgas.S.callMeta, null, { timeout: 120000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => { const S = window.__coldgas.S, m = S.callMeta || {}, eb = window.__eb;
+    const spans = eb.map((e, k) => ({ text: e.t, ms: k + 1 < eb.length ? eb[k + 1].at - e.at : null }));
+    const fin = eb.length ? eb[eb.length - 1].t : ''; const bad = eb.map((e) => e.t).filter((t) => t !== 'The panel' && !fin.toLowerCase().startsWith(t.toLowerCase()));
+    return { bad, final: fin, verdict: S.card?.verdict, model: m.model, replaced: m.replaced, reasons: m.reasons, modelHeadline: ((m.raw || '').match(/HEADLINE:\s*(.*)/) || [])[1] || null, spans }; });
+  console.log(course, i, JSON.stringify(r));
+  await page.close();
+}
+await b.close();
