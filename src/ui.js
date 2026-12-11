@@ -471,7 +471,7 @@ export function createUI() {
       for (const [txt, bad] of practice.result.stats) { const li = document.createElement('li'); unitText(li, txt); if (bad) li.className = 'bad'; ul.appendChild(li); }
     }
     $('[data-r-verdict]').textContent = practice ? practice.result.headline : card.verdict;
-    if (!practice) $('[data-r-headline]').textContent = 'The panel';
+    if (!practice) { $('[data-r-headline]').textContent = 'The panel'; $('[data-r-headline]').dataset.live = ''; }
     const total = $('[data-r-total]');
     if (settled) total.textContent = card.total.toFixed(1);
     else {
@@ -567,7 +567,9 @@ export function createUI() {
   ui.words = (words) => {
     if (!words) return;
     for (const id in typing) { clearTimeout(typing[id]); delete typing[id]; }
-    if (words.headline) unitText($('[data-r-headline]'), words.headline);
+    const eyebrow = $('[data-r-headline]');
+    eyebrow.dataset.live = '';
+    if (words.headline) unitText(eyebrow, words.headline);
     for (const id of ['engineer', 'coordinator', 'designer']) {
       const q = document.querySelector(`[data-judge="${id}"] .quote`);
       if (!q) continue;
@@ -595,7 +597,10 @@ export function createUI() {
   ui.liveWords = (words) => {
     if (!words) return;
     for (const id in typing) { clearTimeout(typing[id]); delete typing[id]; }
-    if (words.headline) unitText($('[data-r-headline]'), words.headline);
+    const eyebrow = $('[data-r-headline]');
+    if (words.headline) { unitText(eyebrow, words.headline); eyebrow.dataset.live = '1'; }
+    // 0460: a live headline then held whole (cut as untrue) takes its stub back: the eyebrow is "The panel" until the final line.
+    else if (words.headline === '' && eyebrow.dataset.live) { eyebrow.dataset.live = ''; eyebrow.textContent = 'The panel'; }
     for (const id of ['engineer', 'coordinator', 'designer']) {
       const q = document.querySelector(`[data-judge="${id}"] .quote`);
       // A remark cut back to nothing (0372: it began praising a touchdown the run never made) clears what it showed.

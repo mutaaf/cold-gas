@@ -113,17 +113,20 @@ describe('0376: the swap, the live strip and the receipt', () => {
     expect(out.words.coordinator).toBe(localWords(card).coordinator);
     expect(out.words.engineer).toBe('Clean.');
   });
-  it('the live strip stops before the wrong name', () => {
+  it('the live strip never types a headline that names the wrong event, not even the words before it (0460)', () => {
     const card = CARDS.lineup;
-    expect(liveFaithful(words('Perfect Landing on THE SHOW'), card, '', true).headline).toBe('Perfect Landing on');
+    expect(liveFaithful(words('Perfect Landing on THE SHOW'), card, '', true).headline).toBe('');
     // 0451: "Perfect Landing on The Lineup" is praise only now (held as an echo); a line that names the trick keeps its event.
     expect(liveFaithful(words('Perfect Kickflip Over Five on The Lineup'), card, '', true).headline).toBe('Perfect Kickflip Over Five on The Lineup');
   });
   it('mid-stream, a trailing "the" is held until its word lands, so the strip never takes a word back', () => {
-    const card = CARDS.lineup;
-    expect(liveFaithful(words('Perfect Landing on THE SH'), card, '', false).headline).toBe('Perfect Landing on');
-    expect(liveFaithful(words('Perfect Landing on THE SHOW and'), card, '', false).headline).toBe('Perfect Landing on');
-    expect(liveFaithful(words('Clean over the row and'), card, '', false).headline).toBe('Clean over the row');
+    // The call open: the headline's line is still growing, no remark has begun (parseWords sees ENGINEER only after it ends).
+    const card = CARDS.lineup, open = (h) => liveFaithful(words(h, { engineer: '', coordinator: '', designer: '' }), card, '', false).headline;
+    // 0460: "on THE" waits with its "the", and once THE SHOW lands the whole headline is held, never "Perfect Landing on".
+    expect(open('Perfect Landing on THE SH')).toBe('');
+    expect(open('Perfect Landing on THE SHOW and')).toBe('');
+    expect(open('Clean over the row and')).toBe('Clean over the row');
+    expect(open('Perfect Kickflip Over Five on The Li')).toBe('Perfect Kickflip Over Five');
   });
   it('on a Lineup row hit, praise first then the wrong event: one remark, the first wrong thing decides', () => {
     const hit = { ...CARDS.lineup, verdict: 'Wrecked', total: 4, facts: { ...CARDS.lineup.facts, jumped: false, contact: true, crashed: true } };
