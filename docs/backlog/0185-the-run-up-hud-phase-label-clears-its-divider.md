@@ -1,7 +1,7 @@
 ---
 id: 0185
 title: The phone HUD's "01 RUN-UP" phase label clears the hairline under it
-status: proposed
+status: ready
 priority: P2
 size: S
 lens: player-feel
