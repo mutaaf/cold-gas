@@ -233,6 +233,14 @@ export function createComeback(o) {
     if (o.getTier() !== ch.dec.tier) { ch.prevTier ??= o.getTier(); o.setTier(ch.dec.tier, { auto: true, persist: false }); }
     (o.play || o.jump)();
   }
+  // 0465: the title's Jump while a challenge's card is up and its course is on the stage is the race Take starts: a friend who
+  // taps the loudest button flies against the challenger, not alone. True when it took the tap (a plain Jump otherwise:
+  // another course picked, Not now tapped, no challenge, or one that can't be read).
+  function race(course) {
+    if (!ch || ch.state === 'bad' || ch.dec.course !== course) return false;
+    take();
+    return true;
+  }
   function dismiss() {
     if (ch?.prevTier && o.getTier() === ch.dec.tier) o.setTier(ch.prevTier, { auto: true });
     ch = null; armed = false;
@@ -340,7 +348,7 @@ export function createComeback(o) {
 
   render();
   return {
-    boot, ghost, results, nextRun, linkFor, render, refresh, fit,
+    boot, ghost, race, results, nextRun, linkFor, render, refresh, fit,
     get active() { return armed; },
     // e2e
     get state() { return ch ? { state: ch.state, armed, initials: ch.dec.initials, score: ch.dec.score, course: ch.dec.course, tier: ch.dec.tier, name: ch.name || '' } : null; },
