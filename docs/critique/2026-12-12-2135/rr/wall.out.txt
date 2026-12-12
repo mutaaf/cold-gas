@@ -1,0 +1,9 @@
+title {"jumpBox":[435.796875,491.796875],"filled":["The Show","The Wall","The Lineup","Jump THE SHOW","Take the challenge"]}
+card after wall CHALLENGE ABC · 97.3 · The Show · over the row · Assist — beat it Take the challenge Not now
+wall countdown {"mode":"countdown","ghost":false,"course":"wall"} live {"mode":"live","cb":{"state":"ready","armed":false,"initials":"ABC","score":97.3,"course":"show","tier":"assist","name":"The Show · over the row"},"armed":false,"ghostVisible":false,"refGhost":true,"tier":"assist"}
+wall sheet {"vs":null,"verdict":"No climb","total":11.7}
+show countdown {"mode":"countdown","ghost":true,"course":"show"} live {"mode":"live","cb":{"state":"ready","armed":true,"initials":"ABC","score":97.3,"course":"show","tier":"assist","name":"The Show · over the row"},"armed":true,"ghostVisible":true,"refGhost":false,"tier":"assist"}
+show sheet {"vs":"ABC still leads by 85.6","verdict":"No climb","total":11.7}
+title after {"card":"CHALLENGE ABC · 97.3 · The Show · over the row · Assist — ABC still leads by 85.6 (your best) Race again Done"}
+obs posts 1 challenge_play mentions null
+errs []
