@@ -1,0 +1,73 @@
+// Critic 2026-12-11 21:35: written this run (see the header below). Run as: node <copy>.mjs <out dir>
+// Critic 2026-12-11 21:35: crash-retry. From follow-hold.mjs.txt (12-11 09:40): a first visit on a phone follows the pad
+// until it lets go, then lifts its thumb for good (no brake: a deliberate crash). At the sheet it taps Retry and follows the
+// pad on the second run. Logs ms from touchdown/wreck to the sheet's score, from the Retry tap to the next live run, and both sheets.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', EVENT = '', VP = '390x844', IDLE = '0'] = process.argv;   // VP: viewport WxH   // EVENT: a title chip's data-course to tap first (e.g. wall)
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: +VP.split('x')[0], height: +VP.split('x')[1] }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort());
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/00-title.png` });
+if (EVENT) { await p.locator(`.course-btn[data-course="${EVENT}"]`).tap(); await p.waitForTimeout(600); }
+await p.locator('[data-start]').first().tap();
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${OUT}/01-after-jump.png` });
+const howto = await p.evaluate(() => { const s = document.querySelector('[data-screen="howto"]'); return s && !s.hidden ? s.innerText.replace(/\s+/g, ' ').slice(0, 300) : null; });
+console.log('howto', JSON.stringify(howto));
+if (howto) { const btn = p.locator('[data-screen="howto"] button:visible').first(); console.log('howto btn', await btn.innerText()); await btn.tap(); }
+const cdp = await c.newCDPSession(p);
+let down = false, pt = null;
+const touch = async (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pt.x, y: pt.y, id: 1 }] });
+let CRASH = 1, run = 1; let t0 = Date.now(); let lastShot = 0, k = 2, last = '';
+let tFirstAir = null;
+for (;;) {
+const log = [];
+while (Date.now() - t0 < 60000 + +IDLE) {
+  const s = await p.evaluate(() => { const g = window.__coldgas, S = g.S, R = S.run; const q = (x) => (document.querySelector(x)?.innerText || '').replace(/\s+/g, ' ').trim();
+    const pad = document.querySelector('[data-onethumb]'); const r = pad && pad.getBoundingClientRect();
+    return { mode: S.mode, phase: R?.phase, t: R ? +(R.tick / 240).toFixed(2) : null, y: R ? +R.car.pos.y.toFixed(1) : null, v: R ? +Math.hypot(R.car.vel.x, R.car.vel.y, R.car.vel.z).toFixed(1) : null,
+      verb: q('[data-thumb-verb]'), act: q('[data-thumb-act]'), cue: q('[data-cue].on'), runup: document.querySelector('.hud')?.hasAttribute('data-runup'), cells: [...document.querySelectorAll('.h-strip > .h-cell')].filter((e) => e.offsetParent && getComputedStyle(e).display !== 'none').map((e) => e.dataset.ch || e.className).join(','), padVis: !!(r && r.width && pad.offsetParent), pt: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null }; });
+  const key = `${s.mode}|${s.phase}|${s.verb} ${s.act}|${s.cue}|${s.runup}|${s.cells}`;
+  if (key !== last) { const line = { ms: Date.now() - t0, ...s, down }; delete line.pt; log.push(line); console.log(JSON.stringify(line)); last = key; }
+  if (s.mode === 'results') break;
+  if (CRASH && s.phase && /air|fly|flight|brake|land/i.test(s.phase) && tFirstAir === null) { tFirstAir = Date.now(); if (down) { await touch('touchEnd'); down = false; } console.log('CRASH: thumb off at', s.phase, s.t); }
+  if (CRASH && tFirstAir !== null) { await p.waitForTimeout(40); continue; }
+  if (s.padVis && s.pt) { pt = s.pt; await p.evaluate((q) => { window.__padPt = q; }, pt); }
+  if (Date.now() - t0 < +IDLE && s.mode === 'live') { if (!globalThis.__idleShot && Date.now() - t0 > +IDLE - 600) { globalThis.__idleShot = 1; await p.screenshot({ path: `${OUT}/01b-idle-runup.png` }); console.log('idle pad', JSON.stringify(s)); } }
+  else if (pt && s.mode === 'live') {
+    if (/^(hold|slide|↑)/i.test(s.verb) && !down) { await touch('touchStart'); down = true; }
+    else if (/^tap/i.test(s.verb)) { if (down) { await touch('touchEnd'); down = false; } await touch('touchStart'); await p.waitForTimeout(90); await touch('touchEnd'); await p.waitForTimeout(300); }
+    else if (!/^(hold|slide|↑)/i.test(s.verb) && s.verb && down) { await touch('touchEnd'); down = false; }
+  }
+  if (Date.now() - lastShot > 1500) { lastShot = Date.now(); await p.screenshot({ path: `${OUT}/r${run}-${String(k++).padStart(2, '0')}-${s.mode}-${s.phase || ''}.png` }); }
+  await p.waitForTimeout(40);
+}
+// The thumb still on the pad when the sheet comes up: what does lifting it do? (more = [data-r-more] aria-expanded)
+const moreState = () => p.evaluate(() => ({ more: document.querySelector('[data-r-more]')?.getAttribute('aria-expanded'), scrollY: document.querySelector('[data-screen="results"]')?.scrollTop, under: (() => { const e = document.elementFromPoint(window.__padPt?.x ?? 0, window.__padPt?.y ?? 0); return e ? e.outerHTML.slice(0, 120) : null; })() }));
+await p.waitForTimeout(3000);
+console.log('held at the sheet:', down, JSON.stringify(await moreState()));
+await p.screenshot({ path: `${OUT}/98-sheet-held.png` });
+if (down) { await touch('touchEnd'); down = false; }
+await p.waitForTimeout(3000);
+console.log('after the lift:', JSON.stringify(await moreState()));
+await p.screenshot({ path: `${OUT}/99-sheet.png` });
+const sheet = await p.evaluate(() => ({ text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700), card: window.__coldgas.S.card && { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total } }));
+console.log('sheet', JSON.stringify(sheet));
+const tSheet = await p.evaluate(() => window.__coldgas.S.run && +(window.__coldgas.S.run.tick / 240).toFixed(2));
+await p.screenshot({ path: `${OUT}/run${run}-sheet.png`, fullPage: false });
+if (run === 2) break;
+const tr = Date.now(); await p.locator('.results [data-again]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live' || window.__coldgas.S.mode === 'countdown', null, { timeout: 60000 }).catch(() => {});
+console.log('retry -> mode', await p.evaluate(() => window.__coldgas.S.mode), 'in', Date.now() - tr, 'ms');
+await p.screenshot({ path: `${OUT}/run2-start.png` });
+run = 2; CRASH = 0; tFirstAir = null; t0 = Date.now(); last = '';
+}
+console.log('errs', JSON.stringify(errs));
+await b.close();
