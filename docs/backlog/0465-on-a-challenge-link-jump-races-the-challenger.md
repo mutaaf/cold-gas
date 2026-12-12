@@ -1,12 +1,12 @@
 ---
 id: 0465
 title: On a challenge link the title's Jump races the challenger, so the loudest button never drops the race in silence
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-12
-pr:
+pr: 665
 by: critic
 ---
 
