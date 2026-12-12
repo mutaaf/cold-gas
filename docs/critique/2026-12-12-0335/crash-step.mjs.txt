@@ -1,0 +1,18 @@
+// Critic probe: the HUD timeline's last step (crashStep) against the sheet's verdict, across crash cases.
+import { createRun, stepRun } from '../../../src/sim/run.js';
+import { createAutopilot } from '../../../src/sim/autopilot.js';
+import { scoreRun } from '../../../src/sim/judge.js';
+import { crashStep } from '../../../src/ui.js';
+import { initPhysics } from '../../../src/sim/engine.js';
+await initPhysics();
+const CASES = [['show',{}],['show',{carry:5}],['show',{carry:3}],['show',{carry:13}],['lineup',{apex:2.5}],['lineup',{apex:2}],['lineup',{apex:3}],['lineup',{rolls:0.5}],['lineup',{rolls:1.25}],['lineup',{rolls:1.75}],['wall',{early:true}],['show','full'],['lineup','full'],['show','none'],['lineup','none']];
+for (const [course, p] of CASES) {
+  const run = createRun(course);
+  const ap = p === 'full' ? () => ({ throttle: 1, fan: 1, assist: 1 }) : p === 'none' ? () => ({}) : createAutopilot(course, p);
+  while (run.phase !== 'done') stepRun(run, ap(run));
+  const card = scoreRun(run.t, { assist: true });
+  const f = card.facts;
+  const step = crashStep(card);
+  const agree = !step || step.toLowerCase() === card.verdict.toLowerCase().split(' ')[0] || (step==='Flipped'&&card.verdict==='Rolled over');
+  console.log(course.padEnd(7), JSON.stringify(p).padEnd(14), String(card.total).padStart(5), card.verdict.padEnd(22), 'step=' + (step||'(TOUCHDOWN)').padEnd(10), 'end=' + f.endReason, 'contact=' + !!f.contact, 'dmg=' + Math.round(f.damagePct), agree ? '' : '  <-- DISAGREE');
+}
