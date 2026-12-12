@@ -495,7 +495,7 @@ describe('the Pro day missed on Assist', () => {
   const sheet = (card, { tier = 'assist', daily = true } = {}) => {
     let html = '';
     const handlers = {}, calls = [];
-    const btn = { addEventListener: (ev, fn) => { handlers[ev] = fn; } };
+    const btn = { disabled: false, addEventListener: (ev, fn) => { handlers[ev] = fn; } };
     const resultMount = {
       get innerHTML() { return html; }, set innerHTML(v) { html = v; },
       replaceChildren() { html = ''; },
@@ -509,7 +509,7 @@ describe('the Pro day missed on Assist', () => {
         jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => PRO_DAY, ...(daily ? { daily: (c) => calls.push(['daily', c, cur]) } : {}) });
       cb.results({ inputLog: ref.log, course: 'wall' }, card);
     } finally { globalThis.localStorage = ls; }
-    return { text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html, tap: () => handlers.click?.(), calls };
+    return { text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html, tap: () => handlers.click?.({ currentTarget: btn }), calls };
   };
   const wall = () => ({ ...ref.card, course: 'wall', tier: 'assist', total: 94.7, facts: { ...ref.card.facts, jumped: true, crashed: false } });
   it('is a pro-wall day', async () => {
@@ -523,6 +523,11 @@ describe('the Pro day missed on Assist', () => {
     expect(s.html.match(/<button/g)).toHaveLength(1);
     expect(s.html).toMatch(/class="btn link xr-tier"/);   // a link, never a second filled button
     s.tap();
+    expect(s.calls).toEqual([['tier', 'pro'], ['daily', 'wall', 'pro']]);
+  });
+  it('a double tap starts it once', () => {
+    const s = sheet(wall());
+    s.tap(); s.tap();
     expect(s.calls).toEqual([['tier', 'pro'], ['daily', 'wall', 'pro']]);
   });
   it('a player already on Advanced keeps it', () => {

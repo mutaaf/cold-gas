@@ -315,11 +315,16 @@ export function createComeback(o) {
     render();   // the title's card under the sheet: where the challenge stands, the daily done, the streak
     if (!m || !lines.length) return vs;
     m.innerHTML = lines.join('');
-    m.querySelector('[data-daily-tier]')?.addEventListener('click', () => {
+    m.querySelector('[data-daily-tier]')?.addEventListener('click', (e) => {
+      if (e.currentTarget.disabled) return;
+      e.currentTarget.disabled = true;   // once: a double tap (or one during the break) counts and sets nothing twice
       obs.play('daily-start');   // the player chose the Daily here, as with Play today's (0136)
-      if (obj.tier && o.getTier() === 'assist') o.setTier(obj.tier);   // a player already on Advanced keeps it
+      // The player's own tier, not a challenge's borrowed one (0251: never saved); Advanced is kept, Assist steps up to the day's.
+      const own = ch?.prevTier ?? o.getTier(), want = obj.tier && own === 'assist' ? obj.tier : own;
+      if (ch?.prevTier) ch.prevTier = null;   // given back here, so Not now / Done has nothing to restore over it
+      if (want !== o.getTier()) o.setTier(want);
       o.daily(obj.course);
-    });
+    }, { once: true });
     m.querySelector('[data-vs-send]')?.addEventListener('click', () => {
       // 0251: the recipient's run as the new challenge, with the dare: "Beat 84.5 on The Show · 360".
       const text = landedCard(card) ? `Beat ${card.total.toFixed(1)} on ${stuntName(card, { short: true })}` : dareText(card);
