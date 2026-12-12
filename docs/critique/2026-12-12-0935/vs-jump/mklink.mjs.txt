@@ -1,0 +1,11 @@
+// Critic 2026-12-12 09:35: makes a Show challenge link (the reference run, initials ABC) for vs-jump. Run as: node <copy>.mjs
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import * as C from '/home/user/cold-gas/src/challenge.js';
+await initPhysics();
+const run = createRun('show'), ap = createAutopilot('show'); while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, ap(run));
+const card = scoreRun(run.t, { assist: true });
+const p = await C.encodeChallenge({ log: run.inputLog, course: 'show', score: card.total, tier: card.tier, initials: 'ABC' });
+console.log(C.challengeUrl('https://mutaafaziz.com/coldgas/', 'show', p));

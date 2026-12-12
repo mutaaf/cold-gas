@@ -1,0 +1,4 @@
+after Jump {"mode":"live","cb":{"state":"ready","armed":false,"initials":"ABC","score":97.3,"course":"show","tier":"assist","name":"The Show · over the row"},"armed":false,"ghostVisible":false,"refGhost":true}
+sheet {"vs":null,"verdict":"No climb","text":"THE SHOW · NEVER REACHED THE CURL No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 68.3 to go NEXT RUN Hold all the way up Retry MORE What happened · the judges · post"}
+title after {"card":"CHALLENGE ABC · 97.3 · The Show · over the row · Assist — beat it Take the challenge Not now","cb":{"state":"ready","armed":false,"initials":"ABC","score":97.3,"course":"show","tier":"assist","name":"The Show · over the row"}}
+errs []
