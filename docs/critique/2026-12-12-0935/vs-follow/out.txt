@@ -1,0 +1,31 @@
+{"tag":"send","ms":225,"mode":"countdown","phase":"drive","t":0,"y":0.4,"verb":"HOLD","ghost":false,"howto":false,"padVis":true,"down":false}
+{"tag":"send","ms":6652,"mode":"live","phase":"drive","t":0,"y":0.4,"verb":"HOLD","ghost":false,"howto":false,"padVis":true,"down":false}
+{"tag":"send","ms":8185,"mode":"live","phase":"drive","t":0.8,"y":0.4,"verb":"HOLDING","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":11854,"mode":"live","phase":"ramp","t":2.6,"y":1.4,"verb":"HOLDING","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":29337,"mode":"live","phase":"ramp","t":10.9,"y":26.9,"verb":"TAP","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":32837,"mode":"live","phase":"air","t":12.3,"y":27,"verb":"HOLD","ghost":false,"howto":false,"padVis":true,"down":false}
+{"tag":"send","ms":33530,"mode":"live","phase":"air","t":12.7,"y":25,"verb":"SLIDE","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":36148,"mode":"live","phase":"air","t":13.6,"y":14,"verb":"","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":46420,"mode":"live","phase":"landed","t":17.4,"y":0.4,"verb":"","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":47095,"mode":"live","phase":"done","t":17.58,"y":0.4,"verb":"","ghost":false,"howto":false,"padVis":true,"down":true}
+{"tag":"send","ms":54659,"mode":"results","phase":"done","t":18.17,"y":0.4,"verb":"","ghost":false,"howto":false,"padVis":false,"down":true}
+send sheet {"card":{"verdict":"Stuck it","total":87.3,"tier":"assist"},"vs":null,"text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 618 → 87 tok $0.000088 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Wall Beat 87.3 Share Replay Home Post · ABC Change WHAT HAPPENED Wide of the mark You landed 17 ft 5.3 m from the mark (15 ft 4.6 m right of it, 8.9 ft 2.7 m past): about 7 points. Hold the pad in the air and slide onto the amber dot: the touchdown follows it onto the rings. The Engineer Chief Vehicle Engineer 8.7 Touchdown sink ra The Coordinator Stunt Coordinator 8.9 Off the ledge an The Designer Head of Design 8.6 The clearance w Judged by gemma-4-26b-a4b-it Cloudflare ORD 618 → 87 tokens 2.06 s 7.99 neurons $0.000088 2 remarks replaced wit","btns":["ASSIST ON rolls you out, levels and brakes@451","Next jump The Wall@734","Beat 87.3@734","Share@790","Replay@790","Home@790","Post · ABC@686","Change@686","Replay the call@1150","Use your own AI key@1150"],"vh":844}
+link 528 chars https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=zvZcxUsMwEEX9bVlxKOioKXKSQEPBSThF…
+send share button {"text":"Share","vis":true}
+first card {"ms":2004,"cb":{"state":"checking","armed":false,"initials":"ABC","score":87.3,"course":"show","tier":"assist","name":""},"card":"CHALLENGE ABC · 87.3 · The Show · Assist — beat it Take the challenge Not now","take":"Take the challenge","ready":false}
+ready 21816 ms {"cb":{"state":"ready","armed":false,"initials":"ABC","score":87.3,"course":"show","tier":"assist","name":"The Show · over the row"},"card":"CHALLENGE ABC · 87.3 · The Show · over the row · Assist — beat it Take the challenge Not now","take":"Take the challenge","ready":true}
+recv title "COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW MORE WAYS TO PLAY CHALLENGE ABC · 87.3 · The Show · over the row · Assist — beat it Take the challenge Not now Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta"
+take box {"top":651,"bottom":701,"h":50,"w":220,"jump":{"top":436,"h":56,"text":"Jump\nTHE SHOW"}}
+{"tag":"recv","ms":205,"mode":"countdown","phase":"drive","t":0,"y":0.4,"verb":"HOLD","ghost":true,"howto":false,"padVis":true,"down":false}
+{"tag":"recv","ms":1024,"mode":"live","phase":"drive","t":0,"y":0.4,"verb":"HOLD","ghost":true,"howto":false,"padVis":true,"down":false}
+{"tag":"recv","ms":2932,"mode":"live","phase":"drive","t":0.9,"y":0.4,"verb":"HOLDING","ghost":true,"howto":false,"padVis":true,"down":true}
+{"tag":"recv","ms":6703,"mode":"live","phase":"ramp","t":2.6,"y":1.4,"verb":"HOLDING","ghost":true,"howto":false,"padVis":true,"down":true}
+{"tag":"recv","ms":23556,"mode":"live","phase":"ramp","t":10.3,"y":26.7,"verb":"TAP","ghost":true,"howto":false,"padVis":true,"down":true}
+{"tag":"recv","ms":26667,"mode":"live","phase":"air","t":11.9,"y":27,"verb":"HOLD","ghost":true,"howto":false,"padVis":true,"down":false}
+{"tag":"recv","ms":27342,"mode":"live","phase":"air","t":12.3,"y":25,"verb":"SLIDE","ghost":true,"howto":false,"padVis":true,"down":true}
+{"tag":"recv","ms":29930,"mode":"live","phase":"air","t":13.4,"y":11.1,"verb":"","ghost":true,"howto":false,"padVis":true,"down":true}
+{"tag":"recv","ms":41686,"mode":"live","phase":"done","t":17.3,"y":0.4,"verb":"","ghost":true,"howto":false,"padVis":false,"down":true}
+{"tag":"recv","ms":49719,"mode":"results","phase":"done","t":17.78,"y":0.4,"verb":"","ghost":false,"howto":false,"padVis":false,"down":true}
+recv sheet {"card":{"verdict":"Stuck it","total":86.3,"tier":"assist"},"vs":{"state":"behind","text":"ABC still leads by 1.0Your best 86.3 Send it back","visible":true,"sendTop":544,"sendBottom":588,"inView":true},"text":"THE SHOW · OVER THE ROW Stuck it 86.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 3.7 to go ABC still leads by 1.0Your best 86.3 Send it back NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Retry Share Replay Home MORE What happened · the judges · post","btns":["Send it back@544","Retry@782","Share@786","Replay@786","Home@786","MORE What happened · the judges · post@718"],"vh":844}
+recv comeback after {"state":"ready","armed":true,"initials":"ABC","score":87.3,"course":"show","tier":"assist","name":"The Show · over the row"}
+errs []

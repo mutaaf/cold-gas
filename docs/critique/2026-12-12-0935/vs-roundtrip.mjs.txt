@@ -1,0 +1,91 @@
+// Critic 2026-12-12 09:35: written this run. Run as: node <copy>.mjs <out dir> [url] [receiverMode: follow|crash]
+// A challenge link round trip on phones (390×844 touch), production by default.
+// Sender: a returning phone player with initials "ABC" follows the pad on the Show (real time), and the sheet's link is read
+// via comeback.linkFor(S.card) (what Share sends). Receiver: a FIRST visit (coldgas_howto='new') opens that link, reads the
+// title's challenge card, taps Take the challenge, then follows the pad (or lets go at the release: crash) against the ghost.
+// Logs the card text, the time from load to the challenge being 'ready', the sheet's vs line and its buttons.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL = 'https://mutaafaziz.com/coldgas/', RMODE = 'follow'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const errs = [];
+async function phone(init) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(init);
+  await p.route('**/coldgas/api/scores**', (r) => r.abort());
+  await p.route('**/coldgas/api/obs**', (r) => r.abort());
+  return { c, p, cdp: await c.newCDPSession(p) };
+}
+const q = (p, f, a) => p.evaluate(f, a);
+async function fly(tag, { p, cdp }, crash = false) {
+  let down = false, pt = null, last = '', lastShot = 0, k = 0, air = false; const t0 = Date.now();
+  const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pt.x, y: pt.y, id: 1 }] });
+  while (Date.now() - t0 < 90000) {
+    const s = await q(p, () => { const g = window.__coldgas, S = g.S, R = S.run; const t = (x) => (document.querySelector(x)?.innerText || '').replace(/\s+/g, ' ').trim();
+      const pad = document.querySelector('[data-onethumb]'); const r = pad && pad.getBoundingClientRect();
+      const howto = document.querySelector('[data-screen="howto"]');
+      return { mode: S.mode, phase: R?.phase, t: R ? +(R.tick / 240).toFixed(2) : null, y: R ? +R.car.pos.y.toFixed(1) : null, verb: t('[data-thumb-verb]'), ghost: !!(g.ghostRoot?.visible), howto: !!(howto && !howto.hidden), padVis: !!(r && r.width && pad.offsetParent), pt: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null }; });
+    const key = `${s.mode}|${s.phase}|${s.verb}|${s.ghost}|${s.howto}`;
+    if (key !== last) { const l = { tag, ms: Date.now() - t0, ...s, down }; delete l.pt; console.log(JSON.stringify(l)); last = key; }
+    if (s.howto) { const btn = p.locator('[data-screen="howto"] button:visible').first(); console.log(tag, 'howto btn', await btn.innerText().catch(() => '?')); await p.screenshot({ path: `${OUT}/${tag}-howto.png` }); await btn.tap().catch(() => {}); await p.waitForTimeout(400); continue; }
+    if (s.mode === 'results') break;
+    if (s.padVis && s.pt) pt = s.pt;
+    if (crash && !air && s.phase && /air|fly|flight|brake|land/i.test(s.phase)) { air = true; if (down) { await touch('touchEnd'); down = false; } console.log(tag, 'CRASH: thumb off at', s.phase, s.t); }
+    if (!(crash && air) && pt && s.mode === 'live') {
+      if (/^(hold|slide|↑)/i.test(s.verb) && !down) { await touch('touchStart'); down = true; }
+      else if (/^tap/i.test(s.verb)) { if (down) { await touch('touchEnd'); down = false; } await touch('touchStart'); await p.waitForTimeout(90); await touch('touchEnd'); await p.waitForTimeout(300); }
+      else if (!/^(hold|slide|↑)/i.test(s.verb) && s.verb && down) { await touch('touchEnd'); down = false; }
+    }
+    if (Date.now() - lastShot > 2500 && s.mode === 'live') { lastShot = Date.now(); await p.screenshot({ path: `${OUT}/${tag}-${String(k++).padStart(2, '0')}-${s.phase || ''}.png` }); }
+    await p.waitForTimeout(40);
+  }
+  if (down) { pt && await touch('touchEnd'); }
+  await p.waitForTimeout(6000);   // the sheet's lines (vs, daily, NEXT RUN) settle
+  await p.screenshot({ path: `${OUT}/${tag}-sheet.png` });
+  return q(p, () => { const S = window.__coldgas.S; const r = document.querySelector('[data-screen="results"]'); const vs = document.querySelector('.xr-vs');
+    const vis = (e) => !!(e && e.offsetParent && e.getBoundingClientRect().height > 0);
+    const btns = [...(r?.querySelectorAll('button') || [])].filter(vis).map((e) => { const bb = e.getBoundingClientRect(); return `${e.innerText.replace(/\s+/g, ' ').trim()}@${Math.round(bb.top)}`; });
+    const sv = document.querySelector('[data-vs-send]'); const svb = sv?.getBoundingClientRect();
+    return { card: S.card && { verdict: S.card.verdict, total: S.card.total, tier: S.card.tier }, vs: vs ? { state: vs.dataset.state, text: vs.innerText.replace(/\s+/g, ' ').trim(), visible: vis(vs), sendTop: svb && Math.round(svb.top), sendBottom: svb && Math.round(svb.bottom), inView: svb ? svb.top >= 0 && svb.bottom <= innerHeight : null } : null,
+      text: (r?.innerText || '').replace(/\s+/g, ' ').slice(0, 900), btns, vh: innerHeight }; });
+}
+
+// --- sender ----------------------------------------------------------------------------------------
+const A = await phone(() => { try { localStorage.setItem('coldgas_initials', 'ABC'); } catch {} });
+await A.p.goto(URL, { timeout: 180000 });
+await A.p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await A.p.waitForTimeout(1200);
+await A.p.locator('[data-start]').first().tap();
+const sent = await fly('send', A);
+console.log('send sheet', JSON.stringify(sent));
+const link = await q(A.p, async () => { const g = window.__coldgas; return g.comeback.linkFor(g.S.card); });
+console.log('link', link.length, 'chars', link.slice(0, 90) + '…');
+const shareBtn = await q(A.p, () => { const e = document.querySelector('[data-screen="results"] [data-share]'); return e ? { text: e.innerText.trim(), vis: !!e.offsetParent } : null; });
+console.log('send share button', JSON.stringify(shareBtn));
+await A.c.close();
+
+// --- receiver (first visit) --------------------------------------------------------------------------
+const B = await phone(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+const tl = Date.now();
+await B.p.goto(link, { timeout: 180000 });
+let firstCard = null;
+for (;;) {
+  const st = await q(B.p, () => { const g = window.__coldgas; const vs = document.querySelector('.xc-vs'); return { cb: g?.comeback?.state || null, card: vs ? vs.innerText.replace(/\s+/g, ' ').trim() : null, take: document.querySelector('[data-vs-take]')?.innerText || null, ready: !!g?.physicsReady?.() }; }).catch(() => null);
+  if (st?.card && !firstCard) { firstCard = { ms: Date.now() - tl, ...st }; console.log('first card', JSON.stringify(firstCard)); await B.p.screenshot({ path: `${OUT}/recv-00-card-first.png` }); }
+  if (st?.cb?.state === 'ready' && st.ready) { console.log('ready', Date.now() - tl, 'ms', JSON.stringify(st)); break; }
+  if (st?.cb?.state === 'bad' || Date.now() - tl > 180000) { console.log('NOT READY', JSON.stringify(st)); break; }
+  await B.p.waitForTimeout(250);
+}
+await B.p.waitForTimeout(800);
+await B.p.screenshot({ path: `${OUT}/recv-01-card-ready.png` });
+const titleText = await q(B.p, () => { const t = document.querySelector('.title'); return t ? t.innerText.replace(/\s+/g, ' ').trim().slice(0, 500) : null; });
+console.log('recv title', JSON.stringify(titleText));
+const takeBox = await q(B.p, () => { const e = document.querySelector('[data-vs-take]'); const r = e?.getBoundingClientRect(); return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width), jump: (() => { const j = document.querySelector('[data-start]'); const jr = j?.getBoundingClientRect(); return jr ? { top: Math.round(jr.top), h: Math.round(jr.height), text: j.innerText.trim() } : null; })() } : null; });
+console.log('take box', JSON.stringify(takeBox));
+await B.p.locator('[data-vs-take]').tap();
+const got = await fly('recv', B, RMODE === 'crash');
+console.log('recv sheet', JSON.stringify(got));
+const after = await q(B.p, () => window.__coldgas.comeback.state);
+console.log('recv comeback after', JSON.stringify(after));
+console.log('errs', JSON.stringify(errs));
+await b.close();
