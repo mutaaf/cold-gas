@@ -1,0 +1,6 @@
+title {"jumpBox":[435.796875,491.796875],"filled":["The Show","The Wall","The Lineup","Jump THE SHOW","Take the challenge"]}
+a countdown {"mode":"countdown","ghost":false,"course":"show"} live {"mode":"live","cb":null,"armed":false,"ghostVisible":false,"refGhost":true,"tier":"assist"}
+a sheet {"vs":null,"verdict":"No climb","total":11.7}
+title after {"card":"DAILY · DEC 12 · THE WALL"}
+obs posts 1 challenge_play mentions null
+errs []
