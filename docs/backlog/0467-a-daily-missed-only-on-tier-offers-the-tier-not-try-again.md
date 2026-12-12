@@ -1,12 +1,12 @@
 ---
 id: 0467
 title: A Daily missed only on the tier offers that tier on the sheet, never "try again" on the tier that can't meet it
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-12
-pr:
+pr: 670
 by: critic
 ---
 
