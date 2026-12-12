@@ -462,3 +462,28 @@ describe('a first visit’s Daily line', () => {
     obs.flush('test', { force: true });
   });
 });
+
+// 0465: on a challenge link the title's Jump on the challenge's course is the race Take starts (the challenger's ghost, the
+// sender's tier, challenge_play once); on another course, or after Not now, it is a plain Jump.
+describe('the title’s Jump on a challenge', () => {
+  it('races on the challenge’s course, plain elsewhere', async () => {
+    const link = await linkOf({ inputLog: ref.log, course: 'show' }, ref.card);
+    let course = 'show', tier = 'assist';
+    const plays = [], metrics = [];
+    const cb = createComeback({ mount: null, resultMount: null, base: BASE, selectCourse: (c) => { course = c; }, getTier: () => tier,
+      setTier: (t) => { tier = t; }, jump() {}, play: () => plays.push(course), ready: async () => {}, toast() {}, share() {},
+      metric: (n, p) => metrics.push([n, p]), course: () => course });
+    expect(cb.race('show')).toBe(false);   // no challenge: a plain Jump
+    expect(cb.boot(link.slice(link.indexOf('#')), () => {})).toBe(true);
+    await vi.waitFor(() => expect(cb.state?.state).toBe('ready'), { timeout: 60_000, interval: 50 });
+    expect(cb.race('wall')).toBe(false);   // another course picked: a plain Jump there
+    expect(plays).toEqual([]);
+    expect(cb.race('show')).toBe(true);
+    expect(plays).toEqual(['show']);
+    expect(cb.active).toBe(true);
+    expect(cb.ghost('show')).toBeTruthy();
+    expect(metrics.filter(([n]) => n === 'challenge_play')).toEqual([['challenge_play', { course: 'show', stale: 0 }]]);
+    expect(cb.race('wall')).toBe(false);   // the race stays on its course
+    expect(plays).toEqual(['show']);
+  }, 120_000);
+});

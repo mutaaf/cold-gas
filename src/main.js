@@ -1870,7 +1870,8 @@ const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => el.addEve
 // The first Jump on this device shows how to fly first (skippable, remembered); a deep link never waits.
 // 0247: a newcomer's Jump flies at once: the first jump is taught inside the run (0248), and How to fly stays on the title.
 const jump = (from = null) => (howtoSeen() || firstRun() ? startRun('jump') : openHowto({ then: () => startRun('jump'), from }));
-on('[data-start]', (e) => { titleLeave.jumpTap(); jump(e.currentTarget); });
+// 0465: on a challenge link, Jump on the challenge's course is Take the challenge (src/comeback.js race).
+on('[data-start]', (e) => { titleLeave.jumpTap(); if (S.mode === 'title' && comeback.race(stage.course)) return; jump(e.currentTarget); });
 on('[data-reveal]', () => startRun('reveal'));
 // Retry: straight back onto the mark with a one-beat READY (a drill restarts itself; the reference
 // jump hands over to you). Home: the title. Both from anywhere in a run: the HUD's quick buttons,

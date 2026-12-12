@@ -34,7 +34,8 @@ async function phonePage(browser, { initials = '' } = {}) {
 }
 
 test('a shared run is a rematch: the card, the challenger as the ghost, and the verdict on the results', async ({ browser }) => {
-  test.setTimeout(180_000);
+  // 0465 added a third phone on the same link (Jump races, a course switch and Not now don't): one more boot and flight.
+  test.setTimeout(300_000);
   // ABC crashes into the Wall; the Share link carries that run.
   const a = await phonePage(browser, { initials: 'ABC' });
   await a.page.goto('/coldgas/?gfx=low');
@@ -73,8 +74,55 @@ test('a shared run is a rematch: the card, the challenger as the ghost, and the 
   expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(44);
   // The daily (land within 11.5 ft of the mark on the Show): the reference lands 1.5 m from it.
   await expect(b.page.locator('[data-daily-line]')).toHaveText('Daily ✓ complete · streak 1');
-  expect([...a.errors, ...b.errors]).toEqual([]);
-  await a.ctx.close(); await b.ctx.close();
+  await b.ctx.close();
+
+  // 0465: a first visit on the same link taps the loudest button, Jump, not Take. On the challenge's course that is the race
+  // (the ghost, the vs line, challenge_play once); with another course picked, or after Not now, it is a plain Jump.
+  const c = await phonePage(browser);
+  await c.page.addInitScript(() => { if (!localStorage.getItem('coldgas_howto')) localStorage.setItem('coldgas_howto', 'new'); });
+  await c.page.goto(link.replace(/^https?:\/\/[^/]+/, '').replace('#', '&gfx=low#'));
+  await ready(c.page);
+  await c.page.waitForFunction(() => window.__coldgas.comeback.state?.state === 'ready', null, { timeout: 120_000 });
+  await c.page.evaluate(() => { const f = window.__coldgas.funnel, emit = f.emit; window.__plays = []; f.emit = (n, p) => { if (n === 'challenge_play') window.__plays.push(p); return emit(n, p); }; });
+  const started = () => c.page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 15_000 });
+  const raced = () => c.page.evaluate(() => { const g = window.__coldgas; return { course: g.S.run.course, ghost: !!g.comeback.ghost(g.S.run.course), armed: g.comeback.active }; });
+  const home = () => c.page.evaluate(() => window.__coldgas.toTitle());
+  // The Wall picked on a Show challenge: a plain Wall run.
+  await c.page.locator('.course-btn[data-course="wall"]').tap();
+  await c.page.locator('[data-start]').tap();
+  await started();
+  expect(await raced()).toEqual({ course: 'wall', ghost: false, armed: false });
+  await home();
+  // The Show again: Jump races ABC.
+  await c.page.locator('.course-btn[data-course="show"]').tap();
+  await expect(c.page.locator('[data-title-extra] .xc-vs')).toBeVisible();
+  await c.page.locator('[data-start]').tap();
+  await started();
+  expect(await raced()).toEqual({ course: 'show', ghost: true, armed: true });
+  expect(await c.page.evaluate(() => window.__plays)).toEqual([{ course: 'show', stale: 0 }]);
+  const ghostLive = await c.page.evaluate(() => { const g = window.__coldgas; g.skipCountdown(); g.liveStep(0.1); return g.ghostRoot.visible; });
+  expect(ghostLive).toBe(true);
+  const raceRun = await fly(c.page, false);
+  expect(raceRun.mode).toBe('results');
+  await expect(c.page.locator('[data-vs-line]')).toHaveText(/^(You beat ABC by|ABC still leads by|Dead level with ABC)/);
+  // 1280×720 with the keyboard: Enter on the focused Jump is the race too; after Not now it is a plain Jump.
+  await home();
+  await c.page.evaluate(() => localStorage.setItem('coldgas_howto', 'seen'));   // a landed newcomer's next Jump would show how to fly first
+  await c.page.setViewportSize({ width: 1280, height: 720 });
+  await c.page.locator('[data-start]').focus();
+  await c.page.keyboard.press('Enter');
+  await started();
+  expect(await raced()).toEqual({ course: 'show', ghost: true, armed: true });
+  expect((await c.page.evaluate(() => window.__plays)).length).toBe(2);
+  await home();
+  await c.page.locator('[data-vs-dismiss]').click();
+  await c.page.locator('[data-start]').focus();
+  await c.page.keyboard.press('Enter');
+  await started();
+  expect(await raced()).toEqual({ course: 'show', ghost: false, armed: false });
+  expect((await c.page.evaluate(() => window.__plays)).length).toBe(2);
+  expect([...a.errors, ...b.errors, ...c.errors]).toEqual([]);
+  await a.ctx.close(); await c.ctx.close();
 });
 
 // 0251: the flywheel in one tap. ABC wrecks on Pro and shares; a first-timer opens the link: the card names the stunt and
