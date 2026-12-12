@@ -1,0 +1,27 @@
+// Critic 2026-12-11 03:36: reused unchanged from 12-10 15:40.
+// Critic 2026-12-10 15:40: what liveFaithful lets onto the eyebrow, token by token, for the model headlines production
+// sent this run (eyebrow-timeline.out.txt), on the reference Lineup, Show and Wall cards; then what faithfulWords finally shows.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { liveFaithful, faithfulWords } from '/home/user/cold-gas/src/check-words.js';
+import { localWords } from '/home/user/cold-gas/src/panel.js';
+await initPhysics();
+const cards = {};
+for (const c of ['lineup', 'show', 'wall']) { const r = createRun(c), ap = createAutopilot(c); while (r.phase !== 'done') stepRun(r, ap(r)); cards[c] = scoreRun(r.t, { assist: true }); }
+const H = { lineup: ['Perfect Landing On THE SHOW', 'Perfection on The Show', 'THE SHOW STUCK THE LANDING', 'A clean roll over the five', 'Stuck it over the five'],
+  show: ['Perfect Landing On THE WALL', 'Over the row and down', 'PERFECT TEN FOR THE SHOW'], wall: ['A flawless vertical ascent', 'Soft landing on the Show', 'Hanging under the ledge'] };
+for (const [c, hs] of Object.entries(H)) for (const h of hs) {
+  const toks = h.match(/\s*\S+/g), seen = [];
+  for (let n = 1; n <= toks.length; n++) {   // streaming: headline grows; engineer begins only after the line closes
+    const head = toks.slice(0, n).join('') + (n < toks.length ? '' : ' ');
+    const sh = liveFaithful({ headline: head, engineer: '', coordinator: '', designer: '' }, cards[c], '', false).headline;
+    if (sh && sh !== seen[seen.length - 1]) seen.push(sh);
+  }
+  const closed = liveFaithful({ headline: h, engineer: 'Sink', coordinator: '', designer: '' }, cards[c], '', false).headline;
+  if (closed && closed !== seen[seen.length - 1]) seen.push(closed);
+  const fin = faithfulWords({ headline: h, engineer: 'Clean.', coordinator: 'Good.', designer: 'Soft.' }, cards[c], localWords);
+  const stray = seen.filter((s) => !fin.words.headline.toLowerCase().startsWith(s.toLowerCase()));
+  console.log(JSON.stringify({ course: c, model: h, liveShown: seen, final: fin.words.headline, reasons: fin.reasons, strayFragments: stray }));
+}
