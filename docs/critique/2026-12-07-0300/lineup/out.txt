@@ -1,0 +1,14 @@
+howto null
+{"ms":162,"mode":"live","phase":"drive","t":0.8,"y":0.4,"v":0,"verb":"HOLD","act":"DRIVE","cue":"HOLD TO GOSKIP","runup":true,"cells":"spd","padVis":true,"down":false}
+{"ms":1597,"mode":"live","phase":"drive","t":1.7,"y":0.4,"v":4.1,"verb":"↑ FOR 720","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":15044,"mode":"live","phase":"drive","t":10.9,"y":0.4,"v":7.5,"verb":"HOLDING","act":"DRIVE","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":15463,"mode":"live","phase":"drive","t":11.1,"y":0.4,"v":7.6,"verb":"","act":"LIFTING","cue":"","runup":true,"cells":"spd","padVis":true,"down":true}
+{"ms":16877,"mode":"live","phase":"air","t":11.9,"y":5.8,"v":10.1,"verb":"","act":"ROLLING","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":18566,"mode":"live","phase":"air","t":12.9,"y":7.6,"v":7.7,"verb":"","act":"","cue":"","runup":false,"cells":"sink,g,n2","padVis":true,"down":true}
+{"ms":21826,"mode":"live","phase":"landed","t":14.9,"y":0.4,"v":6.5,"verb":"","act":"STOPPING","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":true,"down":true}
+{"ms":23907,"mode":"live","phase":"done","t":15.9,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"spd,alt,g,n2","padVis":false,"down":true}
+{"ms":28415,"mode":"results","phase":"done","t":16.15,"y":0.4,"v":0,"verb":"","act":"Stopping","cue":"","runup":false,"cells":"","padVis":false,"down":true}
+held at the sheet: true {"more":"false","scrollY":0,"under":"<span class=\"r-more-sub\">What happened · the judges · post</span>"}
+after the lift: {"more":"true","scrollY":0,"under":"<form class=\"r-post\" data-r-submit=\"\" data-r-post=\"\" autocomplete=\"off\" data-state=\"known\">\n          <label class=\"r-po"}
+sheet {"text":"THE LINEUP · 360 · OVER FIVE · ON THE MARK Stuck it 91.3/ 100 BRONZE 72 SILVER 84 GOLD 92.5 New Silver · Gold at 92.5 · 1.2 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 542 → 82 tok $0.000079 NEXT RUN Clean, 4.3 ft 1.3 m from the mark. Next: slide up on the run-up for two turns, then aim for the mark ASSIST ON rolls you out, levels and brakes Next jump The Show Beat 91.3 Share Replay Home Post · LOB Change WHAT HAPPENED Clean Stuck it: nothing big to fix. Want more? Try Pro: you fly the landing yourself, and it scores ×1.08. The Engineer Chief Vehicle Engineer 9.4 Sink rate of 2.6 ft/s (0.8 m/ The Coordinator Stunt Coordinator 8.8 That apex height an","card":{"verdict":"Stuck it","total":91.3}}
+errs []
