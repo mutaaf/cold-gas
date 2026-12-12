@@ -1,7 +1,7 @@
 ---
 id: 0120
 title: The roadster is visible at the start of the run-up on a 1280x720 desktop
-status: proposed
+status: ready
 priority: P2
 size: S
 lens: player-feel
