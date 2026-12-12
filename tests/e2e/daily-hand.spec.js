@@ -69,3 +69,54 @@ test('a met Daily on a 360 px phone names tomorrow’s, and Retry stays on the s
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// 0467: the Pro day (2026-12-12, pro-wall) on a phone, reached the way 12-12's new player did: the Show landed, Next jump to the
+// Wall, landed on Assist. Retry keeps the tier and can never meet the day, so the sheet names the goal (no "try again") with one
+// quiet button that flies the Wall on Pro; that run's sheet grades the Daily on Pro.
+test('the Pro day landed on Assist offers Pro on the sheet, never "try again"', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low&play=jump&course=show');
+  await ready(page);
+  const toSheet = (tier) => page.evaluate((tier) => {
+    const g = window.__coldgas, S = g.S;
+    S.autopilot = g.createAutopilot(g.stage.course);
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    if (tier) S.card.tier = tier;   // the card is decided at the run's end and shown after (the autopilot flies Assist)
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return { course: S.run?.course, tier: S.card?.tier, flyTier: S.flyTier, mode: S.mode };
+  }, tier);
+  await page.waitForFunction(() => !!window.__coldgas.S.run, null, { timeout: 30_000 });
+  expect((await toSheet()).course).toBe('show');
+  await page.locator('[data-next]').tap();
+  await page.waitForFunction(() => window.__coldgas.S.run?.course === 'wall' && window.__coldgas.S.mode !== 'results', null, { timeout: 30_000 });
+  expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist', mode: 'results' });
+  const line = page.locator('[data-daily-line]');
+  await expect(line).toHaveText('Daily · Score 72+ on Pro or Advanced');
+  const tierBtn = page.locator('[data-daily-tier]');
+  await expect(tierBtn).toHaveText('Try it on Pro');
+  await expect(tierBtn).toBeInViewport({ ratio: 1 });
+  // One filled button on the sheet (Next jump), and the score above the Daily line.
+  // (Retry is styled down to a second voice beside Next: .second, 0257.)
+  expect(await page.locator('.results .btn.primary:not(.second):visible').count()).toBe(1);
+  const [score, lb] = await Promise.all([page.locator('.results [data-r-total]').boundingBox(), line.boundingBox()]);
+  expect(score.y).toBeLessThan(lb.y);
+  await page.screenshot({ path: test.info().outputPath('daily-pro-tier-390.png') });
+  await tierBtn.tap();
+  await page.waitForFunction(() => window.__coldgas.S.run?.course === 'wall' && window.__coldgas.S.mode !== 'results', null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__coldgas.S.tier)).toBe('pro');
+  const pro = await toSheet('pro');
+  expect(pro).toMatchObject({ course: 'wall', flyTier: 'pro', tier: 'pro' });
+  await expect(line).toHaveText(/^Daily (✓ complete · streak 1|: \d+\.\d, need 72 — try again)$/);
+  await expect(page.locator('[data-daily-tier]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__coldgas.obs.payload().play['daily-start'])).toBe(1);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

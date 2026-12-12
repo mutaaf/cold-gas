@@ -81,6 +81,8 @@
 .xr-daily { font: 500 12px/1.4 var(--mono); letter-spacing: 0.05em; color: var(--ink-2); }
 .xr-daily.ok { color: var(--amber); }
 /* 0137: tomorrow's Daily under a met one, muted, tucked under it: a fact, not a call to action. */
+/* 0467: the Pro day missed on Assist offers its tier: a quiet link under the line, never a second filled button. */
+.xr-tier { height: 44px; margin: 2px 0 0 -8px; font: 500 13px/1 var(--mono); letter-spacing: 0.05em; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .xr-next { margin-top: 2px; font: 400 12px/1.4 var(--mono); letter-spacing: 0.05em; color: var(--ink-2); }
 
 @media (prefers-reduced-motion: no-preference) {

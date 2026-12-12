@@ -58,6 +58,9 @@ const r1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 // The Pro Wall's bar (0182, SIM_VERSION 31): the Wall's mark now counts, and Pro on the keys lands a median 9.3 m off it,
 // so 85+ fell from 43 % to 15 % of Pro flights (23/150). 72+ is met by the same 43 % (65/150) on the new scale.
 const PRO_WALL = 72;
+// 0467: the Pro day's miss when the run was flown on Assist. The sheet never says "try again" under it (Retry keeps the
+// tier, so it can never meet it): it names the goal and offers the day's tier (src/comeback.js results, isTierMiss).
+const TIER_MISS = 'fly it on Pro or Advanced';
 // 0200: the gas and stick bars, re-set on the careful one-thumb population after 0190 (scripts/daily-reach.mjs n 150, seed
 // 12345, on c34f51c): more than 25 % gas was met by 145/150 and 84+ on the Wall by 150/150. More than 26 % is 95/150 (63 %:
 // every thumb held from the tap lands with 32–33 %, the let-go thumbs split 26 / 27 %); 94+ is 67/150 (45 %: the thumbs
@@ -99,7 +102,7 @@ export const OBJECTIVES = [
     hint: (ctx) => (thumbOn(ctx) ? 'wait two seconds on the ledge before you tap' : `stay longer on the ledge before ${coachWords(ctx).release}`),
     titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait on the ledge, then tap') },
   { id: 'pro-wall', course: 'wall', tier: 'pro', goal: () => `Score ${PRO_WALL}+ on Pro or Advanced`,
-    check: (c) => (c.tier === 'assist' ? miss('fly it on Pro or Advanced') : c.total >= PRO_WALL ? done() : miss(`${r1(c.total)}, need ${PRO_WALL}`)) },
+    check: (c) => (c.tier === 'assist' ? miss(TIER_MISS) : c.total >= PRO_WALL ? done() : miss(`${r1(c.total)}, need ${PRO_WALL}`)) },
   { id: 'skim-show', course: 'show', goal: () => `Clear the roofs by under ${len(1.5, 1)} and land clean`,
     check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.clearance < 1.5 ? done() : miss(`cleared by ${len(f.clearance, 1)}`, true)),
     // 0150: the opposite thumb to the gas day's. Held from the tap, the computer carries the car 4.5 m over the roofs; let go
@@ -201,6 +204,11 @@ export function missLine(obj, r, ctx, nextAims = false) {
   if (hint && nextAims && hint === aimHint(ctx || {})) return `Daily: ${r.miss}`;
   return hint ? `Daily: ${r.miss} · ${hint}` : `Daily: ${r.miss} — try again`;
 }
+// 0467: a Daily missed only because of the tier it was flown on (the Pro day flown on Assist): the sheet offers the tier.
+// missLine stays as it is (the native port's vectors pin it, client.json): the web sheet draws tierLine in its place, the goal
+// with the tier's button beside it, never "try again".
+export const isTierMiss = (obj, r) => !!obj?.tier && !!r && !r.ok && r.miss === TIER_MISS;
+export const tierLine = (obj) => `Daily · ${obj.goal()}`;
 // 0459: a first visit's sheet (the title showed the Daily as its header only, 0264). A miss isn't graded: it names today's
 // goal once, as an invitation, with no number to reach and no hint (NEXT RUN coaches); a met day names the goal it met.
 const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);

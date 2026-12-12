@@ -487,3 +487,57 @@ describe('the title’s Jump on a challenge', () => {
     expect(plays).toEqual(['show']);
   }, 120_000);
 });
+
+// 0467: on the Pro day, a Wall landed on Assist: the line names the goal (no "try again") and one quiet button sets the tier and
+// flies the Daily's course; a Pro run under the bar keeps its "try again" and gets no button.
+describe('the Pro day missed on Assist', () => {
+  const PRO_DAY = Date.parse('2026-12-12T15:00:00Z');
+  const sheet = (card, { tier = 'assist', daily = true } = {}) => {
+    let html = '';
+    const handlers = {}, calls = [];
+    const btn = { addEventListener: (ev, fn) => { handlers[ev] = fn; } };
+    const resultMount = {
+      get innerHTML() { return html; }, set innerHTML(v) { html = v; },
+      replaceChildren() { html = ''; },
+      querySelector: (q) => (q === '[data-daily-tier]' && html.includes('data-daily-tier') ? btn : null),
+    };
+    let cur = tier;
+    const store = new Map(), ls = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    try {
+      const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => cur, setTier: (t) => { calls.push(['tier', t]); cur = t; },
+        jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => PRO_DAY, ...(daily ? { daily: (c) => calls.push(['daily', c, cur]) } : {}) });
+      cb.results({ inputLog: ref.log, course: 'wall' }, card);
+    } finally { globalThis.localStorage = ls; }
+    return { text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html, tap: () => handlers.click?.(), calls };
+  };
+  const wall = () => ({ ...ref.card, course: 'wall', tier: 'assist', total: 94.7, facts: { ...ref.card.facts, jumped: true, crashed: false } });
+  it('is a pro-wall day', async () => {
+    const { objectiveFor } = await import('../../src/daily.js');
+    expect(objectiveFor(PRO_DAY).id).toBe('pro-wall');
+  });
+  it('names the goal, offers the tier in one quiet button, and the button sets Pro and flies the Wall', () => {
+    const s = sheet(wall());
+    expect(s.text).toBe('Daily · Score 72+ on Pro or Advanced Try it on Pro');
+    expect(s.text).not.toMatch(/try again/i);
+    expect(s.html.match(/<button/g)).toHaveLength(1);
+    expect(s.html).toMatch(/class="btn link xr-tier"/);   // a link, never a second filled button
+    s.tap();
+    expect(s.calls).toEqual([['tier', 'pro'], ['daily', 'wall', 'pro']]);
+  });
+  it('a player already on Advanced keeps it', () => {
+    const s = sheet(wall(), { tier: 'advanced' });
+    s.tap();
+    expect(s.calls).toEqual([['daily', 'wall', 'advanced']]);
+  });
+  it('without a way to start the Daily (no o.daily) the line still never says "try again"', () => {
+    const s = sheet(wall(), { daily: false });
+    expect(s.text).toBe('Daily · Score 72+ on Pro or Advanced');
+    expect(s.html).not.toMatch(/<button/);
+  });
+  it('a Pro run under 72 still reads "try again", with no button', () => {
+    const s = sheet({ ...wall(), tier: 'pro', total: 68 });
+    expect(s.text).toBe('Daily: 68.0, need 72 — try again');
+    expect(s.html).not.toMatch(/<button/);
+  });
+});

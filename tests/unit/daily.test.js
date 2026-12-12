@@ -4,7 +4,7 @@ import { createAutopilot } from '../../src/sim/autopilot.js';
 import { scoreRun } from '../../src/sim/judge.js';
 import { setUnits } from '../../src/units.js';
 import { OBJECTIVES, objectiveIndex, objectiveFor, evaluate, dayNumber, dayKey, keyToDay, readStreak, streakNow, complete,
-  loadStreak, saveStreak, EPOCH, DAY_MS, missLine, titleHint, dailyCoach, dailyItems, dailySwapsHold, formOf, goalOf } from '../../src/daily.js';
+  loadStreak, saveStreak, EPOCH, DAY_MS, missLine, isTierMiss, tierLine, titleHint, dailyCoach, dailyItems, dailySwapsHold, formOf, goalOf } from '../../src/daily.js';
 import { newInput } from '../../src/sim/vehicle.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
 import { SPEC } from '../../src/sim/spec.js';
@@ -103,6 +103,27 @@ describe('the daily, judged from real runs', () => {
     expect(cards.lineup.facts.rotations).toBe(1);
     expect(evaluate(byId('roll-lineup'), cards.lineup, 'lineup')).toEqual({ ok: false, miss: `rolled ${cards.lineup.facts.rollDeg}°, need 720°`, fix: true, turns: true });
     expect(evaluate(byId('mark-lineup'), cards.lineup, 'lineup').ok).toBe(false);
+  });
+
+  // 0467: the Pro day flown on Assist is a miss Retry can't fix (it keeps the tier): the sheet's line names the goal, never "try again".
+  it('a Pro day missed only on the tier names the goal, never "try again"; a Pro miss on the number is unchanged', () => {
+    const pro = byId('pro-wall'), ctxs = [undefined, {}, { device: 'touch', scheme: 'thumb', tier: 'assist' }, { device: 'keys', tier: 'assist' }];
+    const r = evaluate(pro, cards.wall, 'wall');
+    expect(cards.wall.tier).toBe('assist');
+    expect(isTierMiss(pro, r)).toBe(true);
+    expect(tierLine(pro)).toBe('Daily · Score 72+ on Pro or Advanced');
+    expect(tierLine(pro)).not.toMatch(/try again/);
+    // missLine itself is pinned by the native vectors (client.json); the web sheet draws tierLine in its place (comeback.test.js).
+    for (const ctx of ctxs) for (const aims of [false, true]) expect(missLine(pro, r, ctx, aims)).toBe('Daily: fly it on Pro or Advanced — try again');
+    const low = evaluate(pro, { ...cards.wall, tier: 'pro', total: 68 }, 'wall');
+    expect(isTierMiss(pro, low)).toBe(false);
+    expect(missLine(pro, low, {})).toBe('Daily: 68.0, need 72 — try again');
+    expect(isTierMiss(pro, evaluate(pro, { ...cards.wall, tier: 'advanced', total: 80 }, 'wall'))).toBe(false);
+    // No other objective has a tier, so none of their misses is a tier miss (their strings are pinned below).
+    for (const o of OBJECTIVES.filter((x) => x.id !== 'pro-wall')) {
+      expect(o.tier, o.id).toBeUndefined();
+      expect(isTierMiss(o, { ok: false, miss: 'fly it on Pro or Advanced' }), o.id).toBe(false);
+    }
   });
 
   it('says why not, with the number', () => {
