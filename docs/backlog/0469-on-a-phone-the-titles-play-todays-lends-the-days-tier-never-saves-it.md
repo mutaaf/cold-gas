@@ -1,12 +1,12 @@
 ---
 id: 0469
 title: On a phone, the title's "Play today's" lends the day's tier to a one-thumb player, never saves it
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-13
-pr:
+pr: PRNUM
 by: critic
 ---
 

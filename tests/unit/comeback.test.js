@@ -546,3 +546,37 @@ describe('the Pro day missed on Assist', () => {
     expect(s.html).not.toMatch(/<button/);
   });
 });
+
+// 0469: the title's "Play today's" on a tier day lends the day's tier through main's lend rule (o.lendTier: one thumb on a
+// phone borrows it, the keys save it), the way the sheet's "Try it on Pro" does; it never calls a persisted setTier itself.
+describe('the title’s Play today’s on a tier day', () => {
+  const PRO_DAY = Date.parse('2026-12-12T15:00:00Z');
+  const mountStub = () => {
+    const handlers = {};
+    let html = '';
+    return { handlers, closest: () => null,
+      get innerHTML() { return html; }, set innerHTML(v) { html = v; },
+      querySelector: (sel) => ({ addEventListener: (k, fn) => { handlers[sel] = fn; }, setAttribute() {}, focus() {} }) };
+  };
+  beforeAll(() => { vi.useFakeTimers(); globalThis.addEventListener ??= () => {}; globalThis.document ??= {}; });
+  afterAll(() => { vi.useRealTimers(); });
+  const title = ({ tier = 'assist', lend = true } = {}) => {
+    const calls = [], mount = mountStub();
+    let cur = tier;
+    createComeback({ mount, resultMount: null, base: BASE, selectCourse: (c) => calls.push(['course', c]), getTier: () => cur,
+      setTier: (t) => { calls.push(['set', t]); cur = t; }, jump: () => calls.push(['jump']), ready: async () => {}, toast() {}, share() {},
+      now: () => PRO_DAY, ...(lend ? { lendTier: (t) => { calls.push(['lend', t]); cur = t; } } : {}) });
+    mount.handlers['[data-daily-play]']();
+    return calls;
+  };
+  it('from Assist it lends the day’s tier, then flies the day’s course', () => {
+    expect(title()).toEqual([['course', 'wall'], ['lend', 'pro'], ['jump']]);
+  });
+  it('a player already on Pro (or Advanced) keeps their own tier: nothing is lent or set', () => {
+    expect(title({ tier: 'pro' })).toEqual([['course', 'wall'], ['jump']]);
+    expect(title({ tier: 'advanced' })).toEqual([['course', 'wall'], ['jump']]);
+  });
+  it('without a lend option it still sets the tier (the portal builds, older callers)', () => {
+    expect(title({ lend: false })).toEqual([['course', 'wall'], ['set', 'pro'], ['jump']]);
+  });
+});
