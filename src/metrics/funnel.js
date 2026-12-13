@@ -95,5 +95,7 @@ export function createFunnel({ store = local(), now = () => Date.now(), send = (
     /** A Jump has landed on this device (a first run is one before it has). */
     get landedEver() { return landings > 0; },
     get jumps() { return jumps; },
+    /** Landed Jumps on this device (0171: the install line waits for two). */
+    get landings() { return landings; },
   };
 }

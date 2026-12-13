@@ -68,6 +68,7 @@ import { refitHudMode } from './hud-mode.js';
 import { deckOn, runUp } from './render/deck-look.js';
 import { track } from './insights.js';
 import { createFunnel } from './metrics/funnel.js';
+import { createInstallHint } from './install-hint.js';
 import { ON_PORTAL } from './portal/flag.js';
 import { createWedge, WEDGE_IDLE } from './wedge.js';
 
@@ -292,6 +293,8 @@ const ads = createAds({ mode: () => S.mode });
 // title, the results or the page going (setMode, below; pagehide), never from a frame.
 const funnel = createFunnel({ send: track });
 funnel.session();
+// 0171: "Add to Home Screen", once, after a second landed run. Made now: Chromium's beforeinstallprompt fires soon after load.
+const installHint = createInstallHint({ el: document.querySelector('[data-install-hint]'), play: (n) => obs.play(n) });
 addEventListener('pagehide', () => funnel.flush());
 document.addEventListener('visibilitychange', () => { if (document.hidden) funnel.flush(); });
 // first_input: the page's first touch, key or pad press that reaches the car (a live run of the player's own) or the
@@ -651,6 +654,7 @@ function finishRun() {
     } catch (err) { console.warn('coach', err); }
   }, 450);
   if (S.drill || S.autopilot) syncNext(null, null);
+  installHint.sync({ landed: cardLanded(), landings: funnel.landings });   // 0171: a landed Jump's own card only (never a drill or the reference)
   if (S.drill) {
     // Practice: the drill's own card and the coach. No panel, no board, no ghost.
     ui.results(S.card, { drill: S.drill, result: S.drillSnap.result });

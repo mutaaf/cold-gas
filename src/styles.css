@@ -210,6 +210,11 @@ body[data-mode='title'] .brand::before { content: ''; position: absolute; inset:
 .retry-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes retry-pulse { 0% { box-shadow: 0 0 0 0 rgba(150, 220, 255, 0.45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(150, 220, 255, 0); } }
 /* Rookie mode (0074): after three crashes in a row, one wide ice-edged button under Retry, and why. */
+/* 0171: the one quiet install line under the Retry row (src/install-hint.js) */
+.install-hint { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 10px; margin: 10px 0 0; padding: 0 2px; animation: rise 0.6s var(--ease) 0.4s both; }
+.install-hint[hidden], .install-hint [hidden] { display: none; }
+.install-hint .ih-text { flex: 1 1 auto; min-width: 0; font: 400 12px/1.4 var(--text); color: var(--ink-2); }
+.install-hint .btn { flex: none; min-height: 44px; height: auto; white-space: nowrap; }
 .rookie { padding: 10px 0 2px; animation: rise 0.6s var(--ease) 0.4s both; }
 .rookie[hidden] { display: none; }
 .rookie-btn { display: flex; flex-wrap: wrap; width: 100%; min-height: 48px; height: auto; padding: 8px 20px; align-items: center; justify-content: space-between; gap: 2px 12px; white-space: nowrap;

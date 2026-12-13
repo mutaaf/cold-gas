@@ -147,9 +147,11 @@ export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COUR
 // 0303: what a landed player pressed on the results card, beside `retry` and `share` (counted already): Next jump or Home.
 // Only from a landed Jump's card (src/main.js cardLanded), never a wreck's card, the pause sheet or the HUD's quick Home.
 export const CARD_EVENTS = ['card-next', 'card-home'];
+// 0171: the results' one quiet "Add to Home Screen" line (src/install-hint.js): drawn, and its Install tapped.
+export const INSTALL_EVENTS = ['install-hint-shown', 'install-tap'];
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
   'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
-  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...DWELL_EVENTS, ...DWELL_BACK_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS];
+  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...DWELL_EVENTS, ...DWELL_BACK_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS, ...INSTALL_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
 // curl's side; the release; the Lineup's lift that never got over the roofs. Anything else (the mark, the gas, clean, no coach) is `other`.
