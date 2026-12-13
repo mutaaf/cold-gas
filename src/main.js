@@ -33,7 +33,7 @@ import { bindInput, sample, sampleThumb, thumb, usingTouch, getNozzlePad, onDevi
 import { LEVEL_INFO } from './driving.js';
 import { isCrash, nextStreak, offerRookie, rookieWhy, loadStreak, saveStreak } from './rookie.js';
 import { loadPerf, savePerf, record, decide, outcomeOf, afterChange, coachLive, loadFlown, saveFlown, loadAdapt, saveAdapt, TIER_WORDS, factorText, stepDownBanner, offerWords } from './adapt.js';
-import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, livePointer, coachWords } from './pointer.js';
+import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, livePointer, coachWords, tipFor, controlsLine } from './pointer.js';
 import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
 import { thumbStage, THUMB } from './onethumb.js';
@@ -537,6 +537,7 @@ function toTitle() {
   closeOverlays();
   disposeRun();
   setMode('title'); S.run = null; S.drill = null;
+  giveBackTier();   // 0468: the sheet's Pro lent to one thumb is for the Daily only
   ui.only('title');
   S.titleSync?.();   // the event's line and your best on it (set once the title is wired, below)
   S.taste = false;
@@ -569,6 +570,11 @@ function startRunNow(kind = 'jump', quick = false) {
   S.jumpN = null;
   if (kind === 'jump') { obs.play('run'); titleLeave.ran(); runEnd.start(S.run); track('game_start', { course: stage.course, tier: S.tier }); S.jumpN = funnel.jumpStart(stage.course, S.tier); }   // the players' funnel (src/obs: counts only; Box Office: src/insights.js)
   latchTier();
+  // 0468: the controls this run is flown on, against the last Jump's: a change says so at the countdown, and a tip worded for
+  // other controls is dropped (the sheet's "Try it on Pro" takes one thumb to the full pad).
+  const how = pointerCtx(stage.course, S.flyTier);
+  const switched = kind === 'jump' ? controlsLine(S.lastHow, how) : '';
+  if (kind === 'jump') S.lastHow = how;
   S.adaptNow = null;
   // Live pointers on the cue line (0079): a new player's first runs, or while Adapt to me says they're struggling.
   S.coachLive = kind === 'jump' && coachLive(S.perf, S.flown, S.adapt);
@@ -607,7 +613,8 @@ function startRunNow(kind = 'jump', quick = false) {
   if (S.autopilot && S.taste) ui.cue_('Watch the start · then your turn', 2400);
   else if (S.autopilot) ui.cue_({ show: 'The reference run: the Wall, then the lineup', wall: 'The reference run: up the Wall' }[stage.course] || 'The reference jump', 2400);
   // The last run's pointer, once more, as this one counts down (≈2.5 s: "Go" waits behind it on a retry).
-  else if (S.tip) { ui.cue_(`Tip: ${S.tip}`, 2800, { hold: 2300 }); S.tip = ''; }
+  else if (switched) { ui.cue_(switched, 3400, { hold: 2900 }); S.tip = null; }
+  else if (S.tip) { const tip = tipFor(S.tip, how); S.tip = null; if (tip) ui.cue_(`Tip: ${tip}`, 2800, { hold: 2300 }); }
 }
 
 // The card is decided the moment the run ends (closeBook in src/sim/run.js); a drill's own card reads
@@ -773,7 +780,7 @@ function yourTurn() {
 // last run's fix is fixed; never the same pointer three runs running.
 const pointerBox = document.querySelector('[data-pointer]');
 S.pointerHist = [];
-S.tip = '';
+S.tip = null;   // { text, device, scheme, tier }: the words and the controls they were worded for (0468)
 function pointerCtx(course = S.run?.course || stage.course, tier = S.flyTier) {
   const device = deviceOf(lastDevice());
   const scheme = device === 'touch' && touchSet.scheme === 'thumb' && tier === 'assist' ? 'thumb' : 'classic';
@@ -801,11 +808,12 @@ function showPointer(run) {
     pointerBox.querySelector('[data-pointer-better]').hidden = true;
     pointerBox.querySelector('[data-pointer-text]').textContent = S.guideWreck;
     pointerBox.dataset.fix = 'guide'; pointerBox.removeAttribute('data-clean'); pointerBox.hidden = false;
-    S.tip = '';
+    S.tip = null;
     return;
   }
   // Worded for the tier the next run flies (an Adapt step down changes the controls that matter).
-  const p = pickPointer(S.coach.items, pointerCtx(run.course, S.tier), { history: S.pointerHist, card: S.card, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
+  const ctx = pointerCtx(run.course, S.tier);
+  const p = pickPointer(S.coach.items, ctx, { history: S.pointerHist, card: S.card, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
   if (p.id) { S.pointerHist.push(p.id); if (S.pointerHist.length > 4) S.pointerHist.shift(); }
   comeback.nextRun(pointerAims(p));   // 0457: a missed aim Daily under a NEXT RUN that names the aim is its number alone
   const text = p.text || '';
@@ -816,7 +824,7 @@ function showPointer(run) {
   pointerBox.dataset.fix = p.id;
   pointerBox.toggleAttribute('data-clean', p.id === 'clean');
   pointerBox.hidden = !text && !p.better;
-  S.tip = p.id === 'clean' ? '' : text;
+  S.tip = p.id === 'clean' || !text ? null : { text, device: ctx.device, scheme: ctx.scheme, tier: ctx.tier };
 }
 
 // Rookie mode (0074, src/rookie.js): crashed runs in a row, this session. From the third (the second on a device
@@ -1925,6 +1933,7 @@ function syncNext(run, card) {
   const race = own ? S.vs : null;
   S.next = landed && !race ? NEXT_COURSE[run.course] || 'show' : null;
   nextBtn.hidden = !S.next;
+  lendBack.hidden = !(own && S.lentTier && S.tier !== S.lentTier && isCrash(card));   // 0468
   retryBtn.classList.toggle('second', !!S.next || !!race?.won);
   if (race?.won && lastDevice() !== 'touch') document.querySelector('.results [data-vs-send]')?.focus({ preventScroll: true });
   if (S.next) {
@@ -1947,12 +1956,34 @@ function goNext() {
   afterResults(() => { toTitle(); selectCourse(next); startRun('jump'); });
 }
 nextBtn.addEventListener('click', goNext);
-// 0467: from the sheet, today's Daily on its course at once (comeback set its tier first), as Next jump leaves the sheet.
-function goDaily(course) {
+// 0467: from the sheet, today's Daily on its course at once, on the day's tier, as Next jump leaves the sheet.
+// 0468: on a phone flying one thumb, that tier is lent for the Daily (Retry keeps it), never saved as the player's own: Home,
+// Next jump or Back to Assist gives the one thumb back (as 0251 gives back a challenge's tier). The keys keep 0467's rule.
+function goDaily(course, tier = S.tier) {
   if (S.mode !== 'results' && S.mode !== 'replay') return;
   settleBeat();
-  afterResults(() => { toTitle(); selectCourse(course); startRun('jump'); });
+  afterResults(() => {
+    toTitle(); selectCourse(course);
+    if (tier !== S.tier) {
+      const lend = deviceOf(lastDevice()) === 'touch' && touchSet.scheme === 'thumb' && S.tier === 'assist';
+      if (lend) { setTier(tier, { persist: false }); S.lentTier = 'assist'; } else setTier(tier);
+    }
+    startRun('jump');
+  });
 }
+S.lentTier = null;   // 0468: the player's own tier while the sheet's Pro is lent (null: nothing lent)
+function giveBackTier() {
+  const own = S.lentTier;
+  S.lentTier = null;
+  if (own && own !== S.tier) setTier(own, { auto: true });
+}
+// A wrecked run on the lent tier: one quiet link back to the player's own controls, on the same course, at once.
+const lendBack = document.querySelector('[data-lend-back]');
+lendBack.addEventListener('click', () => {
+  if (S.mode !== 'results' && S.mode !== 'replay') return;
+  settleBeat();
+  afterResults(() => { giveBackTier(); startRun('jump', true); });
+});
 // (Never under a sheet or a question on top of the results: the tier picker, how to fly, the board, the controls, the AI
 // settings, "Leave without posting?". A won race's Send it back opens the share sheet, which wants a tap: A retries there.)
 const sheetOnTop = () => !!document.querySelector('[data-screen="assist"]:not([hidden]), [data-screen="howto"]:not([hidden]), [data-screen="board"]:not([hidden]), [data-screen="controls"]:not([hidden]), [data-ai-modal]:not([hidden])') || !!poster?.leaveOpen();
@@ -2063,8 +2094,8 @@ const comeback = createComeback({
   pending: (on) => { cancelPendingStart(); if (on) setPendingStart(true); },
   share: ({ card, url, text }) => { const course = S.run?.course || stage.course; funnel.emit('share_tap', { course }); funnel.flush(); return (late ? late.shareRun({ card, url, text, cardPromise: startCard() }) : Promise.resolve('cancelled')).then(shareVia(course), () => {}); },   // inside the tap (the results: always loaded)
   metric: (name, props) => { funnel.emit(name, props); if (S.mode === 'title' || S.mode === 'results') funnel.flush(); }, course: () => stage.course,
-  how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { S.tip = text; },
-  daily: (course) => goDaily(course),   // 0467: the sheet's "Try it on Pro"
+  how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { const c = pointerCtx(stage.course, S.tier); S.tip = { text, device: c.device, scheme: c.scheme, tier: c.tier }; },
+  daily: (course, tier) => goDaily(course, tier),   // 0467: the sheet's "Try it on Pro"
 });
 S.titleCard = () => comeback.refresh();
 S.titleCardFit = () => comeback.fit();   // 0264: the first-visit Daily is one line, today's is whole
@@ -2079,6 +2110,7 @@ const assistCtls = document.querySelectorAll('[data-assist-open]');
 // `auto`: Adapt to me stepped it (the model's counts, not Rookie's streak: the player didn't choose).
 function setTier(tier, { auto = false, persist = true } = {}) {
   const was = S.tier;
+  if (persist) S.lentTier = null;   // 0468: a tier the player saves (the picker, Adapt's step) ends a lend
   S.tier = TIERS[tier] ? tier : 'assist';
   if (S.tier !== was) {
     S.perf = afterChange(S.perf);

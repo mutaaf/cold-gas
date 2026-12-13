@@ -146,6 +146,7 @@ body[data-mode='title'] .brand::before { content: ''; position: absolute; inset:
 .btn.ghost:hover { border-color: rgba(255, 255, 255, 0.4); }
 .btn.link { background: none; padding: 0 8px; color: var(--ink-2); }
 .btn.link:hover { color: var(--ink); }
+.lend-back { text-decoration: underline; text-underline-offset: 3px; }   /* 0468: quiet, beside Retry: never a second filled button */
 .btn.small { height: 38px; padding: 0 18px; font-size: 13px; background: var(--ink); color: #07090d; }
 .btn:focus-visible, .chip:focus-visible, .icon-btn:focus-visible, .more-toggle:focus-visible, input:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
 .more-sheet .icon-btn:focus-visible { outline-offset: -2px; }

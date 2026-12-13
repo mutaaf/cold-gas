@@ -100,6 +100,23 @@ export function pauseRows(ctx) {
   if (!thumbOn(ctx) && ctx.device !== 'key') rows.push({ label: 'Steer', text: keyOf(ctx, 'steer') });
   return rows;
 }
+// 0468: the next countdown's tip is kept with the controls it was worded for ({ text, device, scheme, tier }); a run on any
+// other controls (the sheet's "Try it on Pro" takes one thumb to the full pad) never shows it.
+export const tipFor = (tip, ctx) => (tip?.text && tip.device === ctx.device && tip.scheme === ctx.scheme && tip.tier === ctx.tier ? tip.text : '');
+// 0468: one line for the countdown when a run's controls differ from the last run's, worded for the pad on screen. Touch only:
+// on a phone a tier or scheme change swaps the buttons themselves; a keyboard's keys stay where they were.
+const TIER_NAME = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
+export function controlsLine(prev, ctx) {
+  if (!prev || ctx.device !== 'touch' || prev.device !== 'touch' || (prev.scheme === ctx.scheme && prev.tier === ctx.tier)) return '';
+  if (thumbOn(ctx)) {
+    return ctx.course === 'lineup' ? 'One thumb · Assist: hold the pad to drive; it lifts and rolls at the line, and lands for you'
+      : 'One thumb · Assist: hold the pad to climb, tap it on the ledge, hold it to land';
+  }
+  const land = ctx.tier === 'assist' ? `${ctl(ctx, 'land')} to land` : `${ctl(ctx, brakeAct(ctx))} at the BRAKE line`;
+  const middle = ctx.course === 'lineup' ? `${ctl(ctx, 'lift')} at the line, ${keyOf(ctx, rollAct(ctx) === 'land' ? 'roll' : rollAct(ctx))} to roll`
+    : `${ctl(ctx, 'release')} on the ledge`;
+  return `${TIER_NAME[ctx.tier]} · the full pad: ${ctl(ctx, 'drive')}, ${middle}, ${land}`;
+}
 export const deviceTitle = (ctx) => (thumbOn(ctx) ? 'Touch · one thumb' : ctx.device === 'touch' ? 'Touch · two thumbs' : ctx.device === 'pad' ? 'Gamepad' : 'Keyboard');
 
 // --- The pointer after a run --------------------------------------------------------------------

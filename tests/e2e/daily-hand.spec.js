@@ -120,3 +120,91 @@ test('the Pro day landed on Assist offers Pro on the sheet, never "try again"', 
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// 0468: the sheet's "Try it on Pro" on a one-thumb phone. The countdown names the full pad (never the one thumb's amber dot),
+// the Pro is lent for the Daily (Retry keeps it, Home gives the one thumb back, nothing saved), and a wrecked lent run offers
+// one quiet "Back to Assist" that flies the one thumb on the same course.
+test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily only', async ({ browser }) => {
+  test.setTimeout(360_000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low&play=jump&course=show');
+  await ready(page);
+  // `crash`: the sheet of a wreck (the card is decided at the run's end and shown after; the autopilot lands).
+  const toSheet = (tier, crash = false) => page.evaluate(([tier, crash]) => {
+    const g = window.__coldgas, S = g.S;
+    S.autopilot = g.createAutopilot(g.stage.course);
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    if (tier) S.card.tier = tier;
+    if (crash) { S.card.facts.crashed = true; S.card.verdict = 'Wrecked'; }
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return { course: S.run?.course, tier: S.card?.tier, flyTier: S.flyTier, mode: S.mode };
+  }, [tier, crash]);
+  const started = (course) => page.waitForFunction((c) => window.__coldgas.S.run?.course === c && window.__coldgas.S.mode !== 'results', course, { timeout: 30_000 });
+  const state = () => page.evaluate(() => ({ tier: window.__coldgas.S.tier, flyTier: window.__coldgas.S.flyTier, scheme: document.querySelector('[data-touch]').dataset.scheme, saved: localStorage.getItem('coldgas_tier') }));
+  const lendBack = page.locator('.results [data-lend-back]');
+  const filled = () => page.locator('.results .btn.primary:not(.second):visible').count();
+  // Every cue line shown from here on.
+  const cues = () => page.evaluate(() => window.__cues.splice(0));
+  await page.waitForFunction(() => !!window.__coldgas.S.run, null, { timeout: 30_000 });
+  expect((await toSheet()).course).toBe('show');
+  await page.locator('[data-next]').tap();
+  await started('wall');
+  expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist', mode: 'results' });
+  expect((await state()).scheme).toBe('thumb');
+  await page.evaluate(() => {
+    window.__cues = [];
+    const el = document.querySelector('[data-cue]');
+    new MutationObserver(() => { if (el.textContent) window.__cues.push(el.textContent); }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await page.locator('[data-daily-tier]').tap();
+  await started('wall');
+  expect(await state()).toMatchObject({ tier: 'pro', flyTier: 'pro', scheme: 'classic' });
+  expect((await state()).saved).not.toBe('pro');
+  await expect(page.locator('[data-cue]')).toContainText('GO');
+  await expect(page.locator('[data-cue]')).toContainText('RELEASE');
+  await page.screenshot({ path: test.info().outputPath('daily-pro-countdown-390.png') });
+  expect(await toSheet('pro', true)).toMatchObject({ course: 'wall', flyTier: 'pro', mode: 'results' });
+  const shown = await cues();
+  expect(shown.length).toBeGreaterThan(0);
+  for (const c of shown) expect(c).not.toMatch(/amber dot|holding the pad/i);
+  // The wreck's sheet: Retry filled, "Back to Assist" quiet beside it.
+  await expect(lendBack).toBeVisible();
+  await expect(lendBack).toHaveText('Back to Assist');
+  expect(await filled()).toBe(1);
+  await page.screenshot({ path: test.info().outputPath('daily-pro-wreck-390.png') });
+  // Retry keeps the lent Pro.
+  await page.locator('.results .top-actions-row [data-again]').tap();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
+  expect(await state()).toMatchObject({ tier: 'pro', flyTier: 'pro', scheme: 'classic' });
+  expect(await toSheet('pro')).toMatchObject({ course: 'wall', flyTier: 'pro', mode: 'results' });
+  await expect(lendBack).toBeHidden();
+  // Home gives the one thumb back; Pro was never saved.
+  await page.locator('.results .top-actions-row [data-home]').tap();
+  await page.locator('[data-leave-go]').tap();   // the landed Pro jump is board-eligible: "Leave without posting?"
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 30_000 });
+  expect(await state()).toMatchObject({ tier: 'assist' });   // (the pad itself reads classic with no run on: syncScheme)
+  expect(await page.evaluate(() => window.__coldgas.touch.get().scheme)).toBe('thumb');
+  expect((await state()).saved).not.toBe('pro');
+  await expect(page.locator('.title [data-assist-state]')).toHaveText('On');
+  await expect(page.locator('.title [data-controls-label]')).toHaveText('One-thumb');
+  // Again from the title: the Wall on Assist, Pro from the sheet, wrecked, Back to Assist flies one thumb on the Wall.
+  await page.evaluate(() => window.__coldgas.startRun('jump'));
+  await started('wall');
+  expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist' });
+  await page.locator('[data-daily-tier]').tap();
+  await started('wall');
+  expect(await toSheet('pro', true)).toMatchObject({ flyTier: 'pro' });
+  await lendBack.tap();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
+  expect(await state()).toMatchObject({ tier: 'assist', flyTier: 'assist', scheme: 'thumb' });
+  expect(await page.evaluate(() => window.__coldgas.S.run.course)).toBe('wall');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
