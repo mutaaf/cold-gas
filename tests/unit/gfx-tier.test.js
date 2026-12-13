@@ -1,6 +1,7 @@
 // The boot tier per device (src/gfx-tier.js, 0037) and the device class obs reports.
 import { describe, it, expect } from 'vitest';
-import { pickDeviceTier, pickAA, deviceKind, isIOS, isSoftwareRenderer, openContext } from '../../src/gfx-tier.js';
+import { pickDeviceTier, pickAA, deviceKind, isIOS, isSoftwareRenderer, openContext, readDevice } from '../../src/gfx-tier.js';
+import { chooseBoot } from '../../src/obs/ledger.js';
 import { deviceClass } from '../../src/obs/index.js';
 
 const UA = {
@@ -40,6 +41,52 @@ describe('pickDeviceTier', () => {
   });
   it('always gives a reason', () => {
     for (const d of [{}, { coarse: true }, { coarse: true, deviceMemory: 1 }, { ua: UA.iphone, coarse: true }]) expect(pickDeviceTier(d).reason).toBeTruthy();
+  });
+});
+
+// 0084: a device that asked to save data starts on the floor; asking nothing changes nothing; ?gfx= still wins.
+describe('data saver', () => {
+  const devices = [{}, { coarse: false, ua: UA.mac, deviceMemory: 8 }, { coarse: true, ua: UA.iphone, maxTouchPoints: 5 }, { coarse: true, ua: UA.pixel, maxTouchPoints: 5, deviceMemory: 8 }, { coarse: true, ua: UA.ipados, maxTouchPoints: 5 }];
+  it('pickDeviceTier({ saveData: true }) is low, for any device, and says why', () => {
+    for (const d of devices) expect(pickDeviceTier({ ...d, saveData: true })).toEqual({ tier: 'low', reason: 'data saver' });
+  });
+  it('saveData false or absent changes nothing', () => {
+    for (const d of devices) {
+      expect(pickDeviceTier({ ...d, saveData: false })).toEqual(pickDeviceTier(d));
+      expect(pickDeviceTier({ ...d, saveData: undefined })).toEqual(pickDeviceTier(d));
+    }
+  });
+  it('readDevice reads navigator.connection.saveData, and a browser without it reads false', () => {
+    const win = { matchMedia: () => ({ matches: false }), screen: {}, innerWidth: 1280, innerHeight: 720 };
+    expect(readDevice({ userAgent: UA.mac, connection: { saveData: true } }, win).saveData).toBe(true);
+    expect(readDevice({ userAgent: UA.mac, connection: { saveData: false } }, win).saveData).toBe(false);
+    expect(readDevice({ userAgent: UA.mac }, win).saveData).toBe(false);
+  });
+  it('?gfx=high still wins over saveData', () => {
+    const d = pickDeviceTier({ coarse: true, ua: UA.iphone, maxTouchPoints: 5, saveData: true });
+    expect(chooseBoot({ deviceTier: d.tier, deviceReason: d.reason, forced: 'high' })).toMatchObject({ tier: 'high', from: 'url' });
+  });
+  it('boots low and names data saver, on a first session and over a smooth high history (the ledger cannot step past it)', () => {
+    const d = pickDeviceTier({ coarse: false, ua: UA.mac, saveData: true });
+    const first = chooseBoot({ deviceTier: d.tier, deviceReason: d.reason });
+    expect(first.tier).toBe('low');
+    expect(first.reason).toMatch(/data saver/);
+    const smooth = Array.from({ length: 6 }, () => ({ tier: 'high', scale: 0, frames: 5000, p95: 12, p50: 8, crashes: {}, ended: true }));
+    const later = chooseBoot({ sessions: smooth, deviceTier: d.tier, deviceReason: d.reason });
+    expect(later.tier).toBe('low');
+    expect(later.reason).toMatch(/data saver/);
+    // Without data saver the same history boots high, with no mention of it.
+    const plain = chooseBoot({ sessions: smooth, deviceTier: 'high', deviceReason: 'fine pointer' });
+    expect(plain.tier).toBe('high');
+    expect(plain.reason).not.toMatch(/data saver|at most/);
+  });
+  it('turned off again, the sessions flown under data saver hold nothing back: the device boots as before', () => {
+    const smooth = Array.from({ length: 4 }, () => ({ tier: 'high', scale: 0, frames: 5000, p95: 12, p50: 8, crashes: {}, ended: true }));
+    const saved = Array.from({ length: 3 }, () => ({ tier: 'low', scale: 0, frames: 5000, p95: 9, p50: 6, crashes: {}, ended: true, saver: true }));
+    expect(chooseBoot({ sessions: [...smooth, ...saved], deviceTier: 'high', deviceReason: 'fine pointer' }).tier).toBe('high');
+    expect(chooseBoot({ sessions: saved, deviceTier: 'high', deviceReason: 'fine pointer' }).tier).toBe('high');   // only saver sessions: a first session
+    // Without the mark, the same low sessions would have held it down (what the mark is for).
+    expect(chooseBoot({ sessions: [...smooth, ...saved.map(({ saver, ...x }) => x)], deviceTier: 'high' }).tier).not.toBe('high');
   });
 });
 

@@ -1,12 +1,12 @@
 ---
 id: 0084
 title: A device that asked to save data starts on the low tier and prefetches nothing
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: platform
 created: 2026-10-23
-pr:
+pr: 679
 by: scout
 ---
 
@@ -26,11 +26,11 @@ Reference: MDN `NetworkInformation.saveData` and the `Save-Data` client hint
 - No new host, no new UI. The existing tier chip shows the reason.
 
 ## Acceptance criteria
-- [ ] Unit: `pickDeviceTier({ saveData: true })` is `low`; `saveData: false` or absent changes nothing.
-- [ ] Unit: `?gfx=high` still wins over `saveData`.
-- [ ] e2e with `navigator.connection.saveData` forced true: boots `low`, makes no idle prefetch request, and
+- [x] Unit: `pickDeviceTier({ saveData: true })` is `low`; `saveData: false` or absent changes nothing.
+- [x] Unit: `?gfx=high` still wins over `saveData`.
+- [x] e2e with `navigator.connection.saveData` forced true: boots `low`, makes no idle prefetch request, and
       the judges' theatre and Free Drive still load on demand.
-- [ ] Works at 390x844 touch and 1280x720 keyboard/mouse; zero console errors.
+- [x] Works at 390x844 touch and 1280x720 keyboard/mouse; zero console errors (e2e at 390×844; 1280×720 checked by screenshot, same code path).
 
 ## Test plan
 `tests/unit/gfx-tier.test.js` for the pick; one e2e in `tests/e2e/` that stubs `navigator.connection` via
@@ -38,3 +38,8 @@ Reference: MDN `NetworkInformation.saveData` and the `Save-Data` client hint
 
 ## Out of scope
 Smaller assets, a data-saver banner, any change to the sim.
+
+## Shipped notes (#679)
+Sessions flown under data saver carry `saver: true` in the ledger and are ignored once data saver is off, so turning it
+off boots the device as it would have. Marquee's ad loader is not a lazy-chunk prefetch and still follows its own
+rules (§3.3, menus only); the forge's models were already skipped under data saver before this ticket.

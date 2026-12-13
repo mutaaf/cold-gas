@@ -61,8 +61,17 @@ export function saveLedger(storage, l) {
 
 // Which tier and resolution scale to boot with → { tier, scale, reason, from }.
 //   forced      ?gfx= (always wins)
-//   deviceTier  the spec-sheet default (src/gfx-tier.js: high, or low for a ≤ 2 GB phone): the ceiling for stepping up
-export function chooseBoot({ sessions = [], deviceTier = 'high', forced = null } = {}) {
+//   deviceTier  the spec-sheet default (src/gfx-tier.js: high, or low for a ≤ 2 GB phone or data saver): the ceiling for stepping up
+//   deviceReason  why (pickDeviceTier's reason): named in the reason when it caps the boot below 'high' (0084: "data saver")
+// A session flown under data saver (`saver`, 0084) was low by the player's ask, not the device's limit: once data saver is
+// off it is no evidence about what the device can hold, so it is left out and the device boots as it would have.
+export function chooseBoot({ sessions = [], deviceTier = 'high', forced = null, deviceReason = '' } = {}) {
+  const saverNow = deviceReason === 'data saver';   // pickDeviceTier's reason (src/gfx-tier.js)
+  const pick = choose({ sessions: saverNow ? sessions : sessions.filter((x) => !x?.saver), deviceTier, forced });
+  if (deviceReason && pick.from !== 'url' && tierIdx(deviceTier) < tierIdx('high') && pick.tier === deviceTier) pick.reason += ` (at most ${deviceTier}: ${deviceReason})`;
+  return pick;
+}
+function choose({ sessions, deviceTier, forced }) {
   if (TIER_IDS.includes(forced)) return { tier: forced, scale: 0, reason: `forced by ?gfx=${forced}`, from: 'url' };
   const cap = tierIdx(deviceTier);
   const past = sessions.filter((x) => x && TIER_IDS.includes(x.tier));

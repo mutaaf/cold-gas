@@ -145,3 +145,40 @@ test('a refused first context is asked for again, a tier down; refused twice, th
   expect(body.errs.some((e) => /WebGL context/.test(e.msg))).toBe(true);
   await ctx.close();
 });
+
+// 0084: a phone that asked to save data (navigator.connection.saveData) boots 'low', says why in Health, and warms
+// nothing at idle (the judges' chunk, the forge's models); the judges' chunk and Free Drive still load when asked for.
+test('data saver on a phone: boots low, prefetches nothing at idle, loads the judges and Free Drive on demand', async ({ browser, baseURL }) => {
+  test.slow();
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const errors = [], lazy = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/api\//.test(m.text()) && !/404/.test(m.text())) errors.push(m.text()); });
+  page.on('request', (r) => { if (/\/assets\/(theatre|forged)-[\w-]+\.js(\?|$)|\/forge\//.test(r.url())) lazy.push(r.url()); });
+  await page.addInitScript(() => {
+    const conn = { saveData: true, effectiveType: '4g', addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(Navigator.prototype, 'connection', { get: () => conn, configurable: true });
+  });
+  await page.goto('/coldgas/?forge=1');   // the forge asked for by name: data saver still fetches none of it
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
+  await ready(page);
+  await page.evaluate(() => window.__coldgas.stage.ready);   // the idle warm-ups are scheduled from here
+  const boot = await page.evaluate(() => ({ tier: window.__coldgas.obs.tier, why: window.__coldgas.obs.tierReason, stage: window.__coldgas.stage.tier }));
+  expect(boot.tier).toBe('low');
+  expect(boot.stage).toBe('low');
+  expect(boot.why).toMatch(/data saver/);
+  // Past every idle warm-up's deadline (the judges 4 s, the forge 5 s, the ads' 6 s): nothing was fetched ahead.
+  await page.waitForTimeout(8000);
+  expect(lazy).toEqual([]);
+  expect(await page.evaluate(() => window.__coldgas.judgesReady())).toBe(false);
+  // On demand: Free Drive's chunk loads when asked for…
+  expect(await page.evaluate(() => window.__coldgas.loadDrive().then((d) => !!d))).toBe(true);
+  // …and the judges' chunk as a run starts, in time for its results.
+  await page.evaluate(() => window.__coldgas.startRun('jump'));
+  await page.waitForFunction(() => window.__coldgas.judgesReady(), null, { timeout: 30_000 });
+  expect(lazy.filter((u) => /\/assets\/theatre-/.test(u))).toHaveLength(1);
+  expect(lazy.filter((u) => /\/forge\/|forged-/.test(u))).toEqual([]);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

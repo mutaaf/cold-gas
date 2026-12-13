@@ -27,7 +27,11 @@ export function deviceKind({ ua = '', maxTouchPoints = 0, coarse = false, screen
 export const isIOS = ({ ua = '', maxTouchPoints = 0 } = {}) => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
 
 // → { tier: 'low' | 'mid' | 'high', reason }
-export function pickDeviceTier({ coarse = false, ua = '', maxTouchPoints = 0, deviceMemory } = {}) {
+// 0084: a device that asked to save data (Data Saver, `navigator.connection.saveData`, the Save-Data hint) starts on the
+// floor, whatever its class: fewer bytes and less battery is what it asked for. ?gfx= still wins (src/obs/ledger.js
+// chooseBoot), and this is the ledger's ceiling, so the device's own history can't step it back up while it asks.
+export function pickDeviceTier({ coarse = false, ua = '', maxTouchPoints = 0, deviceMemory, saveData = false } = {}) {
+  if (saveData === true) return { tier: 'low', reason: 'data saver' };
   const touch = coarse || isIOS({ ua, maxTouchPoints });
   if (!touch) return { tier: 'high', reason: 'fine pointer' };
   if (!isIOS({ ua, maxTouchPoints }) && deviceMemory && deviceMemory <= 2) return { tier: 'low', reason: `touch device with ${deviceMemory} GB` };
@@ -49,6 +53,7 @@ export function pickAA({ tier = 'high', touch = false } = {}) {
 export function readDevice(nav = globalThis.navigator, win = globalThis) {
   return {
     ua: nav?.userAgent || '', maxTouchPoints: nav?.maxTouchPoints || 0, deviceMemory: nav?.deviceMemory,
+    saveData: nav?.connection?.saveData === true,
     coarse: !!win?.matchMedia?.('(pointer: coarse)').matches,
     screenW: win?.screen?.width || 0, screenH: win?.screen?.height || 0, viewW: win?.innerWidth || 0, viewH: win?.innerHeight || 0,
   };
