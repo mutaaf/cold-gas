@@ -6,7 +6,7 @@ priority: P0
 size: M
 lens: tech-health
 created: 2026-12-13
-pr: PRNUM
+pr: 682
 by: operator
 obs: 88e64f6a0a8f@5a0f005
 ---
