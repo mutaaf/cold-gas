@@ -1969,19 +1969,29 @@ function goDaily(course, tier = S.tier) {
   settleBeat();
   afterResults(() => {
     toTitle(); selectCourse(course);
-    if (tier !== S.tier) {
-      const lend = deviceOf(lastDevice()) === 'touch' && touchSet.scheme === 'thumb' && S.tier === 'assist';
-      // The own tier is what is saved (a challenge's borrowed tier never is, 0251); auto: a lend resets no Rookie streak.
-      if (lend) { const own = savedTier(); setTier(tier, { auto: true, persist: false }); S.lentTier = own; } else setTier(tier);
-    }
+    lendOrSet(tier);
     startRun('jump');
   });
+}
+// 0468/0469: a Daily's tier, from the sheet ("Try it on Pro") or the title ("Play today's"): lent to one thumb on a phone flying
+// Assist, saved on the keys and the classic pad. One rule for both doors.
+function lendOrSet(tier) {
+  if (tier === S.tier) return;
+  const lend = deviceOf(lastDevice()) === 'touch' && touchSet.scheme === 'thumb' && S.tier === 'assist';
+  // The own tier is what is saved (a challenge's borrowed tier never is, 0251); auto: a lend resets no Rookie streak.
+  if (lend) { const own = savedTier(); setTier(tier, { auto: true, persist: false }); S.lentTier = own; } else setTier(tier);
 }
 S.lentTier = null;   // 0468: the player's own tier while the sheet's Pro is lent (null: nothing lent)
 // The tier the player saved (a challenge's borrowed one never is): what a lend gives back.
 function savedTier() {
   try { const t = localStorage.getItem('coldgas_tier'); if (TIERS[t]) return t; } catch { /* storage blocked */ }
   return S.tier;
+}
+// 0469: the title's Play today's lends before its run is up; a Jump waiting on the engine that the player retires (More, Free
+// Drive, the Sandbox) never flies, so the lend goes back with it rather than sit on the title.
+function retirePendingStart() {
+  cancelPendingStart();
+  if (S.mode === 'title') giveBackTier();
 }
 function giveBackTier() {
   const own = S.lentTier;
@@ -2107,6 +2117,7 @@ const comeback = createComeback({
   metric: (name, props) => { funnel.emit(name, props); if (S.mode === 'title' || S.mode === 'results') funnel.flush(); }, course: () => stage.course,
   how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { const c = pointerCtx(stage.course, S.tier); S.tip = { text, device: c.device, scheme: c.scheme, tier: c.tier }; },
   daily: (course, tier) => goDaily(course, tier),   // 0467: the sheet's "Try it on Pro"
+  lendTier: (tier) => lendOrSet(tier),   // 0469: the title's "Play today's" lends the day's tier the same way
 });
 S.titleCard = () => comeback.refresh();
 S.titleCardFit = () => comeback.fit();   // 0264: the first-visit Daily is one line, today's is whole
@@ -2450,7 +2461,7 @@ function setMore(open, { refocus = false } = {}) {
   moreBtn.setAttribute('aria-expanded', String(open));
   if (!open && refocus) moreBtn.focus();
 }
-moreBtn.addEventListener('click', () => { cancelPendingStart(); setMore(!moreOpen()); });   // a Jump waiting on the engine is retired (0154)
+moreBtn.addEventListener('click', () => { retirePendingStart(); setMore(!moreOpen()); });   // a Jump waiting on the engine is retired (0154)
 nerdsBtn.addEventListener('click', () => { if (moreOpen()) setMore(false, { refocus: true }); });   // the panel takes the screen
 // Capture, so Escape closes the menu before the game reads it (Escape on results goes Home).
 addEventListener('keydown', (e) => {
@@ -2558,7 +2569,7 @@ const loadDrive = lazyOnce((failed) => lazyChunk(failed, () => import('./drive/i
   });
   return drive;
 }));
-on('[data-drive-open]', () => { cancelPendingStart(); obs.play('drive'); loadDrive().then((d) => d.openPicker()).catch((err) => { console.error(err); ui.cue_('Free Drive couldn’t load', 2000); }); });
+on('[data-drive-open]', () => { retirePendingStart(); obs.play('drive'); loadDrive().then((d) => d.openPicker()).catch((err) => { console.error(err); ui.cue_('Free Drive couldn’t load', 2000); }); });
 
 // --- The Sandbox: build, power-ups, side quests (a lazy chunk, src/build/) ----------------------------
 let sandbox = null;
@@ -2574,7 +2585,7 @@ const loadSandbox = lazyOnce((failed) => lazyChunk(failed, () => import('./build
   });
   return sandbox;
 }));
-on('[data-sandbox-open]', () => { cancelPendingStart(); obs.play('sandbox'); loadSandbox().then((s) => s.start()).catch((err) => { console.error(err); ui.cue_('The Sandbox couldn’t load', 2000); }); });
+on('[data-sandbox-open]', () => { retirePendingStart(); obs.play('sandbox'); loadSandbox().then((s) => s.start()).catch((err) => { console.error(err); ui.cue_('The Sandbox couldn’t load', 2000); }); });
 
 // Deep links: ?play=jump|reveal, ?board=today|all, ?drive=<road>[&tod=dusk], ?drive=endless[&seed=…].
 // One of them wins (AGENTS.md, URL parameters): ?drive= over ?play= over ?board=.

@@ -29,6 +29,7 @@ const TIER = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
  * @param {(id: string) => void} o.selectCourse
  * @param {() => string} o.getTier
  * @param {(t: string) => void} o.setTier
+ * @param {(t: string) => void} [o.lendTier]   0469: a Daily's tier through main's lend rule (one thumb borrows it, the keys save it)
  * @param {() => void} o.jump               a Jump, as the title's own button does it
  * @param {() => void} [o.play]             0251: a Jump at once (Take the challenge: no card in front of it)
  * @param {() => Promise<unknown>} o.ready  physics (and the stage) up
@@ -96,7 +97,9 @@ export function createComeback(o) {
       m.querySelector('[data-daily-play]').addEventListener('click', () => {
         obs.play('daily-start');   // 0136: the funnel's first step, tapped → finished (done | miss)
         o.selectCourse(obj.course);
-        if (obj.tier && o.getTier() === 'assist') o.setTier(obj.tier);
+        // 0469: through main's lend rule, as the sheet's "Try it on Pro" (0468): one thumb on a phone borrows the day's tier,
+        // the keys save it. o.setTier stands in where no lend is passed.
+        if (obj.tier && o.getTier() === 'assist') (o.lendTier || o.setTier)(obj.tier);
         const tip = todayHint(true);
         if (tip) o.tip?.(tip);   // and once more as the run counts down (the card may have stepped aside on a short screen)
         o.jump();

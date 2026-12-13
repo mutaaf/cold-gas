@@ -228,3 +228,103 @@ test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// 0469: the title's own "Play today's" on the Pro day lends Pro to one thumb the way the sheet's "Try it on Pro" does (0468):
+// nothing saved, a wreck offers "Back to Assist", Retry keeps Pro, Home gives the one thumb back. The keys still save the tier.
+test('on a phone, the title’s "Play today’s" lends the day’s Pro and Home gives the one thumb back', async ({ browser }) => {
+  test.setTimeout(360_000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low&play=jump&course=show');
+  await ready(page);
+  const toSheet = (tier, crash = false) => page.evaluate(([tier, crash]) => {
+    const g = window.__coldgas, S = g.S;
+    S.autopilot = g.createAutopilot(g.stage.course);
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    if (tier) S.card.tier = tier;
+    if (crash) { S.card.facts.crashed = true; S.card.verdict = 'Wrecked'; }
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return { course: S.run?.course, tier: S.card?.tier, flyTier: S.flyTier, mode: S.mode };
+  }, [tier, crash]);
+  const started = (course) => page.waitForFunction((c) => window.__coldgas.S.run?.course === c && window.__coldgas.S.mode !== 'results', course, { timeout: 30_000 });
+  const state = () => page.evaluate(() => ({ tier: window.__coldgas.S.tier, flyTier: window.__coldgas.S.flyTier, lent: window.__coldgas.S.lentTier,
+    scheme: document.querySelector('[data-touch]').dataset.scheme, saved: localStorage.getItem('coldgas_tier') }));
+  const home = async () => {
+    await page.locator('.results .top-actions-row [data-home]').tap();
+    const leave = page.locator('[data-leave-go]');   // a landed, board-eligible jump asks "Leave without posting?"
+    await Promise.race([leave.waitFor({ state: 'visible', timeout: 5_000 }).then(() => leave.tap()).catch(() => {}),
+      page.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 5_000 }).catch(() => {})]);
+    await page.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 30_000 });
+  };
+  const lendBack = page.locator('.results [data-lend-back]');
+  await page.waitForFunction(() => !!window.__coldgas.S.run, null, { timeout: 30_000 });
+  expect(await toSheet()).toMatchObject({ course: 'show', tier: 'assist', mode: 'results' });
+  await home();
+  expect(await page.evaluate(() => window.__coldgas.touch.get().scheme)).toBe('thumb');
+  await expect(page.locator('.title [data-assist-state]')).toHaveText('On');
+  const before = (await state()).saved;
+  expect(before).not.toBe('pro');
+  // The title's Daily card: Play today's flies the Wall on a lent Pro, the full pad, nothing saved.
+  await page.locator('.title [data-daily-play]').tap();
+  await started('wall');
+  expect(await state()).toMatchObject({ tier: 'pro', flyTier: 'pro', scheme: 'classic', lent: 'assist', saved: before });
+  // Wrecked on the lent Pro: Retry filled, one quiet "Back to Assist".
+  expect(await toSheet('pro', true)).toMatchObject({ course: 'wall', flyTier: 'pro', mode: 'results' });
+  await expect(lendBack).toBeVisible();
+  await expect(lendBack).toHaveText('Back to Assist');
+  expect(await page.locator('.results .btn.primary:not(.second):visible').count()).toBe(1);
+  // Retry keeps the lent Pro.
+  await page.locator('.results .top-actions-row [data-again]').tap();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
+  expect(await state()).toMatchObject({ tier: 'pro', flyTier: 'pro', scheme: 'classic', lent: 'assist' });
+  expect(await toSheet('pro')).toMatchObject({ course: 'wall', flyTier: 'pro', mode: 'results' });
+  // Home: Assist and the one thumb are back, Pro was never saved, and the plain Jump flies one thumb on Assist.
+  await home();
+  expect(await state()).toMatchObject({ tier: 'assist', lent: null, saved: before });
+  await expect(page.locator('.title [data-assist-state]')).toHaveText('On');
+  await expect(page.locator('.title [data-controls-label]')).toHaveText('One-thumb');
+  await page.screenshot({ path: test.info().outputPath('title-after-lent-daily-390.png') });
+  await page.evaluate(() => window.__coldgas.startRun('jump'));
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
+  expect(await state()).toMatchObject({ tier: 'assist', flyTier: 'assist', scheme: 'thumb' });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+// 0469: on the keys, and on touch with the classic pad, the title's "Play today's" on the Pro day still sets and saves Pro
+// (0467's rule): only one thumb borrows it.
+for (const how of ['keys', 'classic touch']) {
+  test(`on ${how}, the title’s "Play today’s" on the Pro day saves Pro`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const touch = how !== 'keys';
+    const ctx = await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+    await page.route('**/coldgas/api/**', (r) => r.abort());
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/coldgas/?gfx=low');
+    await ready(page);
+    const play = page.locator('.title [data-daily-play]');
+    if (touch) {
+      await page.evaluate(() => window.__coldgas.touch.set('scheme', 'classic'));
+      await play.tap();
+    } else {
+      await page.keyboard.press('Shift');   // the keys are the last device
+      await play.focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForFunction(() => window.__coldgas.S.run?.course === 'wall', null, { timeout: 60_000 });
+    expect(await page.evaluate(() => window.__coldgas.input.device()) === 'touch').toBe(touch);   // the tap counted as touch, the Enter didn't
+    expect(await page.evaluate(() => ({ tier: window.__coldgas.S.tier, lent: window.__coldgas.S.lentTier, saved: localStorage.getItem('coldgas_tier') })))
+      .toEqual({ tier: 'pro', lent: null, saved: 'pro' });
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
