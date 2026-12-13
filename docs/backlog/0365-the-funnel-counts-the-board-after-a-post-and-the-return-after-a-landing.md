@@ -1,8 +1,8 @@
 ---
 id: 0365
 title: The funnel says whether a posted player opens the board and whether a landed player returns the next UTC day
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: engagement
 created: 2026-11-24

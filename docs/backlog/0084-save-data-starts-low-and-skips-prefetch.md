@@ -1,8 +1,8 @@
 ---
 id: 0084
 title: A device that asked to save data starts on the low tier and prefetches nothing
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: platform
 created: 2026-10-23
