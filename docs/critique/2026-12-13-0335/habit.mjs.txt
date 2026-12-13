@@ -1,0 +1,53 @@
+// Critic 2026-12-13 03:35: what a one-thumb phone player's hand does after "Try it on Pro". PHONE 390×844, first visit, Pro day.
+// The Show and the Wall are the reference flight handed back at touchdown (Assist, one-thumb). Then "Try it on Pro" is tapped and the
+// Pro run is flown by a real touch (CDP) in the only gesture this player has learned: hold the big button to climb, let go at the ledge,
+// tap to let go, hold to land. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(2000);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+async function refly() {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot(S.run.course); let n = 0;
+    while (S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done' && n++ < 40000) g.liveStep(1 / 240); S.autopilot = null; });
+  await p.waitForTimeout(400); await p.evaluate(() => window.__coldgas.fastForward());
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 }); await p.waitForTimeout(3000);
+}
+await p.locator('[data-start]').first().tap(); await refly();
+await p.locator('[data-next]').first().tap(); await refly();
+await p.waitForTimeout(3000);
+await p.locator('[data-daily-tier]').tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await p.waitForTimeout(500);
+await p.screenshot({ path: `${OUT}/0-countdown.jpg`, quality: 70 });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { mode: S.mode, phase: r?.phase, prog: r?.t?.progress != null ? +r.t.progress.toFixed(2) : null, y: r ? +r.car.pos.y.toFixed(1) : null, flyTier: S.flyTier,
+  btns: [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).join('|'), cue: (document.querySelector('.cue, [data-cue]')?.innerText || '').trim().slice(0, 80) }; });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const X = 278, Y = 692;   // the centre of the one-thumb button on the last two runs (212,626 132×132); GO sits at 226,640 104×104 now
+const log = [];
+await touch('touchStart', X, Y);
+for (let i = 0; i < 60; i++) { await p.waitForTimeout(250); const s = await st(); log.push(['hold', s]); if (s.phase !== 'drive' && s.phase !== 'ramp') break; if (s.phase === 'ramp' && s.prog >= 0.95) break; }
+await p.screenshot({ path: `${OUT}/1-ledge.jpg`, quality: 70 });
+await touch('touchEnd'); await p.waitForTimeout(700); log.push(['let go', await st()]);
+await touch('touchStart', X, Y); await p.waitForTimeout(90); await touch('touchEnd'); await p.waitForTimeout(500); log.push(['tap', await st()]);
+for (let i = 0; i < 12; i++) { await p.waitForTimeout(250); const s = await st(); log.push(['after tap', s]); if (s.phase === 'air') break; }
+await p.screenshot({ path: `${OUT}/2-after-tap.jpg`, quality: 70 });
+await touch('touchStart', X, Y);
+for (let i = 0; i < 60; i++) { await p.waitForTimeout(250); const s = await st(); log.push(['hold to land', s]); if (s.mode !== 'live' || s.phase === 'landed' || s.phase === 'done') break; }
+await touch('touchEnd');
+await p.screenshot({ path: `${OUT}/3-end.jpg`, quality: 70 });
+for (const l of log) console.log(l[0], JSON.stringify(l[1]));
+await p.evaluate(() => window.__coldgas.fastForward?.()).catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(6000);
+console.log('sheet', JSON.stringify(await p.evaluate(() => ({ card: window.__coldgas.S.card && { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total, tier: window.__coldgas.S.card.tier, crashed: !!window.__coldgas.S.card.facts?.crashed }, text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700) }))));
+await p.screenshot({ path: `${OUT}/4-sheet.jpg`, quality: 75 });
+console.log('errs', JSON.stringify(errs)); await b.close();

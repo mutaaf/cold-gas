@@ -1,0 +1,27 @@
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"HOLD GO TO DRIVE"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"HOLD GO TO DRIVE"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.5,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.7,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"ramp","prog":0.15,"y":2.1,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.25,"y":4.6,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.26,"y":5,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.42,"y":11.5,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.49,"y":14.5,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.66,"y":21.6,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.68,"y":22.1,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.8,"y":25.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.88,"y":26.5,"flyTier":"pro","btns":"RELEASE|BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":1,"y":27.4,"flyTier":"pro","btns":"RELEASE|BRAKE|GO","cue":"LET GO NOW: TAP RELEASE"}
+let go {"mode":"live","phase":"air","prog":1,"y":27.5,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+tap {"mode":"live","phase":"air","prog":1,"y":19.8,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+after tap {"mode":"live","phase":"air","prog":1,"y":15.9,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+hold to land {"mode":"live","phase":"air","prog":1,"y":4.9,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+hold to land {"mode":"live","phase":"landed","prog":1,"y":1.8,"flyTier":"pro","btns":"BRAKE","cue":"ROLL OUT: STICK · LET GO EARLY"}
+sheet {"card":{"verdict":"Wrecked","total":23,"tier":"pro","crashed":true},"text":"TOTAL DESTRUCTION ON THE WALL Wrecked 23.0/ 100 BRONZE 74 SILVER 92 GOLD 96 Bronze at 74 · 51.0 to go NEXT RUN Brake on the way down: hold LIFT at the BRAKE line Retry Share Replay Home MORE What happened · the judges · post"}
+errs []
