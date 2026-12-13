@@ -97,9 +97,8 @@ test('390×844 iPhone Safari: the share words on the second landing, Got it reme
   const box = await x.boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
   const vw = await page.evaluate(() => document.documentElement.clientWidth);
-  const hb = await hint(page).boundingBox();
-  expect(hb.x).toBeGreaterThanOrEqual(0);
-  expect(hb.x + hb.width).toBeLessThanOrEqual(vw + 0.5);
+  // Inside the 16 px gutters once the sheet and the line's rise have settled (mid-motion it can sit a hair off).
+  await expect.poll(async () => { const b = await hint(page).boundingBox(); return b.x >= 16 && b.x + b.width <= vw - 16; }, { timeout: 10_000 }).toBe(true);
   await x.tap();
   await expect(hint(page)).toBeHidden();
   expect(await stored(page)).toBe('dismissed');
