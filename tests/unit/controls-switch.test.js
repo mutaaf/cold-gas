@@ -33,18 +33,29 @@ describe('a tip is shown only on the controls it was worded for (0468)', () => {
 describe('the countdown names the controls when they change (0468)', () => {
   it('one thumb → Pro on the full pad names GO, RELEASE and LIFT, never the pad or the amber dot', () => {
     const line = controlsLine(thumb, classicPro);
-    expect(line).toMatch(/^Pro · the full pad: /);
+    expect(line).toMatch(/^Pro pad: /);
+    expect(line.length).toBeLessThanOrEqual(60);   // it shares the cue's box with the HUD on a 360 px phone
     for (const w of ['GO', 'RELEASE', 'LIFT', 'BRAKE line']) expect(line).toContain(w);
     expect(line).not.toMatch(/amber dot|holding the pad|the pad:? (to|in)/i);
   });
   it('Pro → back to one thumb names the pad', () => {
-    expect(controlsLine(classicPro, thumb)).toMatch(/^One thumb · Assist: hold the pad/);
+    expect(controlsLine(classicPro, thumb)).toMatch(/^One thumb: hold the pad/);
   });
   it('Advanced on the full pad names the down-jet pads', () => {
-    expect(controlsLine(classicPro, { ...classicPro, tier: 'advanced' })).toContain('the four down-jet pads');
+    expect(controlsLine(classicPro, { ...classicPro, tier: 'advanced' })).toContain('the down-jet pads');
   });
   it('the Lineup names LIFT at the line', () => {
     expect(controlsLine(thumb, { ...classicPro, course: 'lineup' })).toContain('LIFT at the line');
+  });
+  it('every line is short: the cue shares its box with the HUD on a 360 px phone', () => {
+    for (const tier of ['assist', 'pro', 'advanced']) for (const course of ['show', 'wall', 'lineup']) {
+      expect(controlsLine(thumb, { ...classicPro, tier, course }).length, `${tier} ${course}`).toBeLessThanOrEqual(64);
+    }
+    for (const course of ['show', 'wall', 'lineup']) expect(controlsLine(classicPro, { ...thumb, course }).length).toBeLessThanOrEqual(64);
+  });
+  it('the compact HUD has no room for it: no line there', () => {
+    expect(controlsLine(thumb, classicPro, { compact: true })).toBe('');
+    expect(controlsLine(classicPro, thumb, { compact: true })).toBe('');
   });
   it('nothing when the controls are the same, on a first run, or off touch (the keys never move)', () => {
     expect(controlsLine(thumb, { ...thumb, course: 'show' })).toBe('');
