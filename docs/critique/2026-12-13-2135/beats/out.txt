@@ -1,0 +1,9 @@
+1-climb {"phase":"ramp","simT":5.3,"pos":[0,11.2,12.8],"vy":4.3,"camDist":39.1,"carBox":"119,374 62x112","carFrac":0.021}
+2-hang {"phase":"ramp","simT":7.6,"pos":[0,20.8,10.8],"vy":3.8,"camDist":38.2,"carBox":"121,317 98x110","carFrac":0.033}
+3-release {"phase":"air","simT":11.1,"pos":[-0.5,24.7,-9],"vy":-7.3,"camDist":33,"carBox":"159,293 126x84","carFrac":0.032}
+4-boost {"phase":"air","simT":12,"pos":[-2.8,15.8,-15.9],"vy":-13.7,"camDist":50.4,"carBox":"156,421 79x24","carFrac":0.006}
+5-over-row {"phase":"air","simT":12.9,"pos":[-4.4,4,-22.3],"vy":-9.6,"camDist":21.2,"carBox":"99,347 196x89","carFrac":0.053}
+6-rollout {"phase":"air","simT":13.8,"pos":[-2.9,1.2,-26.4],"vy":-1.2,"camDist":21.3,"carBox":"96,403 191x72","carFrac":0.042}
+7-touchdown {"phase":"done","simT":15.2,"pos":[-0.8,0.4,-30],"vy":0,"camDist":12.1,"carBox":"70,486 257x78","carFrac":0.061}
+8-stopped {"phase":"done","simT":15.47,"pos":[-0.8,0.4,-30],"vy":0,"camDist":12,"carBox":"72,485 253x77","carFrac":0.059}
+errs []

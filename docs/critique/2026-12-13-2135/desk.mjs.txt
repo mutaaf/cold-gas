@@ -1,0 +1,32 @@
+// Critic 2026-12-13 21:35: desktop 1440×900 keys, a deliberate wreck. The Show on Pro (setTier, not saved past the run? we set it
+// and read it), ↑ held to the ledge, Space to let go, then hands off: no LAND, no boost. Shots: hang, fall, impact, sheet, replay. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.evaluate(() => window.__coldgas.setTier('pro'));
+await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await p.evaluate(() => window.__coldgas.skipCountdown?.());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { phase: r?.phase, prog: r?.t?.progress, y: r ? +r.car.pos.y.toFixed(1) : 0, vy: r ? +r.car.vel.y.toFixed(1) : 0, mode: S.mode, tier: S.flyTier || S.tier, crashed: !!r?.crashed || !!r?.car?.crashed }; });
+await p.keyboard.down('ArrowUp'); const log = [];
+for (let i = 0; i < 600; i++) { await p.waitForTimeout(150); const s = await st(); if (i % 10 === 0) log.push(['up', s]); if (s.phase === 'ramp' && s.prog >= 0.97) break; if (s.phase === 'air') break; }
+await p.screenshot({ path: `${OUT}/1-ledge.jpg`, quality: 70 }); log.push(['ledge', await st()]);
+await p.keyboard.up('ArrowUp'); await p.keyboard.press('Space');
+let shots = 0;
+for (let i = 0; i < 300; i++) { await p.waitForTimeout(150); const s = await st(); log.push(['off', s]);
+  if (s.phase === 'air' && shots === 0) { shots = 1; await p.screenshot({ path: `${OUT}/2-fall.jpg`, quality: 70 }); }
+  if (s.phase !== 'air' && s.phase !== 'ramp' && shots < 2) { shots = 2; await p.screenshot({ path: `${OUT}/3-impact.jpg`, quality: 70 }); await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/3b-impact+0.7.jpg`, quality: 70 }); }
+  if (s.mode !== 'live') break; }
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(5000); await p.screenshot({ path: `${OUT}/4-sheet.jpg`, quality: 75 });
+const R = await p.evaluate(() => { const S = window.__coldgas.S, k = S.card; return { verdict: k?.verdict, total: k?.total, tier: k?.tier, crashed: !!k?.facts?.crashed, wreck: S.wreck ?? k?.wreck ?? null, saved: localStorage.getItem('coldgas_tier'), sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700) }; });
+const rep = p.locator('.results [data-replay]').first(); if (await rep.isVisible().catch(() => false)) { await rep.click(); await p.waitForTimeout(6000); await p.screenshot({ path: `${OUT}/5-replay.jpg`, quality: 70 }); log.push(['replay mode', await p.evaluate(() => window.__coldgas.S.mode)]); }
+for (const l of log.filter((l) => l[0] !== 'off' || l[1].phase !== 'air')) console.log(l[0], JSON.stringify(l[1]));
+console.log('RESULT', JSON.stringify(R)); console.log('errs', JSON.stringify(errs)); await b.close();

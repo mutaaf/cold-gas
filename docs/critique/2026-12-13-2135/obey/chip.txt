@@ -1,0 +1,67 @@
+climb-hold 1.2 {"mode":"live","phase":"drive","simT":0.4,"hft":0,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 4.0 {"mode":"live","phase":"drive","simT":1.4,"hft":0,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 7.3 {"mode":"live","phase":"drive","simT":2.4,"hft":3,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 10.4 {"mode":"live","phase":"ramp","simT":3.4,"hft":11,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 13.4 {"mode":"live","phase":"ramp","simT":4.4,"hft":24,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 16.5 {"mode":"live","phase":"ramp","simT":5.4,"hft":39,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 20.0 {"mode":"live","phase":"ramp","simT":6.4,"hft":55,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 22.8 {"mode":"live","phase":"ramp","simT":7.4,"hft":70,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 25.9 {"mode":"live","phase":"ramp","simT":8.4,"hft":80,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+climb-hold 29.0 {"mode":"live","phase":"ramp","simT":9.4,"hft":85,"upY":0,"autoLand":0,"pad":"HOLDING CLIMB","padStage":"climb","chip":""}
+lifted 32.6 {"mode":"live","phase":"ramp","simT":10.7,"hft":87,"upY":0,"autoLand":0,"pad":"TAP LET GO","padStage":"ledge","chip":""}
+tapped 34.3 {"mode":"live","phase":"ramp","simT":11.3,"hft":87,"upY":0,"autoLand":0,"pad":"LETTING GO","padStage":"going","chip":""}
+air-off 34.6 {"mode":"live","phase":"ramp","simT":11.4,"hft":87,"upY":0,"autoLand":0,"pad":"LETTING GO","padStage":"going","chip":""}
+air-off 34.8 {"mode":"live","phase":"ramp","simT":11.5,"hft":88,"upY":0,"autoLand":0,"pad":"LETTING GO","padStage":"going","chip":""}
+air-off 35.0 {"mode":"live","phase":"ramp","simT":11.6,"hft":88,"upY":0,"autoLand":0,"pad":"LETTING GO","padStage":"going","chip":""}
+air-off 35.3 {"mode":"live","phase":"ramp","simT":11.7,"hft":88,"upY":0,"autoLand":0,"pad":"HOLD LAND","padStage":"fly","chip":""}
+air-off 35.6 {"mode":"live","phase":"ramp","simT":11.8,"hft":88,"upY":0,"autoLand":0,"pad":"HOLD LAND","padStage":"fly","chip":""}
+air-off 35.8 {"mode":"live","phase":"air","simT":11.9,"hft":88,"upY":0,"autoLand":0,"pad":"HOLD LAND","padStage":"fly","chip":""}
+PRESS 36.3 {"mode":"live","phase":"air","simT":11.9,"hft":88,"upY":0,"autoLand":0,"pad":"HOLD LAND","padStage":"fly","chip":""}
+air-held 36.7 {"mode":"live","phase":"air","simT":12.3,"hft":82,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 37.0 {"mode":"live","phase":"air","simT":12.4,"hft":79,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 37.2 {"mode":"live","phase":"air","simT":12.5,"hft":76,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 37.4 {"mode":"live","phase":"air","simT":12.6,"hft":73,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 38.0 {"mode":"live","phase":"air","simT":12.7,"hft":69,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 38.2 {"mode":"live","phase":"air","simT":12.8,"hft":65,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 38.5 {"mode":"live","phase":"air","simT":12.9,"hft":61,"upY":0,"autoLand":0,"pad":"SLIDE AIM","padStage":"fly","chip":""}
+air-held 38.7 {"mode":"live","phase":"air","simT":13,"hft":57,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 39.0 {"mode":"live","phase":"air","simT":13.1,"hft":52,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 39.2 {"mode":"live","phase":"air","simT":13.2,"hft":48,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 39.5 {"mode":"live","phase":"air","simT":13.3,"hft":43,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 39.8 {"mode":"live","phase":"air","simT":13.4,"hft":38,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 40.1 {"mode":"live","phase":"air","simT":13.5,"hft":33,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 40.4 {"mode":"live","phase":"air","simT":13.6,"hft":30,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 40.8 {"mode":"live","phase":"air","simT":13.7,"hft":26,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 41.2 {"mode":"live","phase":"air","simT":13.8,"hft":23,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 41.7 {"mode":"live","phase":"air","simT":13.9,"hft":21,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 42.0 {"mode":"live","phase":"air","simT":14,"hft":19,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 42.3 {"mode":"live","phase":"air","simT":14.1,"hft":18,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 42.6 {"mode":"live","phase":"air","simT":14.2,"hft":18,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 42.9 {"mode":"live","phase":"air","simT":14.3,"hft":17,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 43.2 {"mode":"live","phase":"air","simT":14.4,"hft":17,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 43.6 {"mode":"live","phase":"air","simT":14.5,"hft":17,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 43.9 {"mode":"live","phase":"air","simT":14.6,"hft":17,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 44.3 {"mode":"live","phase":"air","simT":14.7,"hft":16,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 44.6 {"mode":"live","phase":"air","simT":14.8,"hft":15,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 45.0 {"mode":"live","phase":"air","simT":14.9,"hft":15,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 45.4 {"mode":"live","phase":"air","simT":15,"hft":13,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 45.8 {"mode":"live","phase":"air","simT":15.1,"hft":12,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 46.0 {"mode":"live","phase":"air","simT":15.2,"hft":11,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 46.4 {"mode":"live","phase":"air","simT":15.3,"hft":10,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 46.8 {"mode":"live","phase":"air","simT":15.4,"hft":8,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 47.1 {"mode":"live","phase":"air","simT":15.5,"hft":7,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 47.5 {"mode":"live","phase":"air","simT":15.6,"hft":6,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 47.8 {"mode":"live","phase":"air","simT":15.7,"hft":5,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 48.2 {"mode":"live","phase":"air","simT":15.8,"hft":4,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 48.5 {"mode":"live","phase":"air","simT":15.9,"hft":4,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 48.8 {"mode":"live","phase":"air","simT":16,"hft":3,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 49.2 {"mode":"live","phase":"air","simT":16.1,"hft":3,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 49.6 {"mode":"live","phase":"air","simT":16.2,"hft":3,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 50.0 {"mode":"live","phase":"air","simT":16.3,"hft":2,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 50.3 {"mode":"live","phase":"air","simT":16.4,"hft":2,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 50.7 {"mode":"live","phase":"air","simT":16.5,"hft":1,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 51.1 {"mode":"live","phase":"air","simT":16.6,"hft":1,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 51.4 {"mode":"live","phase":"air","simT":16.7,"hft":0,"upY":0,"autoLand":0,"pad":"","padStage":"fly","chip":""}
+air-held 51.7 {"mode":"live","phase":"landed","simT":16.8,"hft":0,"upY":0,"autoLand":0,"pad":"STOPPING","padStage":"landed","chip":""}
+RESULT chip {"verdict":"Stuck it","total":86.7,"crashed":false,"sink":1.2230377435623565,"tKeys":"minClearance=1.41 sink=1.22","sheet":"THE SHOW · OVER THE ROW Stuck it 86.7/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 3.3 to go Today’s Daily on The Show: skim the roofs under 6.6 ft, land within 6.6 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 86.7 Share Replay Home MORE What happened · the judges · post"}
+errs []
