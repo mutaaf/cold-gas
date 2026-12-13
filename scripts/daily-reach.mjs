@@ -4,7 +4,7 @@
 //
 //   node scripts/daily-reach.mjs [n=150] [--seed=12345]
 import { initPhysics } from '../src/sim/engine.js';
-import { reach, POPULATION, HAND } from './lib/daily-reach.mjs';
+import { reach, POPULATION, HAND, TOUCH_PRO, touchProReach } from './lib/daily-reach.mjs';
 import { OBJECTIVES, goalOf } from '../src/daily.js';
 await initPhysics();
 const args = process.argv.slice(2);
@@ -21,5 +21,8 @@ for (const r of reach({ n, seed })) {
   const call = r.called === undefined ? '' : `  (slid up on the run-up for two turns: ${r.called}/${r.n})`;
   console.log(`${r.share < floorOf(r) ? '✗' : '✓'} ${(r.id + (r.form ? '·hand' : '')).padEnd(18)} ${r.course.padEnd(7)} ${r.population.padEnd(6)} ${String(r.met).padStart(4)}/${r.n} ${String(Math.round(r.share * 100)).padStart(3)} %  ${goal}${call}`);
 }
+// 0468: Pro on the touch pad, met cold from the sheet's "Try it on Pro" (measured, not held to the floor: no day is tuned for it).
+console.log(`  touchPro ${TOUCH_PRO}`);
+for (const r of touchProReach({ n, seed })) console.log(`· ${r.id.padEnd(18)} ${r.course.padEnd(7)} touchPro ${String(r.met).padStart(4)}/${r.n} ${String(Math.round(r.share * 100)).padStart(3)} %`);
 console.log(low ? `${low} objective(s) under the floor` : 'every objective at or over the floor');
 process.exitCode = low ? 1 : 0;

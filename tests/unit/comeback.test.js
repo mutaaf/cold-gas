@@ -506,7 +506,7 @@ describe('the Pro day missed on Assist', () => {
     globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
     try {
       const cb = createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => cur, setTier: (t) => { calls.push(['tier', t]); cur = t; },
-        jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => PRO_DAY, ...(daily ? { daily: (c) => calls.push(['daily', c, cur]) } : {}) });
+        jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => PRO_DAY, ...(daily ? { daily: (c, t) => calls.push(['daily', c, t]) } : {}) });   // 0468: the tier rides with the start (main lends it to one thumb)
       cb.results({ inputLog: ref.log, course: 'wall' }, card);
     } finally { globalThis.localStorage = ls; }
     return { text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html, tap: () => handlers.click?.({ currentTarget: btn }), calls };
@@ -523,12 +523,12 @@ describe('the Pro day missed on Assist', () => {
     expect(s.html.match(/<button/g)).toHaveLength(1);
     expect(s.html).toMatch(/class="btn link xr-tier"/);   // a link, never a second filled button
     s.tap();
-    expect(s.calls).toEqual([['tier', 'pro'], ['daily', 'wall', 'pro']]);
+    expect(s.calls).toEqual([['daily', 'wall', 'pro']]);
   });
   it('a double tap starts it once', () => {
     const s = sheet(wall());
     s.tap(); s.tap();
-    expect(s.calls).toEqual([['tier', 'pro'], ['daily', 'wall', 'pro']]);
+    expect(s.calls).toEqual([['daily', 'wall', 'pro']]);
   });
   it('a player already on Advanced keeps it', () => {
     const s = sheet(wall(), { tier: 'advanced' });

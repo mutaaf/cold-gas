@@ -1,12 +1,12 @@
 ---
 id: 0468
 title: On a phone, "Try it on Pro" never drops a one-thumb player onto the full pad cold
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-13
-pr:
+pr: 674
 by: critic
 ---
 
@@ -59,21 +59,21 @@ button offers a phone player.
   `scripts/lib/daily-reach.mjs`.
 
 ## Acceptance criteria
-- [ ] 390×844 touch, first visit, on a `pro-wall` day (clock stubbed): Show → Next jump → Wall (Assist) → tap "Try it on
+- [x] 390×844 touch, first visit, on a `pro-wall` day (clock stubbed): Show → Next jump → Wall (Assist) → tap "Try it on
   Pro". The countdown cue names GO and RELEASE (the pad on screen), and the strings "slide onto the amber dot" / "holding
   the pad" are never shown during that run. Shown by e2e and a screenshot.
-- [ ] Unit: a tip worded for `scheme: thumb` is never shown at the start of a `classic` run, or of one on a different
+- [x] Unit: a tip worded for `scheme: thumb` is never shown at the start of a `classic` run, or of one on a different
   tier (pointer context compared at the start).
-- [ ] Phone: after a Pro run started from the button (landed or wrecked), Home shows the title with "ASSIST On" and
+- [x] Phone: after a Pro run started from the button (landed or wrecked), Home shows the title with "ASSIST On" and
   "CONTROLS One-thumb", and `localStorage.coldgas_tier` is still the player's own tier (`assist`). Retry from the Pro sheet
   still flies Pro.
-- [ ] Phone: a wrecked Pro run started from the button shows one quiet "Back to Assist" (or similar) link. Tapping it
+- [x] Phone: a wrecked Pro run started from the button shows one quiet "Back to Assist" (or similar) link. Tapping it
   starts a one-thumb Assist run on the same course. The sheet still has exactly one filled button.
-- [ ] 1280×720 keys: unchanged from 0467. Enter on the focused button flies Pro, and the keyboard player's tier choice
+- [x] 1280×720 keys: unchanged from 0467. Enter on the focused button flies Pro, and the keyboard player's tier choice
   follows 0467's rule (the keys need no scheme switch). The tier persistence on keys is the Builder's call; say it in the PR.
-- [ ] `node scripts/daily-reach.mjs` prints a touch-Pro row for `pro-wall` (n ≥ 150), or the PR explains why not. The
+- [x] `node scripts/daily-reach.mjs` prints a touch-Pro row for `pro-wall` (n ≥ 150), or the PR explains why not. The
   number goes in the PR body.
-- [ ] Determinism, 32/32 naive landings and the vectors are unchanged. This is UI only.
+- [x] Determinism, 32/32 naive landings and the vectors are unchanged. This is UI only.
 
 ## Test plan
 - **Unit:** the tip-context check (a thumb-worded tip is dropped on a classic or Pro start), and the button's tier not

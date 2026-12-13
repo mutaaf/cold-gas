@@ -45,6 +45,16 @@ export const POPULATION = {
   keys: 'keys, Assist, the Lineup by hand: ↑ to their own speed (a seventh hold it to the line), Space at the line, ← or → by the roll-out cue, Shift by its cue (0218)',
   pro: 'keys, Pro, 1.0 cues (scripts/human-show.mjs pro --cues=new), on the course the objective names',
 };
+// 0468: measured beside the table, never a Daily's own population (nobody tuned a day for it): the Pro players on the classic
+// touch pad, as a one-thumb phone reaches Pro from the sheet's "Try it on Pro" (flyPro's `touch`).
+export const TOUCH_PRO = 'touch, Pro, classic pad met cold from the sheet: the pro players plus a search per air decision (0.15–0.45 s) and a swiped stick (0468)';
+// → [{ id, course, population: 'touchPro', n, met, share }] for every Pro objective.
+export function touchProReach({ n = 150, seed = 12345, objectives = OBJECTIVES } = {}) {
+  return objectives.filter((o) => o.tier === 'pro').map((o) => {
+    const list = cards('touchPro', o.course, n, seed), met = list.filter((c) => evaluate(o, c, o.course)?.ok).length;
+    return { id: o.id, course: o.course, population: 'touchPro', n, met, share: met / n };
+  });
+}
 // Which population flies an objective: Pro objectives the Pro players; every course on Assist one thumb (0181: the Lineup
 // too, as a phone flies it).
 export const populationOf = (o) => (o.tier === 'pro' ? 'pro' : 'thumb');
@@ -246,11 +256,17 @@ export function flyKeysLineup(r) {
 }
 
 // One Pro player on the Show or the Wall (scripts/human-show.mjs, `pro --cues=new`; the BOOST cue is the Show's only).
-export function flyPro(course, r) {
+// 0468 `touch`: the same player on the classic touch pad, as a one-thumb phone first meets it from the sheet's "Try it on Pro":
+// RELEASE, LIFT and BOOST appear only once the car is on the ledge, so every decision from the release on also costs a
+// search for a button never seen (0.15–0.45 s, scripts/human-phone.mjs's "a layout that changes under you costs a search"),
+// and the stick's roll is a thumb's swipe to full (no key's ramp). The extra draw comes after the keys' draws, so `pro` is unchanged.
+export function flyPro(course, r, { touch = false } = {}) {
   const P = { lag: 0.18 + r() * 0.25, climb: r.pick([3, 4, 5, 6, 8, 'hold']), hangWait: r.pick([0.2, 0.8, 2]), spaceHold: r.pick([0.1, 0.2, 0.5]),
     // `roll` is drawn and not read (Pro rolls by the cue): kept so the draws match human-show.mjs's order.
     boost: r.pick(['cue', 'cue', 0.2, 0.5, 1.0]), roll: r.pick(['none', 'left', 'right', 'left']), steer: r.pick(['none', 'marker']),
     landAt: r.pick(['hud', 'hud', 'hud', 'hud', 8]) };
+  const groundT = Math.round(P.lag * 240);   // the climb is GO, the button the thumb already holds: no search
+  if (touch) P.lag += 0.15 + r() * 0.3;
   const run = createRun(course), lagT = Math.round(P.lag * 240);
   let released = false, relT = -1, ledgeT = -1, boostOn = false, cueOffT = -1, rollOn = false, rollDone = false, rollUprightT = -1;
   let burning = false, landing = false, landSeen = -1, keyAx = 0, wHeld = false, wChange = 0, liftHeld = false, liftChange = 0;
@@ -263,12 +279,12 @@ export function flyPro(course, r) {
     if (run.phase === 'drive' || (run.phase === 'ramp' && !released)) {
       inp.steer = Math.max(-1, Math.min(1, c.pos.x * 0.25));
       const w = P.climb === 'hold' ? true : v < (run.phase === 'drive' ? 5.5 : P.climb);
-      if (w !== wHeld && t - wChange > lagT) { wHeld = w; wChange = t; }
+      if (w !== wHeld && t - wChange > groundT) { wHeld = w; wChange = t; }
       inp.throttle = wHeld ? 1 : 0;
       inp.fan = run.phase === 'ramp' || c.pos.z > -16 ? 1 : 0;
       if (run.phase === 'ramp' && wallProgress(c.pos) >= 0.97) {
         if (ledgeT < 0) ledgeT = t;
-        if (t - ledgeT > (P.hangWait + P.lag) * 240) { released = true; relT = t; }
+        if (t - ledgeT > (P.hangWait + P.lag) * 240) { released = true; relT = t; }   // (touch: RELEASE found on the ledge)
         else { inp.throttle = 0; inp.brake = 1; }
       }
     } else if (run.phase === 'ramp' || run.phase === 'air') {
@@ -311,7 +327,7 @@ export function flyPro(course, r) {
         if (Math.abs(side) > 2.5 && tap && !rollOn) axTarget = side > 0 ? 0.4 : -0.4;
       }
     } else inp.brake = 1;
-    const rate = Math.abs(axTarget) > Math.abs(keyAx) && Math.sign(axTarget) !== -Math.sign(keyAx) ? 4 / 240 : 8 / 240;
+    const rate = touch ? 1 : Math.abs(axTarget) > Math.abs(keyAx) && Math.sign(axTarget) !== -Math.sign(keyAx) ? 4 / 240 : 8 / 240;
     keyAx += Math.max(-rate, Math.min(rate, axTarget - keyAx));
     if (run.phase === 'air') inp.roll = keyAx;
     stepRun(run, inp);
@@ -319,7 +335,7 @@ export function flyPro(course, r) {
   return run;
 }
 
-const FLY = { thumb: flyThumb, touch: flyTouch, pro: flyPro, keys: (course, r) => flyKeysLineup(r) };
+const FLY = { thumb: flyThumb, touch: flyTouch, pro: flyPro, keys: (course, r) => flyKeysLineup(r), touchPro: (course, r) => flyPro(course, r, { touch: true }) };
 // 0218: how each hand population flies, in src/pointer.js's ctx (formOf picks the objective's form from it).
 export const HAND = { keys: { device: 'key', scheme: 'classic', tier: 'assist' }, touch: { device: 'touch', scheme: 'classic', tier: 'assist' } };
 // scoreRun's cards for `n` players of a population on a course (each population and course starts from `seed`).

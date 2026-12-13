@@ -3,7 +3,7 @@
 // population (n 40, seed 12345) flies every objective's course; each objective must be met by at least 30 % of it.
 // scripts/daily-reach.mjs prints the full table (n 150).
 import { describe, it, expect, beforeAll } from 'vitest';
-import { reach, populationOf, HAND, cards } from '../../scripts/lib/daily-reach.mjs';
+import { reach, populationOf, HAND, cards, touchProReach } from '../../scripts/lib/daily-reach.mjs';
 import { OBJECTIVES, evaluate, goalOf, missLine } from '../../src/daily.js';
 
 const FLOOR = 0.3;
@@ -79,4 +79,18 @@ describe('the Daily agrees with the sheet\'s verdict (0453)', () => {
     expect(praised).toBeGreaterThan(0);
     expect(contradicted).toEqual([]);
   });
+});
+
+// 0468: Pro on the touch pad, as a one-thumb phone meets it from the sheet's "Try it on Pro": measured beside the table
+// (scripts/daily-reach.mjs prints it; n 150: 48/150, 32 %, against the keys' 65/150). Measured, not held to a floor.
+describe('Pro on the touch pad is measured (0468)', () => {
+  it('every Pro objective has a touch-Pro row', () => {
+    const touch = touchProReach({ n: 20, seed: 12345 });
+    expect(touch.map((r) => r.id)).toEqual(OBJECTIVES.filter((o) => o.tier === 'pro').map((o) => o.id));
+    for (const r of touch) {
+      expect(r).toMatchObject({ population: 'touchPro', n: 20 });
+      expect(r.met).toBeGreaterThanOrEqual(0);
+      expect(r.met).toBeLessThanOrEqual(20);
+    }
+  }, 120_000);
 });

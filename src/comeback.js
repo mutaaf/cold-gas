@@ -40,7 +40,7 @@ const TIER = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
  * @param {() => number} [o.now]
  * @param {(name: string, props: object) => void} [o.metric]   0245: the funnel's challenge_open / challenge_play
  * @param {() => string} [o.course]          the course on the stage (a link that can't be read names none)
- * @param {(course: string) => void} [o.daily]   0467: from the results, a Jump on today's Daily's course at once (the tier set first)
+ * @param {(course: string, tier: string) => void} [o.daily]   0467: from the results, a Jump on today's Daily's course at once, on that tier (0468: lent to one thumb)
  */
 export function createComeback(o) {
   const now = o.now || (() => Date.now());
@@ -322,8 +322,7 @@ export function createComeback(o) {
       // The player's own tier, not a challenge's borrowed one (0251: never saved); Advanced is kept, Assist steps up to the day's.
       const own = ch?.prevTier ?? o.getTier(), want = obj.tier && own === 'assist' ? obj.tier : own;
       if (ch?.prevTier) ch.prevTier = null;   // given back here, so Not now / Done has nothing to restore over it
-      if (want !== o.getTier()) o.setTier(want);
-      o.daily(obj.course);
+      o.daily(obj.course, want);   // the tier is set as the sheet goes (0468: lent, not saved, to a one-thumb phone)
     }, { once: true });
     m.querySelector('[data-vs-send]')?.addEventListener('click', () => {
       // 0251: the recipient's run as the new challenge, with the dare: "Beat 84.5 on The Show · 360".
