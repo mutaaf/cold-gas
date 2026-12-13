@@ -148,10 +148,11 @@ function createObs() {
   }
 
   // Boot: pick the tier from this device's past sessions (or the URL, or the device class).
-  o.boot = ({ forced = null, deviceTier = 'high' } = {}) => {
+  o.boot = ({ forced = null, deviceTier = 'high', deviceReason = '' } = {}) => {
     o.ledger = loadLedger(storage);
-    const pick = chooseBoot({ sessions: o.ledger.sessions, deviceTier, forced: TIER_IDS.includes(forced) ? forced : null });
+    const pick = chooseBoot({ sessions: o.ledger.sessions, deviceTier, deviceReason, forced: TIER_IDS.includes(forced) ? forced : null });
     o.tier = pick.tier; o.tierReason = pick.reason; o.tierFrom = pick.from; o.scale = pick.scale;
+    o.saver = deviceReason === 'data saver';   // 0084: this session's tier is the player's ask (src/obs/ledger.js chooseBoot)
     return pick;
   };
 
@@ -162,6 +163,7 @@ function createObs() {
     o.ledger ??= loadLedger(storage);
     o.governor = createGovernor({ level: o.scale });
     o.session = { t: Date.now(), build: o.build, tier: o.tier, scale: o.scale, dc, frames: 0, p50: 0, p95: 0, p99: 0, hitches: 0, crashes: {}, errors: 0, ctxLost: 0, ended: false };
+    if (o.saver) o.session.saver = true;
     // The previous session never said goodbye while on screen: count it (a crashed renderer, an out-of-memory kill).
     // A tab the phone dropped from the background never gets pagehide; it went hidden first, so it isn't one (0183).
     const prev = o.ledger.sessions[o.ledger.sessions.length - 1];

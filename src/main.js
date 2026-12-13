@@ -90,7 +90,8 @@ const coarse = device.coarse;
 // tablets start 'high'; only a phone reporting ≤ 2 GB starts 'low'. ?gfx= overrides.
 // [obs] …then this device's own history (src/obs/ledger.js) moves it: down after a bad session, back up
 // after several smooth ones. The reason shows in For nerds → Health.
-let tier = obs.boot({ forced: params.get('gfx'), deviceTier: pickDeviceTier(device).tier }).tier;   // one down if the context needed a second ask (0179)
+const devicePick = pickDeviceTier(device);   // data saver starts 'low' too (0084)
+let tier = obs.boot({ forced: params.get('gfx'), deviceTier: devicePick.tier, deviceReason: devicePick.reason }).tier;   // one down if the context needed a second ask (0179)
 obs.init({ deviceClass: deviceClass(navigator, coarse, deviceKind(device)) });
 // Audio is a breaker-guarded subsystem: if it throws, the game goes quiet instead of stopping.
 const splashSound = guard('audio', splash0), setSurfaces = guard('audio', setSurfaces0);
@@ -944,20 +945,23 @@ function judgesMod() {
   return judgesChunk;
 }
 // Once: a warm fetch that failed is left to the results (one failed import, one report, 0040).
-function warmJudges() {
+// idle: the title's warm-up, skipped on a data-saver connection (0084): the chunk is then asked for as a run starts.
+function warmJudges(idle = false) {
+  if (idle === true && device.saveData) return;
   if (judgesWarmed) return;
   judgesWarmed = true;
   judgesMod().catch((err) => obs.lazyFailed(err));   // on the title the heal checks for a new build
 }
 // After the title is wired, at idle priority: never on the first load's critical path.
 Promise.all([stage.ready, physicsLoad]).then(() => {
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(warmJudges, { timeout: 4000 }); else setTimeout(warmJudges, 500);
+  const idleWarm = () => warmJudges(true);
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(idleWarm, { timeout: 4000 }); else setTimeout(idleWarm, 500);
   // Marquee (src/ads.js): the loader after the title is up, at idle priority, and only on the title or the results
   // (0117: a quick Jump or ?play=jump waits for the next one); the title's banner only while the title shows.
   // Armed only once the game's own late loads (the backdrop's chunk, the judges' chunk) have settled, so the loader and
   // the title's ad frame never compete with them. (0122: the frame is removed the moment the title goes, src/ads.js.)
   const startAds = () => {
-    warmJudges();
+    warmJudges(true);
     // (A load that hangs on a bad link must not keep the ads off for the session: 20 s at most.)
     Promise.race([Promise.allSettled([stage.backdrop, judgesChunk]), new Promise((r) => setTimeout(r, 20_000))]).then(() => { ads.onConfig(() => syncReroll()); ads.arm(document.querySelector('[data-screen="title"]')); });
   };
@@ -966,7 +970,7 @@ Promise.all([stage.ready, physicsLoad]).then(() => {
   // after the title is up and idle, never on a data-saver connection. Until they land (or if they fail) the procedural
   // models stay; nothing waits on them.
   const startForge = () => {
-    if (!forgeOn || navigator.connection?.saveData) return;
+    if (!forgeOn || device.saveData) return;
     import('./render/forged.js').then((m) => m.loadForged()).then((reg) => stage.warmForged?.(reg.ids)).then(prepareForged).then(() => { forgedPending = true; if (forgeAsked) swapForged(); }, () => {
       // Cosmetic: a failed fetch keeps the procedural models and is not a lazy-chunk failure (no heal, no reload, 0057).
     });

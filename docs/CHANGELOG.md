@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-13 · #0084 · (#679) A phone (or any device) with Data Saver on now starts on the light graphics setting and no longer fetches the judges' screen in the background while the title sits: it loads as your run starts instead, so the first load costs less data and battery. Choosing a look with ?gfx= still wins, and For nerds → Health says why ("data saver").
 2026-12-13 · #0468 · (#674) On a phone, Try it on Pro now tells you the new controls as it counts down ("Pro pad: hold GO · tap RELEASE · hold LIFT at the BRAKE line") instead of an old one-thumb tip. Pro lasts for that Daily only: Retry keeps it, Home gives you your one thumb back, and a wreck on Pro offers a quiet Back to Assist.
 2026-12-13 · #0171 · (#672) After your second landing, the results offer to put COLD GAS on your home screen, once: an Install button where your browser supports it, or "Share → Add to Home Screen" on an iPhone. Tap Not now (or Got it) and it never asks again; already installed, you never see it.
 2026-12-12 · #0467 · (#670) On a Pro day, if you land the Wall on Assist, the results no longer tell you to "try again" (Retry keeps Assist, so it could never count). They name the goal and give you one quiet button, Try it on Pro, which flies the Wall again on Pro.
