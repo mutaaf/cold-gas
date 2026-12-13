@@ -14,18 +14,18 @@ async function boot(page, { landings = 0, prompt = false } = {}) {
   await page.addInitScript((n) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('coldgas_landings', String(n)); sessionStorage.setItem('seeded', '1'); } }, landings);
   await page.goto('/coldgas/?gfx=low');
   await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
-  await page.evaluate((prompt) => {
-    window.__coldgas.stage.render = () => {};
-    window.__prompted = 0;
-    if (prompt) {   // what Chromium hands a page it finds installable
-      const e = new Event('beforeinstallprompt', { cancelable: true });
-      e.prompt = () => { window.__prompted++; return Promise.resolve(); };
-      e.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' });
-      dispatchEvent(e);
-    }
-  }, prompt);
+  await page.evaluate(() => { window.__coldgas.stage.render = () => {}; window.__prompted = 0; });
+  if (prompt) await offer(page);
   return errors;
 }
+// What Chromium hands a page it finds installable (each prompt can be used once, so a fresh one per check).
+const offer = (page) => page.evaluate(() => {
+  const e = new Event('beforeinstallprompt', { cancelable: true });
+  e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; return Promise.resolve(); };
+  e.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' });
+  dispatchEvent(e);
+});
+const stored = (page) => page.evaluate(() => localStorage.getItem('coldgas_install_hint'));
 const fly = (page, { crash = false } = {}) => page.evaluate(({ crash }) => {
   const g = window.__coldgas, S = g.S;
   S.holdLive = true;
@@ -59,23 +59,26 @@ test('1280×720 keyboard: no line after one landing or a wreck; Install on the s
   await expect(go).toBeVisible();
   const box = await go.boundingBox();
   expect(box.height).toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => localStorage.getItem('coldgas_install_hint'))).toBe('shown');
-  expect(await plays(page)).toEqual({ shown: 1, tap: 0 });
+  await expect.poll(() => stored(page)).toBe('shown');   // seen once it has been on screen through its dwell
+  await expect.poll(() => plays(page)).toEqual({ shown: 1, tap: 0 });
 
   await go.focus();   // the keyboard path
   await page.keyboard.press('Enter');
   await expect(hint(page)).toBeHidden();
+  await expect(page.locator('.results [data-next]')).toBeFocused();   // focus goes to the sheet's first action, not <body>
   expect(await page.evaluate(() => window.__prompted)).toBe(1);
   expect(await plays(page)).toEqual({ shown: 1, tap: 1 });
 
+  await offer(page);   // installable again: only the remembered flag keeps it away
   expect((await fly(page)).landed).toBe(true);   // a third: nothing
   await expect(hint(page)).toBeHidden();
   expect(await plays(page)).toEqual({ shown: 1, tap: 1 });
 
-  // A reload with the flag kept: still nothing.
+  // A reload with the flag kept and a fresh prompt: still nothing.
   await page.reload();
   await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
   await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
+  await offer(page);
   expect((await fly(page)).landed).toBe(true);
   await expect(hint(page)).toBeHidden();
   expect(errors).toEqual([]);
@@ -99,7 +102,7 @@ test('390×844 iPhone Safari: the share words on the second landing, Got it reme
   expect(hb.x + hb.width).toBeLessThanOrEqual(vw + 0.5);
   await x.tap();
   await expect(hint(page)).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('coldgas_install_hint'))).toBe('dismissed');
+  expect(await stored(page)).toBe('dismissed');
   expect(errors).toEqual([]);
   await ctx.close();
 

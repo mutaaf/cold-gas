@@ -61,6 +61,7 @@ function fakeStore(init = {}) {
   const m = { ...init };
   return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m };
 }
+const NOW = (f) => f();   // the dwell passes at once (its own test below defers it)
 const promptEvent = (outcome = 'accepted') => {
   const e = { prevented: false, prompted: 0, preventDefault() { this.prevented = true; }, prompt() { this.prompted++; return Promise.resolve(); }, userChoice: Promise.resolve({ outcome }) };
   return e;
@@ -69,7 +70,7 @@ const promptEvent = (outcome = 'accepted') => {
 describe('createInstallHint', () => {
   it('captures the prompt, shows once on the second landing, remembers it, and counts shown + tap', async () => {
     const el = fakeEl(), win = fakeWin(), store = fakeStore(), plays = [];
-    const hint = createInstallHint({ el, win, store, play: (n) => plays.push(n) });
+    const hint = createInstallHint({ wait: NOW, el, win, store, play: (n) => plays.push(n) });
     const e = promptEvent();
     win.fire('beforeinstallprompt', e);
     expect(e.prevented).toBe(true);   // no mini-infobar on load: offered after value
@@ -96,19 +97,19 @@ describe('createInstallHint', () => {
 
   it('shown once is never drawn again, in this page or the next', () => {
     const store = fakeStore(), win = fakeWin();
-    const a = createInstallHint({ el: fakeEl(), win, store });
+    const a = createInstallHint({ wait: NOW, el: fakeEl(), win, store });
     win.fire('beforeinstallprompt', promptEvent());
     expect(a.sync({ landed: true, landings: 2 })).toBe('install');
     expect(a.sync({ landed: true, landings: 3 })).toBe(null);
     const win2 = fakeWin();
-    const b = createInstallHint({ el: fakeEl(), win: win2, store });
+    const b = createInstallHint({ wait: NOW, el: fakeEl(), win: win2, store });
     win2.fire('beforeinstallprompt', promptEvent());
     expect(b.sync({ landed: true, landings: 4 })).toBe(null);
   });
 
   it('Not now remembers dismissed; iOS Safari gets the share words and no button', () => {
     const el = fakeEl(), store = fakeStore();
-    const hint = createInstallHint({ el, win: fakeWin({ ua: IPHONE }), store });
+    const hint = createInstallHint({ wait: NOW, el, win: fakeWin({ ua: IPHONE }), store });
     expect(hint.sync({ landed: true, landings: 2 })).toBe('ios');
     expect(el.kids['data-install-text'].textContent).toBe('Share → Add to Home Screen');
     expect(el.kids['data-install-go'].hidden).toBe(true);
@@ -118,13 +119,39 @@ describe('createInstallHint', () => {
   });
 
   it('standalone sees nothing; a desktop browser with no prompt sees nothing', () => {
-    expect(createInstallHint({ el: fakeEl(), win: fakeWin({ ua: IPHONE, standalone: true }), store: fakeStore() }).sync({ landed: true, landings: 2 })).toBe(null);
-    expect(createInstallHint({ el: fakeEl(), win: fakeWin(), store: fakeStore() }).sync({ landed: true, landings: 2 })).toBe(null);
+    expect(createInstallHint({ wait: NOW, el: fakeEl(), win: fakeWin({ ua: IPHONE, standalone: true }), store: fakeStore() }).sync({ landed: true, landings: 2 })).toBe(null);
+    expect(createInstallHint({ wait: NOW, el: fakeEl(), win: fakeWin(), store: fakeStore() }).sync({ landed: true, landings: 2 })).toBe(null);
+  });
+
+  it('a line left inside its dwell (a quick Retry) is not spent: the next landed card draws it again', () => {
+    const el = fakeEl(), win = fakeWin(), store = fakeStore(), plays = [], timers = [];
+    const hint = createInstallHint({ el, win, store, play: (n) => plays.push(n), wait: (f) => timers.push(f) });
+    win.fire('beforeinstallprompt', promptEvent());
+    expect(hint.sync({ landed: true, landings: 2 })).toBe('install');
+    el.hidden = true;   // gone before it was seen
+    timers.shift()();
+    expect(store.m[HINT_KEY]).toBeUndefined();
+    expect(plays).toEqual([]);
+    expect(hint.sync({ landed: true, landings: 3 })).toBe('install');
+    timers.shift()();   // seen this time
+    expect(store.m[HINT_KEY]).toBe('shown');
+    expect(plays).toEqual(['install-hint-shown']);
+    expect(hint.sync({ landed: true, landings: 4 })).toBe(null);
+  });
+
+  it('a stale dwell from an earlier card never counts the next one', () => {
+    const el = fakeEl(), win = fakeWin(), store = fakeStore(), timers = [];
+    const hint = createInstallHint({ el, win, store, wait: (f) => timers.push(f) });
+    win.fire('beforeinstallprompt', promptEvent());
+    hint.sync({ landed: true, landings: 2 });
+    hint.hide();
+    timers.shift()();
+    expect(store.m[HINT_KEY]).toBeUndefined();
   });
 
   it('appinstalled hides it and remembers installed', () => {
     const el = fakeEl(), win = fakeWin(), store = fakeStore();
-    const hint = createInstallHint({ el, win, store });
+    const hint = createInstallHint({ wait: NOW, el, win, store });
     win.fire('beforeinstallprompt', promptEvent());
     hint.sync({ landed: true, landings: 2 });
     win.fire('appinstalled');
@@ -135,7 +162,7 @@ describe('createInstallHint', () => {
   it('blocked storage throws nothing and still shows only once this page', () => {
     const bad = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
     const win = fakeWin();
-    const hint = createInstallHint({ el: fakeEl(), win, store: bad });
+    const hint = createInstallHint({ wait: NOW, el: fakeEl(), win, store: bad });
     win.fire('beforeinstallprompt', promptEvent());
     expect(hint.sync({ landed: true, landings: 2 })).toBe('install');
     expect(hint.sync({ landed: true, landings: 3 })).toBe(null);
