@@ -1,0 +1,30 @@
+// Critic 2026-12-13 15:35: desktop 1440×900, keys. Show, Wall and Lineup flown by the reference and handed back at touchdown;
+// the sheet's eyebrow (the judges' headline) read at 2, 7 and 12 s after results. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+async function refly() {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot(S.run.course); let n = 0;
+    while (S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done' && n++ < 40000) g.liveStep(1 / 240); S.autopilot = null; });
+  await p.waitForTimeout(400); await p.evaluate(() => window.__coldgas.fastForward());
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 });
+  const eb = () => p.evaluate(() => (document.querySelector('[data-r-headline]')?.innerText || '').replace(/\s+/g, ' ').trim());
+  const out = [];
+  for (const t of [2000, 5000, 5000]) { await p.waitForTimeout(t); out.push(await eb()); }
+  return out;
+}
+await p.locator('[data-start]').first().click();
+for (const [i, name] of ['show', 'wall', 'lineup'].entries()) {
+  const e = await refly();
+  const card = await p.evaluate(() => ({ course: window.__coldgas.S.run.course, verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total }));
+  console.log(name, JSON.stringify(card), 'eyebrow @2/7/12 s', JSON.stringify(e));
+  await p.screenshot({ path: `${OUT}/${i}-${name}-sheet.jpg`, quality: 70 });
+  if (i < 2) await p.locator('[data-next]').first().click();
+}
+console.log('errs', JSON.stringify(errs)); await b.close();

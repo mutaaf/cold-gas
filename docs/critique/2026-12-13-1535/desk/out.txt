@@ -1,0 +1,4 @@
+show {"course":"show","verdict":"Perfect 10","total":97} eyebrow @2/7/12 s ["THE PANEL","THE PANEL","THE PANEL"]
+wall {"course":"wall","verdict":"Perfect 10","total":94.3} eyebrow @2/7/12 s ["PERFECTION ON THE CONCRETE CURL","PERFECTION ON THE CONCRETE CURL","PERFECTION ON THE CONCRETE CURL"]
+lineup {"course":"lineup","verdict":"Stuck it","total":91.7} eyebrow @2/7/12 s ["THE PANEL","THE PANEL","THE PANEL"]
+errs []
