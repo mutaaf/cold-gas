@@ -33,10 +33,8 @@ async function phonePage(browser, { initials = '' } = {}) {
   return { ctx, page, errors };
 }
 
-test('a shared run is a rematch: the card, the challenger as the ghost, and the verdict on the results', async ({ browser }) => {
-  // 0465 added a third phone on the same link (Jump races, a course switch and Not now don't): one more boot and flight.
-  test.setTimeout(300_000);
-  // ABC crashes into the Wall; the Share link carries that run.
+// ABC crashes into the Wall; the Share link carries that run.
+async function abcShares(browser) {
   const a = await phonePage(browser, { initials: 'ABC' });
   await a.page.goto('/coldgas/?gfx=low');
   await ready(a.page);
@@ -46,6 +44,14 @@ test('a shared run is a rematch: the card, the challenger as the ghost, and the 
   const link = await a.page.evaluate(() => window.__coldgas.comeback.linkFor(window.__coldgas.S.card));
   expect(link).toMatch(/\/coldgas\/\?play=jump&course=show#vs=[zr][A-Za-z0-9_-]+$/);
   expect(link.length).toBeLessThan(2000);
+  return { a, abc, link };
+}
+
+// Two tests, not one: with 0465's third phone the single test booted three phones in a row (2.4-2.9 min on a normal runner)
+// and ran out of its 300 s on the ~2.2x runners CI sometimes draws, try and retry, which pushed e2e 1/4 past 35 min.
+test('a shared run is a rematch: the card, the challenger as the ghost, and the verdict on the results', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const { a, abc, link } = await abcShares(browser);
 
   // A friend opens it on their phone: the title holds for the card (no straight-to-countdown).
   const b = await phonePage(browser);
@@ -74,8 +80,14 @@ test('a shared run is a rematch: the card, the challenger as the ghost, and the 
   expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(44);
   // The daily (land within 11.5 ft of the mark on the Show): the reference lands 1.5 m from it.
   await expect(b.page.locator('[data-daily-line]')).toHaveText('Daily ✓ complete · streak 1');
-  await b.ctx.close();
+  expect([...a.errors, ...b.errors]).toEqual([]);
+  await a.ctx.close(); await b.ctx.close();
+});
 
+test('a first visit on a challenge link: Jump races on its course, not after a course switch or Not now', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const { a, link } = await abcShares(browser);
+  await a.ctx.close();
   // 0465: a first visit on the same link taps the loudest button, Jump, not Take. On the challenge's course that is the race
   // (the ghost, the vs line, challenge_play once); with another course picked, or after Not now, it is a plain Jump.
   const c = await phonePage(browser);
@@ -121,8 +133,8 @@ test('a shared run is a rematch: the card, the challenger as the ghost, and the 
   await started();
   expect(await raced()).toEqual({ course: 'show', ghost: false, armed: false });
   expect((await c.page.evaluate(() => window.__plays)).length).toBe(2);
-  expect([...a.errors, ...b.errors, ...c.errors]).toEqual([]);
-  await a.ctx.close(); await c.ctx.close();
+  expect([...a.errors, ...c.errors]).toEqual([]);
+  await c.ctx.close();
 });
 
 // 0251: the flywheel in one tap. ABC wrecks on Pro and shares; a first-timer opens the link: the card names the stunt and
