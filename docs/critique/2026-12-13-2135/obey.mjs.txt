@@ -1,0 +1,42 @@
+// Critic 2026-12-13 21:35: on a newcomer's first Show (390×844 touch, first visit, one thumb, Assist), the release shows the
+// guide chip "Let it roll" and the pad "Hold · Land" together. Fly it by real CDP touch both ways. MODE=pad: hold the pad as
+// soon as it reads Hold (right after the tap) and keep holding to the ground. MODE=chip: hands off while the chip reads
+// "Let it roll", then hold when the pad/chip asks again. Every 150 ms log chip + pad + phase + height. argv: OUT URL MODE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, MODE] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const pad = document.querySelector('.touch [data-thumb], .touch button.thumb, .touch button');
+  const padB = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+  const cue = document.querySelector('.cue'); return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, hft: r ? +((r.car.pos.y - 0.4) * 3.281).toFixed(0) : null, upY: r ? +(r.car.up?.y ?? 0).toFixed(2) : null, autoLand: r?.car?.autoLand ?? null,
+    pad: padB ? padB.innerText.replace(/\s+/g, ' ').trim() : '', padStage: padB?.dataset.stage || '', chip: (cue && getComputedStyle(cue).display !== "none" && +getComputedStyle(cue).opacity > 0.05 && cue.getBoundingClientRect().height > 0 ? cue.innerText.replace(/\s+/g, ' ').trim() : '').slice(0, 60) }; });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const X = 278, Y = 692, log = []; const T0 = Date.now(); const L = async (tag) => { const s = await st(); log.push([tag, ((Date.now() - T0) / 1000).toFixed(1), s]); return s; };
+await touch('touchStart', X, Y);
+for (let i = 0; i < 400; i++) { await p.waitForTimeout(150); const s = await L('climb-hold'); if (/let go/i.test(s.pad)) break; }
+await touch('touchEnd'); await p.waitForTimeout(150); await L('lifted');
+await touch('touchStart', X, Y); await p.waitForTimeout(90); await touch('touchEnd'); await L('tapped');
+let shot = 0, holding = false;
+for (let i = 0; i < 400; i++) {
+  await p.waitForTimeout(150); const s = await L(holding ? 'air-held' : 'air-off');
+  if (s.chip && /let it roll/i.test(s.chip) && /land/i.test(s.pad) && !shot) { shot = 1; await p.screenshot({ path: `${OUT}/conflict-${MODE}.jpg`, quality: 75 }); }
+  const wantHold = MODE === 'pad' ? /^hold/i.test(s.pad) || /slide/i.test(s.pad) : (/^hold/i.test(s.pad) || /slide/i.test(s.pad)) && !/let it roll/i.test(s.chip);
+  if (s.phase === 'air' && wantHold && !holding) { await touch('touchStart', X, Y); holding = true; log.push(['PRESS', ((Date.now() - T0) / 1000).toFixed(1), s]); }
+  if (s.mode !== 'live' || s.phase === 'landed' || s.phase === 'done') break;
+}
+if (holding) await touch('touchEnd');
+await p.evaluate(() => window.__coldgas.fastForward?.()).catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(4000);
+const R = await p.evaluate(() => { const S = window.__coldgas.S, k = S.card, t = S.run?.t; return { verdict: k?.verdict, total: k?.total, crashed: !!k?.facts?.crashed, sink: t?.touchdownSink ?? t?.sink ?? null, tKeys: t ? Object.keys(t).filter((x) => /sink|mark|dist|gas|clear/i.test(x)).map((x) => `${x}=${typeof t[x] === 'number' ? t[x].toFixed(2) : ''}`).join(' ') : '', sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 400) }; });
+await p.screenshot({ path: `${OUT}/sheet-${MODE}.jpg`, quality: 75 });
+for (const l of log.filter((l, i) => !/climb-hold/.test(l[0]) || i % 10 === 0)) console.log(l[0], l[1], JSON.stringify(l[2]));
+console.log('RESULT', MODE, JSON.stringify(R)); console.log('errs', JSON.stringify(errs)); await b.close();

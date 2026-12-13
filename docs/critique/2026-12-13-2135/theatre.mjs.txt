@@ -1,0 +1,33 @@
+// Critic 2026-12-13 21:35: desktop 1440×900, the sheet beside the judges' theatre. From the first results frame, every 500 ms for
+// 40 s: the theatre's stage, its Tokens out, its caption, the sheet's eyebrow (data-r-headline) and the receipt line; plus every
+// /judge/stream request (start, end). MODE=wreck (Pro, hands off after the release) or land (reference). argv: OUT URL MODE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, MODE = 'wreck'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const T = () => ((Date.now() - (globalThis.tR || Date.now())) / 1000).toFixed(1);
+p.on('request', (r) => { if (r.url().includes('/judge/stream')) console.log('REQ start', T()); });
+p.on('requestfinished', (r) => { if (r.url().includes('/judge/stream')) console.log('REQ finished', T()); });
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+if (MODE === 'wreck') await p.evaluate(() => window.__coldgas.setTier('pro'));
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await p.evaluate(() => window.__coldgas.skipCountdown?.());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await p.evaluate((m) => { const g = window.__coldgas, S = g.S; const ap = g.createAutopilot(S.run.course); let n = 0;
+  S.autopilot = null; // fly the reference's inputs by hand so the run is scored as flown (lesson 2026-12-13: autopilot scores as Assist)
+  const held = g.input.held; 
+  while (S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done' && n++ < 60000) { if (m === 'wreck' && S.run.phase === 'air') { S.autopilot = null; } else { S.autopilot = ap; } g.liveStep(1 / 240); }
+  S.autopilot = null; }, MODE);
+await p.evaluate(() => window.__coldgas.fastForward());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 });
+globalThis.tR = Date.now();
+const poll = () => p.evaluate(() => { const th = document.querySelector('[data-theatre]'); const g = (s) => (th?.querySelector(s)?.textContent || '').trim();
+  const rc = document.querySelector('.results .receipt, [data-receipt]'); return { stage: th?.dataset.stage || '', thHidden: th?.hidden, thOn: th?.classList.contains('on'), out: g('[data-s="out"]'), ttft: g('[data-s="ttft"]'), cap: g('.th-caption').slice(0, 60),
+    eyebrow: document.querySelector('[data-r-headline]')?.textContent.trim().slice(0, 60), receipt: (rc?.innerText || '').replace(/\s+/g, ' ').slice(0, 90), card: window.__coldgas.S.card?.verdict + ' ' + window.__coldgas.S.card?.total + ' ' + window.__coldgas.S.card?.tier }; });
+let last = '';
+for (let i = 0; i <= 80; i++) { const s = await poll(); const k = JSON.stringify(s); if (k !== last) { console.log(T(), k); last = k; } if ([4, 10, 20].includes(i)) await p.screenshot({ path: `${OUT}/${MODE}-${i / 2}s.jpg`, quality: 70 }); await p.waitForTimeout(500); }
+console.log('errs', JSON.stringify(errs)); await b.close();
