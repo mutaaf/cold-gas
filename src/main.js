@@ -860,7 +860,7 @@ function countRun(run) {
   const d = decide(S.perf, { tier: S.tier, level: drivingSettings.level, adapt: S.adapt });
   S.adaptNow = { stepDown: null, offer: d.offerLevel || d.offerTier ? d : null };
   // The step down happens here, between runs: the next run flies it; this run's card keeps its tier.
-  if (d.stepDown) { const from = S.tier; setTier(d.stepDown, { auto: true }); S.adaptNow.stepDown = { from, to: S.tier }; }
+  if (d.stepDown) { const from = S.tier, lent = S.lentTier; setTier(d.stepDown, { auto: true }); S.adaptNow.stepDown = { from, to: S.tier, lent }; }   // 0468: `lent`, so Undo lends again
   syncRookie();
 }
 let streakLevel = drivingSettings.level;
@@ -900,7 +900,8 @@ document.querySelector('[data-adapt-undo]').addEventListener('click', () => {
   const down = S.adaptNow?.stepDown;
   if (!down) return;
   S.adaptNow.stepDown = null;
-  setTier(down.from);
+  // 0468: a step-down off a lent tier is undone as a lend again, never saved as the player's own.
+  if (down.lent) { setTier(down.from, { persist: false }); S.lentTier = down.lent; } else setTier(down.from);
   syncRookie();
   ui.cue_(`${TIER_WORDS[down.from].name} again for the next run`, 2000);
   document.querySelector('.results [data-again]')?.focus({ preventScroll: true });
@@ -1966,12 +1967,18 @@ function goDaily(course, tier = S.tier) {
     toTitle(); selectCourse(course);
     if (tier !== S.tier) {
       const lend = deviceOf(lastDevice()) === 'touch' && touchSet.scheme === 'thumb' && S.tier === 'assist';
-      if (lend) { setTier(tier, { persist: false }); S.lentTier = 'assist'; } else setTier(tier);
+      // The own tier is what is saved (a challenge's borrowed tier never is, 0251); auto: a lend resets no Rookie streak.
+      if (lend) { const own = savedTier(); setTier(tier, { auto: true, persist: false }); S.lentTier = own; } else setTier(tier);
     }
     startRun('jump');
   });
 }
 S.lentTier = null;   // 0468: the player's own tier while the sheet's Pro is lent (null: nothing lent)
+// The tier the player saved (a challenge's borrowed one never is): what a lend gives back.
+function savedTier() {
+  try { const t = localStorage.getItem('coldgas_tier'); if (TIERS[t]) return t; } catch { /* storage blocked */ }
+  return S.tier;
+}
 function giveBackTier() {
   const own = S.lentTier;
   S.lentTier = null;

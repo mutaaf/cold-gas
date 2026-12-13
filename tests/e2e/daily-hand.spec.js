@@ -125,7 +125,7 @@ test('the Pro day landed on Assist offers Pro on the sheet, never "try again"', 
 // the Pro is lent for the Daily (Retry keeps it, Home gives the one thumb back, nothing saved), and a wrecked lent run offers
 // one quiet "Back to Assist" that flies the one thumb on the same course.
 test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily only', async ({ browser }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(540_000);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
@@ -205,6 +205,26 @@ test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily
   await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
   expect(await state()).toMatchObject({ tier: 'assist', flyTier: 'assist', scheme: 'thumb' });
   expect(await page.evaluate(() => window.__coldgas.S.run.course)).toBe('wall');
+  // Adapt's step-down off a lent Pro (three wrecks on it), then Undo: Pro is lent again, never saved; Home gives Assist back.
+  expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist' });
+  await page.locator('[data-daily-tier]').tap();
+  await started('wall');
+  for (let k = 0; k < 3; k++) {
+    if (k) {
+      await page.locator('.results .top-actions-row [data-again]').tap();
+      await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
+    }
+    expect(await toSheet('pro', true)).toMatchObject({ flyTier: 'pro', mode: 'results' });
+  }
+  await expect(page.locator('[data-adapt-undo]')).toBeVisible();
+  expect((await state()).tier).toBe('assist');
+  await page.locator('[data-adapt-undo]').tap();
+  expect(await state()).toMatchObject({ tier: 'pro' });
+  expect((await state()).saved).not.toBe('pro');
+  await page.locator('.results .top-actions-row [data-home]').tap();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 30_000 });
+  expect((await state()).tier).toBe('assist');
+  expect((await state()).saved).not.toBe('pro');
   expect(errors).toEqual([]);
   await ctx.close();
 });
