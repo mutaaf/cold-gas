@@ -1943,6 +1943,12 @@ function goNext() {
   afterResults(() => { toTitle(); selectCourse(next); startRun('jump'); });
 }
 nextBtn.addEventListener('click', goNext);
+// 0467: from the sheet, today's Daily on its course at once (comeback set its tier first), as Next jump leaves the sheet.
+function goDaily(course) {
+  if (S.mode !== 'results' && S.mode !== 'replay') return;
+  settleBeat();
+  afterResults(() => { toTitle(); selectCourse(course); startRun('jump'); });
+}
 // (Never under a sheet or a question on top of the results: the tier picker, how to fly, the board, the controls, the AI
 // settings, "Leave without posting?". A won race's Send it back opens the share sheet, which wants a tap: A retries there.)
 const sheetOnTop = () => !!document.querySelector('[data-screen="assist"]:not([hidden]), [data-screen="howto"]:not([hidden]), [data-screen="board"]:not([hidden]), [data-screen="controls"]:not([hidden]), [data-ai-modal]:not([hidden])') || !!poster?.leaveOpen();
@@ -2054,6 +2060,7 @@ const comeback = createComeback({
   share: ({ card, url, text }) => { const course = S.run?.course || stage.course; funnel.emit('share_tap', { course }); funnel.flush(); return (late ? late.shareRun({ card, url, text, cardPromise: startCard() }) : Promise.resolve('cancelled')).then(shareVia(course), () => {}); },   // inside the tap (the results: always loaded)
   metric: (name, props) => { funnel.emit(name, props); if (S.mode === 'title' || S.mode === 'results') funnel.flush(); }, course: () => stage.course,
   how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { S.tip = text; },
+  daily: (course) => goDaily(course),   // 0467: the sheet's "Try it on Pro"
 });
 S.titleCard = () => comeback.refresh();
 S.titleCardFit = () => comeback.fit();   // 0264: the first-visit Daily is one line, today's is whole

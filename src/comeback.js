@@ -10,7 +10,7 @@ import { stuntName, dareText, landedCard } from './stunt-name.js';
 import { getMedals } from './medals.js';
 import { obs } from './obs/index.js';
 import { isCrash } from './rookie.js';
-import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, titleHint, goalOf, tomorrowLine, inviteLine, firstMetLine } from './daily.js';
+import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, isTierMiss, tierLine, titleHint, goalOf, tomorrowLine, inviteLine, firstMetLine } from './daily.js';
 import { packFrames } from './ghost.js';
 import { freeWorld } from './sim/world.js';
 import { onUnits } from './units.js';
@@ -40,6 +40,7 @@ const TIER = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
  * @param {() => number} [o.now]
  * @param {(name: string, props: object) => void} [o.metric]   0245: the funnel's challenge_open / challenge_play
  * @param {() => string} [o.course]          the course on the stage (a link that can't be read names none)
+ * @param {(course: string) => void} [o.daily]   0467: from the results, a Jump on today's Daily's course at once (the tier set first)
  */
 export function createComeback(o) {
   const now = o.now || (() => Date.now());
@@ -303,12 +304,27 @@ export function createComeback(o) {
           next = `<p class="xr xr-next" data-daily-next>${tomorrowLine(t, todayHow(t))}</p>`;
         }
       } else if (first) text = inviteLine(obj, how);   // 0459: an invitation, never redrawn by nextRun
-      else { text = missLine(obj, r, how); missed = { obj, r, how }; }   // 0139: what to change, in the words of how it was flown
+      else if (isTierMiss(obj, r)) {
+        // 0467: missed only on the tier (the Pro day flown on Assist). Retry keeps the tier and can never meet it, so the line
+        // names the goal and one quiet button flies the day on its tier (as Play today's sets it); never "try again".
+        text = tierLine(obj);
+        if (o.daily) next = `<button type="button" class="btn link xr-tier" data-daily-tier>Try it on ${TIER[obj.tier]}</button>`;
+      } else { text = missLine(obj, r, how); missed = { obj, r, how }; }   // 0139: what to change, in the words of how it was flown
       lines.push(`<p class="xr xr-daily${r.ok ? ' ok' : ''}" data-daily-line>${text}</p>${next}`);
     }
     render();   // the title's card under the sheet: where the challenge stands, the daily done, the streak
     if (!m || !lines.length) return vs;
     m.innerHTML = lines.join('');
+    m.querySelector('[data-daily-tier]')?.addEventListener('click', (e) => {
+      if (e.currentTarget.disabled) return;
+      e.currentTarget.disabled = true;   // once: a double tap (or one during the break) counts and sets nothing twice
+      obs.play('daily-start');   // the player chose the Daily here, as with Play today's (0136)
+      // The player's own tier, not a challenge's borrowed one (0251: never saved); Advanced is kept, Assist steps up to the day's.
+      const own = ch?.prevTier ?? o.getTier(), want = obj.tier && own === 'assist' ? obj.tier : own;
+      if (ch?.prevTier) ch.prevTier = null;   // given back here, so Not now / Done has nothing to restore over it
+      if (want !== o.getTier()) o.setTier(want);
+      o.daily(obj.course);
+    }, { once: true });
     m.querySelector('[data-vs-send]')?.addEventListener('click', () => {
       // 0251: the recipient's run as the new challenge, with the dare: "Beat 84.5 on The Show · 360".
       const text = landedCard(card) ? `Beat ${card.total.toFixed(1)} on ${stuntName(card, { short: true })}` : dareText(card);
