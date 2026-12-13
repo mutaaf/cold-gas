@@ -1,0 +1,58 @@
+// Critic 2026-12-13 03:35: re-review 0467 on production. PHONE 390×844 touch, first visit, clock on the Pro day (2026-12-12, pro-wall).
+// Show (reference flight handed back at touchdown) → Next jump → Wall on Assist → the sheet's tier line and button → tap it → the Pro run:
+// its controls, its tier, its sheet → the title after. argv: OUT URL [W H]
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, W = '390', H = '844'] = process.argv; const phone = +W < 600;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(2500);
+const txt = (sel) => p.evaluate((s) => (document.querySelector(s)?.innerText || '').replace(/\s+/g, ' ').slice(0, 900), sel);
+console.log('title', JSON.stringify(await txt('[data-screen="title"]')));
+const controls = () => p.evaluate(() => [...document.querySelectorAll('.touch button, .touch [data-k], [data-thumb], .thumb')].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return `${(e.innerText || e.getAttribute('aria-label') || e.className).replace(/\s+/g, ' ').slice(0, 20)}@${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`; }));
+async function fly(tag, { ap = true } = {}) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live' || window.__coldgas.S.mode === 'countdown', null, { timeout: 60000 });
+  const at = await p.evaluate(() => { const g = window.__coldgas, S = g.S; return { mode: S.mode, tier: S.tier, flyTier: S.flyTier, course: S.run?.course, scheme: document.querySelector('.touch')?.dataset.scheme ?? null, hudTier: g.S && document.querySelector('[data-screen="hud"]')?.dataset.tier, cue: (document.querySelector('.cue, [data-cue]')?.innerText || '').trim(), lsTier: localStorage.getItem('coldgas_tier') }; });
+  console.log(tag, 'start', JSON.stringify(at), 'controls', JSON.stringify(await controls()));
+  await p.screenshot({ path: `${OUT}/${tag}-start.jpg`, quality: 70 });
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+  await p.waitForTimeout(300);
+  if (ap) {
+    const r = await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot(S.run.course); let n = 0;
+      while (S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done' && n++ < 40000) g.liveStep(1 / 240);
+      S.autopilot = null; return { phase: S.run.phase, course: S.run.course, flyTier: S.flyTier }; });
+    console.log(tag, 'flown', JSON.stringify(r));
+  }
+  await p.waitForTimeout(400);
+  await p.evaluate(() => window.__coldgas.fastForward());
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 });
+  await p.waitForTimeout(7000);
+  const s = await p.evaluate(() => { const S = window.__coldgas.S; const q = (x) => document.querySelector(x);
+    const box = (x) => { const e = q(x); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.bottom)]; };
+    return { card: S.card && { verdict: S.card.verdict, total: S.card.total, tier: S.card.tier }, daily: q('[data-daily-line]')?.innerText ?? null, tierBtn: q('[data-daily-tier]')?.innerText ?? null,
+      tierBox: box('[data-daily-tier]'), scoreBox: box('.results [data-r-total]'), lineBox: box('[data-daily-line]'), vh: innerHeight,
+      filled: [...document.querySelectorAll('.results .btn.primary:not(.second)')].filter((e) => e.offsetParent).map((e) => e.innerText.trim()),
+      sheet: (q('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 900) }; });
+  console.log(tag, 'sheet', JSON.stringify(s));
+  await p.screenshot({ path: `${OUT}/${tag}-sheet.jpg`, quality: 75 });
+  return s;
+}
+if (phone) await p.locator('[data-start]').first().tap(); else await p.locator('[data-start]').first().click();
+await fly('1-show');
+const nx = p.locator('[data-next]').first(); if (phone) await nx.tap(); else await nx.click();
+await fly('2-wall');
+const tb = p.locator('[data-daily-tier]');
+if (await tb.count()) {
+  if (phone) await tb.tap(); else { await tb.focus(); console.log('focused', await p.evaluate(() => document.activeElement?.innerText)); await p.keyboard.press('Enter'); }
+  await p.waitForTimeout(600);
+  // the Pro run: first watch what an untouched start looks like (controls), then fly the reference to touchdown and hand back
+  await fly('3-pro');
+}
+await p.evaluate(() => window.__coldgas.toTitle()); await p.waitForTimeout(2000);
+console.log('title after', JSON.stringify(await txt('[data-screen="title"]')), JSON.stringify(await p.evaluate(() => ({ tier: window.__coldgas.S.tier, ls: localStorage.getItem('coldgas_tier'), daily: window.__coldgas.obs.payload().play }))));
+await p.screenshot({ path: `${OUT}/4-title.jpg`, quality: 70 });
+console.log('errs', JSON.stringify(errs)); await b.close();
