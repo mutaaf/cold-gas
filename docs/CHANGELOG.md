@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-13 · #0171 · (#672) After your second landing, the results offer to put COLD GAS on your home screen, once: an Install button where your browser supports it, or "Share → Add to Home Screen" on an iPhone. Tap Not now (or Got it) and it never asks again; already installed, you never see it.
 2026-12-12 · #0467 · (#670) On a Pro day, if you land the Wall on Assist, the results no longer tell you to "try again" (Retry keeps Assist, so it could never count). They name the goal and give you one quiet button, Try it on Pro, which flies the Wall again on Pro.
 2026-12-12 · #0465 · (#665) On a challenge link, the big Jump button now races your friend just like Take the challenge does: their run rides beside you as the ghost and the results tell you who won. Pick another course or tap Not now, and Jump is a normal run.
 2026-12-10 · #0460 · (#657) The line above your score no longer shows half a headline while the judges write ("Perfect Landing On", "Soft landing on"): a headline that names the wrong event never appears at all, and a phrase waits for its next word, so you see "The panel" and then the finished line.
