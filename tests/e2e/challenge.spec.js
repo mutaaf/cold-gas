@@ -34,6 +34,9 @@ async function phonePage(browser, { initials = '' } = {}) {
 }
 
 // ABC crashes into the Wall; the Share link carries that run.
+// This file's tests run on both of the shard's workers (they share no state: each phone is its own context).
+test.describe.configure({ mode: 'parallel' });
+
 async function abcShares(browser) {
   const a = await phonePage(browser, { initials: 'ABC' });
   await a.page.goto('/coldgas/?gfx=low');
