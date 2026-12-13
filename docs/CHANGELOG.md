@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-13 · #0468 · (#674) On a phone, Try it on Pro now tells you the new controls as it counts down ("Pro · the full pad: hold GO, tap RELEASE on the ledge, hold LIFT at the BRAKE line") instead of an old one-thumb tip. Pro lasts for that Daily only: Retry keeps it, Home gives you your one thumb back, and a wreck on Pro offers a quiet Back to Assist.
 2026-12-13 · #0171 · (#672) After your second landing, the results offer to put COLD GAS on your home screen, once: an Install button where your browser supports it, or "Share → Add to Home Screen" on an iPhone. Tap Not now (or Got it) and it never asks again; already installed, you never see it.
 2026-12-12 · #0467 · (#670) On a Pro day, if you land the Wall on Assist, the results no longer tell you to "try again" (Retry keeps Assist, so it could never count). They name the goal and give you one quiet button, Try it on Pro, which flies the Wall again on Pro.
 2026-12-12 · #0465 · (#665) On a challenge link, the big Jump button now races your friend just like Take the challenge does: their run rides beside you as the ghost and the results tell you who won. Pick another course or tap Not now, and Jump is a normal run.
