@@ -83,7 +83,7 @@ left in the tanks; on a wreck, combos that come from the physics.
     `wreck-brake`, which stays for one release, 0276), its course (`on-show|wall|lineup` and `landed-<course>` or
     `wrecked-<course>`, 0276), the Daily (`daily-start` on a tap of Play today's or Play again, or of the sheet's Try it on Pro, 0467; `daily-done` or `daily-miss` on every finished run on its
     course, however it was started, as the streak counts it, each beside `daily-done-<id>` / `daily-miss-<id>` naming the goal (0384); `daily-run`, the old name for a miss, is still counted with it for one release, 0136), how-to skips, retries, posts,
-    shares…, and a visit that ends on the title (0143, src/obs/title-leave.js: `jump-tap` once per page load before any run;
+    shares, the results' one install line (`install-hint-shown`, `install-tap`, 0171)…, and a visit that ends on the title (0143, src/obs/title-leave.js: `jump-tap` once per page load before any run;
     `title-left` once when the page goes (pagehide or hidden) on the title never past it this load, beside one reason:
     `left-howto` the how-to card open, `left-starting` a start still waiting, `left-booting` the title not drawn yet,
     `left-title` nothing; `title-back` if that load then comes back and plays, so leaves = title-left − title-back; beside

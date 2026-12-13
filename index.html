@@ -406,6 +406,12 @@
           <span class="submit-msg r-post-msg" data-r-submit-msg role="status"></span>
         </form>
       </div>
+      <!-- 0171 (src/install-hint.js): after a second landed run, once, quietly: Install (Chromium) or the share words (iOS Safari) -->
+      <div class="install-hint" data-install-hint hidden role="group" aria-label="Add to Home Screen">
+        <span class="ih-text" data-install-text></span>
+        <button type="button" class="btn ghost ih-go" data-install-go hidden>Install</button>
+        <button type="button" class="btn link ih-x" data-install-x>Not now</button>
+      </div>
       <!-- Rookie mode (0074, src/rookie.js): after three crashes in a row (two before a first landing, 0184), one tap to Easy + Assist and go -->
       <div class="rookie" data-rookie hidden>
         <button class="btn rookie-btn" data-rookie-go aria-describedby="rookie-why">Rookie mode<span>easier car · auto-land</span></button>

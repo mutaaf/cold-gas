@@ -1,12 +1,12 @@
 ---
 id: 0171
 title: After a second landed run the results offer "Add to Home Screen" once, quietly
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: engagement
 created: 2026-11-09
-pr:
+pr: 672
 by: scout
 ---
 
