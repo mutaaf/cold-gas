@@ -191,13 +191,17 @@ const PORT = Number(process.env.E2E_PORT) || 4175;
 // segments). Every shard drew a 1.3-1.5× runner on one of those runs: no cut holds that. Proposal #456 is the cure.
 // 0448 added two theatre tests (≈ 30 s, shard 4's files): 88 → 90 keeps every shard's file list main's (--list diffed).
 // 0171 added install-hint (two tests, ≈ 35 s, shard 2's files): 100 → 102 keeps every other shard's file list main's (--list diffed).
+// Main red on 63c030e split challenge.spec's rematch (three phones, 5.0 min try and retry on 2.2× runners) into two tests in shard 1's file: every shard's file list stays main's (--list diffed).
+// That split's own PR run (#675) passed both halves (1.9 and 1.6 min) on a ≈ 2.2× runner, and e2e 1/4 still hit 35 min at
+// 73 of 74 with nothing failing, while 2/4 ran 27.7 min. 64:108:104:90 moves endless, fan and first-jump (7 tests, ≈ 4.5
+// worker-minutes on that runner) into shard 2: 67 / 113 / 108 / 93 tests; shards 3 and 4 keep their lists (--list diffed).
 // Playwright reads the weights after loading this file. Only for the whole suite: the flake guard
 // (scripts/e2e-repeat-changed.mjs) names its spec files and shards those evenly.
 // Four weights fit only a total of 4 (Playwright throws on any other), so a hand-run `--shard=1/2` stays even.
 const args = process.argv.slice(2);
 const wholeSuite = !args.some((a) => /\.spec\.js|^tests\//.test(a));
 const quarters = args.some((a, i) => /^--shard=\d+\/4$/.test(a) || (a === '--shard' && /^\d+\/4$/.test(args[i + 1] ?? '')));
-if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '70:102:104:90';
+if (wholeSuite && quarters) process.env.PWTEST_SHARD_WEIGHTS ??= '64:108:104:90';
 
 export default defineConfig({
   testDir: 'tests/e2e',
