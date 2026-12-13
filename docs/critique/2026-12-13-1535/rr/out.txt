@@ -1,0 +1,71 @@
+before tap {"mode":"results","course":"wall","tier":"assist","flyTier":"assist","lent":null,"scheme":"thumb","saved":"assist"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"GO"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"HOLD GO TO DRIVE"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"HOLD GO TO DRIVE"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":0.5,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"drive","prog":0,"y":1.1,"flyTier":"pro","btns":"BRAKE|GO","cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+hold {"mode":"live","phase":"ramp","prog":0.11,"y":1.2,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.24,"y":4.6,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.36,"y":8.8,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.41,"y":11.1,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.44,"y":12.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.63,"y":20.4,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.63,"y":20.6,"flyTier":"pro","btns":"BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.83,"y":25.9,"flyTier":"pro","btns":"RELEASE|BRAKE|GO","cue":"FEATHER GO: CRAWL UP ON SUCTION"}
+hold {"mode":"live","phase":"ramp","prog":0.98,"y":27.2,"flyTier":"pro","btns":"RELEASE|BRAKE|GO","cue":"LET GO NOW: TAP RELEASE"}
+let go {"mode":"live","phase":"air","prog":1,"y":27.9,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+tap {"mode":"live","phase":"air","prog":1,"y":24.4,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+after tap {"mode":"live","phase":"air","prog":1,"y":21.9,"flyTier":"pro","btns":"LIFT|BOOST","cue":"ROLL OUT: STICK · LET GO EARLY"}
+hold to land {"mode":"live","phase":"landed","prog":1,"y":2.4,"flyTier":"pro","btns":"BRAKE","cue":"ROLL OUT: STICK · LET GO EARLY"}
+sheet {"card":{"verdict":"Wrecked","total":21.7,"tier":"pro","crashed":true},"text":"THE WALL · WRITTEN OFF ON LANDING Wrecked 21.7/ 100 BRONZE 74 SILVER 92 GOLD 96 Bronze at 74 · 52.3 to go NEXT RUN Brake on the way down: hold LIFT at the BRAKE line Retry Back to Assist Share Replay Home MORE What happened · the judges · post"}
+cues ["Pro pad: hold GO · tap RELEASE · hold LIFT at the BRAKE line","Go","Hold GO to drive","Fan spooling · crawl in, about 12 mph 20 km/h","Feather GO: crawl up on suction","Onto the ledge, then stop","Let go now: tap RELEASE","Roll out: stick · let go early"]
+after pro sheet {"mode":"results","course":"wall","tier":"pro","flyTier":"pro","lent":"assist","scheme":"classic","saved":"assist"}
+sheet buttons {"lendBack":{"hidden":false,"vis":true,"text":"Back to Assist","box":{"x":184.125,"y":738,"width":115.640625,"height":40,"top":738,"right":299.765625,"bottom":778,"left":184.125}},"filled":["Retry"]}
+after back to assist {"mode":"live","course":"wall","tier":"assist","flyTier":"assist","lent":null,"scheme":"thumb","saved":"assist"} cues ["Let go now: tap RELEASE","Roll out: stick · let go early","One thumb: hold the pad to climb, tap to let go, hold to land","Hold the pad to climb"]
+home err locator.tap: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.results [data-home], [data-home]').first()[22m
+[2m    - locator resolved to <button data-home="" title="Home (H)" aria-label="Home (H)" class="quick quick-home">…</button>[22m
+[2m  - attempting tap action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is visible, enabled and stable[22m
+[2m      - scrolling into view if needed[22m
+[2m      - done scrolling[22m
+[2m      - <div class="sheet">…</div> from <section class="results" data-screen="results">…</section> subtree intercepts pointer events[22m
+[2m    - retrying tap action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is visible, enabled and stable[22m
+[2m      - scrolling into view if needed[22m
+[2m      - done scrolling[22m
+[2m      - <div class="sheet">…</div> from <section class="results" data-screen="results">…</section> subtree intercepts pointer events[22m
+[2m    - retrying tap action[22m
+[2m      - waiting 100ms[22m
+[2m    12 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is visible, enabled and stable[22m
+[2m       - scrolling into view if needed[22m
+[2m       - done scrolling[22m
+[2m       - <div class="sheet">…</div> from <section class="results" data-screen="results">…</section> subtree intercepts pointer events[22m
+[2m     - retrying tap action[22m
+[2m       - waiting 500ms[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+[2m    - element is visible, enabled and stable[22m
+[2m    - scrolling into view if needed[22m
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 60000ms exceeded.
+    at /tmp/claude-0/s/rr.mjs:69:9 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.5
