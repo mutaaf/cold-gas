@@ -971,7 +971,10 @@ Promise.all([stage.ready, physicsLoad]).then(() => {
   // models stay; nothing waits on them.
   const startForge = () => {
     if (!forgeOn || device.saveData) return;
-    import('./render/forged.js').then((m) => m.loadForged()).then((reg) => stage.warmForged?.(reg.ids)).then(prepareForged).then(() => { forgedPending = true; if (forgeAsked) swapForged(); }, () => {
+    // The chunk's import alone, on its own statement: Vite folds a `.then` written straight onto `import()` into its
+    // preload wrapper, so the meshes' own fetch failing fired `vite:preloadError` and read as a lazy chunk gone (0471).
+    const chunk = import('./render/forged.js');
+    chunk.then((m) => m.loadForged()).then((reg) => stage.warmForged?.(reg.ids)).then(prepareForged).then(() => { forgedPending = true; if (forgeAsked) swapForged(); }, () => {
       // Cosmetic: a failed fetch keeps the procedural models and is not a lazy-chunk failure (no heal, no reload, 0057).
     });
   };
