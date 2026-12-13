@@ -106,10 +106,11 @@ export const tipFor = (tip, ctx) => (tip?.text && tip.device === ctx.device && t
 // 0468: one line for the countdown when a run's controls differ from the last run's, worded for the pad on screen. Touch only:
 // on a phone a tier or scheme change swaps the buttons themselves; a keyboard's keys stay where they were.
 const TIER_NAME = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
-// `compact`: the compact HUD (a cover screen, a phone on its side) has no room beside its pad for a line (phone-flip.spec.js:
-// even "Pro pad: GO · RELEASE · LIFT" lands on GO at 360×380), so there it says nothing; the stale tip is still dropped (tipFor).
-export function controlsLine(prev, ctx, { compact = false } = {}) {
-  if (compact || !prev || ctx.device !== 'touch' || prev.device !== 'touch' || (prev.scheme === ctx.scheme && prev.tier === ctx.tier)) return '';
+// `short`: a short screen (under 480 px tall: a cover screen, a phone on its side) has no room beside its pad for a line
+// (phone-flip.spec.js: even "Pro pad: GO · RELEASE · LIFT" lands on GO at 360×380), so there it says nothing; the stale tip
+// is still dropped (tipFor).
+export function controlsLine(prev, ctx, { short = false } = {}) {
+  if (short || !prev || ctx.device !== 'touch' || prev.device !== 'touch' || (prev.scheme === ctx.scheme && prev.tier === ctx.tier)) return '';
   // Short: it shares the cue line's box with the HUD on a 360 px phone (tests/e2e/phone-flip.spec.js, no overlaps).
   if (thumbOn(ctx)) return ctx.course === 'lineup' ? 'One thumb: hold the pad; it lifts, rolls and lands for you' : 'One thumb: hold the pad to climb, tap to let go, hold to land';
   const land = ctx.tier === 'assist' ? ctl(ctx, 'land') : ctx.tier === 'advanced' ? 'the down-jet pads to brake' : `${ctl(ctx, 'brake')} at the BRAKE line`;

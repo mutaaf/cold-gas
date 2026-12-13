@@ -167,8 +167,8 @@ test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily
   await started('wall');
   expect(await state()).toMatchObject({ tier: 'pro', flyTier: 'pro', scheme: 'classic' });
   expect((await state()).saved).not.toBe('pro');
-  await expect(page.locator('[data-cue]')).toContainText('GO');
-  await expect(page.locator('[data-cue]')).toContainText('RELEASE');
+  // The countdown's line names the pad (read from the cues recorded: the live cue moves on to "Hold GO to drive" at Go).
+  await page.waitForFunction(() => window.__cues.some((c) => /\bGO\b/.test(c) && /\bRELEASE\b/.test(c)), null, { timeout: 10_000 });
   await page.screenshot({ path: test.info().outputPath('daily-pro-countdown-390.png') });
   expect(await toSheet('pro', true)).toMatchObject({ course: 'wall', flyTier: 'pro', mode: 'results' });
   const shown = await cues();

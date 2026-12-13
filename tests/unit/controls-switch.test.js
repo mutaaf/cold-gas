@@ -53,9 +53,9 @@ describe('the countdown names the controls when they change (0468)', () => {
     }
     for (const course of ['show', 'wall', 'lineup']) expect(controlsLine(classicPro, { ...thumb, course }).length).toBeLessThanOrEqual(64);
   });
-  it('the compact HUD has no room for it: no line there', () => {
-    expect(controlsLine(thumb, classicPro, { compact: true })).toBe('');
-    expect(controlsLine(classicPro, thumb, { compact: true })).toBe('');
+  it('a short screen has no room for it: no line there', () => {
+    expect(controlsLine(thumb, classicPro, { short: true })).toBe('');
+    expect(controlsLine(classicPro, thumb, { short: true })).toBe('');
   });
   it('nothing when the controls are the same, on a first run, or off touch (the keys never move)', () => {
     expect(controlsLine(thumb, { ...thumb, course: 'show' })).toBe('');

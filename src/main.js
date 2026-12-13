@@ -573,7 +573,7 @@ function startRunNow(kind = 'jump', quick = false) {
   // 0468: the controls this run is flown on, against the last Jump's: a change says so at the countdown, and a tip worded for
   // other controls is dropped (the sheet's "Try it on Pro" takes one thumb to the full pad).
   const how = pointerCtx(stage.course, S.flyTier);
-  const switched = kind === 'jump' ? controlsLine(S.lastHow, how, { compact: document.documentElement.dataset.hud === 'compact' }) : '';
+  const switched = kind === 'jump' ? controlsLine(S.lastHow, how, { short: innerHeight < 480 }) : '';
   if (kind === 'jump') S.lastHow = how;
   S.adaptNow = null;
   // Live pointers on the cue line (0079): a new player's first runs, or while Adapt to me says they're struggling.
