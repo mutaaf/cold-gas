@@ -1,0 +1,8 @@
+== new 3
+tap at 3.2s on {"x":195,"y":520.171875}
+3.4s mode=- course=- start="Jump THE SHOW" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+5.5s mode=title course=- start="Jump THE SHOW" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+== return 3
+tap at 3.1s on {"x":195,"y":520.171875}
+3.3s mode=- course=- start="Jump THE SHOW" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+5.4s mode=title course=- start="Jump THE SHOW" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow

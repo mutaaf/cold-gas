@@ -1,0 +1,20 @@
+== new
+1.2s jump y=490-546 | at(195,520)=Jump THE SHOW | mode=-
+2.1s jump y=486-542 | at(195,520)=Jump THE SHOW | mode=-
+2.2s jump y=482-538 | at(195,520)=Jump THE SHOW | mode=-
+2.3s jump y=479-535 | at(195,520)=Jump THE SHOW | mode=-
+2.4s jump y=494-550 | at(195,520)=Jump THE SHOW | mode=-
+2.5s jump y=493-549 | at(195,520)=Jump THE SHOW | mode=-
+2.7s jump y=492-548 | at(195,520)=Jump THE SHOW | mode=-
+5.8s jump y=567-623 | at(195,520)=The Wall | mode=title
+layout-shift [{"t":2047,"v":0.0009,"input":false,"src":["#text 254.62789916992188→247.62789916992188","#text 291.4247741699219→284.4247741699219"]},{"t":2295,"v":0.0159,"input":false,"src":["? 162.09375→178.09375","top-actions 20→20","chip beta-chip 20→20"]},{"t":4813,"v":0.1089,"input":false,"src":["? 177.90625→282.90625","top-actions 20→20","chip beta-chip 20→20"]}]
+== return
+1.2s jump y=490-546 | at(195,520)=Jump THE SHOW | mode=-
+2.0s jump y=485-541 | at(195,520)=Jump THE SHOW | mode=-
+2.1s jump y=480-536 | at(195,520)=Jump THE SHOW | mode=-
+2.2s jump y=479-535 | at(195,520)=Jump THE SHOW | mode=-
+2.4s jump y=478-534 | at(195,520)=Jump THE SHOW | mode=-
+2.5s jump y=477-533 | at(195,520)=Jump THE SHOW | mode=-
+2.7s jump y=476-532 | at(195,520)=Jump THE SHOW | mode=-
+5.5s jump y=338-394 | at(195,520)=play-more | mode=title
+layout-shift [{"t":2011,"v":0.0009,"input":false,"src":["#text 254.54208374023438→247.54208374023438","#text 291.3389587402344→284.3389587402344"]},{"t":2264,"v":0.0001,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20","? 675.813720703125→671.571044921875"]},{"t":4732,"v":0.3185,"input":false,"src":["? 161.90625→1.90625","top-actions 20→20","chip beta-chip 20→20"]}]

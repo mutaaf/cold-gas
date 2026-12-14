@@ -1,0 +1,10 @@
+== new wifi
+0.8s jump y=490-546 | at(195,520)=Jump THE SHOW | mode=-
+2.2s jump y=568-624 | at(195,520)=The Wall | mode=title
+2.4s jump y=567-623 | at(195,520)=The Wall | mode=title
+layout-shift [{"t":793,"v":0.0106,"input":true,"src":["title 258.09375→274.09375","top-actions 20→20","chip beta-chip 20→20"]},{"t":1079,"v":0.0484,"input":true,"src":["title 273.90625→348.90625","top-actions 20→20","chip beta-chip 20→20"]}]
+== return wifi
+1.0s jump y=490-546 | at(195,520)=Jump THE SHOW | mode=-
+1.1s jump y=506-562 | at(195,520)=Jump THE SHOW | mode=-
+3.2s jump y=338-394 | at(195,520)=play-more | mode=title
+layout-shift [{"t":1097,"v":0.0106,"input":true,"src":["title 258.09375→274.09375","top-actions 20→20","chip beta-chip 20→20"]},{"t":1649,"v":0.1287,"input":true,"src":["title 273.90625→119.90625","top-actions 20→20","chip beta-chip 20→20"]}]
