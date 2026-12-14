@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-14 · #0472 · (#689) On a phone or a keyboard, a car hanging under the ledge now shows how long the show will wait: over the hang's last 10 s the pad's ring drains in amber and the hint counts down ("Lift, then tap · 6" for a thumb still down, "Space to let go · 6" on keys), so a run is never ended by a limit you couldn't see.
 2026-12-14 · #0470 · (#684) On a phone with one thumb, the moment you let go of the ledge no longer gives you two opposite orders ("Let it roll" above a pad saying Hold · Land): the pad is the one voice in the air, and each first-jump hint disappears the moment you do what it asked instead of hanging on for a beat.
 2026-12-13 · #0471 · (#682) A phone that loses its connection while the parked cars' detailed models download no longer counts as a broken build: the simple cars stay, and the game no longer checks for an update or reloads because of it.
 2026-12-13 · #0469 · (#680) On a phone, the title's Play today's on a Pro day now lends you Pro for that Daily only, the way Try it on Pro does: a wreck offers Back to Assist, Retry keeps Pro, and Home gives you Assist and your one thumb back instead of leaving you on Pro and the full pad for good. On a keyboard it still switches you to Pro.

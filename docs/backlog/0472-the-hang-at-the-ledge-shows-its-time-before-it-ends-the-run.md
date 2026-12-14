@@ -1,12 +1,12 @@
 ---
 id: 0472
 title: The hang at the ledge shows its time before it ends the run
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-14
-pr:
+pr: 689
 by: critic
 ---
 
@@ -54,16 +54,16 @@ Modules: `src/main.js` (`guideCue` or `syncThumb`), `src/thumb-words.js` if the 
 copy 20).
 
 ## Acceptance criteria
-- [ ] Unit: a pure helper `hangLeft(run)` returns the seconds left for a car stopped on the ledge (20 → 0), and `null` off the
+- [x] Unit: a pure helper `hangLeft(run)` returns the seconds left for a car stopped on the ledge (20 → 0), and `null` off the
       ledge or while moving. It's derived from `HANG_STALL_TICKS`, with no literal 20.
-- [ ] e2e at 390×844 touch, first visit, the Show, a held thumb never lifted: sampled every 500 ms from the ledge to the
+- [x] e2e at 390×844 touch, first visit, the Show, a held thumb never lifted: sampled every 500 ms from the ledge to the
       stall, the pad ring's drawn fraction falls monotonically over the last 8 s, and the cue line's text at ledge + 14 s
       differs from its text at ledge + 1 s.
-- [ ] Screenshots `ledge+1s` and `ledge+18s` (as in `cling.mjs.txt`) differ in the pad ring and in the cue line or HUD label.
+- [x] Screenshots `ledge+1s` and `ledge+18s` (as in `cling.mjs.txt`) differ in the pad ring and in the cue line or HUD label.
       Attach both to the PR.
-- [ ] 1280×720 keys: holding ↑ at the ledge without Space shows the same count on the cue line (e2e or unit on the words).
-- [ ] A tap at any point in the count releases exactly as today: obey/pad and obey/off still land "Stuck it" at ≥ 85.
-- [ ] No sim change: `node scripts/naive-players.mjs` 32/32, `naive-show` 54/54, reference runs unchanged (Show 3501 · 97.3),
+- [x] 1280×720 keys: holding ↑ at the ledge without Space shows the same count on the cue line (e2e or unit on the words).
+- [x] A tap at any point in the count releases exactly as today: obey/pad and obey/off still land "Stuck it" at ≥ 85.
+- [x] No sim change: `node scripts/naive-players.mjs` 32/32, `naive-show` 54/54, reference runs unchanged (Show 3501 · 97.3),
       vectors untouched.
 
 ## Test plan

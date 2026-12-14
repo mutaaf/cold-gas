@@ -44,6 +44,12 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   const g = window.__coldgas, S = g.S, th = g.thumb;
   const seen = [], cue = document.querySelector('[data-cue]'), sight = document.querySelector('[data-thumb-aim]');
   let aimCue = '', aiming = false, every = 0, waited = 0, rampStrip = null, ledge = null, airStrip = null;
+  // 0472: a thumb that never lets go: from the hang's first still tick, the pad ring every 0.5 s of sim and the cue line
+  // at hang + 1 s and + 14 s (after the cue's 400 ms hold of wall clock, as a person would read it).
+  let hangAt = -1, lastSlot = -1;
+  const hang = { ring: [], cue: {} };
+  const arc = document.querySelector('[data-thumb-arc]');
+  const readCue = () => { const t = performance.now() + 450; while (performance.now() < t) { /* the cue's hold */ } g.liveStep(0); return cue.classList.contains('on') ? cue.textContent : ''; };
   const driveStrips = new Set();
   const note = () => {
     // 0265: the line on the flat run-up shows the speed alone. 0449: from the first frame on the curl (the climb, the
@@ -58,6 +64,15 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
       ledge = { alt, unit, strip: window.stripShown() };
     }
     if (!airStrip && S.run.phase === 'air') airStrip = window.stripShown();
+    if (!tap && hangAt < 0 && S.run.phase === 'ramp' && S.run.hang) hangAt = S.run.tick;
+    if (!tap && hangAt >= 0 && S.run.phase === 'ramp') {
+      const slot = Math.floor((S.run.tick - hangAt) / 120);
+      if (slot !== lastSlot) {
+        lastSlot = slot;
+        hang.ring.push({ s: slot / 2, k: parseFloat(arc.style.strokeDasharray), on: document.querySelector('[data-onethumb]').hasAttribute('data-hang') });
+        if (slot === 2 || slot === 28) hang.cue[slot / 2] = readCue();
+      }
+    }
     const s = S.guide?.shown || '';
     if (s && seen.at(-1) !== s) seen.push(s);
     // The cue line holds what it shows for 400 ms of wall clock (src/ui.js) and this loop steps the sim faster than
@@ -80,7 +95,7 @@ const flyThumb = (page, { tap = true, obey = false } = {}) => page.evaluate(({ t
   const beat = { shown: !beatEl.hidden, first: beatEl.hasAttribute('data-first'), verdict: beatEl.querySelector('[data-beat-verdict]').textContent, eyebrow: beatEl.querySelector('[data-beat-eyebrow]').textContent };
   for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   S.holdLive = false;
-  return { seen, padHeld, beat, aimCue, driveStrips: [...driveStrips], rampStrip, ledge, airStrip, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
+  return { hang, seen, padHeld, beat, aimCue, driveStrips: [...driveStrips], rampStrip, ledge, airStrip, landed: !!S.card.facts.jumped && !S.card.facts.crashed, verdict: S.card.verdict, total: S.card.total, miss: S.card.facts.padMiss, guideDone: S.guide?.done ?? null };
 }, { tap, obey });
 // 0366: the newcomer's longer words stay inside the round pad (every corner of each line's box inside the circle, with
 // room for the border), at ≥ 11 px, and the pad stays a ≥ 44 px target. Measured on the 132 px pad (390×844), the 116 px
@@ -164,6 +179,17 @@ test('phone: a first jump that never lets go: one line, Retry alone, and the nex
   await toFirstHint(page);
   const run = await flyThumb(page, { tap: false });
   expect(run.landed).toBe(false);
+  // 0472: the hang's limit is seen before it ends the run: over its last 8 s the ring (amber, data-hang) drains
+  // monotonically, and the cue line has changed by hang + 14 s (a held thumb is told to lift, then tap, with the count).
+  const last8 = run.hang.ring.filter((r) => r.s >= 12);
+  expect(run.hang.ring.at(-1).s).toBeGreaterThanOrEqual(19.5);
+  expect(last8.length).toBeGreaterThanOrEqual(15);
+  for (let i = 1; i < last8.length; i++) expect(last8[i].k, JSON.stringify(last8)).toBeLessThanOrEqual(last8[i - 1].k);
+  expect(last8.at(-1).k).toBeLessThan(last8[0].k - 50);
+  expect(last8.every((r) => r.on)).toBe(true);
+  expect(run.hang.ring.find((r) => r.s === 1)?.on).toBe(false);
+  expect(run.hang.cue[1]).toBe('Tap to let go');
+  expect(run.hang.cue[14]).toBe('Lift, then tap · 6');
   expect(run.beat.shown).toBe(false);
   await expect(page.locator('[data-screen="results"]')).toHaveAttribute('data-first-wreck', '');
   await expect(page.locator('[data-pointer-text]')).toHaveText('Tap on the ledge');
@@ -216,6 +242,21 @@ test('Skip ends the guide for good; keys get it in their own words', async ({ br
   const k = await toFirstHint(desk);
   expect(k.shown).toBe('go');
   expect(k.cue).toContain('Hold ↑ to go');
+  // 0472: keys on the ledge, still (↑ up the curl, ↓ to stop on it) and no Space: the tap's line counts the hang's last seconds.
+  await desk.keyboard.down('ArrowUp');
+  await desk.evaluate(() => { const g = window.__coldgas, S = g.S; for (let i = 0; i < 2000 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.t.progress >= 0.88); i++) g.liveStep(0.05); });
+  await desk.keyboard.up('ArrowUp');
+  await desk.keyboard.down('ArrowDown');
+  const keyHang = await desk.evaluate(() => {
+    const g = window.__coldgas, S = g.S, cue = document.querySelector('[data-cue]');
+    let at = -1;
+    for (let i = 0; i < 800 && S.mode === 'live' && S.run.phase === 'ramp' && (at < 0 || S.run.tick - at < 240 * 14); i++) { g.liveStep(0.05); if (at < 0 && S.run.hang) at = S.run.tick; }
+    const t = performance.now() + 450; while (performance.now() < t) { /* the cue's hold */ }
+    g.liveStep(0);
+    return { hung: at >= 0, phase: S.run.phase, cue: cue.textContent };
+  });
+  await desk.keyboard.up('ArrowDown');
+  expect(keyHang).toEqual({ hung: true, phase: 'ramp', cue: 'Space to let go · 6' });
   expect(errors).toEqual([]);
   expect(e2).toEqual([]);
   await desk.close();

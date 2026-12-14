@@ -1192,6 +1192,8 @@ body:has([data-drill-bar]:not([hidden])) .cue { --cue-top: 180px; }
 .thumb.on .thumb-verb { color: rgba(6, 8, 12, 0.72); }
 .thumb.on .tr-arc { stroke: rgba(245, 246, 248, 0.9); }
 .thumb[data-stage='ledge'] { border-color: rgba(255, 191, 90, 0.8); }
+/* 0472: the hang's last seconds: the ring is the time left, in amber. */
+.thumb[data-hang] .tr-arc { stroke: var(--amber); stroke-width: 2.4; }
 /* 0129: the tap was taken; the car drives itself out to the lip. Amber, solid, and a ring that sweeps out
    once from the pad (static under reduced motion), so the answer isn't only in the words. */
 .thumb[data-stage='going'] { border-color: var(--amber); }
