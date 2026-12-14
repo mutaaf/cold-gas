@@ -2132,8 +2132,10 @@ function selectCourse(id) {
 syncCourseBtns();
 S.titleSync = syncCourseBtns;
 // [comeback] the title's challenge / daily card and the results' lines (src/comeback.js; mounts in index.html)
+const comebackMount = document.querySelector('[data-title-extra]');
+let titleSlot = '';   // 0475: rememberTitleSlot's last record (declared before createComeback: its first render fits at once)
 const comeback = createComeback({
-  mount: document.querySelector('[data-title-extra]'), resultMount: document.querySelector('[data-daily-result]'),
+  mount: comebackMount, resultMount: document.querySelector('[data-daily-result]'),
   base: shareUrl(), selectCourse, getTier: () => S.tier, setTier: (t, opts) => setTier(t, opts), jump: () => jump(), play: () => startRun('jump'),
   ready: () => Promise.all([stage.ready, physicsLoad, loadLate()]), toast,   // a run waits on its chunk too (0053)
   // A Take tapped before the engine is up waits for it here, outside whenPhysics: the same "Starting…" (0154).
@@ -2143,7 +2145,21 @@ const comeback = createComeback({
   how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { const c = pointerCtx(stage.course, S.tier); S.tip = { text, device: c.device, scheme: c.scheme, tier: c.tier }; },
   daily: (course, tier) => goDaily(course, tier),   // 0467: the sheet's "Try it on Pro"
   lendTier: (tier) => lendOrSet(tier),   // 0469: the title's "Play today's" lends the day's tier the same way
+  fitted: () => rememberTitleSlot(),   // 0475
 });
+// 0475: the card's slot as it is drawn on this screen (its height and margin, 0 when it stepped out), for index.html's head
+// script to hold open from the next visit's first paint, so the card mounting never lifts Jump. Once drawn, the slot is the card.
+function rememberTitleSlot() {
+  const m = comebackMount;
+  if (!m?.firstElementChild) return;
+  document.documentElement.removeAttribute('data-title-xr');
+  if (titleEl.hidden || !titleEl.getClientRects().length) return;   // measured only where it is drawn
+  const px = m.offsetHeight ? Math.round(m.offsetHeight + parseFloat(getComputedStyle(m).marginTop)) : 0;
+  const v = JSON.stringify({ w: innerWidth, h: innerHeight, first: document.documentElement.hasAttribute('data-first-title'), vs: !!m.querySelector('.xc-vs'), px });
+  if (v === titleSlot) return;
+  titleSlot = v;
+  try { localStorage.setItem('coldgas_title_xr', v); } catch { /* private mode: the default slot */ }
+}
 S.titleCard = () => comeback.refresh();
 S.titleCardFit = () => comeback.fit();   // 0264: the first-visit Daily is one line, today's is whole
 

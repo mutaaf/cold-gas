@@ -24,6 +24,20 @@
   <!-- Installed (0112): :root[data-installed] before the first layout, so the canvas bleeds under the home indicator from
        the first frame. iOS's home-screen app also says so as navigator.standalone (src/styles.css #stage). -->
   <script>if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) document.documentElement.setAttribute('data-installed', '');</script>
+  <!-- 0475: the title the boot will show, from the first paint, so nothing under a reaching thumb moves when the game boots.
+       :root[data-first-title] for a newcomer (src/main.js firstRun: no landed Jump on this device; an automated browser is a
+       returning player unless it asked for a first visit), so the newcomer's single-row title is drawn from the first frame;
+       and :root[data-title-xr] holds the Daily card's slot under Jump open at the height it last had on this screen
+       (coldgas_title_xr, written by src/main.js rememberTitleSlot), else at the card's usual height (src/comeback.css). -->
+  <script>(function () { var d = document.documentElement, first = !navigator.webdriver; try {
+    var s = localStorage, n = parseInt(s.getItem('coldgas_landings'), 10), vs = /(?:^#|&)vs=/.test(location.hash);
+    var landed = n > 0 || (!(n >= 0) && /"[a-z]+:[a-z]+"\s*:\s*[1-9]/.test(s.getItem('coldgas_medals') || ''));
+    first = (first || s.getItem('coldgas_howto') === 'new') && !landed;
+    var r = JSON.parse(s.getItem('coldgas_title_xr') || 'null');
+    var fits = r && r.w === innerWidth && Math.abs(r.h - innerHeight) <= 40 && r.first === first && r.vs === vs && r.px >= 0 && r.px < 1000;
+    if (fits) d.style.setProperty('--title-xr', r.px + 'px');
+    if (fits || !vs) d.setAttribute('data-title-xr', '');
+  } catch (e) { /* no storage: the title as drawn */ } if (first) d.setAttribute('data-first-title', ''); })();</script>
   <!-- Link previews: scrapers need absolute URLs; %VITE_CG_SITE% is the production address (vite.config.js). -->
   <link rel="canonical" href="%VITE_CG_SITE%" />
   <meta property="og:type" content="website" />

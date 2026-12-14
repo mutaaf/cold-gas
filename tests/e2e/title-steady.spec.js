@@ -1,0 +1,90 @@
+import { test, expect } from '@playwright/test';
+
+// 0475: the title's Jump stays where it was first drawn when the game boots. index.html paints the whole title seconds
+// before the bundle wires it on a phone over cellular, and the title is anchored to the bottom, so every row the boot added
+// or removed under Jump moved it (critic 2026-12-14: a returning phone's Jump rose 138 px as the Daily card mounted, layout
+// shift 0.319; a newcomer's dropped 75 px as the settings rows went under More, 0.109; the fine print's font swap 16 px more).
+// Here the bundle and the fonts are held back, Jump's box is read from the first frame it exists to the booted title (with
+// fonts in and the card drawn), and it must never move more than 4 px, with the page's layout shifts summing ≤ 0.05.
+test.slow();
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const DESKTOP = { viewport: { width: 1280, height: 720 } };
+
+// From the first frame: Jump's top, every frame (its row fades in where it stands), and every layout shift.
+const RECORD = (first) => {
+  if (first) localStorage.setItem('coldgas_howto', 'new');   // an automated browser is otherwise a returning player
+  const rec = window.__steady = { tops: [], cls: 0 };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) rec.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch { /* no layout-shift entries: tops only */ }
+  const tick = () => { const b = document.querySelector('[data-start]'); if (b && b.getClientRects().length) rec.tops.push(b.getBoundingClientRect().top); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+};
+
+// Load the title with the bundle (and the web fonts) held until the static title has drawn, then let it boot.
+async function steadyLoad(page) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const hold = async (route) => { await gate; await route.continue().catch(() => {}); };
+  await page.route(/\/assets\/index-[\w-]+\.js$/, hold);
+  await page.route(/\.woff2$/, hold);
+  await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+  await page.waitForFunction(() => (window.__steady?.tops.length || 0) >= 10, null, { timeout: 30_000 });   // drawn, unbooted
+  const before = await page.evaluate(() => ({ booted: !!window.__coldgas, xr: getComputedStyle(document.documentElement).getPropertyValue('--title-xr').trim() }));
+  expect(before.booted).toBe(false);
+  release();
+  await page.waitForFunction(() => window.__coldgas?.S?.mode === 'title', null, { timeout: 90_000 });
+  await page.waitForSelector('[data-title-extra] .xc', { state: 'attached', timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  // The booted title for 3 s more: a late fit (fonts.ready, the ResizeObserver's frame) lands inside the window on a slow runner.
+  await page.waitForTimeout(3000);
+  await page.unroute(/\/assets\/index-[\w-]+\.js$/);
+  await page.unroute(/\.woff2$/);
+  return page.evaluate((xr) => { const t = window.__steady.tops; return { xr, first: t[0], min: Math.min(...t), max: Math.max(...t), cls: window.__steady.cls,
+    now: document.querySelector('[data-start]').getBoundingClientRect().top, frames: t.length }; }, before.xr);
+}
+
+const expectSteady = (r, what) => {
+  expect(r.max - r.min, `${what}: Jump moved from ${r.min.toFixed(1)} to ${r.max.toFixed(1)} px over ${r.frames} frames`).toBeLessThanOrEqual(4);
+  expect(Math.abs(r.now - r.first), `${what}: Jump drawn at ${r.first.toFixed(1)}, booted at ${r.now.toFixed(1)}`).toBeLessThanOrEqual(4);
+  expect(r.cls, `${what}: layout shift ${r.cls.toFixed(3)}`).toBeLessThanOrEqual(0.05);
+};
+
+test('a newcomer’s phone title: Jump stays where it was first drawn, rows under More from the first frame', async ({ browser }) => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await ctx.newPage();
+  await page.addInitScript(RECORD, true);
+  expectSteady(await steadyLoad(page), 'newcomer phone');
+  // As the boot leaves it: one row, Jump; the settings strip and the board under More; the Daily one header line.
+  expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-first-title'), !!document.querySelector('.play-more > .cta-row'),
+    document.querySelector('.cta-row').getClientRects().length])).toEqual([true, true, 0]);
+  await ctx.close();
+});
+
+test('a returning phone: the Daily card’s slot is held, by default and then at the height it last had here', async ({ browser }) => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await ctx.newPage();
+  await page.addInitScript(RECORD, false);
+  expectSteady(await steadyLoad(page), 'returning phone, first load');
+  const slot = await page.evaluate(() => JSON.parse(localStorage.getItem('coldgas_title_xr')));
+  expect(slot).toMatchObject({ w: 390, first: false, vs: false });
+  expect(slot.px).toBeGreaterThan(40);
+  // The flag is dropped once the card is drawn, and the card is whole (its goal and Play today's).
+  expect(await page.evaluate(() => [document.documentElement.hasAttribute('data-title-xr'), !!document.querySelector('.xc-daily .xc-go')?.getClientRects().length]))
+    .toEqual([false, true]);
+  // The next visit holds the slot at that height from the first paint (index.html's head script), not the default.
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem('coldgas_title_xr')).px);
+  const r2 = await steadyLoad(page);
+  expect(r2.xr).toBe(`${last}px`);
+  expectSteady(r2, 'returning phone, second load');
+  await ctx.close();
+});
+
+test('1280×720 keyboard: Jump holds still for a newcomer and a returning player', async ({ browser }) => {
+  for (const first of [true, false]) {
+    const ctx = await browser.newContext(DESKTOP);
+    const page = await ctx.newPage();
+    await page.addInitScript(RECORD, first);
+    expectSteady(await steadyLoad(page), first ? 'newcomer desktop' : 'returning desktop');
+    await ctx.close();
+  }
+});

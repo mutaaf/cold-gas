@@ -1,5 +1,11 @@
 /* COLD GAS — keynote restraint. One display face (Michroma), one text face (Geist), one mono
    (Geist Mono) for numbers. White on deep blue-black, one signal red, hairlines everywhere. */
+/* 0475: until Geist arrives the text is drawn in Arial (or a metric twin) sized to Geist's advance and line box, so a line
+   wraps where Geist will wrap it and the font swap moves nothing under the title's Jump (the fine print rewrapped from
+   three lines to two, 16 px, on a phone). size-adjust = Geist's / Liberation Sans' advance over the title's copy (1441.6 /
+   1406.6 px at 15 px); the overrides are Geist's ascent 1.01 and descent 0.30 em over that. */
+@font-face { font-family: 'Geist Fallback'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+  size-adjust: 102.5%; ascent-override: 98.5%; descent-override: 29.3%; line-gap-override: 0%; }
 :root {
   --ink: #f5f6f8;
   --ink-2: rgba(245, 246, 248, 0.72);
@@ -15,7 +21,7 @@
   --hot: #ff5a62;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --display: 'Michroma', 'Geist Variable', sans-serif;
-  --text: 'Geist Variable', ui-sans-serif, sans-serif;
+  --text: 'Geist Variable', 'Geist Fallback', ui-sans-serif, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   /* Never below 0 (0103): mid-fold, Safari on the folding phone reports insets like right −84 or −282 for
      up to half a second, which would push every edge-anchored box past the glass. */
@@ -112,7 +118,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .spec div { display: grid; gap: 6px; }
 .spec dt { font: 500 11px/1 var(--text); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-3); }
 .spec dd { margin: 0; font: 400 15px/1 var(--mono); color: var(--ink); }
-.fineprint { margin: 22px 0 0; font-size: 11px; color: var(--ink-3); max-width: 46ch; }
+.fineprint { margin: 22px 0 0; font-size: 11px; color: var(--ink-3); max-width: 30.45em; }   /* 46ch of Geist, in em: a ch follows the face drawn, so the fallback was 47 px narrower and wrapped a line more (0475) */
 .fineprint a { color: var(--ink-2); text-underline-offset: 2px; }
 
 /* The title's backing (0069): its text sits on the live 3D scene (the plume, the ring, the car), so the block carries
@@ -133,6 +139,9 @@ body[data-mode='title'] .brand::before { content: ''; position: absolute; inset:
 .title > :nth-child(3) { animation-delay: 0.5s; } .title > :nth-child(4) { animation-delay: 0.65s; }
 .title > :nth-child(5) { animation-delay: 0.72s; } .title > :nth-child(6) { animation-delay: 0.8s; }
 .title > :nth-child(7) { animation-delay: 0.95s; } .title > :nth-child(8) { animation-delay: 1s; }
+/* 0475: Jump's row fades in where it stands: a thumb that reaches for it as the page settles finds it there, not 14 px on. */
+.title > .cta { animation-name: fade-in-place; }
+@keyframes fade-in-place { from { opacity: 0; } }
 /* Only opacity and transform: a filter on a container switches off its backdrop blur until it ends (the glass popped in). */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -2234,6 +2243,8 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
    "More ways to play" (moved there by src/main.js syncFirstTitle; back in place from the first landing on). */
 .play-more > :is(.cta-row, .cta-set) { margin: 10px 0 0; }
 .play-more:not([open]) > :is(.cta-row, .cta-set) { display: none; }
+/* 0475: and from the first paint, before src/main.js has moved them (index.html's head script sets the flag for a newcomer). */
+:root[data-first-title] .title > .cta > :is(.cta-row, .cta-set) { display: none; }
 /* Opened on a first run it holds the whole menu: the wordmark steps aside for it, as the tagline does. */
 .title[data-first]:has(.play-more[open]) > .wordmark { display: none; }
 /* 0264: and above it the top bar's chips step back: the iPhone beta and Judges keep their words, their place in the Tab order
