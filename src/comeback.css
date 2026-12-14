@@ -3,6 +3,14 @@
    daily's and the challenge's colour; red stays for warnings). */
 .title-extra { width: min(640px, calc(100vw - 2 * clamp(24px, 6vw, 96px))); margin: 14px 0 0; }
 .title-extra:empty { display: none; }
+/* 0475: until the boot draws the card, its slot under Jump is held open (index.html's head script sets :root[data-title-xr],
+   and --title-xr to the height, margin included, the card last took on this screen), so the bottom-anchored title doesn't lift
+   Jump when the card mounts. Without a measurement, the card's usual height: today's whole Daily (140 + 14), or a newcomer's
+   one header line (23 + 14). src/main.js drops the flag once the card is drawn. */
+:root[data-title-xr] .title-extra:empty { display: block; margin-top: 0; height: var(--title-xr, 154px); }
+:root[data-title-xr][data-first-title] .title-extra:empty { height: var(--title-xr, 37px); }
+/* A short or narrow screen packs the card (fit levels 1-3) to a size no default can guess: there, only a measurement holds it. */
+@media (max-height: 600px), (max-width: 359px) { :root[data-title-xr]:not([style*='--title-xr']) .title-extra:empty { display: none; } }
 .xc { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; border: 1px solid var(--hair);
   border-radius: 14px; background: var(--glass); backdrop-filter: blur(14px); overflow: hidden; }
 /* The amber rule down the left edge: the one accent, the thing the eye finds first. */

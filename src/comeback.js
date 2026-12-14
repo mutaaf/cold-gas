@@ -38,6 +38,7 @@ const TIER = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
  * @param {(course: string, tier?: string, flown?: boolean) => object} [o.how]   the device's words (src/pointer.js ctx) for a
  *                                          course; `flown`: as the run on the sheet was flown (its card's device and scheme)
  * @param {(text: string) => void} [o.tip]  the next countdown's tip (0139: today's hint on a Play today's)
+ * @param {() => void} [o.fitted]          0475: after every fit of the title card
  * @param {() => number} [o.now]
  * @param {(name: string, props: object) => void} [o.metric]   0245: the funnel's challenge_open / challenge_play
  * @param {() => string} [o.course]          the course on the stage (a link that can't be read names none)
@@ -117,6 +118,10 @@ export function createComeback(o) {
   // height under the top bar. And when a shown banner later leaves the card no room (a rotation, a resize), the title sends
   // it off (NO_ROOM_EVENT) before the Daily packs to one line and loses its goal and its streak.
   function fit() {
+    place();
+    o.fitted?.();   // 0475: the card as drawn, for the next first paint's held slot (src/main.js rememberTitleSlot)
+  }
+  function place() {
     const m = o.mount, title = m?.closest('.title');
     if (!title) return;
     for (let level = 0; level <= 3; level++) {
