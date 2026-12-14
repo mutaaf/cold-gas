@@ -1,0 +1,21 @@
+// Critic 2026-12-14 15:35: track the title's Jump button box every 100 ms from load and sum layout-shift entries,
+// 390x844 touch, cellular (1.6 Mbps, 150 ms). argv: URL VISIT(new|return) NET(cell|wifi)
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, URL, VISIT, NET] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage();
+await p.addInitScript((v) => { try { if (v === 'new') localStorage.setItem('coldgas_howto', 'new'); } catch {}
+  window.__ls = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__ls.push({ t: Math.round(e.startTime), v: +e.value.toFixed(4), input: e.hadRecentInput, src: (e.sources || []).map((s) => (s.node?.className || s.node?.nodeName || '?') + ' ' + s.previousRect.y + '→' + s.currentRect.y).slice(0, 4) }); }).observe({ type: 'layout-shift', buffered: true }); } catch {} }, VISIT);
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const cdp = await c.newCDPSession(p);
+if (NET === 'cell') { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 }); }
+const T0 = Date.now(); p.goto(URL, { timeout: 180000 }).catch(() => {});
+let last = '';
+while (Date.now() - T0 < 16000) {
+  await p.waitForTimeout(100);
+  const r = await p.evaluate(() => { const s = document.querySelector('[data-start]'); if (!s) return null; const b = s.getBoundingClientRect(); const under = document.elementFromPoint(195, 520); return `jump y=${Math.round(b.top)}-${Math.round(b.bottom)} | at(195,520)=${under ? (under.closest('button,a')?.innerText || under.className || under.nodeName).toString().replace(/\s+/g, ' ').slice(0, 30) : '-'} | mode=${window.__coldgas?.S?.mode ?? '-'}`; }).catch(() => null);
+  if (r && r !== last) { console.log(((Date.now() - T0) / 1000).toFixed(1) + 's', r); last = r; }
+}
+console.log('layout-shift', JSON.stringify(await p.evaluate(() => window.__ls).catch(() => null)));
+await b.close();

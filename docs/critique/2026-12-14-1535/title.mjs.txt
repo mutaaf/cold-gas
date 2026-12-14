@@ -1,0 +1,22 @@
+// Critic 2026-12-14 15:35: what a phone player sees on the title in the first 20 s over cellular, first visit and return.
+// argv: OUT URL VISIT(new|return) NET(cell|wifi)
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, VISIT, NET] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript((v) => { try { if (v === 'new') localStorage.setItem('coldgas_howto', 'new'); } catch {} }, VISIT);
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const cdp = await c.newCDPSession(p);
+if (NET === 'cell') { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 }); }
+const T0 = Date.now(); p.goto(URL, { timeout: 180000 }).catch(() => {});
+const probe = () => p.evaluate(() => { const g = window.__coldgas; const vis = (e) => e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05;
+  const start = document.querySelector('[data-start]'); const cv = document.querySelector('canvas');
+  const btns = [...document.querySelectorAll('button,a')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 12);
+  return { mode: g?.S?.mode ?? null, ready: !!g?.physicsReady?.(), stage: !!g?.stage?.ready, canvas: !!cv && vis(cv), start: start ? { txt: start.innerText.replace(/\s+/g, ' ').trim(), dis: start.disabled || start.getAttribute('aria-disabled') } : null, btns, text: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 260) }; }).catch((e) => ({ err: String(e).slice(0, 80) }));
+for (const t of [1, 2, 3, 5, 7, 10, 15, 20]) {
+  const wait = t * 1000 - (Date.now() - T0); if (wait > 0) await p.waitForTimeout(wait);
+  const s = await probe(); console.log(`t=${t}s`, JSON.stringify(s));
+  await p.screenshot({ path: `${OUT}/${VISIT}-${NET}-${String(t).padStart(2, '0')}s.jpg`, quality: 70 }).catch(() => {});
+}
+console.log('errs', JSON.stringify(errs)); await b.close();
