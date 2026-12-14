@@ -1,0 +1,51 @@
+// Critic 2026-12-14 21:35: the phone's core loop, three runs back to back, the way a returning player plays it
+// (390×844 touch, one thumb, Assist, real CDP touch). A: hold to climb, lift at the ledge, tap to let go, hands off.
+// B: Retry, the same climb, then hold the pad from the release to the stop (LAND held). C: Retry, let go at progress 0.5
+// (a crash). For each: the wall-clock from touchdown (or impact) to the sheet, to its total, to a visible Retry; and from
+// the Retry tap to the next run moving. Shots at touchdown +0.5/+1.5/+3 s and on the sheet. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const padB = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+  const res = document.querySelector('[data-screen="results"]'); const resVis = !!res && res.offsetParent !== null && getComputedStyle(res).visibility !== 'hidden' && +getComputedStyle(res).opacity > 0.5;
+  const again = [...document.querySelectorAll('[data-again]')].find((e) => e.offsetParent && e.getBoundingClientRect().height > 0);
+  const tot = res ? (res.innerText.match(/(\d{1,3}\.\d)\s*\/\s*100/) || [])[1] : null;
+  return { t: performance.now(), mode: S.mode, phase: r?.phase, tick: r?.tick, prog: r?.t?.progress != null ? +r.t.progress.toFixed(2) : null, v: r ? +Math.hypot(r.car.vel.x, r.car.vel.y, r.car.vel.z).toFixed(1) : null,
+    pad: padB ? padB.innerText.replace(/\s+/g, ' ').trim() : '', resVis, tot: resVis ? tot : null, again: again ? again.innerText.trim() : null, card: S.card ? { v: S.card.verdict, t: S.card.total } : null }; });
+const X = 278, Y = 692;
+async function play(name, mode) {
+  const log = []; await touch('touchStart', X, Y);
+  for (let i = 0; i < 600; i++) { await p.waitForTimeout(100); const s = await st(); if (mode === 'early' ? s.phase === 'ramp' && s.prog >= 0.5 : /let go/i.test(s.pad)) break; }
+  await touch('touchEnd'); await p.waitForTimeout(150); await touch('touchStart', X, Y); await p.waitForTimeout(90);
+  if (mode !== 'land') await touch('touchEnd');
+  let tDown = null, tRes = null, tTot = null, tAgain = null; const shot = new Set();
+  for (let i = 0; i < 900; i++) { await p.waitForTimeout(50); const s = await st(); log.push(s);
+    if (tDown === null && ['landed', 'crashed', 'done'].includes(s.phase)) { tDown = s.t; log.push({ mark: 'down', phase: s.phase }); }
+    if (tDown !== null) for (const k of [0.5, 1.5, 3]) if (!shot.has(k) && s.t - tDown >= k * 1000) { shot.add(k); await p.screenshot({ path: `${OUT}/${name}-down+${k}s.jpg`, quality: 70 }); }
+    if (tRes === null && s.resVis) tRes = s.t; if (tTot === null && s.tot) tTot = s.t; if (tAgain === null && s.again) tAgain = s.t;
+    if (tAgain !== null && tTot !== null && shot.has(3)) break; }
+  if (mode === 'land') await touch('touchEnd');
+  await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${name}-sheet.jpg`, quality: 70 });
+  const last = await st(); const sheet = await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 500));
+  const f = (x) => (x === null || tDown === null ? null : +((x - tDown) / 1000).toFixed(2));
+  console.log(name, JSON.stringify({ phaseAtDown: log.find((e) => e.mark)?.phase, card: last.card, toSheet: f(tRes), toTotal: f(tTot), toRetry: f(tAgain), again: last.again, sheet }));
+}
+async function retryTap(name) {
+  const t0 = await p.evaluate(() => performance.now()); await p.locator('[data-again]:visible').first().tap(); let tLive = null, tMove = null, seen = [];
+  for (let i = 0; i < 400; i++) { await p.waitForTimeout(50); const s = await st(); if (seen.at(-1) !== s.mode) seen.push(s.mode); if (tLive === null && s.mode === 'live') tLive = s.t; if (tMove === null && s.mode === 'live' && s.v > 0.3) { tMove = s.t; break; } }
+  await p.screenshot({ path: `${OUT}/${name}-after-retry.jpg`, quality: 70 });
+  console.log(name, JSON.stringify({ toLive: tLive && +((tLive - t0) / 1000).toFixed(2), toMoving: tMove && +((tMove - t0) / 1000).toFixed(2), modes: seen }));
+}
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+await play('A-handsoff', 'tap'); await retryTap('A-retry');
+await play('B-landheld', 'land'); await retryTap('B-retry');
+await play('C-early', 'early'); await retryTap('C-retry');
+console.log('errs', JSON.stringify(errs)); await b.close();
