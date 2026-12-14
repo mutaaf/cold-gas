@@ -1,0 +1,183 @@
+title ready s 6.6
+title COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW MORE WAYS TO PLAY DAILY · DEC 14 · THE SHOW Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta
+after Jump 0.4 {"mode":"countdown","phase":"drive","tick":0,"simT":0,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD CLIMB@212,626 132x132","text":""}
+hands-off 3.8 {"mode":"live","phase":"drive","tick":240,"simT":1,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 4.8 {"mode":"live","phase":"drive","tick":384,"simT":1.6,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 7.1 {"mode":"live","phase":"drive","tick":672,"simT":2.8,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 8.1 {"mode":"live","phase":"drive","tick":816,"simT":3.4,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 9.2 {"mode":"live","phase":"drive","tick":960,"simT":4,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 11.3 {"mode":"live","phase":"drive","tick":1248,"simT":5.2,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 12.3 {"mode":"live","phase":"drive","tick":1392,"simT":5.8,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 13.4 {"mode":"live","phase":"drive","tick":1536,"simT":6.4,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 15.5 {"mode":"live","phase":"drive","tick":1824,"simT":7.6,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 16.5 {"mode":"live","phase":"drive","tick":1968,"simT":8.2,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 17.5 {"mode":"live","phase":"drive","tick":2112,"simT":8.8,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 18.6 {"mode":"live","phase":"drive","tick":2256,"simT":9.4,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+pad {"x":278,"y":692,"label":"HOLD TO\nACCELERATE"} 
+hold 21.0 {"mode":"live","phase":"drive","tick":2592,"simT":10.8,"v":1.7,"y":0.4,"z":-5.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@212,626 132x132","text":""}
+hold 21.4 {"mode":"live","phase":"drive","tick":2640,"simT":11,"v":3.5,"y":0.4,"z":-5.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 21.8 {"mode":"live","phase":"drive","tick":2688,"simT":11.2,"v":5.5,"y":0.4,"z":-4.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.1 {"mode":"live","phase":"drive","tick":2736,"simT":11.4,"v":5.5,"y":0.4,"z":-3.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.5 {"mode":"live","phase":"drive","tick":2784,"simT":11.6,"v":5.5,"y":0.4,"z":-2.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.9 {"mode":"live","phase":"drive","tick":2832,"simT":11.8,"v":5.5,"y":0.4,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 23.3 {"mode":"live","phase":"drive","tick":2880,"simT":12,"v":5.5,"y":0.4,"z":0,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 23.6 {"mode":"live","phase":"drive","tick":2928,"simT":12.2,"v":5.5,"y":0.5,"z":1.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.0 {"mode":"live","phase":"drive","tick":2976,"simT":12.4,"v":5.5,"y":0.6,"z":2.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.4 {"mode":"live","phase":"drive","tick":3024,"simT":12.6,"v":5.5,"y":0.9,"z":3.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.6 {"mode":"live","phase":"drive","tick":3048,"simT":12.7,"v":5.5,"y":1,"z":3.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 25.0 {"mode":"live","phase":"ramp","tick":3096,"simT":12.9,"v":5.1,"y":1.4,"z":4.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 26.6 {"mode":"live","phase":"ramp","tick":3288,"simT":13.7,"v":5,"y":3.4,"z":8.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.0 {"mode":"live","phase":"ramp","tick":3336,"simT":13.9,"v":5,"y":4,"z":9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.4 {"mode":"live","phase":"ramp","tick":3384,"simT":14.1,"v":5,"y":4.8,"z":9.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.8 {"mode":"live","phase":"ramp","tick":3432,"simT":14.3,"v":4.9,"y":5.5,"z":10.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.2 {"mode":"live","phase":"ramp","tick":3480,"simT":14.5,"v":5,"y":6.3,"z":10.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.6 {"mode":"live","phase":"ramp","tick":3528,"simT":14.7,"v":5,"y":7.2,"z":11.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.8 {"mode":"live","phase":"ramp","tick":3552,"simT":14.8,"v":5,"y":7.6,"z":11.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.0 {"mode":"live","phase":"ramp","tick":3576,"simT":14.9,"v":4.9,"y":8.1,"z":11.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.2 {"mode":"live","phase":"ramp","tick":3600,"simT":15,"v":5,"y":8.5,"z":12.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.5 {"mode":"live","phase":"ramp","tick":3624,"simT":15.1,"v":4.9,"y":9,"z":12.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.7 {"mode":"live","phase":"ramp","tick":3648,"simT":15.2,"v":5,"y":9.4,"z":12.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.9 {"mode":"live","phase":"ramp","tick":3672,"simT":15.3,"v":5,"y":9.9,"z":12.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.1 {"mode":"live","phase":"ramp","tick":3696,"simT":15.4,"v":4.9,"y":10.4,"z":12.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.3 {"mode":"live","phase":"ramp","tick":3720,"simT":15.5,"v":4.9,"y":10.9,"z":12.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.5 {"mode":"live","phase":"ramp","tick":3744,"simT":15.6,"v":4.9,"y":11.4,"z":12.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.9 {"mode":"live","phase":"ramp","tick":3792,"simT":15.8,"v":5,"y":12.3,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.1 {"mode":"live","phase":"ramp","tick":3816,"simT":15.9,"v":5,"y":12.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.4 {"mode":"live","phase":"ramp","tick":3840,"simT":16,"v":4.9,"y":13.3,"z":13.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.6 {"mode":"live","phase":"ramp","tick":3864,"simT":16.1,"v":4.9,"y":13.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.8 {"mode":"live","phase":"ramp","tick":3888,"simT":16.2,"v":5,"y":14.3,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.0 {"mode":"live","phase":"ramp","tick":3912,"simT":16.3,"v":4.9,"y":14.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.2 {"mode":"live","phase":"ramp","tick":3936,"simT":16.4,"v":4.9,"y":15.3,"z":12.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.4 {"mode":"live","phase":"ramp","tick":3960,"simT":16.5,"v":5,"y":15.8,"z":12.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.7 {"mode":"live","phase":"ramp","tick":3984,"simT":16.6,"v":4.9,"y":16.3,"z":12.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.1 {"mode":"live","phase":"ramp","tick":4032,"simT":16.8,"v":5,"y":17.2,"z":12.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.4 {"mode":"live","phase":"ramp","tick":4080,"simT":17,"v":4.9,"y":18.2,"z":12.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.8 {"mode":"live","phase":"ramp","tick":4128,"simT":17.2,"v":5,"y":19.1,"z":11.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 34.2 {"mode":"live","phase":"ramp","tick":4176,"simT":17.4,"v":5,"y":20,"z":11.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 34.6 {"mode":"live","phase":"ramp","tick":4224,"simT":17.6,"v":4.9,"y":20.8,"z":10.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.0 {"mode":"live","phase":"ramp","tick":4272,"simT":17.8,"v":4.9,"y":21.6,"z":10.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.4 {"mode":"live","phase":"ramp","tick":4320,"simT":18,"v":4.9,"y":22.4,"z":9.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.8 {"mode":"live","phase":"ramp","tick":4368,"simT":18.2,"v":5,"y":23.1,"z":8.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.2 {"mode":"live","phase":"ramp","tick":4416,"simT":18.4,"v":5,"y":23.7,"z":8.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.6 {"mode":"live","phase":"ramp","tick":4464,"simT":18.6,"v":4.9,"y":24.3,"z":7.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.9 {"mode":"live","phase":"ramp","tick":4512,"simT":18.8,"v":5,"y":24.8,"z":6.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 37.3 {"mode":"live","phase":"ramp","tick":4560,"simT":19,"v":5,"y":25.3,"z":5.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 37.7 {"mode":"live","phase":"ramp","tick":4608,"simT":19.2,"v":5,"y":25.7,"z":4.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.1 {"mode":"live","phase":"ramp","tick":4656,"simT":19.4,"v":5,"y":26,"z":3.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.5 {"mode":"live","phase":"ramp","tick":4704,"simT":19.6,"v":3.3,"y":26.2,"z":2.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.8 {"mode":"live","phase":"ramp","tick":4752,"simT":19.8,"v":3,"y":26.4,"z":2.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.2 {"mode":"live","phase":"ramp","tick":4800,"simT":20,"v":2.6,"y":26.5,"z":1.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.6 {"mode":"live","phase":"ramp","tick":4848,"simT":20.2,"v":2.3,"y":26.6,"z":1.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.9 {"mode":"live","phase":"ramp","tick":4896,"simT":20.4,"v":2,"y":26.7,"z":0.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 40.3 {"mode":"live","phase":"ramp","tick":4944,"simT":20.6,"v":2,"y":26.7,"z":0.4,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 40.6 {"mode":"live","phase":"ramp","tick":4992,"simT":20.8,"v":2,"y":26.8,"z":0,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 41.0 {"mode":"live","phase":"ramp","tick":5040,"simT":21,"v":2,"y":26.9,"z":-0.4,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 41.4 {"mode":"live","phase":"ramp","tick":5088,"simT":21.2,"v":2,"y":26.9,"z":-0.8,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 41.7 {"mode":"live","phase":"ramp","tick":5136,"simT":21.4,"v":0.7,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 42.0 {"mode":"live","phase":"ramp","tick":5184,"simT":21.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 42.4 {"mode":"live","phase":"ramp","tick":5232,"simT":21.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 42.7 {"mode":"live","phase":"ramp","tick":5280,"simT":22,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 43.1 {"mode":"live","phase":"ramp","tick":5328,"simT":22.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 43.4 {"mode":"live","phase":"ramp","tick":5376,"simT":22.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 43.8 {"mode":"live","phase":"ramp","tick":5424,"simT":22.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 44.1 {"mode":"live","phase":"ramp","tick":5472,"simT":22.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 44.5 {"mode":"live","phase":"ramp","tick":5520,"simT":23,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 44.8 {"mode":"live","phase":"ramp","tick":5568,"simT":23.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 45.2 {"mode":"live","phase":"ramp","tick":5616,"simT":23.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 45.5 {"mode":"live","phase":"ramp","tick":5664,"simT":23.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 45.9 {"mode":"live","phase":"ramp","tick":5712,"simT":23.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 46.2 {"mode":"live","phase":"ramp","tick":5760,"simT":24,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 46.6 {"mode":"live","phase":"ramp","tick":5808,"simT":24.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 46.9 {"mode":"live","phase":"ramp","tick":5856,"simT":24.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 47.3 {"mode":"live","phase":"ramp","tick":5904,"simT":24.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 47.6 {"mode":"live","phase":"ramp","tick":5952,"simT":24.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 48.0 {"mode":"live","phase":"ramp","tick":6000,"simT":25,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 48.3 {"mode":"live","phase":"ramp","tick":6048,"simT":25.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 48.7 {"mode":"live","phase":"ramp","tick":6096,"simT":25.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 49.1 {"mode":"live","phase":"ramp","tick":6144,"simT":25.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 49.4 {"mode":"live","phase":"ramp","tick":6192,"simT":25.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 49.8 {"mode":"live","phase":"ramp","tick":6240,"simT":26,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 50.1 {"mode":"live","phase":"ramp","tick":6288,"simT":26.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 50.5 {"mode":"live","phase":"ramp","tick":6336,"simT":26.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 50.8 {"mode":"live","phase":"ramp","tick":6384,"simT":26.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 51.2 {"mode":"live","phase":"ramp","tick":6432,"simT":26.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 51.5 {"mode":"live","phase":"ramp","tick":6480,"simT":27,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 51.9 {"mode":"live","phase":"ramp","tick":6528,"simT":27.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 52.2 {"mode":"live","phase":"ramp","tick":6576,"simT":27.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 52.6 {"mode":"live","phase":"ramp","tick":6624,"simT":27.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 52.9 {"mode":"live","phase":"ramp","tick":6672,"simT":27.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 53.3 {"mode":"live","phase":"ramp","tick":6720,"simT":28,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 53.6 {"mode":"live","phase":"ramp","tick":6768,"simT":28.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 54.0 {"mode":"live","phase":"ramp","tick":6816,"simT":28.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 54.4 {"mode":"live","phase":"ramp","tick":6864,"simT":28.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 54.7 {"mode":"live","phase":"ramp","tick":6912,"simT":28.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 55.0 {"mode":"live","phase":"ramp","tick":6960,"simT":29,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 55.4 {"mode":"live","phase":"ramp","tick":7008,"simT":29.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 55.7 {"mode":"live","phase":"ramp","tick":7056,"simT":29.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 56.0 {"mode":"live","phase":"ramp","tick":7104,"simT":29.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 56.4 {"mode":"live","phase":"ramp","tick":7152,"simT":29.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 56.7 {"mode":"live","phase":"ramp","tick":7200,"simT":30,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 57.1 {"mode":"live","phase":"ramp","tick":7248,"simT":30.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 57.4 {"mode":"live","phase":"ramp","tick":7296,"simT":30.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 57.8 {"mode":"live","phase":"ramp","tick":7344,"simT":30.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 58.1 {"mode":"live","phase":"ramp","tick":7392,"simT":30.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 58.4 {"mode":"live","phase":"ramp","tick":7440,"simT":31,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 58.8 {"mode":"live","phase":"ramp","tick":7488,"simT":31.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 59.1 {"mode":"live","phase":"ramp","tick":7536,"simT":31.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 59.5 {"mode":"live","phase":"ramp","tick":7584,"simT":31.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 59.8 {"mode":"live","phase":"ramp","tick":7632,"simT":31.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 60.2 {"mode":"live","phase":"ramp","tick":7680,"simT":32,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 60.5 {"mode":"live","phase":"ramp","tick":7728,"simT":32.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 60.8 {"mode":"live","phase":"ramp","tick":7776,"simT":32.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 61.2 {"mode":"live","phase":"ramp","tick":7824,"simT":32.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 61.5 {"mode":"live","phase":"ramp","tick":7872,"simT":32.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 61.9 {"mode":"live","phase":"ramp","tick":7920,"simT":33,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 62.2 {"mode":"live","phase":"ramp","tick":7968,"simT":33.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 62.6 {"mode":"live","phase":"ramp","tick":8016,"simT":33.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 62.9 {"mode":"live","phase":"ramp","tick":8064,"simT":33.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 63.3 {"mode":"live","phase":"ramp","tick":8112,"simT":33.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 63.6 {"mode":"live","phase":"ramp","tick":8160,"simT":34,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 63.9 {"mode":"live","phase":"ramp","tick":8208,"simT":34.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 64.3 {"mode":"live","phase":"ramp","tick":8256,"simT":34.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 64.6 {"mode":"live","phase":"ramp","tick":8304,"simT":34.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 64.9 {"mode":"live","phase":"ramp","tick":8352,"simT":34.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 65.3 {"mode":"live","phase":"ramp","tick":8400,"simT":35,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 65.6 {"mode":"live","phase":"ramp","tick":8448,"simT":35.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 66.0 {"mode":"live","phase":"ramp","tick":8496,"simT":35.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 66.3 {"mode":"live","phase":"ramp","tick":8544,"simT":35.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 66.6 {"mode":"live","phase":"ramp","tick":8592,"simT":35.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 67.0 {"mode":"live","phase":"ramp","tick":8640,"simT":36,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 67.3 {"mode":"live","phase":"ramp","tick":8688,"simT":36.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 67.7 {"mode":"live","phase":"ramp","tick":8736,"simT":36.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 68.0 {"mode":"live","phase":"ramp","tick":8784,"simT":36.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 68.4 {"mode":"live","phase":"ramp","tick":8832,"simT":36.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 68.7 {"mode":"live","phase":"ramp","tick":8880,"simT":37,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 69.1 {"mode":"live","phase":"ramp","tick":8928,"simT":37.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 69.4 {"mode":"live","phase":"ramp","tick":8976,"simT":37.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 69.8 {"mode":"live","phase":"ramp","tick":9024,"simT":37.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 70.1 {"mode":"live","phase":"ramp","tick":9072,"simT":37.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 70.5 {"mode":"live","phase":"ramp","tick":9120,"simT":38,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 70.8 {"mode":"live","phase":"ramp","tick":9168,"simT":38.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 71.2 {"mode":"live","phase":"ramp","tick":9216,"simT":38.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 71.5 {"mode":"live","phase":"ramp","tick":9264,"simT":38.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 71.8 {"mode":"live","phase":"ramp","tick":9312,"simT":38.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 72.2 {"mode":"live","phase":"ramp","tick":9360,"simT":39,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 72.5 {"mode":"live","phase":"ramp","tick":9408,"simT":39.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 72.9 {"mode":"live","phase":"ramp","tick":9456,"simT":39.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 73.2 {"mode":"live","phase":"ramp","tick":9504,"simT":39.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 73.5 {"mode":"live","phase":"ramp","tick":9552,"simT":39.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 73.9 {"mode":"live","phase":"ramp","tick":9600,"simT":40,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 74.2 {"mode":"live","phase":"ramp","tick":9648,"simT":40.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 74.6 {"mode":"live","phase":"ramp","tick":9696,"simT":40.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 74.9 {"mode":"live","phase":"ramp","tick":9744,"simT":40.6,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 75.3 {"mode":"live","phase":"ramp","tick":9792,"simT":40.8,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 75.6 {"mode":"live","phase":"ramp","tick":9840,"simT":41,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 76.0 {"mode":"live","phase":"ramp","tick":9888,"simT":41.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+hold 76.3 {"mode":"live","phase":"ramp","tick":9936,"simT":41.4,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+let go 78.4 {"mode":"live","phase":"done","tick":10060,"simT":41.92,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"STOPPING@212,626 132x132","text":""}
+after letgo 78.8 {"mode":"results","phase":"done","tick":10060,"simT":41.92,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"","text":""}
+after tap 82.6 {"mode":"results","phase":"done","tick":10060,"simT":41.92,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"","text":""}
+hold to land 85.0 {"mode":"results","phase":"done","tick":10060,"simT":41.92,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"","text":""}
+results after tap s 87.7 
+sheet {"card":{"verdict":"Stalled on the wall","total":22,"tier":"assist","crashed":true},"t":{"apex":0,"sink":0},"text":"THE SHOW · HUNG AT THE LEDGE Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"}
+errs []

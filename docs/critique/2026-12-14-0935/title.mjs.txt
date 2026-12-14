@@ -1,0 +1,61 @@
+// Re-run 2026-12-14 09:35 unchanged, for the 0469 re-review on production.
+// Critic 2026-12-13 15:35: the title's own "Play today's" on the Pro day, on a one-thumb phone. PHONE 390×844, first visit,
+// clock on the pro-wall day (2026-12-12). The Show is the reference flight handed back at touchdown (Assist, one-thumb), then
+// Home, then the title's Daily card's "Play today's". The Daily run is flown by a real touch (CDP) in the one-thumb habit.
+// Then Home again: which tier and controls does the title now hold? argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(2000);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const state = () => p.evaluate(() => ({ mode: window.__coldgas.S.mode, course: window.__coldgas.S.run?.course, tier: window.__coldgas.S.tier, flyTier: window.__coldgas.S.flyTier, lent: window.__coldgas.S.lentTier, scheme: document.querySelector('[data-touch]')?.dataset.scheme, saved: localStorage.getItem('coldgas_tier') }));
+const titleText = async () => (await p.locator('[data-screen="title"]').innerText()).replace(/\s+/g, ' ').slice(0, 500);
+async function refly() {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot(S.run.course); let n = 0;
+    while (S.mode === 'live' && S.run.phase !== 'landed' && S.run.phase !== 'done' && n++ < 40000) g.liveStep(1 / 240); S.autopilot = null; });
+  await p.waitForTimeout(400); await p.evaluate(() => window.__coldgas.fastForward());
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 90000 }); await p.waitForTimeout(3000);
+}
+const home = async () => { await p.locator('.results [data-home]').first().tap(); await p.waitForTimeout(800); if (await p.locator('[data-leave-go]').isVisible()) { console.log('leave asked'); await p.locator('[data-leave-go]').tap(); } await p.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 60000 }); await p.waitForTimeout(2500); };
+await p.locator('[data-start]').first().tap(); await refly();
+await home();
+console.log('title 1', JSON.stringify(await state()), JSON.stringify(await titleText()));
+await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+await p.evaluate(() => { window.__cues = []; const el = document.querySelector('[data-cue]'); new MutationObserver(() => { if (el.textContent) window.__cues.push(el.textContent.trim()); }).observe(el, { childList: true, characterData: true, subtree: true }); });
+await p.locator('[data-daily-play]').tap();
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 }); await p.waitForTimeout(500);
+console.log('daily start', JSON.stringify(await state()));
+await p.screenshot({ path: `${OUT}/1-countdown.jpg`, quality: 70 });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { phase: r?.phase, prog: r?.t?.progress != null ? +r.t.progress.toFixed(2) : null, btns: [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).join('|') }; });
+const X = 278, Y = 692; const log = [];
+await touch('touchStart', X, Y);
+for (let i = 0; i < 60; i++) { await p.waitForTimeout(250); const s = await st(); log.push(s); if (s.phase !== 'drive' && s.phase !== 'ramp') break; if (s.phase === 'ramp' && s.prog >= 0.95) break; }
+await touch('touchEnd'); await p.waitForTimeout(700);
+await touch('touchStart', X, Y); await p.waitForTimeout(90); await touch('touchEnd'); await p.waitForTimeout(500);
+await touch('touchStart', X, Y);
+for (let i = 0; i < 60; i++) { await p.waitForTimeout(250); const s = await st(); log.push(s); if (s.phase === 'landed' || s.phase === 'done') break; }
+await touch('touchEnd');
+console.log('flight', JSON.stringify(log.filter((s, i) => i % 4 === 0 || i === log.length - 1)));
+await p.evaluate(() => window.__coldgas.fastForward?.()).catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }); await p.waitForTimeout(6000);
+console.log('cues', JSON.stringify([...new Set(await p.evaluate(() => window.__cues))]));
+console.log('sheet', JSON.stringify(await p.evaluate(() => ({ card: { verdict: window.__coldgas.S.card.verdict, total: window.__coldgas.S.card.total, tier: window.__coldgas.S.card.tier }, lendBack: !!document.querySelector('.results [data-lend-back]')?.offsetParent, text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 400) }))), JSON.stringify(await state()));
+await p.screenshot({ path: `${OUT}/2-sheet.jpg`, quality: 75 });
+await home();
+console.log('title 2', JSON.stringify(await state()), JSON.stringify(await titleText()));
+await p.screenshot({ path: `${OUT}/3-title-after.jpg`, quality: 70 });
+// Next day: the clock moves to 2026-12-13 (a gas day?); the plain Jump from the title.
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 }); await p.waitForTimeout(500);
+console.log('plain jump after', JSON.stringify(await state()));
+await p.screenshot({ path: `${OUT}/4-next-jump.jpg`, quality: 70 });
+console.log('errs', JSON.stringify(errs)); await b.close();
