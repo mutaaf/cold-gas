@@ -76,7 +76,11 @@ test('320 px column: the top bar and the title fit, nothing under the bar; on a 
     await page.waitForTimeout(1500);
     const m = await heroClear(page);
     expect(m.free, `${w}×${h} ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(0.6);
-    expect(m.band, `${w}×${h}`).toBe('below');
+    // 390: the band under the panel. 430×932 is a near tie between the band above the headline and the one below the
+    // panel (0131 allows either): with the fine print on two lines, as phones and full Chrome set it, the car stands
+    // above, clear (free 1.0); it read 'below' only while the headless shell wrapped the fine print to a third line (0475).
+    if (w === 390) expect(m.band, `${w}×${h}`).toBe('below');
+    else expect(['above', 'below'], `${w}×${h}`).toContain(m.band);
   }
   // Turned to landscape: the upright fit lets go and the wide title's lens (right of the panel) is back.
   await page.setViewportSize({ width: 844, height: 390 });
