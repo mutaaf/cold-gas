@@ -41,7 +41,7 @@ import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
-import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine } from './guide.js';
+import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale } from './guide.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -583,6 +583,7 @@ function startRunNow(kind = 'jump', quick = false) {
   if (S.guideCourse !== stage.course) { S.guideFrom = 0; S.guideCourse = stage.course; }
   S.guide = kind === 'jump' && firstRun() && !guideSkipped() ? newGuide(stage.course, S.guideFrom) : null;
   S.guideWreck = '';
+  S.guideSaid = '';
   S.released = false; S.drill = null; S.freezeT = 0; S.coach = null;
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
@@ -1624,10 +1625,14 @@ function guideCue(run, c) {
   const step = guideStep(S.guide, gs);
   const breathe = thumbOn && step === 'go';
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);
+  // 0470: the hint on the line was just done (the press, the tap, the slide): it goes this frame, not after its 600 ms,
+  // and the next one (if any) takes the line at once. A done step never comes back, so this can't flap.
+  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.clearCue(); S.guideSaid = ''; }
   if (!step) return true;
   const words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
   if (!words) return true;
   ui.cue_(step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words, 600);
+  S.guideSaid = step;
   return true;
 }
 document.addEventListener('click', (e) => {

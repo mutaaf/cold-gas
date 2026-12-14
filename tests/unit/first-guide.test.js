@@ -10,7 +10,8 @@ import { scoreRun } from '../../src/sim/judge.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
 import { SPEC } from '../../src/sim/spec.js';
 import { createOneThumb, thumbStage, markOffset, THUMB } from '../../src/onethumb.js';
-import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, stepsFor } from '../../src/guide.js';
+import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, stepsFor, cueStale } from '../../src/guide.js';
+import { padState, padWords } from '../../src/thumb-words.js';
 
 // The situation main.js builds for keys and a pad (the one thumb reads the same moments off the pad).
 function situation(run, inp, st, s = {}) {
@@ -99,10 +100,13 @@ describe('the first-jump guide', () => {
 // `obey`: at the aim hint (plus the reaction) the thumb presses and slides onto the sight's dot, re-reading it every
 // 0.3 s and moving up to 0.25 s late (tests/unit/thumb-mastery.test.js's late thumb).
 const REACTIONS = [0.15, 0.3, 0.5, 0.8, 1.2];
+// 0470: two opposite orders: a hands-off line on the cue ("Let it roll") under a pad that asks for the thumb (Hold, Slide).
+const HANDS_OFF = /^let it roll|^let go of/i;
+const opposite = (words, [verb]) => HANDS_OFF.test(words || '') && /^(hold|slide)/i.test(verb || '');
 function guidedThumb(course, react, { landPress = false, obey = false } = {}) {
   const run = createRun(course), th = createOneThumb(), g = newGuide(course), s = {};
   const pr = newPrediction(), off = { x: 0, y: 0, m: 0 }, uw = { x: 0, y: 0, z: 0 }, lag = Math.round(react * 240);
-  const seen = [], todo = [];
+  const seen = [], todo = [], clashes = [], padOut = { word: '', stage: '', warn: false };
   let released = false, want = null, pend = null, next = 0, at = 0, aimFirst = -1, aimTicks = 0, td = -1;
   while (run.phase !== 'done' && run.tick < 240 * 60) {
     const c = run.car, stage = thumbStage(run, released);
@@ -115,6 +119,11 @@ function guidedThumb(course, react, { landPress = false, obey = false } = {}) {
     s.aimRoom = c.pos.y - SPEC.comHeight > THUMB.aimFloor + THUMB.aimFade;
     s.slid = s.sight && th.held && (th.aim.x !== 0 || th.aim.y !== 0);   // as main.js guideCue
     const step = guideStep(g, s);
+    // 0470: the cue line's words and the pad's, in the same frame (main.js syncThumb's padState inputs).
+    const words = guideWords(step, 'thumb', course);
+    padState({ stage, held: th.held, going: stage === 'ledge' && (th.driving || th.pending), landing: th.landing, autoLand: c.autoLand, airborne: run.phase === 'air' || run.phase === 'drive' }, padOut);
+    const pad = padWords(padOut.word);
+    if (opposite(words, pad)) clashes.push(`${run.tick} ${words} / ${pad.join(' · ')}`);
     if (step === 'aim') { aimTicks++; if (aimFirst < 0) aimFirst = run.tick; }
     if (step && seen.at(-1) !== step) {
       seen.push(step);
@@ -147,7 +156,7 @@ function guidedThumb(course, react, { landPress = false, obey = false } = {}) {
     stepRun(run, inp);
     if (td < 0 && run.phase === 'landed') td = run.tick;
   }
-  return { seen, g, card: scoreRun(run.t), aimLead: aimFirst < 0 ? 0 : (td - aimFirst) / 240, aimOn: aimTicks / 240 };
+  return { seen, clashes, g, card: scoreRun(run.t), aimLead: aimFirst < 0 ? 0 : (td - aimFirst) / 240, aimOn: aimTicks / 240 };
 }
 const landBit = (g) => g.done & (1 << g.steps.indexOf('land'));
 
@@ -229,5 +238,60 @@ describe('the first-jump guide teaches the slide (0263)', () => {
     g.done = (1 << stepsFor('show').indexOf('aim')) - 1;   // go … land done, aim not
     expect(stepsFor('show')[resumeFrom(g)]).toBe('land');
     expect(wreckLine(g)).toBe('Hold sooner to land');
+  });
+});
+
+// 0470: on one thumb the release never gives two opposite orders. The pad says "Hold · Land" (or "Slide · Aim" held) from the
+// release to the roll-out, so the guide's roll on the Show and the Wall has no words there; the Lineup's computer roll keeps
+// "Let it roll" under a pad that never says Hold ("Lifting", "Rolling"). Keys and a pad keep their roll lines.
+describe('one voice for the roll on one thumb (0470)', () => {
+  it('every one-thumb air situation on the Show and the Wall: no hands-off line under a pad that asks for the thumb', () => {
+    const s = { phase: 'air', released: true, ledge: false, nearLine: false, rolled: false, rolledOut: false, computerRolls: false, aimable: true, aimRoom: true, slid: false };
+    const out = { word: '', stage: '', warn: false };
+    for (const course of ['show', 'wall']) for (const tilted of [true, false]) for (const landOn of [false, true]) for (const held of [false, true])
+      for (const rising of [true, false]) for (const sight of [false, true]) for (const auto of [false, true]) {
+        const g = newGuide(course, stepsFor(course).indexOf('roll'));
+        Object.assign(s, { tilted, held, rising, sight: sight && !tilted, landOn: landOn || auto, landHeld: landOn });
+        const words = guideWords(guideStep(g, s), 'thumb', course);
+        padState({ stage: 'fly', held, landing: landOn, autoLand: auto ? 1 : 0, airborne: true }, out);
+        const label = `${course} tilted=${tilted} land=${landOn} auto=${auto} held=${held} rising=${rising} sight=${sight}`;
+        expect(opposite(words, padWords(out.word)), `${label}: "${words}" under ${padWords(out.word).join(' · ')}`).toBe(false);
+      }
+    expect(guideWords('roll', 'thumb', 'show')).toBe('');
+    expect(guideWords('roll', 'thumb', 'wall')).toBe('');
+  });
+
+  it('flown: the guided thumb on the Show and the Wall, hands off or pressed in the roll, never sees the clash', () => {
+    for (const course of ['show', 'wall']) for (const react of REACTIONS) for (const landPress of [false, true]) {
+      const r = guidedThumb(course, react, { landPress });
+      expect(r.seen, `${course} ${react} s`).toContain('roll');   // the step is still due and done (a wreck resumes there)
+      expect(r.clashes, `${course} ${react} s${landPress ? ', pressed' : ''}`).toEqual([]);
+    }
+  });
+
+  it('keys, a pad and the Lineup\'s computer roll keep their roll lines', () => {
+    expect(guideWords('roll', 'key', 'show')).toBe('Let go of ↑');
+    expect(guideWords('roll', 'pad', 'wall')).toBe('Let it roll');
+    expect(guideWords('roll', 'thumb', 'lineup')).toBe('Let it roll');
+    expect(padWords('lifting', true)[0]).toBe('');
+    expect(padWords('rolling', true)[0]).toBe('');
+  });
+
+  it('the hint on the line is stale the frame its step is done, and only then', () => {
+    const g = newGuide('show', stepsFor('show').indexOf('tap'));
+    const s = { phase: 'ramp', held: false, released: false, ledge: true, nearLine: false, rising: false, tilted: true, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: true, sight: false, aimRoom: true, slid: false };
+    expect(guideStep(g, s)).toBe('tap');
+    expect(cueStale(g, 'tap')).toBe(false);
+    s.released = true;   // the tap
+    guideStep(g, s);
+    expect(cueStale(g, 'tap')).toBe(true);
+    expect(cueStale(g, '')).toBe(false);
+    expect(cueStale(g, 'land')).toBe(false);
+    const go = newGuide('show');
+    Object.assign(s, { phase: 'drive', ledge: false, released: false, held: false });
+    expect(guideStep(go, s)).toBe('go');
+    s.held = true;   // the press
+    expect(guideStep(go, s)).toBe('keep');
+    expect(cueStale(go, 'go')).toBe(true);
   });
 });

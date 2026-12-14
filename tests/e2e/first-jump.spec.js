@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // 0248: the first jump is taught by playing it. On a newcomer's Jump the cue line says the one thing due now (one
-// thumb: "Hold to go" with the pad breathing and a Skip chip, "Keep holding", "Tap to let go", "Let it roll", "Hold to
+// thumb: "Hold to go" with the pad breathing and a Skip chip, "Keep holding", "Tap to let go", "Hold to
 // land"), each gone once done; the first landing gets its own beat ("First landing"), then the calm sheet with Next
 // jump and Retry and no Post form; a wreck says one line and offers Retry alone, and the next attempt's guide picks up
 // at the step it missed. A thumb is scripted through the one-thumb control (window.__coldgas.thumb) on the live clock,
@@ -237,4 +237,55 @@ test('phone, one thumb: a newcomer who slides onto the dot as the aim hint says 
   expect(runs[true].miss).toBeLessThan(runs[false].miss - 2);   // Node: 0.7–1.7 m against 5.6–5.9 m
   expect(runs[true].miss).toBeLessThanOrEqual(2.5);
   expect(runs[true].total).toBeGreaterThanOrEqual(runs[false].total);
+});
+
+// 0470: on one thumb the release never gives two opposite orders. Every frame from the tap on the ledge to the touchdown, the
+// cue line, the pad and the landing ladder's box are read as drawn: never a hands-off line ("Let it roll") with a pad or a
+// box that asks for the thumb ("Hold · Land", "Slide · Aim"). Hands off after the tap, and with the thumb pressed right
+// after it. And the tap's own hint goes on the frame the tap is taken, not 600 ms later.
+const flyClash = (page, { press }) => page.evaluate(({ press }) => {
+  const g = window.__coldgas, S = g.S, th = g.thumb;
+  const cue = document.querySelector('[data-cue]'), box = document.querySelector('[data-d-state]');
+  const line = () => (cue.classList.contains('on') ? cue.textContent.trim() : '');
+  const step = () => g.liveStep(0.05);
+  // From the ledge on, each 50 ms step takes 50 ms of page time: the cue line's hold and life run on that clock (src/ui.js).
+  const real = () => { const t = performance.now() + 50; while (performance.now() < t) { /* a frame */ } step(); };
+  S.holdLive = true;
+  g.startRun('jump'); g.skipCountdown();
+  th.down(); step();
+  for (let i = 0; i < 2000 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.t.progress >= 0.92); i++) step();
+  th.up();
+  for (let i = 0; i < 12; i++) real();   // on the ledge, the thumb off, as a person reads it
+  const before = line();
+  th.down(); step();   // the tap (a press on the ledge): on its first frame its hint is done, and gone
+  const afterTap = line();
+  th.up(); real();
+  if (press) { th.down(); }
+  const frames = [], clashes = [];
+  for (let i = 0; i < 400 && S.mode === 'live' && !S.card && S.run.phase !== 'landed'; i++) {
+    real();
+    const words = line(), pad = window.padText().join(' · '), ladder = box && box.getClientRects().length ? box.textContent.trim() : '';
+    frames.push(words);
+    if (/let it roll|let go of/i.test(words) && (/^(hold|slide)/i.test(pad) || /hold/i.test(ladder))) clashes.push(`${S.run.tick} "${words}" / ${pad} / ${ladder}`);
+  }
+  th.up();
+  for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+  S.holdLive = false;
+  return { before, afterTap, clashes, frames: frames.length, saidRoll: frames.some((w) => /let it roll/i.test(w)), landed: !!S.card?.facts.jumped && !S.card.facts.crashed };
+}, { press });
+
+test('phone, one thumb: from the release to the touchdown, one order at a time (0470)', async ({ browser }) => {
+  for (const press of [false, true]) {
+    const page = await browser.newPage(PHONE);
+    const errors = await boot(page);
+    const r = await flyClash(page, { press });
+    expect(r.before, 'the ledge hint is up before the tap').toBe('Tap to let go');
+    expect(r.afterTap, 'the tap\'s hint goes on the tap').not.toBe('Tap to let go');
+    expect(r.frames).toBeGreaterThan(20);
+    expect(r.clashes, press ? 'pressed after the tap' : 'hands off').toEqual([]);
+    expect(r.saidRoll).toBe(false);   // on one thumb the pad is the roll's one voice
+    expect(r.landed).toBe(true);
+    expect(errors).toEqual([]);
+    await page.close();
+  }
 });
