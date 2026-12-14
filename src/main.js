@@ -37,6 +37,7 @@ import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, 
 import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
 import { thumbStage, THUMB } from './onethumb.js';
+import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
@@ -1414,7 +1415,7 @@ function syncScheme() {
   document.querySelectorAll('[data-controls-label]').forEach((el) => { el.textContent = touchSet.scheme === 'thumb' ? 'One-thumb' : 'Classic'; });
 }
 const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;   // where it lifts (src/onethumb.js LIFT_EARLY)
-const thumbLast = { word: '', warn: null, arc: -1 };
+const thumbLast = { word: '', warn: null, arc: -1, hang: false };
 const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false, first: false };
 const padOut = { word: '', stage: '', warn: false };
 function syncThumb(run, c) {
@@ -1440,8 +1441,12 @@ function syncThumb(run, c) {
   }
   if (warn !== thumbLast.warn) { thumbPad.toggleAttribute('data-warn', warn); thumbLast.warn = warn; }
   // The ring: how far up the curl; in the air, how far down to the ground.
+  // 0472: hanging on the ledge, the ring drains with the hang's time left over its last HANG_COUNT_S (amber, data-hang).
+  const left = stage_ === 'ledge' ? hangLeft(run) : null;
+  const counting = left !== null && left <= HANG_COUNT_S;
+  if (counting !== thumbLast.hang) { thumbPad.toggleAttribute('data-hang', counting); thumbLast.hang = counting; }
   const k = lineup && stage_ === 'climb' ? Math.min(1, Math.max(0, (c.pos.z - COURSES.lineup.start.z) / (LINEUP_LINE - COURSES.lineup.start.z)))
-    : stage_ === 'climb' || stage_ === 'ledge' ? (run.phase === 'ramp' ? wallProgress(c.pos) : 0)
+    : stage_ === 'climb' || stage_ === 'ledge' ? (run.phase === 'ramp' ? (counting ? Math.min(wallProgress(c.pos), left / HANG_COUNT_S) : wallProgress(c.pos)) : 0)
     : stage_ === 'fly' ? 1 - Math.min(1, Math.max(0, c.pos.y - SPEC.comHeight) / 27) : 1;
   const q = Math.round(k * 100);
   if (q !== thumbLast.arc) { thumbArc.style.strokeDasharray = `${q} 100`; thumbLast.arc = q; }
@@ -1557,8 +1562,9 @@ function cues(run, c) {
     if (run.phase === 'ramp' && run.t.progress < 0.88) return ui.cue_(tier === 'assist' ? `Hold ${kbd('GO', '↑')}: Assist holds a crawl on suction` : `Feather ${kbd('GO', '↑')}: crawl up on suction`, 500);
     if (run.phase === 'ramp' && !S.released && run.t.progress < 0.92) return ui.cue_('Onto the ledge, then stop', 500);
     if (run.phase === 'ramp' && !S.released) {
-      if (S.coachLive && livePtr('release', true)) return ui.cue_(livePointer('release', S.ptrCtx, kbdWrap), 500);
-      return ui.cue_(`Upside down on the ledge · ${kbd('RELEASE', 'Space')} to let go`, 500);
+      const n = hangCount(run);   // 0472: the hang's last seconds, counted on the line
+      if (S.coachLive && livePtr('release', true)) return ui.cue_(withCount(livePointer('release', S.ptrCtx, kbdWrap), n), 500);
+      return ui.cue_(withCount(`Upside down on the ledge · ${kbd('RELEASE', 'Space')} to let go`, n), 500);
     }
     // The Show: the row is under you. The rear jets carry you out over it (≈10 m/s is enough).
     // Thresholds have an enter and an exit (hysteresis), so a speed or an attitude hovering on the
@@ -1627,12 +1633,18 @@ function guideCue(run, c) {
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);
   // 0470: the hint on the line was just done (the press, the tap, the slide): it goes this frame, not after its 600 ms,
   // and the next one (if any) takes the line at once. A done step never comes back, so this can't flap.
-  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.dropCue(S.guideHtml); S.guideSaid = ''; }
-  if (!step) return true;
-  const words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
+  // (0472: the tap's line changes within its step, the count and a held thumb's "Lift, then tap": the one before may still be
+  // on the line while the new one waits out the cue's hold, so both go.)
+  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.dropCue(S.guideHtml); if (S.guideHtmlWas) ui.dropCue(S.guideHtmlWas); S.guideSaid = ''; S.guideHtmlWas = ''; }
+  // 0472: a resumed attempt has the tap done already; on the ledge the hang's count still has to reach the line.
+  if (!step) return hangCount(run) === null;
+  let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
   if (!words) return true;
+  // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.
+  if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); }
   const html = step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words;
   ui.cue_(html, 600);
+  if (S.guideSaid === step && S.guideHtml !== html) S.guideHtmlWas = S.guideHtml;
   S.guideSaid = step; S.guideHtml = html;
   return true;
 }
@@ -1654,7 +1666,11 @@ function thumbCues(run, c, v) {
   }
   if (run.phase === 'drive') return ui.cue_(held || v > 2 ? 'Climbing · let go to stop' : 'Hold the pad to climb', 600);
   if (run.phase === 'ramp' && !S.released && run.t.progress >= THUMB.tapAt && (thumb.driving || thumb.pending)) return ui.cue_('Letting go · out to the lip', 600);
-  if (run.phase === 'ramp' && !S.released) return ui.cue_(run.t.progress >= 0.92 ? 'On the ledge · tap to let go' : 'Up the curl on suction', 600);
+  if (run.phase === 'ramp' && !S.released) {
+    if (run.t.progress < 0.92) return ui.cue_('Up the curl on suction', 600);
+    const n = hangCount(run);   // 0472: a held thumb must lift, then tap (a lift alone doesn't let go)
+    return ui.cue_(n === null ? 'On the ledge · tap to let go' : withCount(held ? 'Lift, then tap' : 'Tap to let go', n), 600);
+  }
   if (run.phase === 'air' || S.released) {
     if (run.course === 'show' && !run.t.crossedRow && c.pos.z > COURSES.show.rowNear) return ui.cue_('Carrying you over the row', 500);
     if (!held && (c.autoLand || thumb.landing)) return ui.cue_('Auto-land · braking for you', 500);
