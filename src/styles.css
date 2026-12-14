@@ -6,6 +6,13 @@
    1406.6 px at 15 px); the overrides are Geist's ascent 1.01 and descent 0.30 em over that. */
 @font-face { font-family: 'Geist Fallback'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
   size-adjust: 102.5%; ascent-override: 98.5%; descent-override: 29.3%; line-gap-override: 0%; }
+/* Where there is no Arial or a metric twin (a Linux box: CI's runner drew the fine print in DejaVu Sans, 11 % wider than Geist,
+   and moved Jump 16 px), the next face that is there, each sized the same way: DejaVu Sans 1607.6 / 1784.6 px, FreeSans
+   1607.6 / 1510.0 px over the title's copy at 15 px. Android has none of these: its Roboto is drawn as it is. */
+@font-face { font-family: 'Geist Fallback FS'; src: local('FreeSans'), local('Nimbus Sans'), local('NimbusSans-Regular');
+  size-adjust: 106.5%; ascent-override: 94.8%; descent-override: 28.2%; line-gap-override: 0%; }
+@font-face { font-family: 'Geist Fallback DV'; src: local('DejaVu Sans'), local('DejaVuSans');
+  size-adjust: 90.1%; ascent-override: 112.1%; descent-override: 33.3%; line-gap-override: 0%; }
 :root {
   --ink: #f5f6f8;
   --ink-2: rgba(245, 246, 248, 0.72);
@@ -21,7 +28,7 @@
   --hot: #ff5a62;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --display: 'Michroma', 'Geist Variable', sans-serif;
-  --text: 'Geist Variable', 'Geist Fallback', ui-sans-serif, sans-serif;
+  --text: 'Geist Variable', 'Geist Fallback', 'Geist Fallback FS', 'Geist Fallback DV', ui-sans-serif, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   /* Never below 0 (0103): mid-fold, Safari on the folding phone reports insets like right −84 or −282 for
      up to half a second, which would push every edge-anchored box past the glass. */
