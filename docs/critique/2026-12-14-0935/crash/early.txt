@@ -1,0 +1,83 @@
+replay {"mode":"results","txt":"Menu UP THE CURL ON SUCTION THE SHOW · STOPPED AT 55% OF THE CURL Stalled on the wall 13.3/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 66.7 to go Flown in Assist RUN 1 NO JUMP · NOT A MARK YET Jud"}
+climb {"mode":"live","phase":"drive","prog":0,"hft":0,"pad":"HOLDING CLIMB","cue":"CLIMBING · LET GO TO STOP"}
+climb {"mode":"live","phase":"drive","prog":0,"hft":0,"pad":"HOLDING CLIMB","cue":"CLIMBING · LET GO TO STOP"}
+climb {"mode":"live","phase":"drive","prog":0,"hft":0,"pad":"HOLDING CLIMB","cue":"CLIMBING · LET GO TO STOP"}
+climb {"mode":"live","phase":"drive","prog":0,"hft":1,"pad":"HOLDING CLIMB","cue":"CLIMBING · LET GO TO STOP"}
+climb {"mode":"live","phase":"drive","prog":0,"hft":3,"pad":"HOLDING CLIMB","cue":"CLIMBING · LET GO TO STOP"}
+climb {"mode":"live","phase":"ramp","prog":0.16,"hft":6,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.21,"hft":11,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.27,"hft":17,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.33,"hft":24,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.38,"hft":31,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.44,"hft":39,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+climb {"mode":"live","phase":"ramp","prog":0.5,"hft":47,"pad":"HOLDING CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.54,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"ramp","prog":0.55,"hft":54,"pad":"HOLD CLIMB","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"live","phase":"done","prog":0.55,"hft":54,"pad":"STOPPING","cue":"UP THE CURL ON SUCTION"}
+after {"mode":"results","phase":"done","prog":0.55,"hft":54,"pad":"","cue":"UP THE CURL ON SUCTION"}
+RESULT early {"verdict":"Stalled on the wall","total":13.3,"crashed":true,"sheet":"THE SHOW · STOPPED AT 55% OF THE CURL Stalled on the wall 13.3/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 66.7 to go Flown in Assist RUN 1 NO JUMP · NOT A MARK YET Judged by gemma-4-26b-a4b-it 557 → 73 tok $0.000078 NEXT RUN Climb to the ledge: keep holding the pad until you’re upside down on it ASSIST ON rolls you out, levels and brakes Retry Share Replay Home WHAT HAPPENED Stopped on the climb You stopped 54 ft 16.6 m up the curl, short of the ledge. Keep holding the pad until you're upsi"}
+errs []

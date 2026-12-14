@@ -1,0 +1,8 @@
+ledge at simT 10.3
+{"mode":"live","phase":"drive","simT":0.4,"hft":0,"off":0,"pad":"HOLDING CLIMB","guide":"keep","chip":"KEEP HOLDING","hud":"T +00:00.4 01 RUN-UP SPEED 3 mph MORE"}
+{"mode":"live","phase":"ramp","simT":2.5,"hft":3,"off":0,"pad":"HOLDING CLIMB","guide":"keep","chip":"KEEP HOLDING","hud":"T +00:02.5 02 CLIMB SPEED 12 mph HEIGHT 0.2 ft G 1.2 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":10.3,"hft":87,"off":0,"pad":"TAP LET GO","guide":"tap","chip":"TAP TO LET GO","hud":"T +00:10.3 03 HANG SPEED 4 mph HEIGHT 86.5 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"done","simT":31.1,"hft":87,"off":20,"pad":"STOPPING","guide":"","chip":"TAP TO LET GO","hud":"T +00:31.0 07 STALLED SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+last {"mode":"live","phase":"done","simT":31.1,"hft":87,"off":20,"pad":"STOPPING","guide":"","chip":"TAP TO LET GO","hud":"T +00:31.0 07 STALLED SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+RESULT {"verdict":"Stalled on the wall","total":22,"sheet":"THE SHOW · HUNG AT THE LEDGE Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"}
+errs []

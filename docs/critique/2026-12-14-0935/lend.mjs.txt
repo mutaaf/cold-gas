@@ -1,0 +1,37 @@
+// Critic 2026-12-14 09:35, re-review of 0469 on production: 390×844 touch, first visit, clock fixed on a Pro-Wall day
+// (2026-12-12). The Show landed (reference autopilot, then released), Home, the title's Play today's by real tap: the run's
+// tier, the saved tier, the lend. Then the Wall flown hands off by touch (no input), the sheet, Home, the title. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL + '?play=jump&course=show', { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && !!window.__coldgas.S.run, null, { timeout: 180000 });
+const st = (tag) => p.evaluate((tag) => { const g = window.__coldgas, S = g.S; return { tag, mode: S.mode, course: S.run?.course, tier: S.tier, flyTier: S.flyTier, lent: S.lentTier ?? null,
+  scheme: document.querySelector('[data-touch]')?.dataset.scheme, saved: localStorage.getItem('coldgas_tier'), assist: document.querySelector('.title [data-assist-state]')?.innerText, controls: document.querySelector('.title [data-controls-label]')?.innerText,
+  daily: (document.querySelector('.title [data-daily-play]')?.closest('section,div')?.innerText || '').replace(/\s+/g, ' ').slice(0, 160) }; }, tag);
+const log = (o) => console.log(JSON.stringify(o));
+log(await p.evaluate(() => { const g = window.__coldgas, S = g.S; S.autopilot = g.createAutopilot(g.stage.course); g.skipCountdown(); for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1); S.autopilot = null; for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1); return { show: S.card?.verdict, total: S.card?.total, mode: S.mode }; }));
+await p.waitForTimeout(2500);
+await p.locator('.results .top-actions-row [data-home]').tap();
+const leave = p.locator('[data-leave-go]'); await leave.waitFor({ state: 'visible', timeout: 5000 }).then(() => leave.tap()).catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 30000 }); await p.waitForTimeout(1500);
+log(await st('title-1')); await p.screenshot({ path: `${OUT}/1-title.jpg`, quality: 75 });
+await p.locator('.title [data-daily-play]').tap();
+await p.waitForFunction(() => window.__coldgas.S.run?.course === 'wall' && window.__coldgas.S.mode !== 'title', null, { timeout: 60000 });
+await p.waitForTimeout(1500); log(await st('daily-run')); await p.screenshot({ path: `${OUT}/2-daily-run.jpg`, quality: 75 });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 240000 }).catch(() => {});
+await p.waitForTimeout(4000);
+log({ ...(await st('sheet')), verdict: await p.evaluate(() => window.__coldgas.S.card?.verdict), lendBack: await p.locator('.results [data-lend-back]').isVisible().catch(() => false),
+  primaries: await p.locator('.results .btn.primary:not(.second):visible').count(), sheet: await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 300)) });
+await p.screenshot({ path: `${OUT}/3-sheet.jpg`, quality: 75 });
+await p.locator('.results .top-actions-row [data-home]').tap(); await leave.waitFor({ state: 'visible', timeout: 5000 }).then(() => leave.tap()).catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'title', null, { timeout: 30000 }); await p.waitForTimeout(1500);
+log(await st('title-2')); await p.screenshot({ path: `${OUT}/4-title-after.jpg`, quality: 75 });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 }); await p.waitForTimeout(800);
+log(await st('jump-after'));
+console.log('errs', JSON.stringify(errs)); await b.close();
