@@ -1,7 +1,7 @@
 ---
 id: 0454
 title: The Show's gas Daily is decided by the hold from the tap, not by half a percent of nitrogen
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: engagement
