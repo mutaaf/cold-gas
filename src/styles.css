@@ -127,6 +127,12 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .spec dd { margin: 0; font: 400 15px/1 var(--mono); color: var(--ink); }
 .fineprint { margin: 22px 0 0; font-size: 11px; color: var(--ink-3); max-width: 30.45em; }   /* 46ch of Geist, in em: a ch follows the face drawn, so the fallback was 47 px narrower and wrapped a line more (0475) */
 .fineprint a { color: var(--ink-2); text-underline-offset: 2px; }
+/* 0475: until Geist is in (src/main.js drops :root[data-fp-hold] once it is), the fine print keeps the height it has in Geist,
+   so a fallback face that wraps it to another line can't move the bottom-anchored title's Jump: the height last measured on
+   this screen (--title-fp, index.html), else two lines, three in a column under 350 px. A wider face spills into the margin
+   under it for that moment, unclipped. */
+:root[data-fp-hold] .title .fineprint { height: var(--title-fp, 2lh); }
+@media (max-width: 349px) { :root[data-fp-hold] .title .fineprint { height: var(--title-fp, 3lh); } }
 
 /* The title's backing (0069): its text sits on the live 3D scene (the plume, the ring, the car), so the block carries
    a feathered scrim of the page's own ground, under the text and over the canvas: every title label holds 4.5:1 on

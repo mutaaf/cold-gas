@@ -16,7 +16,11 @@ const RECORD = (first) => {
   if (first) localStorage.setItem('coldgas_howto', 'new');   // an automated browser is otherwise a returning player
   const rec = window.__steady = { tops: [], cls: 0 };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) rec.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch { /* no layout-shift entries: tops only */ }
-  const tick = () => { const b = document.querySelector('[data-start]'); if (b && b.getClientRects().length) rec.tops.push(b.getBoundingClientRect().top); requestAnimationFrame(tick); };
+  // Each row's height under the title when Jump's top changes, so a failure names the row that moved it.
+  const rows = () => [...document.querySelector('.title').children].map((e) => `${(e.className || e.tagName).split(' ')[0]}:${e.offsetHeight}`).join(' ');
+  const tick = () => { const b = document.querySelector('[data-start]');
+    if (b && b.getClientRects().length) { const t = b.getBoundingClientRect().top; if (!rec.tops.length || Math.abs(t - rec.tops[rec.tops.length - 1]) > 1) (rec.rows ||= []).push(`${t.toFixed(0)} ← ${rows()}`); rec.tops.push(t); }
+    requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 };
 
@@ -40,11 +44,11 @@ async function steadyLoad(page) {
   await page.unroute(/\/assets\/index-[\w-]+\.js$/);
   await page.unroute(/\.woff2$/);
   return page.evaluate((xr) => { const t = window.__steady.tops; return { xr, first: t[0], min: Math.min(...t), max: Math.max(...t), cls: window.__steady.cls,
-    now: document.querySelector('[data-start]').getBoundingClientRect().top, frames: t.length }; }, before.xr);
+    now: document.querySelector('[data-start]').getBoundingClientRect().top, frames: t.length, rows: window.__steady.rows.join(' | ') }; }, before.xr);
 }
 
 const expectSteady = (r, what) => {
-  expect(r.max - r.min, `${what}: Jump moved from ${r.min.toFixed(1)} to ${r.max.toFixed(1)} px over ${r.frames} frames`).toBeLessThanOrEqual(4);
+  expect(r.max - r.min, `${what}: Jump moved from ${r.min.toFixed(1)} to ${r.max.toFixed(1)} px over ${r.frames} frames: ${r.rows}`).toBeLessThanOrEqual(4);
   expect(Math.abs(r.now - r.first), `${what}: Jump drawn at ${r.first.toFixed(1)}, booted at ${r.now.toFixed(1)}`).toBeLessThanOrEqual(4);
   expect(r.cls, `${what}: layout shift ${r.cls.toFixed(3)}`).toBeLessThanOrEqual(0.05);
 };

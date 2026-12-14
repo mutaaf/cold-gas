@@ -2155,11 +2155,17 @@ function rememberTitleSlot() {
   document.documentElement.removeAttribute('data-title-xr');
   if (titleEl.hidden || !titleEl.getClientRects().length) return;   // measured only where it is drawn
   const px = m.offsetHeight ? Math.round(m.offsetHeight + parseFloat(getComputedStyle(m).marginTop)) : 0;
-  const v = JSON.stringify({ w: innerWidth, h: innerHeight, first: document.documentElement.hasAttribute('data-first-title'), vs: !!m.querySelector('.xc-vs'), px });
+  // The fine print's own height once Geist is in (held until then: see below), for the same first paint.
+  const fp = document.documentElement.hasAttribute('data-fp-hold') ? undefined : titleEl.querySelector('.fineprint')?.offsetHeight;
+  const v = JSON.stringify({ w: innerWidth, h: innerHeight, first: document.documentElement.hasAttribute('data-first-title'), vs: !!m.querySelector('.xc-vs'), px, fp });
   if (v === titleSlot) return;
   titleSlot = v;
   try { localStorage.setItem('coldgas_title_xr', v); } catch { /* private mode: the default slot */ }
 }
+// 0475: Geist in (or failed), the fine print takes its own height: the held one was Geist's, so nothing moves.
+const releaseFinePrint = () => { document.documentElement.removeAttribute('data-fp-hold'); rememberTitleSlot(); };
+if (document.fonts?.load) document.fonts.load('400 11px "Geist Variable"').catch(() => {}).then(releaseFinePrint);
+else releaseFinePrint();
 S.titleCard = () => comeback.refresh();
 S.titleCardFit = () => comeback.fit();   // 0264: the first-visit Daily is one line, today's is whole
 
