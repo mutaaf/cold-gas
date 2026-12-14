@@ -583,7 +583,7 @@ function startRunNow(kind = 'jump', quick = false) {
   if (S.guideCourse !== stage.course) { S.guideFrom = 0; S.guideCourse = stage.course; }
   S.guide = kind === 'jump' && firstRun() && !guideSkipped() ? newGuide(stage.course, S.guideFrom) : null;
   S.guideWreck = '';
-  S.guideSaid = '';
+  S.guideSaid = ''; S.guideHtml = '';
   S.released = false; S.drill = null; S.freezeT = 0; S.coach = null;
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
@@ -1627,12 +1627,13 @@ function guideCue(run, c) {
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);
   // 0470: the hint on the line was just done (the press, the tap, the slide): it goes this frame, not after its 600 ms,
   // and the next one (if any) takes the line at once. A done step never comes back, so this can't flap.
-  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.clearCue(); S.guideSaid = ''; }
+  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.dropCue(S.guideHtml); S.guideSaid = ''; }
   if (!step) return true;
   const words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
   if (!words) return true;
-  ui.cue_(step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words, 600);
-  S.guideSaid = step;
+  const html = step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words;
+  ui.cue_(html, 600);
+  S.guideSaid = step; S.guideHtml = html;
   return true;
 }
 document.addEventListener('click', (e) => {

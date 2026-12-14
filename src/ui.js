@@ -111,6 +111,12 @@ export function createUI() {
     if (cue.next !== null && now - cue.at >= cue.hold) { const h = cue.next; cue.next = null; showCue(h, cue.nextMs, cue.nextHold, now); return; }
     if (now >= cue.until && now - cue.at >= cue.hold) { ui.cue.classList.remove('on'); cue.on = false; cue.html = ''; }
   };
+  // 0470: take back a message that is now stale, whether it's on the line or still waiting behind another's hold; any
+  // other message is left alone (its own hold kept).
+  ui.dropCue = (html) => {
+    if (cue.next === html) cue.next = null;
+    if (cue.on && cue.html === html) ui.clearCue();
+  };
   ui.clearCue = () => {
     cue.next = null; cue.html = '';
     if (cue.on) { ui.cue.classList.remove('on'); cue.on = false; }

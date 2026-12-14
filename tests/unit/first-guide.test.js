@@ -269,12 +269,13 @@ describe('one voice for the roll on one thumb (0470)', () => {
     }
   });
 
-  it('keys, a pad and the Lineup\'s computer roll keep their roll lines', () => {
+  it('keys and a pad keep their roll lines; the Lineup\'s computer roll on one thumb is the pad\'s too (review)', () => {
     expect(guideWords('roll', 'key', 'show')).toBe('Let go of ↑');
     expect(guideWords('roll', 'pad', 'wall')).toBe('Let it roll');
-    expect(guideWords('roll', 'thumb', 'lineup')).toBe('Let it roll');
-    expect(padWords('lifting', true)[0]).toBe('');
-    expect(padWords('rolling', true)[0]).toBe('');
+    expect(guideWords('roll', 'key', 'lineup')).toBe('← → to roll');
+    // The pad turns to Hold · Land as the computer's roll ends, before the roll step is done: no hands-off line there.
+    expect(guideWords('roll', 'thumb', 'lineup')).toBe('');
+    for (const step of stepsFor('lineup')) expect(HANDS_OFF.test(guideWords(step, 'thumb', 'lineup')), step).toBe(false);
   });
 
   it('the hint on the line is stale the frame its step is done, and only then', () => {

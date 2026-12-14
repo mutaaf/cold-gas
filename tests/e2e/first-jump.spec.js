@@ -248,7 +248,8 @@ const flyClash = (page, { press }) => page.evaluate(({ press }) => {
   const cue = document.querySelector('[data-cue]'), box = document.querySelector('[data-d-state]');
   const line = () => (cue.classList.contains('on') ? cue.textContent.trim() : '');
   const step = () => g.liveStep(0.05);
-  // From the ledge on, each 50 ms step takes 50 ms of page time: the cue line's hold and life run on that clock (src/ui.js).
+  // From the ledge on, each 50 ms step takes 50 ms of page time, so the cue line's 400 ms hold (src/ui.js cue_) runs as on a
+  // phone. Its 600 ms expiry never fires inside this loop (ui.tickCue is the frame loop's), so a stale line would stay: stricter.
   const real = () => { const t = performance.now() + 50; while (performance.now() < t) { /* a frame */ } step(); };
   S.holdLive = true;
   g.startRun('jump'); g.skipCountdown();
@@ -275,6 +276,7 @@ const flyClash = (page, { press }) => page.evaluate(({ press }) => {
 }, { press });
 
 test('phone, one thumb: from the release to the touchdown, one order at a time (0470)', async ({ browser }) => {
+  test.setTimeout(600_000);   // two SwiftShader boots and two whole flights (LESSONS 2026-11-03: a boot can take 67 s)
   for (const press of [false, true]) {
     const page = await browser.newPage(PHONE);
     const errors = await boot(page);

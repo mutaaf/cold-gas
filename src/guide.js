@@ -22,15 +22,16 @@ export const stepsFor = (course) => (course === 'lineup' ? STEPS.lineup : STEPS.
 // (src/input.js carries it), but a newcomer should know the hands are off.
 // 0470: on one thumb the Show's and the Wall's roll has no words. A press there only starts LAND sooner (Assist's auto-land
 // flies the roll-out either way, src/thumb-words.js), and the pad already says "Hold · Land": "Let it roll" under it gave the
-// newcomer two opposite orders in the same frame. The pad is the one voice from the release to the roll-out. The Lineup's
-// roll is the computer's, and its pad never says Hold there ("Lifting", "Rolling"): it keeps its line (LINEUP_ROLL).
+// newcomer two opposite orders in the same frame. The pad is the one voice from the release to the roll-out. The same on the
+// Lineup: the computer rolls, the pad says "Lifting", "Rolling", and turns to "Hold · Land" as the roll ends (thumb.rolled),
+// before the guide's roll step is done (|rollAccum| > 5.6): a "Let it roll" there would clash too (review).
 const WORDS = {
   thumb: { go: 'Hold to go', keep: 'Keep holding', tap: 'Tap to let go', roll: '', land: 'Hold to land', line: '', aim: 'Hold, slide to the dot' },
   key: { go: 'Hold ↑ to go', keep: 'Keep holding ↑', tap: 'Space to let go', roll: 'Let go of ↑', land: 'Hold Shift to land', line: 'Space at the line', aim: '' },
   pad: { go: 'Hold RT to go', keep: 'Keep holding RT', tap: 'A to let go', roll: 'Let it roll', land: 'Hold B to land', line: 'A at the line', aim: '' },
 };
 // The Lineup's roll is the player's on keys and a pad.
-const LINEUP_ROLL = { key: '← → to roll', pad: 'Stick to roll', thumb: 'Let it roll' };
+const LINEUP_ROLL = { key: '← → to roll', pad: 'Stick to roll' };
 
 // Which way of flying this is: 'thumb' | 'key' | 'pad', or '' where the guide doesn't run (two-thumb touch, a tier the
 // one thumb doesn't fly, the reference, a drill).
