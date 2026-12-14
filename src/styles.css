@@ -125,7 +125,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .spec div { display: grid; gap: 6px; }
 .spec dt { font: 500 11px/1 var(--text); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-3); }
 .spec dd { margin: 0; font: 400 15px/1 var(--mono); color: var(--ink); }
-.fineprint { margin: 22px 0 0; font-size: 11px; color: var(--ink-3); max-width: min(31.3em, calc(100vw - 40px - var(--safe-l) - var(--safe-r))); }   /* in em, not ch: a ch follows the face drawn, so the fallback was 47 px narrower and wrapped a line more (0475). Two lines need 331 px of Geist in Chrome, 336 in the headless shell CI runs (no subpixel text), 340 in FreeSans: 31.3em (344 px) gives each room at 390 (a 46ch/334.95 px cap wrapped CI's Geist to three lines); the vw cap keeps a 16 px right gutter below that (335 px at 375, as before) */
+.fineprint { margin: 22px 0 0; font-size: 11px; color: var(--ink-3); max-width: max(30.45em, min(31.3em, calc(100vw - 40px - var(--safe-l) - var(--safe-r)))); }   /* in em, not ch: a ch follows the face drawn, so the fallback was 47 px narrower and wrapped a line more (0475). Two lines need 331 px of Geist in Chrome, 336 in the headless shell CI runs (no subpixel text), 340 in FreeSans: 31.3em (344 px) gives each room at 390 (a 46ch/334.95 px cap wrapped CI's Geist to three lines); never narrower than the 30.45em it was, wider only where a 16 px right gutter is left */
 .fineprint a { color: var(--ink-2); text-underline-offset: 2px; }
 /* 0475: until Geist is in (src/main.js drops :root[data-fp-hold] once it is), the fine print keeps the height it has in Geist,
    so a fallback face that wraps it to another line can't move the bottom-anchored title's Jump: the height last measured on
@@ -1492,7 +1492,6 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
   .chip { padding: 0 8px; letter-spacing: 0.06em; }
   .ai-chip { max-width: 84px; }
   .title { left: calc(16px + var(--safe-l)); }
-  .title > .fineprint { max-width: min(31.3em, calc(100vw - 25px - var(--safe-l) - var(--safe-r))); }   /* 335 px at 360, as before 0475 */
   .courses, .title > .course-line, .title > .cta { width: calc(100vw - 32px - var(--safe-l) - var(--safe-r)); }
   .courses { gap: 6px; }
   .course-btn { padding: 10px 6px; }
