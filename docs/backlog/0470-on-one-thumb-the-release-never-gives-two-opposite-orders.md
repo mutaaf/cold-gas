@@ -1,12 +1,12 @@
 ---
 id: 0470
 title: On one thumb, the release never gives two opposite orders
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-13
-pr:
+pr: 684
 by: critic
 ---
 

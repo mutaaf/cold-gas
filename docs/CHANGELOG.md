@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-14 · #0470 · (#684) On a phone with one thumb, the moment you let go of the ledge no longer gives you two opposite orders ("Let it roll" above a pad saying Hold · Land): the pad is the one voice in the air, and each first-jump hint disappears the moment you do what it asked instead of hanging on for a beat.
 2026-12-13 · #0471 · (#682) A phone that loses its connection while the parked cars' detailed models download no longer counts as a broken build: the simple cars stay, and the game no longer checks for an update or reloads because of it.
 2026-12-13 · #0469 · (#680) On a phone, the title's Play today's on a Pro day now lends you Pro for that Daily only, the way Try it on Pro does: a wreck offers Back to Assist, Retry keeps Pro, and Home gives you Assist and your one thumb back instead of leaving you on Pro and the full pad for good. On a keyboard it still switches you to Pro.
 2026-12-13 · #0084 · (#679) A phone (or any device) with Data Saver on now starts on the light graphics setting and no longer fetches the judges' screen in the background while the title sits: it loads as your run starts instead, so the first load costs less data and battery. Choosing a look with ?gfx= still wins, and For nerds → Health says why ("data saver").

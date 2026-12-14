@@ -20,8 +20,13 @@ export const stepsFor = (course) => (course === 'lineup' ? STEPS.lineup : STEPS.
 // The words per device. ≤ 5 words each, the device's own controls (src/pointer.js names them the same way).
 // 0275: on keys the roll step also says to let go of ↑: held on from "Keep holding ↑" it waits for a fresh press
 // (src/input.js carries it), but a newcomer should know the hands are off.
+// 0470: on one thumb the Show's and the Wall's roll has no words. A press there only starts LAND sooner (Assist's auto-land
+// flies the roll-out either way, src/thumb-words.js), and the pad already says "Hold · Land": "Let it roll" under it gave the
+// newcomer two opposite orders in the same frame. The pad is the one voice from the release to the roll-out. The same on the
+// Lineup: the computer rolls, the pad says "Lifting", "Rolling", and turns to "Hold · Land" as the roll ends (thumb.rolled),
+// before the guide's roll step is done (|rollAccum| > 5.6): a "Let it roll" there would clash too (review).
 const WORDS = {
-  thumb: { go: 'Hold to go', keep: 'Keep holding', tap: 'Tap to let go', roll: 'Let it roll', land: 'Hold to land', line: '', aim: 'Hold, slide to the dot' },
+  thumb: { go: 'Hold to go', keep: 'Keep holding', tap: 'Tap to let go', roll: '', land: 'Hold to land', line: '', aim: 'Hold, slide to the dot' },
   key: { go: 'Hold ↑ to go', keep: 'Keep holding ↑', tap: 'Space to let go', roll: 'Let go of ↑', land: 'Hold Shift to land', line: 'Space at the line', aim: '' },
   pad: { go: 'Hold RT to go', keep: 'Keep holding RT', tap: 'A to let go', roll: 'Let it roll', land: 'Hold B to land', line: 'A at the line', aim: '' },
 };
@@ -39,6 +44,13 @@ export function guideWords(step, mode, course) {
   if (!step || !WORDS[mode]) return '';
   if (step === 'roll' && course === 'lineup' && LINEUP_ROLL[mode]) return LINEUP_ROLL[mode];
   return WORDS[mode][step] || '';
+}
+
+// 0470: the step whose words are on the cue line (`said`) has just been done, by the player's own input or the flight: its
+// line is stale now, and main.js clears it this frame rather than letting it outlive the press by its 600 ms.
+export function cueStale(g, said) {
+  const i = said ? g.steps.indexOf(said) : -1;
+  return i >= 0 && (g.done & (1 << i)) !== 0;
 }
 
 /** A guide for one run. `from`: the first step to teach (0 = all). */
