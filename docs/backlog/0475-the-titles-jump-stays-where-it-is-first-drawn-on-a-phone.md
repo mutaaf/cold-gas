@@ -1,12 +1,12 @@
 ---
 id: 0475
 title: On a phone the title's Jump stays where it was first drawn when the game boots
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-14
-pr:
+pr: 691
 by: critic
 ---
 
