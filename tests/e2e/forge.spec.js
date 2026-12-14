@@ -53,3 +53,30 @@ test('?forge=0 keeps the procedural row and fetches no forged model', async ({ p
   expect(asked).toEqual([]);
   expect((await forged(page)).n).toBe(0);
 });
+
+// 0471: a .glb that never arrives (a phone dropping off cellular mid-load) is a cosmetic miss, not a lazy chunk gone in a
+// deploy. Production's digest filed it as `lazy` "TypeError: Failed to fetch" because Vite folded `.then(m => m.loadForged())`
+// into its preload wrapper, so the meshes' fetch failure fired `vite:preloadError` and the self-heal went looking for a new build.
+test('a forged model that fails to fetch keeps the procedural row and is never a lazy-chunk failure', async ({ page }) => {
+  test.slow();
+  const aborted = [];
+  await page.route('**/coldgas/forge/*.glb', (r) => { aborted.push(r.request().url()); return r.abort('internetdisconnected'); });
+  const errors = [];
+  await page.addInitScript(() => { window.__preloadErrors = 0; addEventListener('vite:preloadError', () => { window.__preloadErrors++; }); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/coldgas/?gfx=low');
+  await expect(page.locator('[data-start]')).toBeVisible();
+  await expect.poll(() => aborted.length, { timeout: 45_000 }).toBeGreaterThanOrEqual(1);
+  // The page has seen the drop (obs notes the fetch itself as a `net` error), then the rejection gets its turns.
+  await expect.poll(() => page.evaluate(() => window.__coldgas.obs.snapshot().errors.some((e) => e.mod === 'net' && /forge/.test(e.msg))), { timeout: 30_000 }).toBe(true);
+  await page.waitForTimeout(1000);
+  const seen = await page.evaluate(() => ({
+    lazy: window.__coldgas.obs.snapshot().errors.filter((e) => e.kind === 'lazy' || e.mod === 'lazy').length,
+    preload: window.__preloadErrors,
+    stale: window.__coldgas.heal?.stale || '',
+  }));
+  expect(seen).toEqual({ lazy: 0, preload: 0, stale: '' });
+  await page.evaluate(() => window.__coldgas.toTitle());
+  expect((await forged(page)).n).toBe(0);
+  expect(errors).toEqual([]);
+});
