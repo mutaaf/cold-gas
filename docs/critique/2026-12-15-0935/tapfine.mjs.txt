@@ -1,0 +1,28 @@
+// Critic 2026-12-15 09:35: tap Jump at T s (cellular, 390x844 touch), sample Jump's state every 50 ms for 1 s, then mode/physics until the run starts.
+// argv: URL VISIT T OUTPREFIX
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, URL, VISIT, T, OUT] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+await p.addInitScript((v) => { try { if (v === 'new') localStorage.setItem('coldgas_howto', 'new'); } catch {} }, VISIT);
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const cdp = await c.newCDPSession(p);
+await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
+const T0 = Date.now(); const ts = () => ((Date.now() - T0) / 1000).toFixed(2) + 's';
+p.goto(URL, { timeout: 180000 }).catch(() => {});
+await p.waitForTimeout(+T * 1000);
+const box = await p.evaluate(() => { const r = document.querySelector('[data-start]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+const st = () => p.evaluate(() => { const s = document.querySelector('[data-start]'); const g = window.__coldgas; return `mode=${g?.S?.mode ?? '-'} text="${(s?.textContent || '').replace(/\s+/g, ' ').trim()}" pending=${s?.hasAttribute('data-pending')} busy=${s?.getAttribute('aria-busy')} disabled=${s?.disabled}`; }).catch(() => 'nav');
+console.log(ts(), 'before', await st());
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] }); await p.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+const tTap = Date.now(); console.log(ts(), 'tap', JSON.stringify(box));
+let shot = false, last = '';
+while (Date.now() - T0 < 30000) {
+  const s = await st(); if (s !== last) { console.log(ts(), `(+${Date.now() - tTap} ms)`, s); last = s; }
+  if (!shot && Date.now() - tTap > 100) { await p.screenshot({ path: `${OUT}-tap+100ms.jpg`, quality: 70 }); shot = true; }
+  if (/mode=(countdown|live)/.test(s)) break;
+  await p.waitForTimeout(Date.now() - tTap < 1000 ? 30 : 200);
+}
+await p.screenshot({ path: `${OUT}-start.jpg`, quality: 70 });
+console.log('errs', JSON.stringify(errs)); await b.close();

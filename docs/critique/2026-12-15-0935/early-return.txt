@@ -1,0 +1,5 @@
+tap at 3.1s on {"x":195,"y":366.171875}
+3.3s mode=- course=- start="" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+5.2s mode=title course=- start="" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+17.1s mode=countdown course=- start="JumpThe Show" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow
+21.3s mode=live course=- start="JumpThe Show" open=sheet narrow,sheet narrow,sheet narrow,sheet,sheet narrow,sheet narrow

@@ -1,0 +1,6 @@
+3.01s before mode=- text="JumpThe Show" pending=false busy=null disabled=false
+3.12s tap {"x":195,"y":595.171875}
+3.12s (+3 ms) mode=- text="JumpThe Show" pending=true busy=true disabled=false
+5.24s (+2125 ms) mode=title text="JumpThe Show" pending=true busy=true disabled=false
+14.70s (+11586 ms) mode=live text="JumpThe Show" pending=false busy=null disabled=false
+errs []
