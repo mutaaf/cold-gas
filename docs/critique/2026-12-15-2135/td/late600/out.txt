@@ -1,0 +1,16 @@
+let go {"mode":"live","phase":"ramp","simT":10.3,"car":[0,26.7,0.4],"cam":[37.8,18.9,-18.2],"shot":-1,"dmode":"live","btns":"TAP LET GO"}
+tap {"mode":"live","phase":"ramp","simT":10.8,"car":[0,26.9,-0.4],"cam":[37.8,18.9,-18.2],"shot":-1,"dmode":"live","btns":"TAP LET GO"}
+frame 0 {"mode":"live","phase":"air","simT":12,"car":[0,27.2,-3.5],"cam":[30,12,-9.4],"shot":"hold","dmode":"live","btns":"HOLD LAND"}
+land press {"mode":"live","phase":"air","simT":12.7,"car":[0,23,-8.2],"cam":[30,12,-9.4],"shot":"hold","dmode":"live","btns":"HOLD AIM"}
+frame 1 {"mode":"live","phase":"air","simT":12.7,"car":[0,23,-8.2],"cam":[30,12,-9.4],"shot":"hold","dmode":"live","btns":"HOLD AIM"}
+frame 2 {"mode":"live","phase":"air","simT":13.5,"car":[1.6,12,-14],"cam":[54,12.1,-16.2],"shot":"carry","dmode":"live","btns":""}
+frame 3 {"mode":"live","phase":"air","simT":14.2,"car":[3.5,6,-18.3],"cam":[12.9,5.2,1.6],"shot":"follow","dmode":"live","btns":""}
+frame 4 {"mode":"live","phase":"air","simT":14.9,"car":[4.5,5.2,-22.2],"cam":[12.2,4.3,-1.3],"shot":"follow","dmode":"live","btns":""}
+frame 5 {"mode":"live","phase":"air","simT":15.6,"car":[5,2.6,-26],"cam":[10.6,3.3,-4.3],"shot":"follow","dmode":"live","btns":""}
+frame 6 {"mode":"live","phase":"air","simT":16.3,"car":[5.1,1.2,-29.7],"cam":[10.4,2.4,-7.8],"shot":"follow","dmode":"live","btns":""}
+frame 7 {"mode":"live","phase":"landed","simT":17,"car":[4.9,0.4,-33.3],"cam":[10.1,1.2,-21.2],"shot":"follow","dmode":"live","btns":"STOPPING"}
+frame 8 {"mode":"live","phase":"done","simT":17.7,"car":[4.8,0.4,-34.1],"cam":[9.2,1.3,-22.6],"shot":"follow","dmode":"live","btns":""}
+frame 9 {"mode":"live","phase":"done","simT":17.92,"car":[4.8,0.4,-34.1],"cam":[8.9,1.3,-22.8],"shot":"follow","dmode":"live","btns":""}
+frame 10 {"mode":"live","phase":"done","simT":17.92,"car":[4.8,0.4,-34.1],"cam":[8.9,1.3,-22.9],"shot":"follow","dmode":"live","btns":""}
+sheet {"verdict":"Stuck it","total":85.7}
+errs []
