@@ -43,12 +43,17 @@
   } catch (e) { /* no storage: the title as drawn */ } if (first) d.setAttribute('data-first-title', ''); d.setAttribute('data-fp-hold', ''); })();</script>
   <!-- 0476: a press of Jump before the bundle has bound its handler is kept, not dropped. On a phone over cellular this title is
        drawn seconds before the game boots; the press says "Starting…" at once (the same [data-pending] look and status line as
-       src/main.js setPendingStart), and src/main.js honours it as one tap of Jump when it boots (__cgEarlyJump; off() stops it). -->
-  <script>(function () { var k = window.__cgEarlyJump = { pressed: false, off: function () { document.removeEventListener('click', f, true); } };
+       src/main.js setPendingStart), and src/main.js honours it as one tap of Jump when it boots (__cgEarlyJump; off() stops it).
+       A boot that fails first (the bundle doesn't load, WebGL is refused, the module throws) gives Jump its label back. -->
+  <script>(function () { var d = document, k = window.__cgEarlyJump = { pressed: false, off: function () {
+      d.removeEventListener('click', f, true); removeEventListener('error', x, true); } };
     function f(e) { var b = e.target && e.target.closest && e.target.closest('[data-start]'); if (!b) return;
       k.pressed = true; b.setAttribute('data-pending', ''); b.setAttribute('aria-busy', 'true');
-      var s = document.querySelector('[data-start-say]'); if (s) s.textContent = 'Starting…'; }
-    document.addEventListener('click', f, true); })();</script>
+      var s = d.querySelector('[data-start-say]'); if (s) s.textContent = 'Starting…'; }
+    function x(e) { var t = e.target; if (t && t !== window && t.tagName !== 'SCRIPT' && t.tagName !== 'LINK') return;
+      var b = d.querySelectorAll('[data-start][data-pending]'), i; for (i = 0; i < b.length; i++) { b[i].removeAttribute('data-pending'); b[i].removeAttribute('aria-busy'); }
+      var s = d.querySelector('[data-start-say]'); if (s) s.textContent = ''; }
+    d.addEventListener('click', f, true); addEventListener('error', x, true); })();</script>
   <!-- Link previews: scrapers need absolute URLs; %VITE_CG_SITE% is the production address (vite.config.js). -->
   <link rel="canonical" href="%VITE_CG_SITE%" />
   <meta property="og:type" content="website" />
