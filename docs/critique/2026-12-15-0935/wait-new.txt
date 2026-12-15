@@ -1,0 +1,43 @@
+mark 0.7 nav
+mark 0.9 mode=- ready=-
+mark 5.4 mode=title ready=false
+mark 6.3 TAP
+mark 19.9 mode=live ready=true
+  0.0 →   1.4    48 kB /coldgas/
+  0.8 →   1.6    10 kB /coldgas/assets/geist-mono-latin-400-normal-DTRLJnHl.woff2
+  0.8 →   2.0    29 kB /coldgas/assets/geist-latin-wght-normal-BgDaEnEv.woff2
+  0.8 →   1.8    18 kB /coldgas/assets/michroma-latin-400-normal-4gS0VCia.woff2
+  0.8 →   4.2   237 kB /coldgas/assets/index-CXn6YVWt.js
+  0.8 →   2.7    73 kB /coldgas/assets/three.core-Dpc4SXX1.js
+  0.8 →   1.1     1 kB /coldgas/assets/Pass-X89MM2Wn.js
+  0.8 →   1.5     6 kB /coldgas/assets/courses-CNuy1Z_p.js
+  0.8 →   1.2     2 kB /coldgas/assets/BufferGeometryUtils-C5fhZulI.js
+  0.8 →   1.1     3 kB /coldgas/assets/sliver-CEZ6aymz.js
+  0.8 →   1.3     3 kB /coldgas/assets/units-CR6YV21L.js
+  0.8 →   1.5     6 kB /coldgas/assets/roads-D_NusV-P.js
+  0.8 →   1.1     1 kB /coldgas/assets/noise-D2izObAh.js
+  0.8 →   1.2     3 kB /coldgas/assets/scenery-De685tbM.js
+  0.8 →   1.3     3 kB /coldgas/assets/rocket-5WlWb77L.js
+  0.8 →   1.9    22 kB /coldgas/assets/vehicle-DzyUPaxU.js
+  0.8 →   1.2     2 kB /coldgas/assets/hud-mode-Db1naop5.js
+  0.8 →   1.1     1 kB /coldgas/assets/damage-BDuxxP0I.js
+  0.8 →   1.4     5 kB /coldgas/assets/run-BjuaZ4PZ.js
+  0.8 →   1.1     0 kB /coldgas/assets/flag-CRRosIsl.js
+  0.8 →   1.1     1 kB /coldgas/assets/frames-DJkQglus.js
+  0.8 →   1.5     9 kB /coldgas/assets/obs-Dd-SLRGR.js
+  1.1 →   1.1     0 kB data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTur
+  1.4 →   1.6     2 kB /boxoffice/v1/insights.js
+  1.6 →   3.4   122 kB /boxoffice/e/static/array.js
+  3.4 →   3.7     8 kB /boxoffice/e/static/1.461.0/web-vitals-with-attribution.js
+  3.4 →   3.8    11 kB /boxoffice/e/static/1.461.0/dead-clicks-autocapture.js
+  3.4 →   3.7     1 kB /boxoffice/e/array/phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m/config
+  3.7 →   5.4    54 kB /boxoffice/e/static/1.461.0/surveys.js
+  4.5 →  10.8  1109 kB /coldgas/assets/rapier_wasm3d_bg-DZsYp9WG.wasm
+  4.5 →   5.4     2 kB /coldgas/assets/FXAAPass-DRnYyIvR.js
+  4.5 →   5.4    27 kB /coldgas/assets/later-ITPXM_uT.js
+  4.5 →   5.4     1 kB /coldgas/assets/stream-DTOb6ybi.js
+  4.5 →   5.4    39 kB /coldgas/assets/rapier3d-D-GAvj-Y.js
+  5.4 →   5.6     1 kB /coldgas/favicon.svg
+  6.3 →   6.5     2 kB /coldgas/favicon-32.png
+ 13.1 →   ...     ? kB /coldgas/assets/theatre-Dk2EUc8W.js
+total kB finished 1862 by 19.9
