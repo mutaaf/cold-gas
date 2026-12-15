@@ -1,0 +1,6 @@
+loop/r2-c-touchdown.jpg below-horizon 24.9% right third 74.7%
+loop/r1-c-touchdown.jpg below-horizon 20.7% right third 13.2%
+td/late600/f07.jpg below-horizon 5.2% right third 15.6%
+td/late600/f08.jpg below-horizon 15.9% right third 39.7%
+td/late600/f10.jpg below-horizon 20.0% right third 45.1%
+../2026-12-15-1535/starter/8-touchdown.jpg below-horizon 16.0% right third 9.4%
