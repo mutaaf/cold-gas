@@ -1,0 +1,56 @@
+// Critic 2026-12-15 03:35: the phone's core loop, timed. 390x844 touch, first visit (coldgas_howto='new'), one thumb, Assist,
+// real CDP touch. Three attempts on the Show: hold to climb, lift + tap at the ledge, hold to land. For each: Jump/Retry tap
+// -> countdown -> live -> car moving -> touchdown -> results mode -> score number visible -> Retry visible+enabled.
+// Logs the sheet's text and screenshots each beat. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const vis = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05 && e.getBoundingClientRect().height > 0;
+  const padB = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+  const res = document.querySelector('[data-screen="results"]');
+  const retry = [...document.querySelectorAll('[data-screen="results"] button')].find((e) => /^(retry|beat)/i.test(e.innerText.trim()) && vis(e));
+  const total = [...(res?.querySelectorAll('*') || [])].find((e) => /^\d{1,3}\.\d$/.test(e.textContent.trim()) && vis(e) && e.children.length === 0);
+  const pr = padB?.getBoundingClientRect();
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, v: r ? +Math.hypot(r.car.vel.x, r.car.vel.y, r.car.vel.z).toFixed(1) : null,
+    pad: padB ? padB.innerText.replace(/\s+/g, ' ').trim() : '', padXY: pr ? [Math.round(pr.x + pr.width / 2), Math.round(pr.y + pr.height / 2)] : null,
+    retry: retry ? (() => { const q = retry.getBoundingClientRect(); return [Math.round(q.x + q.width / 2), Math.round(q.y + q.height / 2), retry.disabled]; })() : null,
+    total: total ? total.textContent.trim() : null, resVis: vis(res) }; });
+const T = Date.now(); const ts = () => ((Date.now() - T) / 1000).toFixed(2);
+const until = async (fn, ms = 120000, step = 50) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const s = await st(); if (fn(s)) return s; await p.waitForTimeout(step); } return null; };
+for (let k = 1; k <= 3; k++) {
+  const ev = {};
+  let s = await st();
+  if (k === 1) { await p.locator('[data-start]').first().tap(); }
+  else { await touch('touchStart', s.retry[0], s.retry[1]); await p.waitForTimeout(60); await touch('touchEnd'); }
+  const t0 = Date.now(); const at = () => +((Date.now() - t0) / 1000).toFixed(2);
+  s = await until((s) => s.mode !== 'results' && s.mode !== 'title', 30000); ev.leftSheet = at(); ev.firstMode = s?.mode;
+  s = await until((s) => s.mode === 'live', 30000); ev.live = at();
+  await p.screenshot({ path: `${OUT}/a${k}-live.jpg`, quality: 70 });
+  await touch('touchStart', s.padXY[0], s.padXY[1]); ev.holdAt = at();
+  s = await until((s) => s.v > 1, 30000); ev.moving = at(); ev.movingSim = s.simT;
+  s = await until((s) => s.phase === 'ramp', 30000); ev.ramp = at(); ev.rampSim = s.simT;
+  s = await until((s) => /let go|tap/i.test(s.pad) || s.mode !== 'live', 60000); ev.ledge = at(); ev.ledgeSim = s.simT;
+  await touch('touchEnd'); await p.waitForTimeout(250);
+  s = await st(); await touch('touchStart', s.padXY[0], s.padXY[1]); await p.waitForTimeout(90); await touch('touchEnd'); ev.tap = at();
+  s = await until((s) => s.phase === 'air' || s.mode !== 'live', 30000); ev.air = at(); ev.airSim = s?.simT;
+  await p.waitForTimeout(1200); s = await st(); await touch('touchStart', s.padXY[0], s.padXY[1]); ev.landHold = at();
+  s = await until((s) => s.phase === 'landed' || s.phase === 'done' || s.mode !== 'live', 60000); ev.touchdown = at(); ev.tdSim = s.simT;
+  await p.screenshot({ path: `${OUT}/a${k}-touchdown.jpg`, quality: 70 });
+  s = await until((s) => s.mode === 'results', 60000, 30); ev.results = at(); await touch('touchEnd');
+  s = await until((s) => s.total, 30000, 30); ev.scoreShown = at(); ev.total = s?.total;
+  await p.screenshot({ path: `${OUT}/a${k}-score.jpg`, quality: 75 });
+  s = await until((s) => s.retry && !s.retry[2], 30000, 30); ev.retryReady = at();
+  await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/a${k}-sheet+3s.jpg`, quality: 75 });
+  const card = await p.evaluate(() => { const k = window.__coldgas.S.card; return k && { verdict: k.verdict, total: k.total, tier: k.tier }; });
+  ev.card = card; ev.sheet = (await p.locator('[data-screen="results"]').innerText()).replace(/\s+/g, ' ').slice(0, 420);
+  console.log(`attempt ${k}`, JSON.stringify(ev));
+}
+console.log('errs', JSON.stringify(errs)); await b.close();

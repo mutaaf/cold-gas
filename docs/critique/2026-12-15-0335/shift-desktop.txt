@@ -1,0 +1,9 @@
+### desktop new wifi
+1.1s jump y=508-564 | at(195,520)=title-extra | mode=-
+2.3s jump y=508-564 | at(195,520)=xc-k | mode=title
+2.5s jump y=508-564 | at(195,520)=xc xc-daily | mode=title
+layout-shift [{"t":1043,"v":0.0001,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20"]},{"t":1376,"v":0.0005,"input":false,"src":["top-actions 20→20"]}]
+### desktop return wifi
+1.0s jump y=337-393 | at(195,520)=title-extra | mode=-
+2.3s jump y=337-393 | at(195,520)=xc xc-daily | mode=title
+layout-shift [{"t":991,"v":0.0001,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20"]},{"t":1286,"v":0.0005,"input":false,"src":["top-actions 20→20"]}]
