@@ -1,0 +1,8 @@
+### new cell
+1.4s jump y=567-623 | at(195,520)=The Wall | mode=-
+5.6s jump y=567-623 | at(195,520)=The Wall | mode=title
+layout-shift [{"t":2156,"v":0.0009,"input":false,"src":["#text 345.5653991699219→338.5653991699219","#text 382.3622741699219→375.3622741699219"]},{"t":2399,"v":0.0002,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20","? 654.2070922851562→648.5502319335938"]},{"t":4895,"v":0.0016,"input":false,"src":["top-actions 20→20"]}]
+### return cell
+0.8s jump y=338-394 | at(195,520)=play-more | mode=-
+4.9s jump y=338-394 | at(195,520)=play-more | mode=title
+layout-shift [{"t":1624,"v":0.0009,"input":false,"src":["#text 116.47966003417969→109.47966003417969","#text 153.2765350341797→146.2765350341797"]},{"t":1789,"v":0.0002,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20","? 537.2070922851562→531.5502319335938"]},{"t":4239,"v":0.0016,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20"]}]

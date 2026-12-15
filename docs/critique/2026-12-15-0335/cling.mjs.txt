@@ -1,0 +1,33 @@
+// Critic 2026-12-15 03:35 (re-review of 0472; script from 2026-12-14 09:35 + the ring): a newcomer's thumb that never lifts
+// at the ledge. 390x844 touch, first visit, one thumb, Assist, real CDP touch held from the run-up. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const padB = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+  const cue = document.querySelector('.cue'); const vis = cue && getComputedStyle(cue).display !== 'none' && +getComputedStyle(cue).opacity > 0.05 && cue.getBoundingClientRect().height > 0;
+  const hud = (document.querySelector('.hud')?.innerText || '').replace(/\s+/g, ' ').slice(0, 120);
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(1) : null, hft: r ? +((r.car.pos.y - 0.4) * 3.281).toFixed(0) : null, off: r?.offTicks != null ? +(r.offTicks / 240).toFixed(1) : null,
+    pad: padB ? padB.innerText.replace(/\s+/g, ' ').trim() : '', guide: S.guide?.shown ?? null, chip: vis ? cue.innerText.replace(/\s+/g, ' ').trim().slice(0, 60) : '', hud, ring: document.querySelector('.tr-arc')?.style.strokeDasharray || '', hang: !!document.querySelector('.thumb[data-hang]') }; });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const X = 278, Y = 692; await touch('touchStart', X, Y);
+let tLedge = null; const shots = new Set(); const log = [];
+for (let i = 0; i < 600; i++) { await p.waitForTimeout(300); const s = await st(); log.push(s);
+  if (tLedge === null && /let go/i.test(s.pad)) tLedge = s.simT;
+  if (tLedge !== null) for (const k of [1, 10, 18]) if (!shots.has(k) && s.simT - tLedge >= k) { shots.add(k); await p.screenshot({ path: `${OUT}/ledge+${k}s.jpg`, quality: 75 }); }
+  if (s.phase === 'done' || s.mode !== 'live') { await p.screenshot({ path: `${OUT}/stall.jpg`, quality: 75 }); break; } }
+await touch('touchEnd');
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(4000);
+await p.screenshot({ path: `${OUT}/sheet.jpg`, quality: 75 });
+const R = await p.evaluate(() => ({ verdict: window.__coldgas.S.card?.verdict, total: window.__coldgas.S.card?.total, sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 600) }));
+console.log('ledge at simT', tLedge);
+let prev = ''; for (const s of log) { const k = `${s.phase}|${s.pad}|${s.guide}|${s.chip}|${s.ring}`; if (k !== prev) console.log(JSON.stringify(s)); prev = k; }
+console.log('last', JSON.stringify(log.at(-1))); console.log('RESULT', JSON.stringify(R)); console.log('errs', JSON.stringify(errs)); await b.close();
