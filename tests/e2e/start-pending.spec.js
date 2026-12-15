@@ -18,9 +18,11 @@ const state = (page) => G(page, (sel) => {
     say: document.querySelector('[data-start-say]')?.textContent ?? null,
     box: [Math.round(r.width), Math.round(r.height), rel('[data-reveal]'), rel('[data-title-extra]')] };
 }, JUMP);
-// The title holds still for 600 ms (fonts, the daily card and the title's fit settle during the load).
+// The title holds still for 600 ms (fonts, the daily card and the title's fit settle during the load). Jump and the daily
+// card's slot both: 0475 holds the slot open until the card is drawn, and a card that fits a frame after Jump has settled moved
+// the slot 1 px under the tap in the flake guard's repeats (236 against 237), a settle the tap had no part in.
 const settled = (page) => page.waitForFunction(() => {
-  const r = document.querySelector('[data-start]').getBoundingClientRect(), k = `${r.x},${r.y},${r.width},${r.height}`, now = performance.now();
+  const k = ['[data-start]', '[data-title-extra]'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r ? `${r.x},${r.y},${r.width},${r.height}` : '-'; }).join('|'), now = performance.now();
   if (window.__k !== k) { window.__k = k; window.__kt = now; }
   return now - window.__kt > 600;
 }, null, { timeout: 30_000, polling: 100 });
