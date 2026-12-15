@@ -141,7 +141,8 @@ describe('the funnel names which Daily was met or missed', () => {
   it('every Daily id is a counted event, both ways, and nothing else is', async () => {
     const { OBJECTIVES } = await import('../../src/daily.js');
     const { PLAY_EVENTS, DAILY_EVENTS } = await import('../../src/obs/signature.js');
-    const want = OBJECTIVES.flatMap((o) => [`daily-done-${o.id}`, `daily-miss-${o.id}`]);
+    // 0477: and the starter, a device's first Daily (src/daily.js STARTER), which isn't one of the day's OBJECTIVES.
+    const want = [...OBJECTIVES, { id: 'starter' }].flatMap((o) => [`daily-done-${o.id}`, `daily-miss-${o.id}`]);
     expect([...DAILY_EVENTS].sort()).toEqual([...want].sort());
     for (const n of want) expect(PLAY_EVENTS, n).toContain(n);
   });
@@ -578,5 +579,134 @@ describe('the title’s Play today’s on a tier day', () => {
   });
   it('without a lend option it still sets the tier (the portal builds, older callers)', () => {
     expect(title({ lend: false })).toEqual([['course', 'wall'], ['set', 'pro'], ['jump']]);
+  });
+});
+
+// 0477: until this device has met a Daily, its Daily is the gentle one (land the day's course); met, it starts the streak at 1
+// and stays the device's Daily for the rest of that UTC day; the next day is the day's real goal.
+describe('a device’s first Daily is the starter', () => {
+  const DAY = 86_400_000;
+  const SHOW_DAY = Date.parse('2026-12-09T12:00:00Z');   // ninety-show (asserted below)
+  const stub = () => ({ innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: () => null });
+  const mountStub = () => {
+    let html = '';
+    return { closest: () => null, get innerHTML() { return html; }, set innerHTML(v) { html = v; },
+      querySelector: () => ({ addEventListener() {}, setAttribute() {}, focus() {} }) };
+  };
+  beforeAll(() => { vi.useFakeTimers(); globalThis.addEventListener ??= () => {}; globalThis.document ??= {}; });
+  afterAll(() => { vi.useRealTimers(); });
+  // One device (its localStorage) through a sequence of title cards and sheets.
+  const device = (seed = {}) => {
+    const store = new Map(Object.entries(seed));
+    const run = (fn) => {
+      const ls = globalThis.localStorage;
+      globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+      try { return fn(); } finally { globalThis.localStorage = ls; }
+    };
+    const make = (ms, mount = null, resultMount = null, starter = true) => createComeback({ mount, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist',
+      setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => ms, starter });
+    return {
+      store,
+      title: (ms) => run(() => { const m = mountStub(); make(ms, m); return m.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); }),
+      sheet: (ms, card, opts = {}, course = 'show') => run(() => { const r = stub(); make(ms, null, r, opts.starter ?? true).results({ inputLog: ref.log, course }, card, opts); return r.innerHTML; }),
+    };
+  };
+  const counted = async (fn) => {
+    const { obs } = await import('../../src/obs/index.js');
+    obs.sendEnabled = false;
+    obs.flush('test', { force: true });
+    fn();
+    const p = { ...obs.payload().play };
+    obs.flush('test', { force: true });
+    return p;
+  };
+  const wrecked = () => ({ ...ref.card, verdict: 'Wrecked', total: 24.7, facts: { ...ref.card.facts, crashed: true, jumped: true } });
+  const offMark = () => ({ ...ref.card, total: 86, facts: { ...ref.card.facts, padMiss: 6 } });
+
+  it('the pure rule: the starter until a Daily is met, on the day’s course; OBJECTIVES and the pick unchanged', async () => {
+    const d = await import('../../src/daily.js');
+    expect(d.objectiveFor(SHOW_DAY).id).toBe('ninety-show');
+    expect(d.objectiveForDevice(SHOW_DAY, false)).toMatchObject({ id: 'starter', course: 'show' });
+    expect(d.objectiveForDevice(SHOW_DAY, false).goal()).toBe('Land it on The Show');
+    expect(d.objectiveForDevice(SHOW_DAY, true)).toBe(d.objectiveFor(SHOW_DAY));
+    // the Pro day: the starter is on its course, never on its tier
+    let pro = SHOW_DAY; while (d.objectiveFor(pro).id !== 'pro-wall') pro += DAY;
+    expect(d.objectiveForDevice(pro, false).tier).toBeUndefined();
+    expect(d.objectiveForDevice(pro, false).goal()).toBe('Land it on The Wall');
+    expect(d.OBJECTIVES.map((o) => o.id)).toEqual(['mark-show', 'gas-show', 'hang-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'skim-mark-show']);
+    // hasMetDaily: never met; met before today; met today with the starter (it stays the starter today, the real one tomorrow)
+    const met = { last: '2026-12-01', streak: 1, best: 1 };
+    expect(d.hasMetDaily({ last: '', streak: 0, best: 0 }, '', SHOW_DAY)).toBe(false);
+    expect(d.hasMetDaily(met, '', SHOW_DAY)).toBe(true);
+    expect(d.hasMetDaily({ ...met, last: d.dayKey(SHOW_DAY) }, d.dayKey(SHOW_DAY), SHOW_DAY)).toBe(false);
+    expect(d.hasMetDaily({ ...met, last: d.dayKey(SHOW_DAY) }, d.dayKey(SHOW_DAY), SHOW_DAY + DAY)).toBe(true);
+  });
+  it('the starter’s check: a landed card meets it, a card that never landed misses it, whatever the score', async () => {
+    const { starterFor, evaluate } = await import('../../src/daily.js');
+    const s = starterFor('show');
+    expect(evaluate(s, offMark(), 'show')).toEqual({ ok: true, miss: '' });
+    expect(evaluate(s, { ...ref.card, verdict: 'No jump', total: 12, facts: { ...ref.card.facts, jumped: false } }, 'show').ok).toBe(false);
+    expect(evaluate(s, wrecked(), 'show').ok).toBe(false);
+    // not a landing anywhere else in the game either (stunt-name.js landedCard): short of the row, down on the deck
+    for (const verdict of ['Short of the row', 'Came down on the deck']) {
+      expect(evaluate(s, { ...ref.card, verdict, facts: { ...ref.card.facts, jumped: true, crashed: false, crossedRow: false } }, 'show').ok, verdict).toBe(false);
+    }
+    expect(evaluate(s, ref.card, 'wall')).toBe(null);   // only on its course
+  });
+  it('a fresh device: the title reads "Land it on The Show"; a landed run off the mark meets it, streak 1; the title says done', async () => {
+    const dev = device();
+    expect(dev.title(SHOW_DAY)).toContain('Land it on The Show');
+    expect(dev.title(SHOW_DAY)).not.toContain('Score 90');
+    let html;
+    const p = await counted(() => { html = dev.sheet(SHOW_DAY, offMark()); });
+    expect(p).toEqual({ 'daily-done': 1, 'daily-done-starter': 1 });
+    expect(html).toContain('Daily ✓ complete · streak 1');
+    expect(html).toMatch(/Tomorrow · The \w+: /);   // the next day's real goal
+    expect(JSON.parse(dev.store.get('coldgas_daily')).streak).toBe(1);
+    expect(dev.title(SHOW_DAY)).toContain('Daily ✓');
+    expect(dev.title(SHOW_DAY)).toContain('Land it on The Show');   // the day it was met stays the starter's, never "Score 90 ✓"
+    // a second run that day: still the starter, met, no second streak day
+    const again = await counted(() => { html = dev.sheet(SHOW_DAY, offMark()); });
+    expect(again).toEqual({ 'daily-done': 1, 'daily-done-starter': 1 });
+    expect(JSON.parse(dev.store.get('coldgas_daily')).streak).toBe(1);
+  });
+  it('the next day is the day’s real goal, graded as before, and the starter never comes back', async () => {
+    const { objectiveFor, goalOf } = await import('../../src/daily.js');
+    const dev = device();
+    dev.sheet(SHOW_DAY, offMark());
+    const next = SHOW_DAY + DAY, obj = objectiveFor(next);
+    expect(dev.title(next)).toContain(goalOf(obj));
+    expect(dev.title(next)).not.toContain('Land it on');
+    expect(dev.title(next)).toContain('1-day streak');
+    // a week on, the streak lapsed: still the real goal
+    expect(dev.title(SHOW_DAY + 7 * DAY)).toContain(goalOf(objectiveFor(SHOW_DAY + 7 * DAY)));
+    expect(dev.title(SHOW_DAY + 7 * DAY)).not.toContain('Land it on');
+  });
+  it('a device that has met a Daily before never sees the starter', async () => {
+    const dev = device({ coldgas_daily: JSON.stringify({ last: '2026-11-02', streak: 3, best: 3 }) });
+    expect(dev.title(SHOW_DAY)).toContain('Score 90 or more');
+    let html;
+    const p = await counted(() => { html = dev.sheet(SHOW_DAY, offMark()); });
+    expect(p).toMatchObject({ 'daily-miss': 1, 'daily-miss-ninety-show': 1 });
+    expect(html).toMatch(/Daily: 86\.0, need 90/);
+  });
+  it('a wreck is not a miss for the starter either: no line, no streak, daily-wreck once', async () => {
+    const dev = device();
+    let html;
+    const p = await counted(() => { html = dev.sheet(SHOW_DAY, wrecked()); });
+    expect(p).toEqual({ 'daily-wreck': 1 });
+    expect(html).not.toContain('data-daily-line');
+    expect(dev.store.has('coldgas_daily')).toBe(false);
+  });
+  it('a first visit’s sheet names the goal it met: "Daily ✓ land it on The Show · streak 1"', () => {
+    expect(device().sheet(SHOW_DAY, offMark(), { first: true })).toContain('Daily ✓ land it on The Show · streak 1');
+  });
+  it('storage blocked: the starter, and nothing throws', async () => {
+    const { deviceObjective } = await import('../../src/daily.js');
+    const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+    expect(deviceObjective(SHOW_DAY, blocked).id).toBe('starter');
+  });
+  it('without o.starter (no device rule), the day’s goal as before', () => {
+    expect(device().sheet(SHOW_DAY, offMark(), { starter: false })).toMatch(/Daily: 86\.0, need 90/);
   });
 });

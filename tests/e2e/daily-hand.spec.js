@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { metDaily } from './met-daily.js';
 
 // 0218: on the keys a Lineup Daily is the hand's own day (src/daily.js formOf): no modelled keyboard player lands the one
 // thumb's 720, so the title asks for a full turn, and the reference's clean 360 meets it. 2026-11-28 is a mark-lineup day
@@ -9,6 +10,7 @@ const ready = (page) => page.waitForFunction(() => window.__coldgas?.physicsRead
 test('a Lineup Daily on the keys asks for a full turn near the mark, and a clean 360 meets it', async ({ browser }) => {
   test.setTimeout(180_000);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await metDaily(ctx);   // 0477: the day's goal, not the starter
   const page = await ctx.newPage();
   await page.clock.setFixedTime(DAY);
   await page.route('**/coldgas/api/**', (r) => r.abort());
@@ -45,6 +47,7 @@ test('a Lineup Daily on the keys asks for a full turn near the mark, and a clean
 test('a met Daily on a 360 px phone names tomorrow’s, and Retry stays on the screen', async ({ browser }) => {
   test.setTimeout(180_000);
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+  await metDaily(ctx);   // 0477: the day's goal, not the starter
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-11-27T15:00:00Z'));
   await page.route('**/coldgas/api/**', (r) => r.abort());
@@ -76,6 +79,7 @@ test('a met Daily on a 360 px phone names tomorrow’s, and Retry stays on the s
 test('the Pro day landed on Assist offers Pro on the sheet, never "try again"', async ({ browser }) => {
   test.setTimeout(240_000);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await metDaily(ctx);   // 0477: the day's goal, not the starter
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
   await page.route('**/coldgas/api/**', (r) => r.abort());
@@ -127,6 +131,7 @@ test('the Pro day landed on Assist offers Pro on the sheet, never "try again"', 
 test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily only', async ({ browser }) => {
   test.setTimeout(540_000);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await metDaily(ctx);   // 0477: the day's goal, not the starter
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
   await page.route('**/coldgas/api/**', (r) => r.abort());
@@ -234,6 +239,7 @@ test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily
 test('on a phone, the title’s "Play today’s" lends the day’s Pro and Home gives the one thumb back', async ({ browser }) => {
   test.setTimeout(360_000);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await metDaily(ctx);   // 0477: the day's goal, not the starter
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
   await page.route('**/coldgas/api/**', (r) => r.abort());
@@ -304,6 +310,7 @@ for (const how of ['keys', 'classic touch']) {
     test.setTimeout(180_000);
     const touch = how !== 'keys';
     const ctx = await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
+    await metDaily(ctx);   // 0477: the day's goal, not the starter
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date('2026-12-12T15:00:00Z'));
     await page.route('**/coldgas/api/**', (r) => r.abort());

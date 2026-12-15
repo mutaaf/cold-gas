@@ -52,7 +52,7 @@ import { initFocusTrap } from './focus-trap.js';
 import { wireUnitToggles, unitText } from './units.js';
 import { toast } from './toast.js';
 import { createComeback } from './comeback.js';   // [comeback] challenge links + the daily jump (src/comeback.js)
-import { objectiveFor, evaluate as dailyEval, dailyCoach, dailyItems, dailySwapsHold, loadStreak as loadDaily, streakNow } from './daily.js';
+import { deviceObjective, evaluate as dailyEval, dailyCoach, dailyItems, dailySwapsHold, loadStreak as loadDaily, streakNow } from './daily.js';
 import { withDeadline, lazyOnce, reimport, judgesOverran } from './net.js';
 import { loadAI, aiLabel } from './ai/config.js';
 import { packFrames, ghostAt, isBetter, newGhostPose, loadBest, saveBest, ghostEnabled, setGhostEnabled } from './ghost.js';
@@ -800,7 +800,7 @@ function dailyLine(run, items = false) {
   // 0294: a wreck is not a missed Daily, so its sheet says nothing of the Daily (comeback.js draws no line either).
   // 0459: nor does a first visit's (the title showed the Daily as its header only): the sheet invites, NEXT RUN coaches the flight.
   if (S.drill || S.runKind !== 'jump' || S.firstDaily || isCrash(S.card) || streakNow(loadDaily(), Date.now()).doneToday) return '';
-  const obj = objectiveFor(Date.now());
+  const obj = deviceObjective(Date.now());   // 0477: the starter has no coach line
   if (items && !dailySwapsHold(obj)) return '';
   // 0218: judged in the form the run was flown in (comeback.js's results line does the same).
   const flown = S.cardHow ? flownCtx(S.cardHow, run.course, S.card?.tier ?? S.tier) : pointerCtx(run.course, S.tier);
@@ -2136,6 +2136,7 @@ const comebackMount = document.querySelector('[data-title-extra]');
 let titleSlot = '';   // 0475: rememberTitleSlot's last record (declared before createComeback: its first render fits at once)
 const comeback = createComeback({
   mount: comebackMount, resultMount: document.querySelector('[data-daily-result]'),
+  starter: true,   // 0477: a device's first Daily is the gentle one (land the day's course)
   base: shareUrl(), selectCourse, getTier: () => S.tier, setTier: (t, opts) => setTier(t, opts), jump: () => jump(), play: () => startRun('jump'),
   ready: () => Promise.all([stage.ready, physicsLoad, loadLate()]), toast,   // a run waits on its chunk too (0053)
   // A Take tapped before the engine is up waits for it here, outside whenPhysics: the same "Starting…" (0154).

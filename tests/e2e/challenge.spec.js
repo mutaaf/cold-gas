@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { metDaily } from './met-daily.js';
 
 // Challenge links and the daily jump (src/comeback.js), on a phone first: a finished run's Share carries
 // the run (#vs=); opening that link shows the challenge card on the title, the run races the challenger's
@@ -22,8 +23,9 @@ const fly = (page, crash, { throttle = 1, assist = 1 } = {}) => page.evaluate(({
   return { mode: S.mode, total: S.card?.total, course: S.run?.course, tier: S.card?.tier };
 }, { crash, throttle, assist });
 
-async function phonePage(browser, { initials = '' } = {}) {
+async function phonePage(browser, { initials = '', met = false } = {}) {
   const ctx = await browser.newContext(phone);
+  if (met) await metDaily(ctx);   // 0477: a device that has met a Daily, so the title shows the day's goal, not the starter
   if (initials) await ctx.addInitScript((i) => { try { localStorage.setItem('coldgas_initials', i); } catch { /* blocked */ } }, initials);
   const page = await ctx.newPage();
   await page.clock.setFixedTime(DAY);
@@ -213,7 +215,7 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   // quick CI runner, so 180 s ran out on a slower one (main red on ca82030, both tries). Budget it like the other
   // multi-boot specs; @heavy: the flake guard runs it 2×.
   test.setTimeout(300_000);
-  const { ctx, page, errors } = await phonePage(browser);
+  const { ctx, page, errors } = await phonePage(browser, { met: true });
   await page.goto('/coldgas/?course=wall&gfx=low');
   await ready(page);
   const card = page.locator('[data-title-extra] .xc-daily');

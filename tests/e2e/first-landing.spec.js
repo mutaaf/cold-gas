@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { metDaily } from './met-daily.js';
 
 // Ticket 0199: the first landing is a moment, not a form. A landed run of the player's own gets its beat over the
 // live scene (the verdict, the score counting up to the card's total, the judges' three cards going up), then the
@@ -238,9 +239,11 @@ test('R during the beat settles the run (counted, its best kept) and retries', a
 
 // 0459: the first title folds the Daily to its header, so the first sheet invites instead of grading: a missed Daily names
 // today's goal (no "need 90", no aim NEXT RUN already gives); from the second run the miss line is graded as before.
-for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+// 0477: on a device that has met a Daily before (metDaily); a device that never has gets the starter (the 320 test below).
+for (const { width, height } of [{ width: 390, height: 844 }]) {
   test(`phone ${width}, first visit: a missed Daily on the first sheet is today's goal, not a grade; the next sheet grades`, async ({ browser }) => {
     const page = await phone(browser, { viewport: { width, height } });
+    await metDaily(page);
     await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));   // ninety-show (src/daily.js objectiveFor)
     const errors = await boot(page, { firstVisit: true, course: 'show' });
     const missAt90 = async () => {
@@ -264,10 +267,42 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, heig
   });
 }
 
+// 0477: a fresh device's first Daily is the starter, on the day's course: the first landing meets it (a clean 87.3 off the
+// mark, which "score 90 or more" would grade), names it with streak 1, and the title says so; the next UTC day is the day's
+// real goal. At 320 × 568, the smallest phone the first sheet is held to (0459), the met line is on screen.
+test('phone 320, a fresh device: the first landing meets the starter Daily, streak 1; the next day is the real goal', async ({ browser }) => {
+  const page = await phone(browser, { viewport: { width: 320, height: 568 } });
+  await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));   // ninety-show (src/daily.js objectiveFor)
+  const errors = await boot(page, { firstVisit: true, course: 'show' });
+  await flyTo(page);
+  await page.evaluate(() => { const c = window.__coldgas.S.card; c.total = 87.3; c.facts.padMiss = 6; });
+  expect(await toSheet(page)).toBe('results');
+  const line = page.locator('[data-daily-line]');
+  await expect(line).toHaveText('Daily ✓ land it on The Show · streak 1');
+  await expect(line).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('first-sheet-starter-320.png') });
+  const play = await page.evaluate(() => window.__coldgas.obs.payload().play);
+  expect(play).toMatchObject({ 'daily-done': 1, 'daily-done-starter': 1 });
+  expect(play['daily-miss'] ?? 0).toBe(0);
+  // The title's card under the sheet: met, and still the starter's goal today (never "Score 90 or more ✓").
+  const goal = page.locator('[data-title-extra] .xc-daily .xc-goal');
+  await expect(goal).toHaveText(/^Daily ✓ · The Show\s*Land it on The Show$/);
+  // The next UTC day: the day's real goal, with the streak alive.
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));
+  await page.reload();
+  await page.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 60_000 });
+  // 2026-12-10 is a mark-lineup day (src/daily.js objectiveFor), in the form one thumb flies it
+  await expect(goal).toHaveText(/^Daily · The Lineup\s*Roll two turns and land within \d+ (ft|m) of the mark$/);
+  await expect(page.locator('[data-title-extra] .xc-daily .xc-streak')).toContainText('1-day streak');
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
 // 0459: on a skim day the one thumb's NEXT RUN would say "For the Daily: let go of the pad…" (0150). A first visit's sheet
 // invites, so NEXT RUN coaches the flight as on any first landing; the next sheet coaches the Daily again.
 test('phone, first visit on a skim day: NEXT RUN doesn’t coach the Daily the title never showed', async ({ browser }) => {
   const page = await phone(browser);
+  await metDaily(page);   // 0477: a skim day, not the starter
   await page.clock.setFixedTime(new Date('2026-11-16T15:00:00Z'));   // skim-show (src/daily.js objectiveFor)
   const errors = await boot(page, { firstVisit: true, course: 'show' });
   const next = page.locator('[data-pointer-text]');
