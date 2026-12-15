@@ -431,7 +431,8 @@ src/challenge.js      challenge links (pure): a run's input log + course + SIM_V
                         log a slice at a time (= simulate); coarsen() for a log too long for ~2,000 chars
 src/daily.js          the daily jump (pure): ten objectives on the existing events, one per UTC day (a seeded walk that
                         never repeats a day running), judged from scoreRun's card; the streak of consecutive UTC days
-                        (localStorage coldgas_daily)
+                        (localStorage coldgas_daily); 0477: until a device has met one, its Daily is the starter (land the
+                        day's course; deviceObjective, coldgas_daily_starter keeps the day it was met)
 src/comeback.js       the title's card ([data-title-extra]: a challenge, else the daily and the streak; fits itself under
                         the top bar), the challenger's replay as the ghost (main.js syncGhost), the results' lines
                         ([data-daily-result]: "You beat ABC by 2.1" + Send it back, "Daily ✓ complete · streak 4"), and the

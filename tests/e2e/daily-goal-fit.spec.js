@@ -1,4 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
+import { metDaily } from './met-daily.js';
 
 // 0266 · on a real iPhone's Safari viewport the title's Daily says what it asks. Safari hands an iPhone 13 a 390×664 page
 // (its toolbars subtracted), where the title packs the card (fit level 1 or 2): the goal used to be one ellipsised line beside
@@ -20,6 +21,7 @@ const START = Date.parse('2026-11-19T15:00:00Z');
 
 async function boot(browser, baseURL, view, landed) {
   const ctx = await browser.newContext({ baseURL, ...view });
+  if (landed) await metDaily(ctx);   // 0477: the day's goals, not the starter a device sees until it has met one
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

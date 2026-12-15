@@ -1,12 +1,12 @@
 ---
 id: 0477
 title: Until this device has met a Daily, its Daily is the gentle one (land the day's course), then the day's goal
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: engagement
 created: 2026-12-15
-pr:
+pr: 700
 by: scout
 ---
 

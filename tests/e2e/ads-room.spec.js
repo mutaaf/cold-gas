@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { metDaily } from './met-daily.js';
 
 // 0142 · the title's ad banner never costs the Daily its room, and an undrawn frame moves and paints nothing. Where the
 // title has no room for a banner (an upright phone) no frame is placed, so no ad is asked for. Where it has (the upright
@@ -28,6 +29,7 @@ test('0142: the title banner shows only beside a whole Daily, and an undrawn fra
   for (const view of [{ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }]) {
     const w = view.viewport.width;
     const ctx = await browser.newContext({ baseURL, ...view, colorScheme: 'light' });
+    await metDaily(ctx);   // 0477: the day's long goal, not the starter's short one
     const p = await ctx.newPage();
     await p.clock.setFixedTime(new Date('2026-11-15T15:00:00Z'));   // a long goal: "Clear the row with more than 26 % gas left"
     await p.route('**/ads/v1/ads.js', (r) => r.fulfill({ contentType: 'text/javascript', body: LOADER }));
