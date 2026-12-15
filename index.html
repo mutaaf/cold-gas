@@ -41,6 +41,14 @@
     if (fits && r.fp > 0 && r.fp < 200) d.style.setProperty('--title-fp', r.fp + 'px');
     if (fits || !vs) d.setAttribute('data-title-xr', '');
   } catch (e) { /* no storage: the title as drawn */ } if (first) d.setAttribute('data-first-title', ''); d.setAttribute('data-fp-hold', ''); })();</script>
+  <!-- 0476: a press of Jump before the bundle has bound its handler is kept, not dropped. On a phone over cellular this title is
+       drawn seconds before the game boots; the press says "Starting…" at once (the same [data-pending] look and status line as
+       src/main.js setPendingStart), and src/main.js honours it as one tap of Jump when it boots (__cgEarlyJump; off() stops it). -->
+  <script>(function () { var k = window.__cgEarlyJump = { pressed: false, off: function () { document.removeEventListener('click', f, true); } };
+    function f(e) { var b = e.target && e.target.closest && e.target.closest('[data-start]'); if (!b) return;
+      k.pressed = true; b.setAttribute('data-pending', ''); b.setAttribute('aria-busy', 'true');
+      var s = document.querySelector('[data-start-say]'); if (s) s.textContent = 'Starting…'; }
+    document.addEventListener('click', f, true); })();</script>
   <!-- Link previews: scrapers need absolute URLs; %VITE_CG_SITE% is the production address (vite.config.js). -->
   <link rel="canonical" href="%VITE_CG_SITE%" />
   <meta property="og:type" content="website" />

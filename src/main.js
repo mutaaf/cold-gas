@@ -2648,6 +2648,16 @@ if (params.get('drive') !== null) {
   // [comeback] a challenge link (#vs=): the title holds for its card; a bad or stale one falls back to the jump
 } else if (play === 'jump' || play === 'reveal') { S.taste = play === 'reveal' && firstRun(); startRun(play); }
 else if (params.get('board')) openBoard(params.get('board') === 'all' ? 'all' : 'today');
+// 0476: a Jump pressed before this bundle bound its handler (index.html kept it and drew "Starting…" at the press) is that
+// tap now, through Jump's own handler (the funnel's jump-tap, a challenge's race, the newcomer's first jump, "Starting…" while
+// the engine loads). Once however many presses; only on the plain title: a deep link has already chosen what happens.
+const early = window.__cgEarlyJump;
+if (early) {
+  early.off();
+  document.querySelectorAll('[data-start][data-pending]').forEach((b) => { b.removeAttribute('data-pending'); b.removeAttribute('aria-busy'); });
+  if (startSay) startSay.textContent = '';
+  if (early.pressed && S.mode === 'title' && !play && params.get('drive') === null && !params.get('board')) document.querySelector('[data-start]')?.click();
+}
 
 // e2e hooks. fastForward() runs the sim to the end without waiting on the wall clock, so slow
 // software-GL runners exercise the same flow (countdown → live → results) in seconds.

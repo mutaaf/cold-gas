@@ -206,3 +206,41 @@ test.describe('1280×720, keyboard', () => {
     expect((await state(page)).pending).toBe(false);
   });
 });
+
+// 0476: a Jump tapped before the bundle has bound its handler is kept, not dropped. index.html draws the whole title seconds
+// before the bundle boots on a phone over cellular (critic 2026-12-14: title visible 1.4 s, usable 8.45 s; a tap at 3 s was lost,
+// and the page stayed on the title). Here the bundle is held back, Jump is tapped twice (it says Starting… at the first), the
+// bundle is let go, and one run starts, for a newcomer and for a returning player.
+for (const who of ['new', 'seen']) {
+  test(`a Jump tapped before the game boots starts one run once it boots (${who === 'new' ? 'newcomer' : 'returning'})`, async ({ page }) => {
+    await page.addInitScript((h) => {
+      try { localStorage.setItem('coldgas_howto', h); } catch {}
+    }, who);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => { await gate; await route.continue().catch(() => {}); });
+    await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+    await expect(page.locator(JUMP)).toBeVisible({ timeout: 30_000 });
+    expect(await G(page, () => !!window.__coldgas)).toBe(false);
+    await G(page, () => { window.__starts = 0; new MutationObserver(() => { if (document.body.dataset.mode === 'countdown') window.__starts++; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); });
+    await page.locator(JUMP).tap();
+    const at = await state(page);   // the press shows at once, long before the boot
+    expect(at.pending).toBe(true);
+    expect(at.busy).toBe('true');
+    expect(at.label).toContain('Starting');
+    expect(at.say).toContain('Starting');
+    await page.locator(JUMP).tap();   // impatient: a second tap before the boot is still one run
+    expect(await G(page, () => !!window.__coldgas)).toBe(false);
+    release();
+    await page.waitForFunction(() => window.__coldgas?.S?.mode === 'countdown', null, { timeout: 90_000 });
+    await page.waitForTimeout(500);
+    expect(await G(page, () => window.__starts)).toBe(1);
+    await G(page, () => window.__coldgas.toTitle());
+    expect((await state(page)).pending).toBe(false);
+    // After the boot a tap is the bundle's alone: one tap, one run, and no early press left to replay.
+    await page.locator(JUMP).tap();
+    await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown', null, { timeout: 60_000 });
+    await page.waitForTimeout(500);
+    expect(await G(page, () => window.__starts)).toBe(2);
+  });
+}
