@@ -10,7 +10,7 @@ import { stuntName, dareText, landedCard } from './stunt-name.js';
 import { getMedals } from './medals.js';
 import { obs } from './obs/index.js';
 import { isCrash } from './rookie.js';
-import { objectiveFor, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, isTierMiss, tierLine, titleHint, goalOf, tomorrowLine, inviteLine, firstMetLine } from './daily.js';
+import { objectiveFor, deviceObjective, saveStarterDay, STARTER, evaluate, loadStreak, saveStreak, streakNow, complete, courseName, dayNumber, DAY_MS, missLine, isTierMiss, tierLine, titleHint, goalOf, tomorrowLine, inviteLine, firstMetLine } from './daily.js';
 import { packFrames } from './ghost.js';
 import { freeWorld } from './sim/world.js';
 import { onUnits } from './units.js';
@@ -43,12 +43,18 @@ const TIER = { assist: 'Assist', pro: 'Pro', advanced: 'Advanced' };
  * @param {(name: string, props: object) => void} [o.metric]   0245: the funnel's challenge_open / challenge_play
  * @param {() => string} [o.course]          the course on the stage (a link that can't be read names none)
  * @param {(course: string, tier: string) => void} [o.daily]   0467: from the results, a Jump on today's Daily's course at once, on that tier (0468: lent to one thumb)
+ * @param {boolean} [o.starter]           0477: until this device has met a Daily, its Daily is the starter (src/daily.js
+ *                                          deviceObjective; src/main.js sets it). Without it, every device gets the day's goal.
  */
 export function createComeback(o) {
   const now = o.now || (() => Date.now());
+  // Today's Daily for this device (0477: the starter until one is met). Tomorrow's is always the day's goal: a met starter
+  // makes the next day's the real one.
+  const today = () => (o.starter ? deviceObjective(now()) : objectiveFor(now()));
   // The challenge: { dec, state: 'checking' | 'ready' | 'bad', rp, ghost, total }. `armed` once taken:
   // the challenger rides as the ghost in every run on its course until "Not now".
   let ch = null, armed = false;
+  let decoded = Promise.resolve();   // 0476: see boot
   let last = null;   // { run, card, link: Promise<string> } for the run on the results sheet
   let missed = null;   // 0457: { obj, r, how } of the missed Daily on the sheet, redrawn by nextRun
   let shownDay = dayNumber(now());
@@ -57,7 +63,7 @@ export function createComeback(o) {
   // The words of today's run on this device, at the tier Play today's would set (0218: the objective's form follows them).
   const todayHow = (obj) => o.how?.(obj.course, obj.tier && o.getTier() === 'assist' ? obj.tier : o.getTier());
   const todayHint = (whole = false) => {
-    const obj = objectiveFor(now());
+    const obj = today();
     if (streakNow(loadStreak(), now()).doneToday) return '';
     return titleHint(obj, todayHow(obj), whole);
   };
@@ -80,7 +86,7 @@ export function createComeback(o) {
       m.querySelector('[data-vs-take]').addEventListener('click', take);
       m.querySelector('[data-vs-dismiss]').addEventListener('click', dismiss);
     } else {
-      const obj = objectiveFor(now()), st = streakNow(loadStreak(), now());
+      const obj = today(), st = streakNow(loadStreak(), now());
       // 0139: today's hint takes the streak words' place in their row (no new row: the title has no height to spare on a
       // phone); the words stay for a screen reader. It steps aside with the row when the card is tight.
       const hint = shownHint = todayHint();
@@ -174,10 +180,12 @@ export function createComeback(o) {
   function boot(hash, fallback) {
     const payload = vsFromHash(hash);
     if (!payload) return false;
-    let opened = false;
+    let opened = false, known;
+    // 0476: settles once the link is read (the card is up and race() can take a tap) or found bad (its fallback has run).
+    decoded = new Promise((r) => { known = r; });
     const bad = (dec = null) => {
       if (!opened) { opened = true; o.metric?.('challenge_open', { course: dec?.course || o.course?.() || 'show', stale: 1 }); }
-      ch = null; armed = false; render(); o.toast(OLD, 4200); fallback();
+      ch = null; armed = false; render(); o.toast(OLD, 4200); fallback(); known();
     };
     decodeChallenge(payload).then(async (dec) => {
       if (!dec || dec.stale) return bad(dec);
@@ -186,6 +194,7 @@ export function createComeback(o) {
       opened = true; o.metric?.('challenge_open', { course: dec.course, stale: 0 });
       o.selectCourse(dec.course);
       render();
+      known();
       await o.ready();
       if (!ch || ch.dec !== dec || ch.state !== 'checking') return;
       ch.rp = createReplay(dec.log, dec.course, dec.simVersion);
@@ -261,7 +270,7 @@ export function createComeback(o) {
   // the card's buttons, and a device switch is noted on the very pointerdown or keydown that is pressing one.
   function refresh() {
     if (!o.mount || (ch && ch.state !== 'bad')) return;
-    const obj = objectiveFor(now());
+    const obj = today();
     if (todayHint() !== shownHint || goalOf(obj, todayHow(obj)) !== shownGoal) render();
   }
 
@@ -289,7 +298,7 @@ export function createComeback(o) {
       const state = !vs.comparable ? 'other' : vs.won ? 'won' : vs.tie ? 'tie' : 'behind';
       lines.push(`<div class="xr xr-vs" data-state="${state}"><p class="xr-line"><span data-vs-line>${vs.text}</span><span class="xr-best" data-vs-best>Your best ${best.toFixed(1)}</span></p><button type="button" class="btn ${vs.won ? 'primary' : 'ghost'} xr-send" data-vs-send>Send it back</button></div>`);
     }
-    const obj = objectiveFor(now()), how = o.how?.(run.course, card.tier, true);   // how it was flown (0139)
+    const obj = today(), how = o.how?.(run.course, card.tier, true);   // how it was flown (0139)
     // 0294: a wreck is not a missed Daily. On the Daily's course it counts daily-wreck once and draws no line: the player who
     // has just crashed isn't handed a second "you failed" about a mode they didn't choose, and done / miss stay landed runs.
     const wreck = obj.course === run.course && isCrash(card);
@@ -304,6 +313,9 @@ export function createComeback(o) {
       let text, next = '';
       if (r.ok) {
         const before = loadStreak(), s = complete(before, now());
+        // 0477: today stays the starter. Written first: if the streak's write then fails, the device still sees the starter,
+        // never a met "Daily ✓" over a goal it didn't fly.
+        if (obj.id === STARTER && !streakNow(before, now()).doneToday) saveStarterDay(now());
         saveStreak(s);
         text = first ? firstMetLine(obj, how, s.streak) : `Daily ✓ complete · streak ${s.streak}`;
         // 0137: the run that meets today's names tomorrow's (UTC), once: a Play again met the same day doesn't repeat it.
@@ -372,6 +384,7 @@ export function createComeback(o) {
   render();
   return {
     boot, ghost, race, results, nextRun, linkFor, render, refresh, fit,
+    decoded: () => decoded,
     get active() { return armed; },
     // e2e
     get state() { return ch ? { state: ch.state, armed, initials: ch.dec.initials, score: ch.dec.score, course: ch.dec.course, tier: ch.dec.tier, name: ch.name || '' } : null; },

@@ -1,0 +1,29 @@
+// Critic 2026-12-15 09:35: what a phone run waits on. 390x844 touch, first visit, 1.6 Mbps / 150 ms. Tap Jump at T s,
+// log every response (start, end, bytes) and when physicsReady / stage.ready / mode change. argv: URL T VISIT
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, URL, T, VISIT = 'new'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage();
+await p.addInitScript((v) => { try { if (v === 'new') localStorage.setItem('coldgas_howto', 'new'); } catch {} }, VISIT);
+await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const cdp = await c.newCDPSession(p);
+await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
+const req = new Map(); const T0 = Date.now(); const ts = () => (Date.now() - T0) / 1000;
+cdp.on('Network.requestWillBeSent', (e) => req.set(e.requestId, { url: e.request.url.replace(/^https:\/\/mutaafaziz\.com/, ''), s: ts() }));
+cdp.on('Network.loadingFinished', (e) => { const r = req.get(e.requestId); if (r) { r.e = ts(); r.kb = Math.round(e.encodedDataLength / 1024); } });
+const marks = [];
+p.goto(URL, { timeout: 180000 }).catch(() => {});
+let tapped = false, last = '';
+while (ts() < 60) {
+  await p.waitForTimeout(100);
+  const s = await p.evaluate(() => { const g = window.__coldgas; return `mode=${g?.S?.mode ?? '-'} ready=${g?.physicsReady?.() ?? '-'}`; }).catch(() => 'nav');
+  if (s !== last) { marks.push([ts().toFixed(1), s]); last = s; }
+  if (!tapped && ts() >= +T) { const box = await p.evaluate(() => { const r = document.querySelector('[data-start]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [box] }); await p.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); tapped = true; marks.push([ts().toFixed(1), 'TAP']); }
+  if (/mode=(countdown|live)/.test(s)) break;
+}
+for (const m of marks) console.log('mark', ...m);
+const tEnd = ts(); let sum = 0;
+for (const r of [...req.values()].sort((a, b) => a.s - b.s)) { if (r.e != null) sum += r.kb; console.log(`${r.s.toFixed(1).padStart(5)} → ${r.e != null ? r.e.toFixed(1).padStart(5) : '  ...'} ${String(r.kb ?? '?').padStart(5)} kB ${r.url.slice(0, 110)}`); }
+console.log('total kB finished', sum, 'by', tEnd.toFixed(1)); await b.close();

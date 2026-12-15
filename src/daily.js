@@ -47,6 +47,7 @@
 import { one } from './units.js';
 import { coachWords } from './pointer.js';
 import { SHOW_MARK_RING } from './sim/judge.js';
+import { landedCard } from './stunt-name.js';
 
 export const DAY_MS = 86_400_000;
 const COURSE = { show: 'The Show', wall: 'The Wall', lineup: 'The Lineup' };
@@ -259,6 +260,21 @@ export function objectiveIndex(day) {
 }
 export const objectiveFor = (ms) => OBJECTIVES[objectiveIndex(dayNumber(ms))];
 
+// 0477: the first Daily a device meets is the gentle one. Every human who finished a Daily in the funnel's first weeks missed
+// it (0 daily-done): the goals above are mastery stretches, right for the fortieth day and discouraging on the first. Until
+// this device has met a Daily, its Daily is the starter, on the day's own course: land it, as the rest of the game reads a
+// landing (stunt-name.js landedCard: the beat, the PB, the medals; short of the row or down on the deck is not one; a wreck is not
+// a miss either, 0294). Met, it starts the streak at 1 and stays the device's Daily for the
+// rest of that UTC day; the next day is the day's real goal. OBJECTIVES and objectiveIndex are untouched, so the shared Daily,
+// the funnel's per-goal ids and the native vectors don't move; the starter's own ids are daily-done-starter / -miss-starter.
+export const STARTER = 'starter';
+export const starterFor = (course) => ({ id: STARTER, course, goal: () => `Land it on ${courseName(course)}`,
+  check: (c) => (landedCard(c) ? done() : miss('no clean landing yet')) });
+export const objectiveForDevice = (ms, hasMet) => (hasMet ? objectiveFor(ms) : starterFor(objectiveFor(ms).course));
+// Whether this device has met a Daily (`s`: readStreak's) before today: a completed day that isn't today's starter.
+// `starterDay`: the UTC day key the starter was met on (stored apart, so readStreak's shape, which the vectors pin, is unchanged).
+export const hasMetDaily = (s, starterDay, ms) => !!s?.last && starterDay !== dayKey(ms);
+
 // Judge a run against an objective. Only a run on the objective's course counts; `card` is scoreRun's.
 // `ctx`: how it was flown (0218: picks the objective's form; none is the one thumb's).
 export function evaluate(obj, card, course, ctx) {
@@ -297,3 +313,13 @@ export function loadStreak(storage = globalThis.localStorage) {
 export function saveStreak(s, storage = globalThis.localStorage) {
   try { storage?.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked */ }
 }
+// 0477: the day the starter was met ('' when never), and today's Daily for this device from what it has stored.
+const STARTER_KEY = 'coldgas_daily_starter';
+export function loadStarterDay(storage = globalThis.localStorage) {
+  try { const k = storage?.getItem(STARTER_KEY) || ''; return Number.isFinite(keyToDay(k)) ? k : ''; } catch { return ''; }
+}
+export function saveStarterDay(ms, storage = globalThis.localStorage) {
+  try { storage?.setItem(STARTER_KEY, dayKey(ms)); } catch { /* storage blocked */ }
+}
+export const deviceObjective = (ms, storage = globalThis.localStorage) =>
+  objectiveForDevice(ms, hasMetDaily(loadStreak(storage), loadStarterDay(storage), ms));

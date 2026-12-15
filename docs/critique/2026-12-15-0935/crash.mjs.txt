@@ -1,0 +1,37 @@
+// Critic 2026-12-14 09:35: the deliberate crash and the replay on a phone (390×844 touch, returning player, one thumb,
+// Assist). Real CDP touch: hold to climb, lift at the ledge, tap to let go, then hold LAND on and keep it, sliding the
+// thumb hard left to aim short of the row; or MODE=early: let go far below the ledge (tap at progress 0.5). Shots: the
+// fall, the touchdown, the sheet, the replay at 2 s and 6 s. argv: OUT URL MODE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, MODE = 'early'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const padB = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+  return { mode: S.mode, phase: r?.phase, prog: r?.t?.progress != null ? +r.t.progress.toFixed(2) : null, hft: r ? +((r.car.pos.y - 0.4) * 3.281).toFixed(0) : null, pad: padB ? padB.innerText.replace(/\s+/g, ' ').trim() : '', cue: (document.querySelector('.cue')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60) }; });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 });
+const X = 278, Y = 692, log = [];
+await touch('touchStart', X, Y);
+for (let i = 0; i < 400; i++) { await p.waitForTimeout(150); const s = await st(); log.push(['climb', s]); if (MODE === 'early' ? s.phase === 'ramp' && s.prog >= 0.5 : /let go/i.test(s.pad)) break; }
+await touch('touchEnd'); await p.waitForTimeout(150);
+await touch('touchStart', X, Y); await p.waitForTimeout(90); await touch('touchEnd');
+let shots = 0;
+for (let i = 0; i < 300; i++) { await p.waitForTimeout(150); const s = await st(); log.push(['after', s]);
+  if (s.phase === 'air' && shots === 0) { shots = 1; await p.screenshot({ path: `${OUT}/1-fall-${MODE}.jpg`, quality: 75 }); }
+  if ((s.phase === 'landed' || s.phase === 'crashed' || s.phase === 'done') && shots < 2) { shots = 2; await p.screenshot({ path: `${OUT}/2-impact-${MODE}.jpg`, quality: 75 }); }
+  if (s.mode !== 'live') break; }
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await p.waitForTimeout(5000);
+const R = await p.evaluate(() => { const S = window.__coldgas.S, k = S.card; return { verdict: k?.verdict, total: k?.total, crashed: !!k?.facts?.crashed, sheet: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 500) }; });
+await p.screenshot({ path: `${OUT}/3-sheet-${MODE}.jpg`, quality: 75 });
+const rep = p.locator('.results [data-replay]').first();
+if (await rep.isVisible().catch(() => false)) { await rep.tap(); await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/4-replay-2s-${MODE}.jpg`, quality: 75 }); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/5-replay-6s-${MODE}.jpg`, quality: 75 });
+  console.log('replay', JSON.stringify(await p.evaluate(() => ({ mode: window.__coldgas.S.mode, txt: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 200) })))); }
+for (const l of log.filter((l, i) => i % 5 === 0 || l[0] === 'after')) console.log(l[0], JSON.stringify(l[1]));
+console.log('RESULT', MODE, JSON.stringify(R)); console.log('errs', JSON.stringify(errs)); await b.close();

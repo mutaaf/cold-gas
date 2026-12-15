@@ -1,0 +1,18 @@
+ledge at simT 10.2
+{"mode":"live","phase":"drive","simT":0.4,"hft":0,"off":0,"pad":"HOLDING CLIMB","guide":"keep","chip":"KEEP HOLDING","hud":"T +00:00.4 01 RUN-UP SPEED 3 mph MORE"}
+{"mode":"live","phase":"ramp","simT":2.5,"hft":3,"off":0,"pad":"HOLDING CLIMB","guide":"keep","chip":"KEEP HOLDING","hud":"T +00:02.5 02 CLIMB SPEED 12 mph HEIGHT 0.2 ft G 1.2 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":10.2,"hft":86,"off":0,"pad":"TAP LET GO","guide":"tap","chip":"TAP TO LET GO","hud":"T +00:10.2 03 HANG SPEED 5 mph HEIGHT 86.4 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":21,"hft":87,"off":10,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 10","hud":"T +00:21.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":22,"hft":87,"off":11,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 9","hud":"T +00:22.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":23,"hft":87,"off":12,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 8","hud":"T +00:23.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":24,"hft":87,"off":13,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 7","hud":"T +00:24.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":25,"hft":87,"off":14,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 6","hud":"T +00:25.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":26,"hft":87,"off":15,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 5","hud":"T +00:26.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":27.1,"hft":87,"off":16.1,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 4","hud":"T +00:27.1 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":28,"hft":87,"off":17,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 3","hud":"T +00:28.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":29,"hft":87,"off":18,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 2","hud":"T +00:29.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"ramp","simT":30,"hft":87,"off":19,"pad":"TAP LET GO","guide":"tap","chip":"LIFT, THEN TAP · 1","hud":"T +00:30.0 03 HANG SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+{"mode":"live","phase":"done","simT":31,"hft":87,"off":20,"pad":"STOPPING","guide":"","chip":"LIFT, THEN TAP · 1","hud":"T +00:31.0 07 STALLED SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+last {"mode":"live","phase":"done","simT":31,"hft":87,"off":20,"pad":"STOPPING","guide":"","chip":"LIFT, THEN TAP · 1","hud":"T +00:31.0 07 STALLED SPEED 0 mph HEIGHT 87.2 ft G 1.0 g GAS 655 lb MORE"}
+RESULT {"verdict":"Stalled on the wall","total":22,"sheet":"THE SHOW · HUNG AT THE LEDGE Stalled on the wall 22.0/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze at 80 · 58.0 to go NEXT RUN Tap on the ledge Retry MORE What happened · the judges · post"}
+errs []

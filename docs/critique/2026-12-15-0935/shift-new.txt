@@ -1,0 +1,3 @@
+1.1s jump y=567-623 | at(195,520)=The Wall | mode=-
+5.4s jump y=567-623 | at(195,520)=The Wall | mode=title
+layout-shift [{"t":1921,"v":0.0009,"input":false,"src":["#text 345.5653381347656→338.5653381347656","#text 382.3622131347656→375.3622131347656"]},{"t":2118,"v":0.0002,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20","? 654.2070922851562→648.5502319335938"]},{"t":4658,"v":0.0016,"input":false,"src":["top-actions 20→20"]}]

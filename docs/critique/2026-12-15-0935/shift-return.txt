@@ -1,0 +1,3 @@
+1.1s jump y=338-394 | at(195,520)=play-more | mode=-
+5.5s jump y=338-394 | at(195,520)=play-more | mode=title
+layout-shift [{"t":1890,"v":0.0009,"input":false,"src":["#text 116.61370849609375→109.61370849609375","#text 153.41058349609375→146.41058349609375"]},{"t":2103,"v":0.0002,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20","? 537.2070922851562→531.5502319335938"]},{"t":4642,"v":0.0016,"input":false,"src":["top-actions 20→20","chip beta-chip 20→20"]}]

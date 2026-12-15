@@ -1,12 +1,12 @@
 ---
 id: 0476
 title: A tap on the title's Jump before the game boots is kept, not dropped
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-14
-pr:
+pr: 696
 by: critic
 ---
 
