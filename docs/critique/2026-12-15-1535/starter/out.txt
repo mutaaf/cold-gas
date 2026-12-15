@@ -1,0 +1,131 @@
+title ready s 8.0
+title COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs Jump THE SHOW MORE WAYS TO PLAY DAILY · DEC 15 · THE SHOW Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta
+after Jump 0.4 {"mode":"countdown","phase":"drive","tick":0,"simT":0,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD CLIMB@212,626 132x132","text":""}
+hands-off 3.8 {"mode":"live","phase":"drive","tick":264,"simT":1.1,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 5.0 {"mode":"live","phase":"drive","tick":432,"simT":1.8,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 7.0 {"mode":"live","phase":"drive","tick":720,"simT":3,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 8.1 {"mode":"live","phase":"drive","tick":888,"simT":3.7,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 9.2 {"mode":"live","phase":"drive","tick":1032,"simT":4.3,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 11.4 {"mode":"live","phase":"drive","tick":1344,"simT":5.6,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 12.6 {"mode":"live","phase":"drive","tick":1512,"simT":6.3,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 13.6 {"mode":"live","phase":"drive","tick":1656,"simT":6.9,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 15.6 {"mode":"live","phase":"drive","tick":1920,"simT":8,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 16.6 {"mode":"live","phase":"drive","tick":2064,"simT":8.6,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 17.7 {"mode":"live","phase":"drive","tick":2208,"simT":9.2,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+hands-off 18.8 {"mode":"live","phase":"drive","tick":2376,"simT":9.9,"v":0,"y":0.4,"z":-6,"scheme":"thumb","tier":"assist","btns":"HOLD TO ACCELERATE@212,626 132x132","text":"HOLD TO ACCELERATE"}
+pad {"x":278,"y":692,"label":"HOLD TO\nACCELERATE"} 
+hold 21.2 {"mode":"live","phase":"drive","tick":2712,"simT":11.3,"v":1.7,"y":0.4,"z":-5.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@212,626 132x132","text":""}
+hold 21.4 {"mode":"live","phase":"drive","tick":2736,"simT":11.4,"v":2.6,"y":0.4,"z":-5.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 21.7 {"mode":"live","phase":"drive","tick":2760,"simT":11.5,"v":3.5,"y":0.4,"z":-5.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 21.9 {"mode":"live","phase":"drive","tick":2784,"simT":11.6,"v":4.5,"y":0.4,"z":-4.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.2 {"mode":"live","phase":"drive","tick":2832,"simT":11.8,"v":5.5,"y":0.4,"z":-3.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.6 {"mode":"live","phase":"drive","tick":2880,"simT":12,"v":5.5,"y":0.4,"z":-2.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 22.9 {"mode":"live","phase":"drive","tick":2928,"simT":12.2,"v":5.5,"y":0.4,"z":-1.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 23.4 {"mode":"live","phase":"drive","tick":2976,"simT":12.4,"v":5.5,"y":0.4,"z":-0.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 23.8 {"mode":"live","phase":"drive","tick":3024,"simT":12.6,"v":5.5,"y":0.5,"z":0.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.0 {"mode":"live","phase":"drive","tick":3048,"simT":12.7,"v":5.5,"y":0.5,"z":1.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.4 {"mode":"live","phase":"drive","tick":3096,"simT":12.9,"v":5.5,"y":0.6,"z":2.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 24.8 {"mode":"live","phase":"drive","tick":3144,"simT":13.1,"v":5.5,"y":0.9,"z":3.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 25.2 {"mode":"live","phase":"drive","tick":3192,"simT":13.3,"v":5.5,"y":1.2,"z":4.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 25.4 {"mode":"live","phase":"ramp","tick":3216,"simT":13.4,"v":5.1,"y":1.4,"z":4.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.0 {"mode":"live","phase":"ramp","tick":3384,"simT":14.1,"v":5,"y":3.1,"z":7.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.2 {"mode":"live","phase":"ramp","tick":3408,"simT":14.2,"v":5,"y":3.4,"z":8.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.4 {"mode":"live","phase":"ramp","tick":3432,"simT":14.3,"v":5,"y":3.7,"z":8.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 27.8 {"mode":"live","phase":"ramp","tick":3480,"simT":14.5,"v":5,"y":4.4,"z":9.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.2 {"mode":"live","phase":"ramp","tick":3528,"simT":14.7,"v":5,"y":5.1,"z":10,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.4 {"mode":"live","phase":"ramp","tick":3552,"simT":14.8,"v":4.9,"y":5.5,"z":10.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 28.7 {"mode":"live","phase":"ramp","tick":3576,"simT":14.9,"v":5,"y":5.9,"z":10.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.1 {"mode":"live","phase":"ramp","tick":3624,"simT":15.1,"v":4.9,"y":6.7,"z":11.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.3 {"mode":"live","phase":"ramp","tick":3648,"simT":15.2,"v":5,"y":7.2,"z":11.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.5 {"mode":"live","phase":"ramp","tick":3672,"simT":15.3,"v":5,"y":7.6,"z":11.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 29.7 {"mode":"live","phase":"ramp","tick":3696,"simT":15.4,"v":5,"y":8.1,"z":11.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.0 {"mode":"live","phase":"ramp","tick":3720,"simT":15.5,"v":4.9,"y":8.5,"z":12.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.2 {"mode":"live","phase":"ramp","tick":3744,"simT":15.6,"v":5,"y":9,"z":12.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.4 {"mode":"live","phase":"ramp","tick":3768,"simT":15.7,"v":5,"y":9.4,"z":12.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 30.6 {"mode":"live","phase":"ramp","tick":3792,"simT":15.8,"v":4.9,"y":9.9,"z":12.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.0 {"mode":"live","phase":"ramp","tick":3840,"simT":16,"v":4.9,"y":10.9,"z":12.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.3 {"mode":"live","phase":"ramp","tick":3864,"simT":16.1,"v":4.9,"y":11.4,"z":12.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.5 {"mode":"live","phase":"ramp","tick":3888,"simT":16.2,"v":4.9,"y":11.9,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.7 {"mode":"live","phase":"ramp","tick":3912,"simT":16.3,"v":5,"y":12.3,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 31.9 {"mode":"live","phase":"ramp","tick":3936,"simT":16.4,"v":5,"y":12.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.1 {"mode":"live","phase":"ramp","tick":3960,"simT":16.5,"v":4.9,"y":13.3,"z":13.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.4 {"mode":"live","phase":"ramp","tick":3984,"simT":16.6,"v":4.9,"y":13.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.6 {"mode":"live","phase":"ramp","tick":4008,"simT":16.7,"v":5,"y":14.3,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 32.8 {"mode":"live","phase":"ramp","tick":4032,"simT":16.8,"v":5,"y":14.8,"z":13,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.1 {"mode":"live","phase":"ramp","tick":4056,"simT":16.9,"v":4.9,"y":15.3,"z":12.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.3 {"mode":"live","phase":"ramp","tick":4080,"simT":17,"v":5,"y":15.8,"z":12.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.5 {"mode":"live","phase":"ramp","tick":4104,"simT":17.1,"v":4.9,"y":16.3,"z":12.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.7 {"mode":"live","phase":"ramp","tick":4128,"simT":17.2,"v":5,"y":16.8,"z":12.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 33.9 {"mode":"live","phase":"ramp","tick":4152,"simT":17.3,"v":4.9,"y":17.2,"z":12.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 34.3 {"mode":"live","phase":"ramp","tick":4200,"simT":17.5,"v":4.9,"y":18.2,"z":12.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 34.7 {"mode":"live","phase":"ramp","tick":4248,"simT":17.7,"v":5,"y":19.1,"z":11.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.0 {"mode":"live","phase":"ramp","tick":4296,"simT":17.9,"v":5,"y":20,"z":11.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.4 {"mode":"live","phase":"ramp","tick":4344,"simT":18.1,"v":4.9,"y":20.8,"z":10.8,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 35.6 {"mode":"live","phase":"ramp","tick":4368,"simT":18.2,"v":5,"y":21.2,"z":10.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.0 {"mode":"live","phase":"ramp","tick":4416,"simT":18.4,"v":4.9,"y":22,"z":9.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.4 {"mode":"live","phase":"ramp","tick":4464,"simT":18.6,"v":4.9,"y":22.7,"z":9.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 36.8 {"mode":"live","phase":"ramp","tick":4512,"simT":18.8,"v":5,"y":23.4,"z":8.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 37.2 {"mode":"live","phase":"ramp","tick":4560,"simT":19,"v":4.9,"y":24,"z":7.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 37.5 {"mode":"live","phase":"ramp","tick":4608,"simT":19.2,"v":5,"y":24.6,"z":6.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 37.9 {"mode":"live","phase":"ramp","tick":4656,"simT":19.4,"v":5,"y":25.1,"z":6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.3 {"mode":"live","phase":"ramp","tick":4704,"simT":19.6,"v":5,"y":25.5,"z":5.1,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.6 {"mode":"live","phase":"ramp","tick":4728,"simT":19.7,"v":5,"y":25.7,"z":4.6,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 38.8 {"mode":"live","phase":"ramp","tick":4752,"simT":19.8,"v":5,"y":25.8,"z":4.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.0 {"mode":"live","phase":"ramp","tick":4776,"simT":19.9,"v":5,"y":26,"z":3.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.2 {"mode":"live","phase":"ramp","tick":4800,"simT":20,"v":4.3,"y":26.1,"z":3.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.5 {"mode":"live","phase":"ramp","tick":4824,"simT":20.1,"v":3.4,"y":26.2,"z":2.9,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 39.8 {"mode":"live","phase":"ramp","tick":4872,"simT":20.3,"v":3.1,"y":26.4,"z":2.3,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 40.1 {"mode":"live","phase":"ramp","tick":4896,"simT":20.4,"v":2.9,"y":26.4,"z":2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 40.3 {"mode":"live","phase":"ramp","tick":4920,"simT":20.5,"v":2.8,"y":26.5,"z":1.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 40.5 {"mode":"live","phase":"ramp","tick":4944,"simT":20.6,"v":2.6,"y":26.5,"z":1.4,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 40.7 {"mode":"live","phase":"ramp","tick":4968,"simT":20.7,"v":2.5,"y":26.6,"z":1.2,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 41.1 {"mode":"live","phase":"ramp","tick":5016,"simT":20.9,"v":2.2,"y":26.7,"z":0.7,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 41.3 {"mode":"live","phase":"ramp","tick":5040,"simT":21,"v":2,"y":26.7,"z":0.5,"scheme":"thumb","tier":"assist","btns":"HOLDING CLIMB@214,628 128x128","text":""}
+hold 41.6 {"mode":"live","phase":"ramp","tick":5088,"simT":21.2,"v":2,"y":26.8,"z":0.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+let go 43.6 {"mode":"live","phase":"ramp","tick":5328,"simT":22.2,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@214,628 128x128","text":""}
+after letgo 43.9 {"mode":"live","phase":"ramp","tick":5352,"simT":22.3,"v":0,"y":27,"z":-1.1,"scheme":"thumb","tier":"assist","btns":"TAP LET GO@212,626 132x132","text":""}
+after tap 45.8 {"mode":"live","phase":"ramp","tick":5568,"simT":23.2,"v":2.4,"y":27.1,"z":-1.6,"scheme":"thumb","tier":"assist","btns":"LETTING GO@214,628 128x128","text":""}
+after tap 46.0 {"mode":"live","phase":"ramp","tick":5592,"simT":23.3,"v":3,"y":27.1,"z":-1.8,"scheme":"thumb","tier":"assist","btns":"LETTING GO@212,626 132x132","text":""}
+after tap 46.4 {"mode":"live","phase":"ramp","tick":5640,"simT":23.5,"v":4.7,"y":27.3,"z":-2.5,"scheme":"thumb","tier":"assist","btns":"HOLD LAND@212,626 132x132","text":""}
+after tap 46.7 {"mode":"live","phase":"air","tick":5688,"simT":23.7,"v":7.3,"y":27,"z":-3.7,"scheme":"thumb","tier":"assist","btns":"HOLD LAND@212,626 132x132","text":""}
+hold to land 49.1 {"mode":"live","phase":"air","tick":5976,"simT":24.9,"v":16.8,"y":15.5,"z":-12.2,"scheme":"thumb","tier":"assist","btns":"@212,626 132x132","text":""}
+hold to land 49.3 {"mode":"live","phase":"air","tick":6000,"simT":25,"v":16.7,"y":14,"z":-12.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 49.6 {"mode":"live","phase":"air","tick":6048,"simT":25.2,"v":15.2,"y":11.1,"z":-14.3,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 49.9 {"mode":"live","phase":"air","tick":6072,"simT":25.3,"v":13.7,"y":9.8,"z":-14.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 50.1 {"mode":"live","phase":"air","tick":6096,"simT":25.4,"v":12.2,"y":8.7,"z":-15.6,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 50.3 {"mode":"live","phase":"air","tick":6120,"simT":25.5,"v":10.8,"y":7.8,"z":-16.2,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 50.5 {"mode":"live","phase":"air","tick":6144,"simT":25.6,"v":9.3,"y":7.1,"z":-16.8,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 50.7 {"mode":"live","phase":"air","tick":6168,"simT":25.7,"v":8,"y":6.5,"z":-17.4,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 51.0 {"mode":"live","phase":"air","tick":6192,"simT":25.8,"v":6.8,"y":6.1,"z":-17.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 51.2 {"mode":"live","phase":"air","tick":6216,"simT":25.9,"v":6.1,"y":5.8,"z":-18.5,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 51.4 {"mode":"live","phase":"air","tick":6240,"simT":26,"v":5.6,"y":5.7,"z":-19,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 51.7 {"mode":"live","phase":"air","tick":6264,"simT":26.1,"v":5.5,"y":5.7,"z":-19.6,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 51.9 {"mode":"live","phase":"air","tick":6288,"simT":26.2,"v":5.5,"y":5.7,"z":-20.1,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 52.1 {"mode":"live","phase":"air","tick":6312,"simT":26.3,"v":5.5,"y":5.6,"z":-20.6,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 52.3 {"mode":"live","phase":"air","tick":6336,"simT":26.4,"v":5.6,"y":5.5,"z":-21.2,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 52.6 {"mode":"live","phase":"air","tick":6360,"simT":26.5,"v":5.7,"y":5.3,"z":-21.7,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 52.8 {"mode":"live","phase":"air","tick":6384,"simT":26.6,"v":5.9,"y":5.1,"z":-22.2,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 53.0 {"mode":"live","phase":"air","tick":6408,"simT":26.7,"v":6.1,"y":4.8,"z":-22.7,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 53.3 {"mode":"live","phase":"air","tick":6432,"simT":26.8,"v":6.3,"y":4.5,"z":-23.2,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 53.5 {"mode":"live","phase":"air","tick":6456,"simT":26.9,"v":6.6,"y":4.1,"z":-23.8,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 53.7 {"mode":"live","phase":"air","tick":6480,"simT":27,"v":6.6,"y":3.7,"z":-24.3,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 53.9 {"mode":"live","phase":"air","tick":6504,"simT":27.1,"v":6.6,"y":3.3,"z":-24.8,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 54.1 {"mode":"live","phase":"air","tick":6528,"simT":27.2,"v":6.5,"y":2.9,"z":-25.3,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 54.3 {"mode":"live","phase":"air","tick":6552,"simT":27.3,"v":6.3,"y":2.5,"z":-25.8,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 54.5 {"mode":"live","phase":"air","tick":6576,"simT":27.4,"v":5.9,"y":2.2,"z":-26.3,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 55.0 {"mode":"live","phase":"air","tick":6624,"simT":27.6,"v":5.4,"y":1.8,"z":-27.4,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 55.2 {"mode":"live","phase":"air","tick":6648,"simT":27.7,"v":5.3,"y":1.6,"z":-27.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 55.6 {"mode":"live","phase":"air","tick":6696,"simT":27.9,"v":5.2,"y":1.3,"z":-28.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 55.9 {"mode":"live","phase":"air","tick":6720,"simT":28,"v":5.2,"y":1.2,"z":-29.4,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 56.2 {"mode":"live","phase":"air","tick":6744,"simT":28.1,"v":5.2,"y":1,"z":-29.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 56.4 {"mode":"live","phase":"air","tick":6768,"simT":28.2,"v":5.2,"y":0.9,"z":-30.4,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 56.6 {"mode":"live","phase":"air","tick":6792,"simT":28.3,"v":5.2,"y":0.8,"z":-30.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 56.8 {"mode":"live","phase":"air","tick":6816,"simT":28.4,"v":5.2,"y":0.6,"z":-31.4,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 57.1 {"mode":"live","phase":"air","tick":6840,"simT":28.5,"v":5.2,"y":0.5,"z":-31.9,"scheme":"thumb","tier":"assist","btns":"@214,628 128x128","text":""}
+hold to land 57.5 {"mode":"live","phase":"landed","tick":6888,"simT":28.7,"v":3.1,"y":0.4,"z":-32.7,"scheme":"thumb","tier":"assist","btns":"STOPPING@214,628 128x128","text":""}
+results after tap s 60.1 
+sheet {"card":{"verdict":"Stuck it","total":85.7,"tier":"assist","crashed":false},"daily":"Daily ✓ land it on The Show · streak 1 Tomorrow · The Show: land within 11.5 ft of the mark","text":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 4.3 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Show: land within 11.5 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 85.7 Share Replay Home MORE What happened · the judges · post"}
+storage {"coldgas_daily":"{\"last\":\"2026-12-15\",\"streak\":1,\"best\":1}","coldgas_daily_starter":"2026-12-15"}
+title same day COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs YOUR BEST 85.7 Jump THE SHOW Watch the reference Practice Board CONTROLS One-thumb ASSIST On LEARN How to fly MORE WAYS TO PLAY DAILY · DEC 15 · THE SHOW ✓ DONE Land it on The Show 1-day streak Play again Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta
+title tomorrow COLD GAS Ten thrusters. One roll. Stick it, or wreck it. The Show The Wall The Lineup Up the Wall · let go · boost over five parked EVs YOUR BEST 85.7 Jump THE SHOW Watch the reference Practice Board CONTROLS One-thumb ASSIST On LEARN How to fly MORE WAYS TO PLAY DAILY · DEC 16 · THE SHOW Land within 11.5 ft of the mark 1-day streak Play today’s Inspired by the October 2026 roadster reveal. An independent fan game, not affiliated with any automaker. How to play · iPhone beta
+errs []
