@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-15 · #0476 · (#696) On a phone over a slow connection, tapping Jump while the game is still loading now counts: the button says Starting… at once and the run begins as soon as the game is ready, instead of the tap being silently lost while the title looked ready. Tapping twice still starts one run.
 2026-12-14 · #0475 · (#691) On a phone, the title's Jump no longer jumps while the game finishes loading: the Daily card's place is kept from the first frame and a first visit's one-button title is drawn from the start, so a thumb that reaches for Jump in the first seconds finds it where it saw it, not 138 px away.
 2026-12-14 · #0472 · (#689) On a phone or a keyboard, a car hanging under the ledge now shows how long the show will wait: over the hang's last 10 s the pad's ring drains in amber and the hint counts down ("Lift, then tap · 6" for a thumb still down, "Space to let go · 6" on keys), so a run is never ended by a limit you couldn't see.
 2026-12-14 · #0470 · (#684) On a phone with one thumb, the moment you let go of the ledge no longer gives you two opposite orders ("Let it roll" above a pad saying Hold · Land): the pad is the one voice in the air, and each first-jump hint disappears the moment you do what it asked instead of hanging on for a beat.

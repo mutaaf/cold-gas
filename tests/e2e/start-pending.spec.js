@@ -18,9 +18,11 @@ const state = (page) => G(page, (sel) => {
     say: document.querySelector('[data-start-say]')?.textContent ?? null,
     box: [Math.round(r.width), Math.round(r.height), rel('[data-reveal]'), rel('[data-title-extra]')] };
 }, JUMP);
-// The title holds still for 600 ms (fonts, the daily card and the title's fit settle during the load).
+// The title holds still for 600 ms (fonts, the daily card and the title's fit settle during the load). Jump and the daily
+// card's slot both: 0475 holds the slot open until the card is drawn, and a card that fits a frame after Jump has settled moved
+// the slot 1 px under the tap in the flake guard's repeats (236 against 237), a settle the tap had no part in.
 const settled = (page) => page.waitForFunction(() => {
-  const r = document.querySelector('[data-start]').getBoundingClientRect(), k = `${r.x},${r.y},${r.width},${r.height}`, now = performance.now();
+  const k = ['[data-start]', '[data-title-extra]'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r ? `${r.x},${r.y},${r.width},${r.height}` : '-'; }).join('|'), now = performance.now();
   if (window.__k !== k) { window.__k = k; window.__kt = now; }
   return now - window.__kt > 600;
 }, null, { timeout: 30_000, polling: 100 });
@@ -205,4 +207,90 @@ test.describe('1280×720, keyboard', () => {
     await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown', null, { timeout: 60_000 });
     expect((await state(page)).pending).toBe(false);
   });
+});
+
+// 0476: a Jump tapped before the bundle has bound its handler is kept, not dropped. index.html draws the whole title seconds
+// before the bundle boots on a phone over cellular (critic 2026-12-14: title visible 1.4 s, usable 8.45 s; a tap at 3 s was lost,
+// and the page stayed on the title). Here the bundle is held back, Jump is tapped twice (it says Starting… at the first), the
+// bundle is let go, and one run starts, for a newcomer and for a returning player.
+for (const who of ['new', 'seen']) {
+  test(`a Jump tapped before the game boots starts one run once it boots (${who === 'new' ? 'newcomer' : 'returning'})`, async ({ page }) => {
+    await page.addInitScript((h) => {
+      try { localStorage.setItem('coldgas_howto', h); } catch {}
+    }, who);
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => { await gate; await route.continue().catch(() => {}); });
+    await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+    await expect(page.locator(JUMP)).toBeVisible({ timeout: 30_000 });
+    expect(await G(page, () => !!window.__coldgas)).toBe(false);
+    await G(page, () => { window.__starts = 0; new MutationObserver(() => { if (document.body.dataset.mode === 'countdown') window.__starts++; }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); });
+    await page.locator(JUMP).tap();
+    const at = await state(page);   // the press shows at once, long before the boot
+    expect(at.pending).toBe(true);
+    expect(at.busy).toBe('true');
+    expect(at.label).toContain('Starting');
+    expect(at.say).toContain('Starting');
+    await page.locator(JUMP).tap();   // impatient: a second tap before the boot is still one run
+    expect(await G(page, () => !!window.__coldgas)).toBe(false);
+    release();
+    await page.waitForFunction(() => window.__coldgas?.S?.mode === 'countdown', null, { timeout: 90_000 });
+    await page.waitForTimeout(500);
+    expect(await G(page, () => window.__starts)).toBe(1);
+    await G(page, () => window.__coldgas.toTitle());
+    expect((await state(page)).pending).toBe(false);
+    // After the boot a tap is the bundle's alone: one tap, one run, and no early press left to replay.
+    await page.locator(JUMP).tap();
+    await page.waitForFunction(() => window.__coldgas.S.mode === 'countdown', null, { timeout: 60_000 });
+    await page.waitForTimeout(500);
+    expect(await G(page, () => window.__starts)).toBe(2);
+  });
+}
+
+// 0476: a challenge link (?play=jump…#vs=) holds the title for its card, and an early Jump there races the challenger, as a
+// tap after the boot does (0465): the kept press waits until the link is read, then goes through race().
+test('a Jump tapped before the game boots on a challenge link races the challenger', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const a = await browser.newContext(PHONE), pa = await a.newPage();
+  await pa.route('**/coldgas/api/**', (r) => r.abort());
+  await pa.goto('/coldgas/?gfx=low');
+  await pa.waitForFunction(() => window.__coldgas?.physicsReady?.(), null, { timeout: 90_000 });
+  const link = await pa.evaluate(async () => {
+    const g = window.__coldgas, S = g.S;
+    g.startRun('jump', true);
+    S.autopilot = () => ({ throttle: 1, assist: 1 });   // full throttle into the Wall: a quick crash to share
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+    return g.comeback.linkFor(S.card);
+  });
+  await a.close();
+  expect(link).toMatch(/\?play=jump&course=show#vs=/);
+  const b = await browser.newContext(PHONE), page = await b.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'seen'); } catch {} });
+  await page.route('**/coldgas/api/**', (r) => r.abort());
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => { await gate; await route.continue().catch(() => {}); });
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, '').replace('#', '&gfx=low#'), { waitUntil: 'commit' });
+  await expect(page.locator(JUMP)).toBeVisible({ timeout: 30_000 });
+  await page.locator(JUMP).tap();
+  expect((await state(page)).pending).toBe(true);
+  release();
+  await page.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas?.S?.mode), null, { timeout: 120_000 });
+  expect(await G(page, () => { const g = window.__coldgas; return { course: g.S.run.course, armed: g.comeback.active }; })).toEqual({ course: 'show', armed: true });
+  await b.close();
+});
+
+// 0476: a boot that fails after an early tap gives Jump its label back: no "Starting…" for a game that can't start.
+test('a Jump tapped before a boot that fails gets its label back', async ({ page }) => {
+  await page.route(/\/assets\/index-[\w-]+\.js$/, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.abort(); });
+  await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+  await expect(page.locator(JUMP)).toBeVisible({ timeout: 30_000 });
+  await page.locator(JUMP).tap();
+  expect((await state(page)).pending).toBe(true);
+  await page.waitForFunction(() => !document.querySelector('[data-start]').hasAttribute('data-pending'), null, { timeout: 30_000 });
+  const s = await state(page);
+  expect([s.busy, s.say]).toEqual([null, '']);
 });

@@ -49,6 +49,7 @@ export function createComeback(o) {
   // The challenge: { dec, state: 'checking' | 'ready' | 'bad', rp, ghost, total }. `armed` once taken:
   // the challenger rides as the ghost in every run on its course until "Not now".
   let ch = null, armed = false;
+  let decoded = Promise.resolve();   // 0476: see boot
   let last = null;   // { run, card, link: Promise<string> } for the run on the results sheet
   let missed = null;   // 0457: { obj, r, how } of the missed Daily on the sheet, redrawn by nextRun
   let shownDay = dayNumber(now());
@@ -174,10 +175,12 @@ export function createComeback(o) {
   function boot(hash, fallback) {
     const payload = vsFromHash(hash);
     if (!payload) return false;
-    let opened = false;
+    let opened = false, known;
+    // 0476: settles once the link is read (the card is up and race() can take a tap) or found bad (its fallback has run).
+    decoded = new Promise((r) => { known = r; });
     const bad = (dec = null) => {
       if (!opened) { opened = true; o.metric?.('challenge_open', { course: dec?.course || o.course?.() || 'show', stale: 1 }); }
-      ch = null; armed = false; render(); o.toast(OLD, 4200); fallback();
+      ch = null; armed = false; render(); o.toast(OLD, 4200); fallback(); known();
     };
     decodeChallenge(payload).then(async (dec) => {
       if (!dec || dec.stale) return bad(dec);
@@ -186,6 +189,7 @@ export function createComeback(o) {
       opened = true; o.metric?.('challenge_open', { course: dec.course, stale: 0 });
       o.selectCourse(dec.course);
       render();
+      known();
       await o.ready();
       if (!ch || ch.dec !== dec || ch.state !== 'checking') return;
       ch.rp = createReplay(dec.log, dec.course, dec.simVersion);
@@ -372,6 +376,7 @@ export function createComeback(o) {
   render();
   return {
     boot, ghost, race, results, nextRun, linkFor, render, refresh, fit,
+    decoded: () => decoded,
     get active() { return armed; },
     // e2e
     get state() { return ch ? { state: ch.state, armed, initials: ch.dec.initials, score: ch.dec.score, course: ch.dec.course, tier: ch.dec.tier, name: ch.name || '' } : null; },

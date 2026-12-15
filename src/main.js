@@ -2637,6 +2637,7 @@ on('[data-sandbox-open]', () => { retirePendingStart(); obs.play('sandbox'); loa
 // Deep links: ?play=jump|reveal, ?board=today|all, ?drive=<road>[&tod=dusk], ?drive=endless[&seed=…].
 // One of them wins (AGENTS.md, URL parameters): ?drive= over ?play= over ?board=.
 const bootHash = location.hash;   // a shared build (#b=…) rides on a ?drive= link
+let vsHeld = false;   // a challenge link holds the title for its card (0476: an early Jump waits for it)
 toTitle();
 const play = params.get('play');
 if (params.get('drive') !== null) {
@@ -2646,8 +2647,35 @@ if (params.get('drive') !== null) {
   else loadDrive().then((d) => d.start(params.get('drive') || 'stelvio', { tod: params.get('tod') || undefined, seed: params.get('seed') || undefined, idb: params.get('idb') !== '0' }));
 } else if ((play === 'jump' || (!play && !params.get('board'))) && comeback.boot(bootHash, () => { if (play === 'jump') startRun('jump'); })) {
   // [comeback] a challenge link (#vs=): the title holds for its card; a bad or stale one falls back to the jump
+  vsHeld = true;
 } else if (play === 'jump' || play === 'reveal') { S.taste = play === 'reveal' && firstRun(); startRun(play); }
 else if (params.get('board')) openBoard(params.get('board') === 'all' ? 'all' : 'today');
+// 0476: a Jump pressed before this bundle bound its handler (index.html kept it and drew "Starting…" at the press) is that
+// tap now, through Jump's own handler (the funnel's jump-tap, a challenge's race, the newcomer's first jump, "Starting…" while
+// the engine loads). Once however many presses; only where the boot left the title up: on the plain title, or on a challenge
+// link (its card holds the title, ?play=jump or not) once the link is read, so the tap races the challenger as a later tap
+// would. Any other deep link has already chosen what happens. A tap of the player's own meanwhile supersedes the kept one.
+const early = window.__cgEarlyJump;
+if (early) {
+  early.off();
+  const clear = () => {
+    document.querySelectorAll('[data-start][data-pending]').forEach((b) => { if (b !== pendingBtn) { b.removeAttribute('data-pending'); b.removeAttribute('aria-busy'); } });
+    if (startSay && !pendingBtn) startSay.textContent = '';
+  };
+  const plain = !play && params.get('drive') === null && !params.get('board');
+  if (!early.pressed || !(plain || vsHeld)) clear();
+  else if (!vsHeld) { clear(); if (S.mode === 'title') document.querySelector('[data-start]')?.click(); }
+  else {
+    let mine = false;
+    const own = (e) => { if (e.isTrusted) mine = true; };
+    addEventListener('click', own, true);
+    comeback.decoded().then(() => {
+      removeEventListener('click', own, true);
+      clear();
+      if (!mine && S.mode === 'title') document.querySelector('[data-start]')?.click();
+    });
+  }
+}
 
 // e2e hooks. fastForward() runs the sim to the end without waiting on the wall clock, so slow
 // software-GL runners exercise the same flow (countdown → live → results) in seconds.
