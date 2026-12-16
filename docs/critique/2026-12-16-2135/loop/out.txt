@@ -1,0 +1,19 @@
+r1 let go at {"mode":"live","phase":"ramp","simT":16.4,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":17.5,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":18.5,"y":27.3,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":18.5,"y":27.3,"btns":"HOLD LAND"}
+r1 results s after live 49.1
+r1 sheet {"card":{"verdict":"Stuck it","total":87.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Wall: land on the mark: score 94+ NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 3420
+r2 let go at {"mode":"live","phase":"ramp","simT":10.3,"y":26.7,"btns":"TAP LET GO"}
+r2 tap at {"mode":"live","phase":"ramp","simT":11.4,"y":27,"btns":"TAP LET GO"}
+r2 hold cue at {"mode":"live","phase":"air","simT":12.4,"y":27.3,"btns":"HOLD LAND"}
+r2 land press at {"mode":"live","phase":"air","simT":12.8,"y":25.7,"btns":"HOLD AIM"}
+r2 results s after live 38.4
+r2 sheet {"card":{"verdict":"Stuck it","total":85.7,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze run · Silver at 90 · 4.3 to go Daily ✓ complete · streak 1 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 3919
+r3 results s after live 157.5
+r3 sheet {"card":null,"buttons":[],"text":" The Show · over the row Stuck it 85.7/ 100 Bronze 80Silver 90Gold 95Bronze run · Silver at 90 · 4.3 to go Flown in Assist · Pro pays ×1.08, Advanced ×1.15 Retry RNext drillAll drills Run 2 Best 87.3 · -1.6 to beat it Judged by gemma-4-26b-a4b-it616 → 89 tok$0.000088 Daily ✓ complete · streak 1 Next runAim for the rings: holding the pad in the air, slide onto the amber dot AssistOnrolls you out, levels and brakes Next jumpThe WallN Beat 87.3R Back to Assist Share Replay HomeH Initials Post · SET Change Install Not now Rookie modeeasier car · auto-land Three crashes in a row. Easy driving and Assist flying land it for you; switch back in Controls. Undo Ready for Pro? ×1.08 MoreWhat happened · the judges · post What happened Wide of the markYou landed 18 ft 5.6 m from the mark (17 ft 5.2 m left of it, 6.9 ft 2.1 m past): about 9 points.Hold the pad in the air and slide onto the amber dot: "}
+no visible replay button
+storage {"coldgas_medals":"{\"show:assist\":87.3}","coldgas_daily":"{\"last\":\"2026-12-16\",\"streak\":1,\"best\":1}","coldgas_daily_starter":"2026-12-16"}
+errs []
