@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { LINEUP, WALL, SHOW, FIXTURES } from '../sim/courses.js';
 import { hudMode, onHudMode } from '../hud-mode.js';
-import { tankBoxes, standClear, sightBlocked, wheelsInSight, tankShareFrom, SHARE_MAX } from './tank-sight.js';
+import { tankBoxes, standClear, sightBlocked, wheelsInSight, tankCostFrom, SHARE_MAX, TANK_NEAR } from './tank-sight.js';
 
 const PAD = LINEUP.pad, LINEUP_Z0 = LINEUP.lineupZ0, LINEUP_END = LINEUP.lineupEnd;
 const tmp = new THREE.Vector3(), want = new THREE.Vector3(), lookWant = new THREE.Vector3(), qInv = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3(), tmpHold = new THREE.Vector3();
@@ -71,6 +71,9 @@ const FOLLOW_LOW = 2.2, FOLLOW_AHEAD = 1.5, FOLLOW_STEPS = 4, FOLLOW_SWING = 60,
 // eased camera, which trails the stand by a frame or two and aims a little off it, stays under the bar too.
 // A bearing the shot already holds is kept up to SHARE_HOLD, so a stand at the edge of SHARE_LAND doesn't flip every frame.
 const SHARE_LAND = 0.08, SHARE_HOLD = 0.09, SHARE_SLACK = 0.02;
+// A landed stand keeps every tank in view this much further than TANK_NEAR (m), for the same reason (0479 bounce 1): the
+// eased camera lags the stand and still has the descent's wider lens for the first half-second.
+const NEAR_LAND = TANK_NEAR + 1;
 // How far a landed stand may step back from its distance to keep the tanks under SHARE_LAND (× the stand's offset), in order.
 const STAND_BACK = [1, 1.25, 1.5];
 const LIFT_STEP = 0.75, LIFT_STEPS = 8;   // m: a stand no bearing of which is clear rises in these steps over the coping
@@ -186,7 +189,9 @@ export function createDirector(camera) {
   // the car does), and where none is at any, the stand that shows least wins. Once the landed shot holds a stand it keeps
   // it while it stays clear and under SHARE_HOLD, or within SHARE_SLACK of the least: the first stand under the bar can
   // jump across the car as it rolls, and the eased rig then swept metres a frame. Without them (the Lineup's crash cut)
-  // no share is asked.
+  // no share is asked. The "share" is tankCostFrom's (0479 bounce 1): a stand with any part of a tank in view nearer than
+  // TANK_NEAR (6 m) costs 1 more, so it is passed over like one far over the bar: at 3.7 m from the Show's tank's near
+  // corner a wall seen edge-on was only 0.07 of the screen, and 35–44 % of the lower right third was its unlit face.
   function groundStand(carPos, ox, y, oz, row, lookY = NaN, fov = 0) {
     const bx = TANKS[st.course];
     st.standOk = true;
@@ -199,12 +204,15 @@ export function createDirector(camera) {
         if (standFree(bx, x, y, z, carPos, mark, row)) { st.landA = a; st.landK = 0; want.set(x, y, z); return; }
       }
     } else {
+      // Judged through the wider of the landed lens and the one the camera still has (it eases in from the descent's):
+      // a tank's share and nearness only shrink as the lens closes.
+      fov = Math.max(fov, camera.fov);
       let held = Infinity;
       if (st.landIn) {
         const k = STAND_BACK[st.landK], c = TURN_COS[st.landA] * k, s = TURN_SIN[st.landA] * k;
         const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
         if (standFree(bx, x, y, z, carPos, mark, row)) {
-          held = tankShareFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect);
+          held = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND);
           if (held <= SHARE_HOLD) { want.set(x, y, z); return; }
         }
       }
@@ -215,7 +223,7 @@ export function createDirector(camera) {
           const c = TURN_COS[a] * k, s = TURN_SIN[a] * k;
           const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
           if (!standFree(bx, x, y, z, carPos, mark, row)) continue;
-          const share = tankShareFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect);
+          const share = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND);
           if (share <= SHARE_LAND) { st.landA = a; st.landK = j; want.set(x, y, z); return; }
           if (share < least) { least = share; bestA = a; bestK = j; }
         }
@@ -256,8 +264,8 @@ export function createDirector(camera) {
     // Not within CARRY_MIN of the last cut (0357: the landed rig's own cut in may have just fallen); it eases on instead.
     if (st.t - st.cutAt < CARRY_MIN) return;
     const bad = !standClear(bx, p.x, p.y, p.z, carPos, MARKS[st.course]) || (fov > 0 &&
-      tankShareFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect) > SHARE_MAX &&
-      tankShareFrom(bx, want.x, want.y, want.z, lookWant.x, lookWant.y, lookWant.z, fov, camera.aspect) <= SHARE_LAND);
+      tankCostFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect) > SHARE_MAX &&
+      tankCostFrom(bx, want.x, want.y, want.z, lookWant.x, lookWant.y, lookWant.z, fov, camera.aspect) <= SHARE_LAND);
     if (bad) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); }
   }
   // The Show's follow down to the pad (0357), kept clear of the splash tank: the rig `ox` m out, `oz` m along, `y` up,

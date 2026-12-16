@@ -135,12 +135,33 @@ function clip(src, n, dst, a, b, c, d) {
   }
   return m;
 }
+// 0479 (bounce 1): the share alone let a stand 3.7 m from the Show's tank's near corner through. Seen edge-on, a wall that
+// close is a tall thin box (≈ 0.07 of an upright phone) and it is still the darkest thing in the frame: 35–44 % of the lower
+// right third near-black. So a measure also keeps the nearest depth (along the view) of any part of a tank inside the view,
+// and a stand within TANK_NEAR of one is refused like one over the share. A corner out of the frustum doesn't count.
+export const TANK_NEAR = 6;   // m: no part of a tank in the frame this close to the lens
+let SHARE = 0, NEAREST = Infinity;
 /**
  * The share of the screen (0–1) the tanks' boxes take, for a camera at (ex, ey, ez) looking at (tx, ty, tz) (up +y) with a
  * vertical field of view `fov` degrees and `aspect` (width / height). `boxes` as tankBoxes (STRIDE floats a box).
  */
 export function tankShareFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
-  if (!boxes.length) return 0;
+  measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
+  return SHARE;
+}
+/** The nearest depth (m, along the view) of any part of a tank inside that frame; Infinity when none is in view. */
+export function tankNearFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
+  measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
+  return NEAREST;
+}
+/** What a stand costs the frame: the tanks' share, plus 1 when a tank in view is nearer than `near` m (TANK_NEAR). */
+export function tankCostFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect, near = TANK_NEAR) {
+  measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
+  return SHARE + (NEAREST < near ? 1 : 0);
+}
+function measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
+  SHARE = 0; NEAREST = Infinity;
+  if (!boxes.length) return;
   // The camera's basis: f forward, r right (f × up), u up (r × f).
   let fx = tx - ex, fy = ty - ey, fz = tz - ez;
   const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
@@ -163,10 +184,11 @@ export function tankShareFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
       if (n) n = clip(PA, n, PB, 0, 1, ty2, 0);
       for (let k = 0; k < n; k++) {
         const d = PB[k * 3 + 2], sx = PB[k * 3] / (d * tx2), sy = PB[k * 3 + 1] / (d * ty2);
+        if (d < NEAREST) NEAREST = d;   // a convex polygon's nearest depth is at a vertex
         if (sx < lo) lo = sx; if (sx > hi) hi = sx; if (sy < bo) bo = sy; if (sy > to) to = sy;
       }
     }
   }
-  if (!(hi > lo && to > bo)) return 0;
-  return ((Math.min(hi, 1) - Math.max(lo, -1)) * (Math.min(to, 1) - Math.max(bo, -1))) / 4;
+  if (!(hi > lo && to > bo)) return;
+  SHARE = ((Math.min(hi, 1) - Math.max(lo, -1)) * (Math.min(to, 1) - Math.max(bo, -1))) / 4;
 }

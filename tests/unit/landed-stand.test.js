@@ -151,9 +151,21 @@ describe('0108 and 0119 still hold on the Show at rest', () => {
     cy = new THREE.Vector3(s.car.x, s.car.y, s.car.z).project(cam).y;
     expect((hi - lo) / 2).toBeLessThan(0.75);
     expect(cy).toBeLessThan(0);
-    // 0119's broadside, swung round the car only as far as the tank's corner asks: still at +x, still looking toward −x
-    expect(s.cam.x).toBeGreaterThan(s.car.x + 4);
-    expect(new THREE.Vector3(0, 0, -1).applyQuaternion(s.q).x).toBeLessThan(-0.3);
+    // 0119's broadside, swung round the car only as far as the tank's corner asks: still at +x, still looking toward −x.
+    // At +4 m the corner asks for more since 0479's bounce (no tank nearer than 6 m in the frame): a broadside 12 m out
+    // stands within 3 m of the Show's tank's near corner there, so the rig swings on round behind the car (≈ 75°). It must
+    // still stand on the open +x side, looking toward −x, with the tank 6 m off; on the page that frame reads 0.3 % of
+    // the floor below the horizon near-black (0119's bar is half).
+    const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(s.q);
+    if (dx <= 0) {
+      expect(s.cam.x).toBeGreaterThan(s.car.x + 4);
+      expect(ahead.x).toBeLessThan(-0.3);
+    } else {
+      expect(s.cam.x).toBeGreaterThan(s.car.x);
+      expect(ahead.x).toBeLessThan(0);
+      cam.updateMatrixWorld();
+      expect(rayNear('show', cam)).toBeGreaterThanOrEqual(6);
+    }
   });
 });
 
@@ -326,4 +338,74 @@ describe('0479 tankShareFrom: the share a stand gives the tank, clipped to the v
       expect(Math.abs(tankShareFrom(bx, ex, 1.25, ez, tx, 0.6, tz, 40, 1.6) - rayShare('show', cam))).toBeLessThan(0.04);
     }
   });
+});
+
+// 0479 bounce 1 (critic 2026-12-16 09:35): a real flight to rest at x ≈ +5.2, z −31.7 (not a shifted recording) stood the
+// rig 3.7 m from the tank's near corner, and the corner's unlit wall ran down the right of an upright phone (35–44 % of the
+// right third near-black) while its box, a thin slab seen edge-on, read 0.069. The critic's flight: the reference autopilot
+// fed a car x offset by −dx from the apex on (td/tdpage.mjs), so the car itself flies to rest off the line, with its real
+// drift and heading. From the touchdown to the results at 60 Hz, every frame: no part of a tank in view nearer than 6 m
+// along the view (rays, independent of tank-sight.js), and the tank's box ≤ 0.10 of the screen.
+function offsetFlight(dx) {
+  const run = createRun('show'), ap = createAutopilot('show'), out = [];
+  const rec = () => { const c = run.car; out.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, vx: c.vel.x, vy: c.vel.y, vz: c.vel.z, phase: run.phase }); };
+  const seen = new Proxy(run, { get(t, k) {
+    if (k !== 'car') return t[k];
+    return new Proxy(t.car, { get(c, kk) {
+      if (kk === 'pos') return { x: c.pos.x - (t.phase === 'air' && c.vel.y < 0 ? dx : 0), y: c.pos.y, z: c.pos.z };
+      const v = c[kk]; return typeof v === 'function' ? v.bind(c) : v;
+    } });
+  } });
+  while (run.phase !== 'done') { stepRun(run, ap(seen)); if (run.tick % 4 === 0) rec(); }
+  armAftermath(run);
+  while (!aftermathStep(run)) if (run.tick % 4 === 0) rec();
+  for (let i = 0; i < 120; i++) rec();
+  return out;
+}
+// The nearest depth (m, along the camera's view) at which a ray through the screen meets a tank's box; Infinity if none does.
+function rayNear(course, cam) {
+  const tanks = rawTanks(course), o = cam.position, d = new THREE.Vector3(), f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+  let near = Infinity;
+  for (let gy = 0; gy < GRID; gy++) for (let gx = 0; gx < GRID; gx++) {
+    d.set(-1 + (2 * gx + 1) / GRID, -1 + (2 * gy + 1) / GRID, 0.5).unproject(cam).sub(o).normalize();
+    for (const t of tanks) {
+      let t0 = 0, t1 = Infinity, hit = true;
+      for (const [p, v, a, b] of [[o.x, d.x, t.x0, t.x1], [o.y, d.y, 0, t.top], [o.z, d.z, t.z0, t.z1]]) {
+        if (Math.abs(v) < 1e-12) { if (p < a || p > b) { hit = false; break; } continue; }
+        let u = (a - p) / v, w = (b - p) / v; if (u > w) [u, w] = [w, u];
+        t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) { hit = false; break; }
+      }
+      if (hit) near = Math.min(near, t0 * d.dot(f));
+    }
+  }
+  return near;
+}
+describe('0479 show: a car flown to rest right of the mark is never shot past the tank\'s corner', () => {
+  // dx 5 → rest ≈ +2.8, 6 → ≈ +4, 7 → ≈ +5.2 (the critic's), 8 → ≈ +6
+  const flights = {};
+  beforeAll(() => { for (const dx of [5, 6, 7, 8]) flights[dx] = offsetFlight(dx); });
+  it('the critic\'s flight comes to rest where production shot it past the corner (x 5.23, z −31.7)', () => {
+    const r = flights[7][flights[7].length - 1];
+    expect(r.x).toBeCloseTo(5.23, 1);
+    expect(r.z).toBeCloseTo(-31.7, 1);
+  });
+  for (const view of VIEWS) {
+    it(`${view.join('×')}: every frame from the touchdown, no tank nearer than 6 m in view and its box ≤ 0.10`, () => {
+      const cam = new THREE.PerspectiveCamera(52, view[0] / view[1], 0.1, 2000), bad = [];
+      for (const dx of [5, 6, 7, 8]) {
+        const seen = landedFrames('show', flights[dx], view, 0);
+        expect(seen.length).toBeGreaterThan(60);
+        for (const [i, s] of seen.entries()) {
+          cam.fov = s.fov; cam.aspect = s.aspect; cam.position.copy(s.cam); cam.quaternion.copy(s.q);
+          cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+          const near = rayNear('show', cam), share = rayShare('show', cam);
+          if (near < 6 || share > 0.1) {
+            bad.push(`dx ${dx} frame ${i} (car ${s.car.x.toFixed(1)}, ${s.car.z.toFixed(1)}; cam ${s.cam.x.toFixed(1)}, ${s.cam.y.toFixed(2)}, ${s.cam.z.toFixed(1)}): tank ${near.toFixed(1)} m, ${share.toFixed(3)}`);
+            break;
+          }
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+  }
 });
