@@ -7,7 +7,7 @@
 // table, tests/unit/daily-reach.test.js holds a 30 % floor): the Show and the Wall on one thumb (a phone, Assist, careful),
 // the Lineup on two thumbs (classic touch, Assist), Pro on the keys. Measured n 150, seed 12345:
 //   mark-show    within 3.5 m of the mark   44 %  (3 m was 11 %: the careful thumb's touchdowns sit at 3.0–3.7 m)
-//   gas-show     more than 25 % gas left    51 %  (see below; 97 % after 0190, so 0200: more than 26 %, 63 %)
+//   gas-show     more than 25 % gas left    51 %  (see below; 97 % after 0190, so 0200: more than 26 %, 63 %; 0478: more than 28 %, 37 %)
 //   hang-wall    upside down 7 s, clean     41 %  (0452; it was soft-wall, 0.8 m/s or softer: 89 % after 0190) · stick-wall 84+ 69 % (100 % before 0182 and
 //                after 0190, so 0200: 94+, 45 %) · ninety-show 90+ 69 %
 //   pro-wall     72+ on Pro or Advanced     43 %  on the Wall (85+ before 0182 counted the Wall's mark); it was on the Show, where 9 % of Pro flights score

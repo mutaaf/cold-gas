@@ -136,8 +136,8 @@ const PITCH_ACC = 4, SHORT_TOP = 1, PITCH_FLOOR = 2.2;
 // Along the run it keeps FLANK_PAD. The slide's shorter place still never comes down on a roof (thumb-mastery.test.js).
 const SHORT_PAD = 0.3;
 // 0478: the thumb held the dot. On the Show, a tick the along-run slide asks for a place within DOT_PX of the dot's (px on
-// the pad, AIM_PX_PER_M a metre: the dot is drawn about that wide) counts; ON_DOT_TICKS of them (0.3 s) in a flight is a
-// thumb that held it, and NEXT RUN no longer tells it to slide onto the dot (src/pointer.js `heldDot`). Read only by the
+// the pad, AIM_PX_PER_M a metre: the dot is drawn about that wide) counts; ON_DOT_TICKS of them in a row (0.3 s) in a flight
+// is a thumb that held it (a sweep across the dot never adds up to one), and NEXT RUN no longer tells it to slide onto the dot (src/pointer.js `heldDot`). Read only by the
 // sheet: it writes no input.
 export const ON_DOT_TICKS = 72;
 const DOT_PX = 8;
@@ -222,7 +222,7 @@ export function thumbStage(run, released) {
 }
 
 export function createOneThumb() {
-  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0 };
+  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0 };
   const pr = newPrediction();
   const aim = { x: 0, y: 0 };
   return {
@@ -231,7 +231,7 @@ export function createOneThumb() {
     up() { st.held = false; st.ax = 0; st.ay = 0; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; },
     // The held thumb's slide from where it pressed, CSS px (+x right, +y up the glass).
     move(dx, dy) { if (st.held) { st.ax = dx / THUMB.aimPx - st.ox; st.ay = dy / THUMB.aimPx - st.oy; } },
-    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
+    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
     // 0164: where the sideways slide is measured from (m, the car's right +, along the car's own side axis), NaN
     // before this hold could aim.
     get ref() { return st.ref; },
@@ -239,7 +239,7 @@ export function createOneThumb() {
     get refA() { return st.refA; },
     // 0165: whether the up/down slide can act this tick (markOffset's `canA`).
     get canA() { return st.canA; },
-    // 0478: ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
+    // 0478: the longest run of ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
     get onDot() { return st.onDot; },
     // The held thumb's sideways slide, CSS px, as far as it counts (a full slide): where the pad draws the ink dot.
     get slidePx() { return Math.max(-1, Math.min(1, st.ax)) * THUMB.aimPx; },
@@ -463,7 +463,7 @@ export function createOneThumb() {
                 const off = sy === 0 ? 0 : (Math.max(-1, Math.min(1, st.ay)) * THUMB.aimPx) / AIM_PX_PER_M;
                 let want = off >= 0 ? Math.max(st.refA, Math.min(st.refA + off, pa + AIM_RING)) : Math.min(st.refA, Math.max(st.refA + off, pa - AIM_RING));
                 want = Math.max(want, Math.min(st.refA, SHOW_END * fw.z));
-                if (sy !== 0 && Math.abs(off - (pa - st.refA)) * AIM_PX_PER_M <= DOT_PX) st.onDot++;   // 0478: on the dot
+                if (sy !== 0 && Math.abs(off - (pa - st.refA)) * AIM_PX_PER_M <= DOT_PX) { if (++st.dotRun > st.onDot) st.onDot = st.dotRun; } else st.dotRun = 0;   // 0478: on the dot
                 const err = want - predA, tGo = Math.max(AIM_TGO, pr.tLand);
                 pitch = Math.max(-THUMB.aimPitch, Math.min(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)));
                 pitch *= Math.max(0, Math.min(1, (h - PITCH_FLOOR) / THUMB.aimFade));

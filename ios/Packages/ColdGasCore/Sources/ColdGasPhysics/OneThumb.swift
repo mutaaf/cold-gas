@@ -55,6 +55,8 @@ let TALL: ParkedBox = { var t = SHOW.boxes[0]; for b in SHOW.boxes where b.maxY 
 // the dot lands inside the 2 m bullseye (src/onethumb.js says why).
 let PITCH_ACC = 4.0, SHORT_TOP = 1.0, PITCH_FLOOR = 2.2
 let SHORT_PAD = 0.3
+// 0478: src/onethumb.js's `onDot` (ticks on the dot, read by the web's NEXT RUN) is not mirrored: it writes no input, and the
+// app has no NEXT RUN line. Port it with the line.
 let SHOW_END = SHOW.rowFar - CAR.halfL - ROW_MARGIN
 /// The Show's roofs the car hasn't passed: is its floor still clear of each one + SHORT_TOP whenever it is over it?
 /// 0374: stepped through the pass, the fall carried on at today's sink and the drift at what LAND's hold leaves of it
