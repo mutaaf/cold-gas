@@ -1,0 +1,5 @@
+run 1: {"total":95,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.8,"landZ":-29.2,"lateral":0,"crossed":true,"tier":"assist","slid":0.53,"aimReads":35,"tapTicks":156}
+run 2: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1,"landZ":-29.1,"lateral":0.3,"crossed":true,"tier":"assist","slid":0.49,"aimReads":35,"tapTicks":160}
+run 3: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.9,"landZ":-29.1,"lateral":-0.2,"crossed":true,"tier":"assist","slid":0.53,"aimReads":36,"tapTicks":152}
+thumb · ideal: 3/3 landed clean · scores 95 94.7 94.7
+errors: none

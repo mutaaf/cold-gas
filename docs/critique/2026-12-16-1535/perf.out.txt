@@ -1,0 +1,75 @@
+  "totalKB": 1961,
+  "nReq": 39,
+  "warmReq": 4,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1420,
+  "lcp": 2604,
+  "titleVisible": 1329,
+  "usable": 7805,
+  "firstFrame": 14689,
+  "longN": 47,
+  "longMax": 1341,
+  "longAfterUsable": 1014,
+  "longSum": 15697,
+  "jsKB": 732,
+  "totalKB": 1949,
+  "nReq": 38,
+  "warmReq": 4,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 5749,
+  "engineAt": 12723,
+  "wasmEnd": 12660
+ }
+}
+  "totalKB": 1961,
+  "nReq": 39,
+  "warmReq": 4,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1400,
+  "lcp": 2620,
+  "titleVisible": 1292,
+  "usable": 7900,
+  "firstFrame": 14742,
+  "longN": 49,
+  "longMax": 1269,
+  "longAfterUsable": 1002,
+  "longSum": 16630,
+  "jsKB": 732,
+  "totalKB": 1949,
+  "nReq": 38,
+  "warmReq": 1,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 6049,
+  "engineAt": 12673,
+  "wasmEnd": 12576
+ }
+}
+  "totalKB": 1961,
+  "nReq": 39,
+  "warmReq": 4,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1360,
+  "lcp": 2544,
+  "titleVisible": 1256,
+  "usable": 7789,
+  "firstFrame": 14781,
+  "longN": 48,
+  "longMax": 1207,
+  "longAfterUsable": 890,
+  "longSum": 16455,
+  "jsKB": 732,
+  "totalKB": 1949,
+  "nReq": 38,
+  "warmReq": 4,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 5972,
+  "engineAt": 12672,
+  "wasmEnd": 12601
+ }
+}

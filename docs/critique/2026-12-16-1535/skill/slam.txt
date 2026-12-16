@@ -1,0 +1,8 @@
+run 1: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.9,"landZ":-29.7,"lateral":-0.9,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":160}
+run 2: {"total":94,"verdict":"Perfect 10","landed":true,"sink":1.2,"padMiss":1.7,"landZ":-29.4,"lateral":-1.6,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":152}
+run 3: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.2,"landZ":-29.6,"lateral":2.2,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":152}
+run 4: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.4,"landZ":-30.1,"lateral":2.4,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":148}
+run 5: {"total":94.3,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.3,"landZ":-29.5,"lateral":-1.2,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":152}
+run 6: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.4,"landZ":-30.1,"lateral":-2.4,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":132}
+thumb · slam: 6/6 landed clean · scores 94.7 94 91 91 94.3 91
+errors: none
