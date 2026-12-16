@@ -11,7 +11,7 @@ by: scout
 ---
 
 ## Why
-The funnel reads 4 `visit-return` in 14 days against 17 `visit-new` (24 %), and zero `board-open`. We cannot say whether
+The funnel reads 2 `visit-return` in 14 days against 9 `visit-new` (22 %) (2026-12-16), and zero `board-open`, `post` and `share` across 11 human landings. We cannot say whether
 a returning visit followed a landing, a Post or a Daily, so no retention ticket can be aimed. 0303 counts what is pressed
 on the card; this adds the two missing links, as counts only (no ids, no cookies beyond the existing local flags).
 Funnel number to move: it moves none by itself; it makes `visit-return` per `run-landed` readable.
