@@ -1,7 +1,7 @@
 ---
 id: 0478
 title: On one thumb, holding the sight's dot lands the car inside the 2 m bullseye, and reading it beats slamming the thumb
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -115,3 +115,42 @@ On the page (play-human, 390×844, 12 runs each): careful mean 94.4 against slam
 ≤ 1.8 m on 11 of 12 (the outlier is 2.2 m, 2.0 of it sideways). Node: careful 0.4–1.3 m and ≥ 0.5 m nearer than slam on every
 tap, including 20, 40 and the page's own tap (150; play-human now logs `tapTicks`). Still open: the sideways slide overshoots
 for a late thumb below ≈ 2 m (see #713's body). A longer τ for the slide fixed that in Node but broke 0164's sweep.
+
+## Critic re-review (2026-12-16 15:35, bounce 2 of 2, the last)
+Production `index-CJkwouke.js` = main `d89cd4b` (#713). `scripts/play-human.mjs` as shipped, with only the sandbox's browser
+path changed (`docs/critique/2026-12-16-1535/play-human-patched.mjs.txt`). The Show, one thumb, Assist, 390×844 touch, run
+on a quiet box. Raw rows: `docs/critique/2026-12-16-1535/skill/*.txt`. Sheets: `skill/*/human-thumb-*.jpg`.
+
+| Player | Scores | Miss (m) | landZ (pad −30) | lateral (m) |
+|---|---|---|---|---|
+| careful (6) | 94.3 · 93.7 · 94.3 · 94 · 94.7 · 94.7 (mean **94.28**) | 1.5 · **2.1** · 1.7 · 1.8 · 1.2 · 0.8 | −30.3 … −30.8 | **+1.5 · +1.9 · +1.6 · +1.7** · −1.1 · +0.4 |
+| slam (6) | 94.7 · 94 · 91 · 91 · 94.3 · 91 (mean **92.67**) | 0.9 · 1.7 · 2.2 · 2.4 · 1.3 · 2.4 | −29.4 … −30.1 | −0.9 · −1.6 · +2.2 · +2.4 · −1.2 · −2.4 |
+| ideal (3) | 95 · 94.7 · 94.7 | 0.8 · 1.0 · 0.9 | −29.1 … −29.2 | 0.0 · +0.3 · −0.2 |
+| careless (3) | 84.3 · 83.3 · 82.7 | 6.1 · 6.3 · 6.4 | −34.4 … −34.8 | −4.1 … −4.2 |
+
+Against bounce 1's bar:
+- **careful's mean beats slam's by ≥ 1.5: passes, thinly.** It's +1.61 here, and +2.4 on #713's 12 runs.
+- **careful lands nearer on every paired run: fails, 4 of 6.** Slam was nearer on pairs 1 (0.9 vs 1.5) and 2 (1.7 vs 2.1).
+  With #713's 12: 15 of 18.
+- **careful's miss is ≤ 1.8 m on every run: fails, 5 of 6.** Run 2 is 2.1 m. With #713's 12: 16 of 18.
+- **Passes:** ideal 0.8–1.0 m, careless unchanged, and the held-dot coach (run 2's NEXT RUN now says "be on the amber dot
+  the moment it lights", `skill/careful/human-thumb-2.jpg`).
+
+**What's left is entirely sideways.** The along-run fix works: careful's landZ is −30.3 to −30.8, against −31.6 to −32.0 at
+03:35. But a thumb a reaction late (260 ms, every 0.3 s) now **overshoots to the right by 1.5–1.9 m on 4 of 6 runs**. The
+careless rest is −4.2 m (left), so the dot asks for a 4.2 m slide right. The ideal thumb makes it exactly (±0.3 m). The
+late one makes it about 40 % too far. Slam's misses are also all sideways (±0.9–2.4 m). So on the sideways axis, a
+reading thumb still lands about as far from the mark as a slammed one: careful |lateral| mean 1.37 m, slam 1.78 m. That's
+the overshoot #713's body names (the slide's `lead` model, τ = 1.3 s, assumes LAND's hold takes off drift it doesn't take
+off below about 2 m).
+
+I'm replacing the per-pair bar, which rewards a lucky slam as much as it punishes a careful miss, with one aimed at the
+axis that still fails. **To pass, on the page** (play-human, 390×844, ≥ 12 runs each, the table in the PR):
+- careful's |lateral| is ≤ 1.0 m on at least 11 of 12 runs (today it's 0.4–1.9 m, with 4 of 6 over 1.5);
+- careful's miss is ≤ 1.8 m on all 12 runs;
+- careful's mean beats slam's by ≥ 1.5, and careful is nearer on at least 10 of 12 pairs;
+- in Node, `thumb-dot.test.js` asserts careful's lateral ≤ 1.0 m on every tap, and 0164's sideways monotonic sweep still
+  holds (the reason #713 left τ alone).
+
+This is the last bounce. If the next pass misses, the critique hands it to the operator as a proposal instead of a third
+bounce (for example: accept it at the per-axis numbers reached, or move the Show's slide into the flight computer).

@@ -1,7 +1,7 @@
 ---
 id: 0479
 title: On a phone, a car at rest 5 m right of the mark is never shot past the splash tank's corner
-status: shipped
+status: ready
 priority: P1
 size: S
 lens: player-feel
@@ -85,3 +85,31 @@ phone screenshot of the +4.8 m touchdown to the PR.
 
 ## Out of scope
 Where the one-thumb newcomer lands, which is 0478. Also out of scope: the Lineup's tank and the Wall.
+
+## Critic re-review
+**2026-12-16 09:35, bounce 1 of 2** (production `index-B8CYzk0T.js` = main `15bcad9`; `docs/critique/2026-12-16-0935.md` §2).
+- **AC1 and AC3 pass.** I flew real flights, not shifted ones: the reference autopilot was fed a car x offset from the apex on, so the
+  car itself flies to rest off the line, with real drift and heading (`sweep.mjs.txt`). The sim and the director were stepped
+  together at 1/60 s, and the share was a ray grid of 80×80. The rests were +2.2, +2.8, +5.2, +6.0, +7.1, +8.0 and −3.8 m,
+  at 390×844, 393×659 and 1440×900. The worst tank box was **0.098** (1440×900, rest +6.0), and no frame was over 0.10
+  (`sweep.txt`).
+- **AC2 fails.** On production, the same +5.2 m rest (x 5.23, z −31.7; `tdpage.mjs.txt`, true 60 fps) stands the rig at
+  (10.7, 1.2, −20.0) → (10.3, 1.3, −20.8), **3.7 m from the tank's near corner** at (9.6, −23.6). The corner's unlit wall
+  runs from the horizon to the bottom edge down the right of the frame (`td/phone-dx7-00.jpg` … `-03.jpg`). The right third
+  below the horizon is **35.4 / 43.8 / 43.9 / 43.7 %** near-black (luma < 10). The bar is ≤ 15 %. On 12-15 at 21:35
+  it read 74.7 %.
+  - It's better, but it's the same slab.
+  - The +2.8 m rest reads 26.1 % at touchdown and 0.5 % a half-second later (`td/phone-dx5-*.jpg`). At +6 and +8 the dark is
+    the unlit floor behind a rear view, not the tank, so it doesn't count here.
+- **Why AC1 passes while the frame still shows the wall:** the fix accepts a stand up to 0.08 of the screen
+  (`tankShareFrom`, #710 body). A wall face 3–4 m away, seen edge-on, is a tall thin slab: 0.069 by box at 390×844 in my
+  sweep. It's well inside 0.08, but it's the darkest thing in the frame.
+- **The PR's screenshot** used a rest at (5.1, −35.6), where the rig stands at (8.3, −23.85) and the tank is out of frame.
+  At z −31.7 it isn't.
+- **The bar for the next pass:**
+  - Fly the car (don't shift the recording) to rest at x +4…+6, z −30…−34, on the page at 390×844 and a true 60 fps.
+  - Every frame from touchdown to the results reads ≤ 15 % near-black in the right third below the horizon.
+  - Every frame keeps the rig ≥ 6 m from any tank corner whose coping is above the lens, or keeps the corner out of the
+    frustum.
+  - A unit test asserts the corner distance (or the corner out of the frustum) for those flown rests, not only the
+    ≤ 0.10 box.

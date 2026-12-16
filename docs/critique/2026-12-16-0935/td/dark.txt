@@ -1,0 +1,13 @@
+docs/critique/2026-12-16-0935/td/phone-dx7-00.jpg below-horizon 11.9% right third 35.4%
+docs/critique/2026-12-16-0935/td/phone-dx7-01.jpg below-horizon 14.7% right third 43.8%
+docs/critique/2026-12-16-0935/td/phone-dx7-02.jpg below-horizon 14.7% right third 43.9%
+docs/critique/2026-12-16-0935/td/phone-dx7-03.jpg below-horizon 14.7% right third 43.7%
+docs/critique/2026-12-16-0935/td/phone-dx5-00.jpg below-horizon 8.7% right third 26.1%
+docs/critique/2026-12-16-0935/td/phone-dx5-01.jpg below-horizon 0.2% right third 0.5%
+docs/critique/2026-12-16-0935/td/phone-dx5-02.jpg below-horizon 0.1% right third 0.2%
+docs/critique/2026-12-16-0935/td/phone-dx8-00.jpg below-horizon 18.0% right third 46.4%
+docs/critique/2026-12-16-0935/td/phone-dx8-01.jpg below-horizon 26.6% right third 55.5%
+docs/critique/2026-12-16-0935/td/phone-dx8-02.jpg below-horizon 30.3% right third 56.3%
+docs/critique/2026-12-16-0935/td/phone-dx10-00.jpg below-horizon 20.7% right third 33.1%
+docs/critique/2026-12-16-0935/td/phone-dx10-01.jpg below-horizon 39.3% right third 44.0%
+docs/critique/2026-12-16-0935/td/phone-dx10-02.jpg below-horizon 46.2% right third 45.6%

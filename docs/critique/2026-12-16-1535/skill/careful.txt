@@ -1,0 +1,8 @@
+run 1: {"total":94.3,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.5,"landZ":-30.3,"lateral":1.5,"crossed":true,"tier":"assist","slid":0.56,"aimReads":12,"tapTicks":172}
+run 2: {"total":93.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":2.1,"landZ":-30.8,"lateral":1.9,"crossed":true,"tier":"assist","slid":0.61,"aimReads":11,"tapTicks":160}
+run 3: {"total":94.3,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.7,"landZ":-30.5,"lateral":1.6,"crossed":true,"tier":"assist","slid":0.56,"aimReads":11,"tapTicks":144}
+run 4: {"total":94,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.8,"landZ":-30.6,"lateral":1.7,"crossed":true,"tier":"assist","slid":0.58,"aimReads":11,"tapTicks":140}
+run 5: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.2,"landZ":-30.5,"lateral":-1.1,"crossed":true,"tier":"assist","slid":0.53,"aimReads":11,"tapTicks":140}
+run 6: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.8,"landZ":-30.7,"lateral":0.4,"crossed":true,"tier":"assist","slid":0.51,"aimReads":11,"tapTicks":144}
+thumb · careful: 6/6 landed clean · scores 94.3 93.7 94.3 94 94.7 94.7
+errors: none

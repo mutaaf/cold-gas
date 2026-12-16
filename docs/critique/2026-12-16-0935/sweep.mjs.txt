@@ -1,0 +1,46 @@
+// Critic 2026-12-16 09:35: 0479 re-review, independent of the PR's test. Real flights (not shifted): the reference
+// autopilot is fed a car position offset by -dx in x from the apex on, so it steers the real car to rest off the line
+// (lateral velocity, heading and drift all real). Plus the one-thumb gesture (hold, let go at the ledge, tap +62, hold). Director stepped at 1/60 s with the sim (sim 240 Hz, every 4th tick). Tank share =
+// fraction of a 80×80 grid of view rays that hit the tank box (x 9.6–18.4, y 0–1.1, z −40.4…−23.6) before 400 m.
+// Also: the bounding-box share (box round the hit cells), which is 0479's measure. argv: none.
+import * as THREE from '/home/user/cold-gas/node_modules/three/build/three.module.js';
+import { createRun, stepRun, armAftermath, aftermathStep } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { createDirector } from '/home/user/cold-gas/src/render/director.js';
+const T = { x0: 9.6, x1: 18.4, y0: 0, y1: 1.1, z0: -40.4, z1: -23.6 };
+function hitBox(o, d) { let lo = 0, hi = 400; for (const a of ['x', 'y', 'z']) { const b0 = T[a + '0'], b1 = T[a + '1'];
+  if (Math.abs(d[a]) < 1e-9) { if (o[a] < b0 || o[a] > b1) return false; continue; } let u0 = (b0 - o[a]) / d[a], u1 = (b1 - o[a]) / d[a]; if (u0 > u1) [u0, u1] = [u1, u0]; lo = Math.max(lo, u0); hi = Math.min(hi, u1); if (lo > hi) return false; } return true; }
+const N = 80, ndc = new THREE.Vector3();
+function share(cam) { let n = 0, x0 = N, x1 = -1, y0 = N, y1 = -1; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  ndc.set((i + 0.5) / N * 2 - 1, (j + 0.5) / N * 2 - 1, 0.5).unproject(cam).sub(cam.position).normalize();
+  if (hitBox(cam.position, ndc)) { n++; x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); } }
+  return { px: n / N / N, box: x1 < 0 ? 0 : (x1 - x0 + 1) * (y1 - y0 + 1) / N / N }; }
+import { createOneThumb, thumbStage } from '/home/user/cold-gas/src/onethumb.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+function fly(dx) { const run = createRun('show'), ap = createAutopilot('show'), out = [];
+  const rec = () => { const c = run.car; out.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, vx: c.vel.x, vy: c.vel.y, vz: c.vel.z, phase: run.phase }); };
+  const fake = new Proxy(run, { get(t, k) { if (k !== 'car') return t[k]; const c = t.car; return new Proxy(c, { get(cc, kk) { if (kk === 'pos') return { x: cc.pos.x - (t.phase === 'air' && cc.vel.y < 0 ? dx : 0), y: cc.pos.y, z: cc.pos.z }; const v = cc[kk]; return typeof v === 'function' ? v.bind(cc) : v; } }); } });
+  while (run.phase !== 'done') { stepRun(run, ap(fake)); if (run.tick % 4 === 0) rec(); }
+  armAftermath(run); while (!aftermathStep(run)) if (run.tick % 4 === 0) rec(); for (let i = 0; i < 120; i++) rec(); return out; }
+function thumb(tap = 62) { const run = createRun('show'), th = createOneThumb(), out = [];
+  const rec = () => { const c = run.car; out.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, vx: c.vel.x, vy: c.vel.y, vz: c.vel.z, phase: run.phase }); };
+  let released = false, ledgeT = -1; th.down();
+  while (run.phase !== 'done') { const inp = newInput(); if (ledgeT < 0 && thumbStage(run, released) === 'ledge') { ledgeT = run.tick; th.up(); } if (ledgeT >= 0 && run.tick === ledgeT + tap) th.down();
+    th.sample(run, released, inp); if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && run.car.pos.z > -16)) ? 1 : 0; stepRun(run, inp); if (run.tick % 4 === 0) rec(); }
+  armAftermath(run); while (!aftermathStep(run)) if (run.tick % 4 === 0) rec(); for (let i = 0; i < 120; i++) rec(); return out; }
+const pos = new THREE.Vector3(), vel = new THREE.Vector3();
+function frames(fr, [w, h]) { globalThis.innerWidth = w; globalThis.innerHeight = h; const cam = new THREE.PerspectiveCamera(52, w / h, 0.1, 2000); const dir = createDirector(cam); dir.restart();
+  const rows = []; let down = false, prev = null;
+  for (const f of fr) { pos.set(f.x, f.y, f.z); vel.set(f.vx, f.vy, f.vz); dir.update(1 / 60, 0, { carPos: pos, carVel: vel, phase: f.phase, mode: 'live', course: 'show' });
+    if (f.phase === 'landed' || f.phase === 'done') down = true; if (!down) continue; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const s = share(cam); rows.push({ ...s, cam: cam.position.toArray().map((v) => +v.toFixed(1)), jump: prev ? +cam.position.distanceTo(prev).toFixed(2) : 0 }); prev = cam.position.clone(); }
+  return rows; }
+await initPhysics();
+const VIEWS = [[390, 844], [393, 659], [1440, 900]];
+const flights = [...[0, 4, 5, 7, 8, 9, 10].map((dx) => ['ap dx ' + dx, fly(dx)]), ...[62, 120, 200].map((t) => ['thumb tap ' + t, thumb(t)])];
+for (const [name, fr] of flights) { const r = fr[fr.length - 1];
+  for (const v of VIEWS) { const rows = frames(fr, v); const mx = rows.reduce((a, q) => q.box > a.box ? q : a, { box: -1 }); const mpx = Math.max(...rows.map((q) => q.px));
+    const cuts = rows.map((q, i) => [i, q.jump]).filter(([, j]) => j > 1);
+    console.log(`${name} rest (${r.x.toFixed(1)}, ${r.z.toFixed(1)}) ${v.join('×')}: frames ${rows.length}, max box share ${mx.box.toFixed(3)} (cam ${mx.cam}), max pixel share ${mpx.toFixed(3)}, over 0.10: ${rows.filter((q) => q.box > 0.1).length}, cuts ${JSON.stringify(cuts)}`); } }
