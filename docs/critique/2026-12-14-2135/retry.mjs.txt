@@ -1,0 +1,35 @@
+// Critic 2026-12-14 21:35: what a Retry costs on a phone. 390×844 touch, returning player, the Show. Each round: a Jump is
+// fast-forwarded to its sheet (fastForward), the sheet is left 4 s, then a raw CDP tap lands on the visible Retry's centre.
+// In the page a rAF loop logs every S.mode change with its time and the frames in between, so tap → countdown → live is
+// read on the page's own clock, with the frame gaps that a slow box would add. Round 1 is the session's first Retry (no
+// post-run ad by rule); rounds 2–3 may be offered one. argv: OUT URL [desktop]
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, DESK] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext(DESK ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const net = []; p.on('request', (r) => { if (/\/ads\/|googlesyndication|doubleclick|adsbygoogle/.test(r.url())) net.push(r.url().slice(0, 90)); });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+await p.evaluate(() => { const L = (window.__modeLog = []); let last = '', frames = 0, prevT = performance.now(), maxGap = 0;
+  const f = (t) => { frames++; maxGap = Math.max(maxGap, t - prevT); prevT = t; const m = window.__coldgas.S.mode; if (m !== last) { L.push({ t: Math.round(performance.now()), m, frames, maxGap: Math.round(maxGap) }); last = m; frames = 0; maxGap = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+const cdp = await c.newCDPSession(p);
+const tapAt = async (x, y) => { if (DESK) { await p.mouse.click(x, y); return; } await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] }); await p.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+for (let round = 1; round <= 3; round++) {
+  await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+  await p.evaluate(() => { window.__coldgas.skipCountdown(); window.__coldgas.fastForward(); });
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 });
+  await p.waitForTimeout(4000);
+  const box = await p.evaluate(() => { const e = [...document.querySelectorAll('[data-again]')].find((x) => x.offsetParent && x.getBoundingClientRect().height > 0); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, txt: e.innerText.trim() }; });
+  const t0 = await p.evaluate(() => { window.__t0 = performance.now(); return Math.round(window.__t0); });
+  await tapAt(box.x, box.y);
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  if (round === 1) await p.screenshot({ path: `${OUT}/retry-${DESK ? 'desk' : 'phone'}-live.jpg`, quality: 70 });
+  const log = await p.evaluate((t0) => window.__modeLog.filter((e) => e.t >= t0 - 50).map((e) => ({ ...e, dt: +((e.t - t0) / 1000).toFixed(2) })), t0);
+  console.log(`round ${round} retry "${box.txt}"`, JSON.stringify(log));
+}
+console.log('adnet', JSON.stringify(net.slice(0, 12))); console.log('errs', JSON.stringify(errs)); await b.close();

@@ -1,0 +1,30 @@
+// Critic 2026-12-14 21:35: where the Retry's frozen frame goes. Same setup as retry.mjs (390×844 touch, the Show, fastForward
+// to the sheet, 4 s on it). Then, with long tasks observed, the Retry path is called the way the button calls it
+// (startRun('jump', true) after the sheet), timing the synchronous JS, and the next two rAF callbacks (the first new frame's
+// render). CPU throttle argv[4] (1 or 4, CDP Emulation.setCPUThrottlingRate) to read it at a phone's CPU. argv: OUT URL RATE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, RATE = '1'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+await p.evaluate(() => { window.__lt = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push({ s: Math.round(e.startTime), d: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: false }); });
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+for (let round = 1; round <= 3; round++) {
+  await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+  await p.evaluate(() => { window.__coldgas.skipCountdown(); window.__coldgas.fastForward(); });
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 });
+  await p.waitForTimeout(4000);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: +RATE });
+  const r = await p.evaluate(() => new Promise((res) => { const t0 = performance.now(); window.__lt.length = 0;
+    window.__coldgas.startRun('jump', true); const js = performance.now() - t0; const mode = window.__coldgas.S.mode;
+    requestAnimationFrame((a) => requestAnimationFrame((b2) => requestAnimationFrame(() => { const f2 = performance.now() - t0;
+      setTimeout(() => res({ js: Math.round(js), modeAfterCall: mode, firstFrames: Math.round(f2), long: window.__lt.map((e) => ({ at: Math.round(e.s - t0), d: e.d })) }), 300); }))); }));
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log(`round ${round} cpu×${RATE}`, JSON.stringify(r));
+}
+console.log('errs', JSON.stringify(errs)); await b.close();

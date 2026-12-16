@@ -1,0 +1,13 @@
+A-handsoff {"phaseAtDown":"landed","card":{"v":"Stuck it","t":85.7},"toSheet":null,"toTotal":null,"toRetry":7.19,"again":"Beat 85.7","sheet":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 4.3 to go Flown in Assist RUN 1 YOUR FIRST MARK ON THIS EVENT Judged by gemma-4-26b-a4b-it 621 → 91 tok $0.000089 Daily: 18.7 ft off the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot ASSIST ON rolls you out, levels and brakes Next jump The Wall Beat 85.7 Share Replay Home Post · FIN Change WHAT HAPPENED Wide of the mark You landed 19 ft 5.7 m from the mark (1"}
+A-retry {"toLive":5.61,"toMoving":null,"modes":["countdown","live"]}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at play (/tmp/claude-0/-home-user-cold-gas/8b75efa9-79c4-58bc-ba87-dfe2956e787c/scratchpad/loop.mjs:29:43)
+    at async file:///tmp/claude-0/-home-user-cold-gas/8b75efa9-79c4-58bc-ba87-dfe2956e787c/scratchpad/loop.mjs:49:1 {
+  log: []
+}
+
+Node.js v22.23.5

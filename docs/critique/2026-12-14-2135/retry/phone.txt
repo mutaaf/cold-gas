@@ -1,0 +1,5 @@
+round 1 retry "Retry" [{"t":21598,"m":"countdown","frames":21,"maxGap":1683,"dt":2.38},{"t":24350,"m":"live","frames":10,"maxGap":317,"dt":5.13}]
+round 2 retry "Retry" [{"t":35717,"m":"countdown","frames":19,"maxGap":1350,"dt":2.17},{"t":38394,"m":"live","frames":10,"maxGap":300,"dt":4.85}]
+round 3 retry "Retry" [{"t":47476,"m":"countdown","frames":20,"maxGap":1533,"dt":1.55},{"t":49700,"m":"live","frames":10,"maxGap":233,"dt":3.78}]
+adnet ["https://mutaafaziz.com/ads/v1/ads.js","https://mutaafaziz.com/ads/api/config?app=coldgas&slots=title%3Abanner%3Amenu%2Cpostrun%3A"]
+errs []

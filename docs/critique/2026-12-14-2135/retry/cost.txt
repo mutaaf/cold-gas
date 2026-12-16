@@ -1,0 +1,8 @@
+round 1 cpu×1 {"js":5,"modeAfterCall":"countdown","firstFrames":465,"long":[{"at":-274,"d":272},{"at":11,"d":229},{"at":241,"d":216},{"at":458,"d":250},{"at":708,"d":236},{"at":945,"d":224}]}
+round 2 cpu×1 {"js":12,"modeAfterCall":"countdown","firstFrames":565,"long":[{"at":-264,"d":264},{"at":17,"d":298},{"at":316,"d":242},{"at":559,"d":239},{"at":799,"d":228}]}
+round 3 cpu×1 {"js":6,"modeAfterCall":"countdown","firstFrames":510,"long":[{"at":-239,"d":238},{"at":9,"d":247},{"at":260,"d":242},{"at":503,"d":231},{"at":735,"d":226}]}
+errs []
+round 1 cpu×4 {"js":31,"modeAfterCall":"countdown","firstFrames":722,"long":[{"at":0,"d":67},{"at":68,"d":316},{"at":394,"d":285},{"at":681,"d":285},{"at":969,"d":272},{"at":1245,"d":278}]}
+round 2 cpu×4 {"js":44,"modeAfterCall":"countdown","firstFrames":690,"long":[{"at":-282,"d":280},{"at":-1,"d":60},{"at":59,"d":290},{"at":361,"d":285},{"at":646,"d":292},{"at":941,"d":318}]}
+round 3 cpu×4 {"js":32,"modeAfterCall":"countdown","firstFrames":750,"long":[{"at":-2,"d":59},{"at":58,"d":363},{"at":427,"d":277},{"at":707,"d":276},{"at":985,"d":249}]}
+errs []
