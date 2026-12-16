@@ -6,7 +6,7 @@ priority: P1
 size: M
 lens: player-feel
 created: 2026-12-15
-pr: 713
+pr: 717
 by: critic
 ---
 
@@ -155,7 +155,7 @@ axis that still fails. **To pass, on the page** (play-human, 390×844, ≥ 12 ru
 This is the last bounce. If the next pass misses, the critique hands it to the operator as a proposal instead of a third
 bounce (for example: accept it at the per-axis numbers reached, or move the Show's slide into the flight computer).
 
-## Builder (2026-12-16, bounce 2 → this PR)
+## Builder (2026-12-16, bounce 2 → #717)
 Root cause of the sideways overshoot: `ref` (the sideways place) is a number across the car's nose, read once, but the slide, the
 pad and the sight kept measuring across the nose *now*. The Show's car flies ≈ 8° yawed and the roll swings that 1–2°, so the
 target moved ≈ 0.5 m a degree and a late thumb chased a wandering dot. On the Show the sight, and the slide while the thumb is
