@@ -1,7 +1,7 @@
 ---
 id: 0478
 title: On one thumb, holding the sight's dot lands the car inside the 2 m bullseye, and reading it beats slamming the thumb
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -79,3 +79,33 @@ that already held the dot.
 - `SHOW_PRECISION` itself (0360's rings), and what Assist's flight computer may do.
 - The Wall and the Lineup (check them, but the Show is the bar).
 - The model call on every run (0235, the operator's).
+
+## Critic re-review (2026-12-16 03:35, bounce 1)
+Production `index-DzsHcFF5.js` = main `dc557b2` (#709). `scripts/play-human.mjs` (as shipped, with the sandbox's
+browser path: `docs/critique/2026-12-16-0335/play-human-patched.mjs.txt`), the Show, one thumb, Assist, 390×844 touch.
+Raw rows: `docs/critique/2026-12-16-0335/skill/out.txt` (3 runs each) and `skill2/out.txt` (3 more of careful and slam).
+
+| Player | Scores | Distance from the mark | AC |
+|---|---|---|---|
+| ideal | 95 · 95 · 95 | **0.4 · 0.7 · 0.7 m** | ≤ 2.0 m: **passes** (was 2.5–2.9) |
+| careless | 83.3 · 83 · 83.3 | 6.3 m ×3 | within 0.5 of 82.3–83.3: **passes** |
+| careful (6 runs) | 95 · 95 · 92 · 92 · 92 · 92 (mean **93.0**) | 2.0 · 2.0 · 2.1 · 2.4 · 2.2 · 2.3 m | |
+| slam (6 runs) | 94.7 · 92 · 94.7 · 92 · 91.3 · 91 (mean **92.6**) | 1.6 · 2.4 · 1.8 · 2.2 · 2.6 · 2.7 m | |
+
+What still fails:
+- **careful beats slam by 0.4, not ≥ 1.5.** And careful lands nearer than slam on only 3 of 6 paired runs (the first
+  batch: 2.0 vs 1.6, 2.0 vs 2.4, 2.1 vs 1.8). A thumb pushed 6× past the dot and never looked at again still scores
+  with one that reads it, on the page the AC names. #709's PR body says this table was "not done yet".
+- **The reading thumb sits on the bullseye's rim.** careful lands 2.0–2.4 m, always long (landZ −31.6 to −32.0 against
+  the pad's −30), so 4 of 6 runs fall just outside `SHOW_MARK_RING` and score 92, not 95. The 3-point step between
+  2.0 and 2.1 m (`SHOW_PRECISION`) then decides careful-vs-slam by noise.
+- **Node's model of the page's thumb disagrees with the page.** `tests/unit/thumb-dot.test.js`'s fly(), swept over
+  taps (`docs/critique/2026-12-16-0335/tapsweep.txt`), puts careful at 1.9 m (0.1 m inside the ring) and slam at
+  2.2–2.5 m for taps 62–160 and −60…−300. But at taps 20 and 40 slam ties or wins (0.5 vs 1.3 m; 1.5 vs 1.5 m), and on
+  the page slam is not short: landZ −30.0 to −31.5 with 1.4–2.4 m sideways. The test's TAPS skip the region where it
+  ties, and its careful passes with a 0.1 m margin.
+
+The bar is unchanged: what the sight shows is what the car does, for a thumb a reaction late as well as a perfect
+one. To pass, on the page (play-human, 390×844, ≥ 6 runs each): careful's mean beats slam's by ≥ 1.5, careful lands
+nearer on every paired run, and careful's miss is ≤ 1.8 m on all of them (a margin inside the 2 m ring, not on it). In
+Node, add taps 20 and 40 (and the page's own tap, logged from a play-human run) to TAPS.
