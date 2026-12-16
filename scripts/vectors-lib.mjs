@@ -364,7 +364,7 @@ export function inputVector({ name, course, scheme, tier, level, script, drill =
     sight(land = false) {
       const c = run.car, h = Math.max(0, c.pos.y - SPEC.comHeight);
       predict(c, h, pr, land);
-      markOffset(c, pr, course, off, IN.thumb.ref, IN.thumb.refA, scheme === 'thumb' ? IN.thumb.canA : true);   // 0165: the one-thumb pad's sight
+      markOffset(c, pr, course, off, IN.thumb.ref, IN.thumb.refA, scheme === 'thumb' ? IN.thumb.canA : true, IN.thumb.refF);   // 0165: the one-thumb pad's sight
       sights.push([run.tick, land ? 1 : 0, ...PRED_FIELDS.map((k) => hex(pr[k])), pr.status, hex(off.x), hex(off.y), hex(off.m)]);
       return off;
     },

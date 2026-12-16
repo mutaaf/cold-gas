@@ -97,7 +97,7 @@ export function flyThumb(course, r) {
     if (released && run.phase === 'air' && th.held) {
       if (t >= aimNext) {
         predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr);
-        markOffset(c, pr, course, off, th.ref, th.refA, th.canA);
+        markOffset(c, pr, course, off, th.ref, th.refA, th.canA, th.refF);
         want = { x: off.x, y: -off.y }; aimAt = t + lagT; aimNext = t + P.every;
       }
       if (want && t >= aimAt) th.move(want.x, want.y);
@@ -145,7 +145,7 @@ export function flyThumbLineup(r) {
       if (holdFrom >= 0 && t === holdFrom && !th.held) th.down();
       if (th.held) {
         if (t >= aimNext) {
-          markOffset(c, pr, 'lineup', off, th.ref, th.refA, th.canA);
+          markOffset(c, pr, 'lineup', off, th.ref, th.refA, th.canA, th.refF);
           want = { x: off.x, y: -off.y }; aimAt = t + lagT; aimNext = t + P.every;
         }
         // 0191: a thumb that called the second turn and stayed down is still up the glass where it slid: it aims from there.

@@ -36,7 +36,7 @@ function fly(skill, tap) {
     }
     if (released && run.phase === 'air' && th.held && skill !== 'careless') {
       predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr, th.landing);
-      markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA);
+      markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
       if (run.tick >= next) {
         if (skill === 'ideal') { th.move(off.x, -off.y); next = run.tick + 10; }
         else { const k = skill === 'slam' ? 6 : 1; pend.push([run.tick + REACT, k * off.x, -k * off.y]); next = run.tick + 82; }
@@ -48,14 +48,18 @@ function fly(skill, tap) {
     inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
     stepRun(run, inp);
   }
-  return { run, card: scoreRun(run.t), onDot: th.onDot };
+  return { run, card: scoreRun(run.t), onDot: th.onDot, lateral: run.t.lateral };
 }
 // A tap a reaction after the pad says "on the ledge" (the critic's production thumb, the car still rolling), later ones,
 // and a tap half a second after the car has stopped there. 0478 bounce 1: plus 20 and 40 (where the slam used to tie or
 // win) and 150, the page's own tap (scripts/play-human.mjs logs it: 124–180 ticks after the pad said "let go" in 15 runs).
-const TAPS = [20, 40, REACT, 80, 100, 150, -120];
+// 0478 bounce 2: plus 200 and 240 (the page's taps ran to 240 in this PR's runs).
+const TAPS = [20, 40, REACT, 80, 100, 150, 200, 240, -120];
 // 0478 bounce 1: the reading thumb's miss stays this far inside the 2 m bullseye (the critic's margin), not on its rim.
 const CAREFUL_MAX = 1.8;
+// 0478 bounce 2 (critique 2026-12-16 15:35): the reading thumb's sideways miss (the axis that still failed: a late thumb
+// overshot right 1.5–1.9 m on the page), on every tap.
+const CAREFUL_LATERAL = 1.0;
 
 describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
   const runs = {};
@@ -81,6 +85,7 @@ describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
     for (let i = 0; i < TAPS.length; i++) {
       const careful = runs.careful[i].card, slam = runs.slam[i].card, label = `tap ${TAPS[i]}`;
       expect(careful.facts.padMiss, label).toBeLessThanOrEqual(CAREFUL_MAX);
+      expect(Math.abs(runs.careful[i].lateral), label).toBeLessThanOrEqual(CAREFUL_LATERAL);
       // Strictly nearer, by half a metre, on every tap (0478 bounce 1: at taps 20 and 40 the slam tied or won).
       expect(careful.facts.padMiss, label).toBeLessThan(slam.facts.padMiss - 0.5);
       expect(careful.facts.crashed || slam.facts.crashed || careful.facts.contact || slam.facts.contact, label).toBe(false);

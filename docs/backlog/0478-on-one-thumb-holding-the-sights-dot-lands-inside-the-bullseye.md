@@ -1,7 +1,7 @@
 ---
 id: 0478
 title: On one thumb, holding the sight's dot lands the car inside the 2 m bullseye, and reading it beats slamming the thumb
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
@@ -154,3 +154,28 @@ axis that still fails. **To pass, on the page** (play-human, 390×844, ≥ 12 ru
 
 This is the last bounce. If the next pass misses, the critique hands it to the operator as a proposal instead of a third
 bounce (for example: accept it at the per-axis numbers reached, or move the Show's slide into the flight computer).
+
+## Builder (2026-12-16, bounce 2 → this PR)
+Root cause of the sideways overshoot: `ref` (the sideways place) is a number across the car's nose, read once, but the slide, the
+pad and the sight kept measuring across the nose *now*. The Show's car flies ≈ 8° yawed and the roll swings that 1–2°, so the
+target moved ≈ 0.5 m a degree and a late thumb chased a wandering dot. On the Show the sight, and the slide while the thumb is
+off the middle, now use the frame `ref` was read in (`refF`). Below 4.5 m the slide also plans its drift over a τ that ramps
+from 1.3 to 2.5 s (the roll fades out by 2.5 m and the drift carries to the ground). Input only: no sim, scorer or SIM_VERSION change.
+
+Page (`play-human.mjs`, local build, 390×844 touch, one thumb, Assist, the Show; SwiftShader, quiet box):
+
+| Player | Runs | Scores | Miss (m) | landZ | lateral (m) |
+|---|---|---|---|---|---|
+| careful | 12 | 95.7 92 94.7×10 (mean 94.43) | 0.7 2.5 0.4 0.8 0.8 0.7 0.7 0.6 0.8 2.0 1.8 0.8 | −30.4 … −32.5 | −0.7 … +0.3 (all ≤ 0.7) |
+| careful, again | 10 | 94.3–94.7 (mean 94.58) | 1.0–1.5 | −31.0 … −31.5 | ≤ 0.3 |
+| slam | 12 | mean 91.67 (91 ×9, 94.7, 94.3, 91.3) | 1.6–2.7 | −28.5 … −31.3 | ±0.4 … ±2.5 |
+| ideal | 3 | 94.7 ×3 | 0.3 · 0.5 · 0.5 | −29.5 … −29.9 | ≤ 0.2 |
+| careless | 3 | 85 · 84.3 · 83.7 | 5.9–6.2 | −34.1 … −34.5 | ±4.2 |
+| careful, main (before) | 6 | 95.7 92 94.7 91 91.3 94.3 | 0.8–2.3 | −30.2 … −31.9 | **1.8 · 2.0 · 1.8 · 1.8** on 4 of 6 |
+
+Against the bar: careful |lateral| ≤ 1.0 m on **22 of 22** (was 1.8–2.0 on 4 of 6 here). Mean +2.76 over slam. Nearer on 11 of 12 pairs.
+Miss ≤ 1.8 m on **20 of 22**: the two over it (2.0, 2.5 m) are **along the run, long** (landZ −32.0, −32.5), with lateral −0.1 / −0.2.
+The along-run slide started late (≈ 3.8 m up in a logged run) and saturated. The old build in the same sandbox shows the same long
+along misses (−31.9), so this PR doesn't cause them and doesn't fix them. If the critic holds the miss bar on all 12, that's the
+along axis's own ticket. Node: `thumb-dot.test.js` asserts careful's |lateral| ≤ 1.0 m on every tap (taps 200 and 240 added).
+0164's sweeps hold. The 0177 pinned Show log was re-pinned (−6.6 → −6.5 m).

@@ -57,6 +57,10 @@ let TALL: ParkedBox = { var t = SHOW.boxes[0]; for b in SHOW.boxes where b.maxY 
 // tapers to SHOW_AIM_LOW of AIM_BANK (src/onethumb.js says why).
 let PITCH_ACC = 3.0, SHORT_TOP = 1.0, PITCH_FLOOR = 1.6, SHOW_AIM_LOW = 0.7
 let SHORT_PAD = 0.3
+// 0478 bounce 2: on the Show sideways is measured in the frame `ref` was read in (`rf`, frozen with it), in the sight and in
+// the slide while the thumb is off the middle, and below SHOW_SLIDE_H the slide plans its drift over a τ that ramps from
+// HOLD_TAU to SHOW_SLIDE_TAU (src/onethumb.js says why).
+let SHOW_SLIDE_TAU = 2.5, SHOW_SLIDE_H = 4.5
 // 0478: src/onethumb.js's `onDot` (ticks on the dot, read by the web's NEXT RUN) is not mirrored: it writes no input, and the
 // app has no NEXT RUN line. Port it with the line.
 let SHOW_END = SHOW.rowFar - CAR.halfL - ROW_MARGIN
@@ -117,6 +121,7 @@ public final class OneThumb {
     var steady = 0, ref0 = Double.nan, win = 0
     var refA_ = Double.nan, slidA = false, pk = 0.0, braked = false, canA_ = false
     let pr = Prediction()
+    let rf = V3(0, 0, 1)   // 0478 bounce 2: the frame `ref` was read in (markOffset's `rf`)
     public init() {}
     /// Touch events: `pending` latches a tap shorter than a tick until the next sample reads it.
     public func down() { held_ = true; pressed = true; ax = 0; ay = 0; ref_ = .nan; steady = 0; ref0 = .nan; slid = false; refA_ = .nan; slidA = false }
@@ -128,6 +133,8 @@ public final class OneThumb {
     public var ref: Double { ref_ }
     /// 0165: where the up/down slide is measured from (m along the car's nose), NaN before this hold could aim.
     public var refA: Double { refA_ }
+    /// 0478 bounce 2: the frame `ref` was read in (markOffset's `rf`).
+    public var refF: V3 { rf }
     /// 0165: whether the up/down slide can act this tick (markOffset's `canA`).
     public var canA: Bool { canA_ }
     /// The held thumb's sideways slide, points, as far as it counts (a full slide): where the pad draws the ink dot.
@@ -206,11 +213,13 @@ public final class OneThumb {
                     M3.rotate(tFw, c.quat, M3.set(tFw, 0, 0, 1))
                     predict(c, jsMax(0, h), pr, land: landing_)
                     M3.rotate(tBx, c.quat, M3.set(tBx, 1, 0, 0))
-                    let bs = sideOf(tBx.x, tBx.z, tFw)
+                    if !slid || ref_ != ref_ { rf.x = tFw.x; rf.z = tFw.z }   // 0478 bounce 2: the frame `ref` is read in
+                    let sf = run.course == "show" && thumbShape(ax) != 0 ? rf : tFw   // off the middle: in `ref`'s frame
+                    let bs = sideOf(tBx.x, tBx.z, sf)
                     let vb = c.vel.x * tBx.x + c.vel.y * tBx.y + c.vel.z * tBx.z
                     let quick = airPress && run.course == "wall"   // 0177
                     let tGo = jsMax(AIM_TGO, pr.tLand), lead = tGo / (1 + tGo / (2 * (quick ? QUICK_TAU : HOLD_TAU)))
-                    let here = sideOf(c.pos.x, c.pos.z, tFw)
+                    let here = sideOf(c.pos.x, c.pos.z, sf)
                     var roll = 0.0
                     wait = false
                     let sx = thumbShape(ax)
@@ -226,15 +235,16 @@ public final class OneThumb {
                         }
                     }
                     if sx != 0 || slid {
-                        let pad = (COURSES[run.course] ?? SHOW).pad ?? SHOW.pad!, ps = sideOf(pad.x, pad.z, tFw)
+                        let pad = (COURSES[run.course] ?? SHOW).pad ?? SHOW.pad!, ps = sideOf(pad.x, pad.z, sf)
                         let off = sx == 0 ? 0 : (jsMax(-1, jsMin(1, ax)) * THUMB.aimPx) / AIM_PX_PER_M
                         let want = off >= 0 ? jsMax(ref_, jsMin(ref_ + off, ps + AIM_RING)) : jsMin(ref_, jsMax(ref_ + off, ps - AIM_RING))
-                        let inward = (want - ref_) * sideOf(c.pos.x, 0, tFw) < 0
+                        let inward = (want - ref_) * sideOf(c.pos.x, 0, sf) < 0
                         let w = run.course == "show" && inward && tallAhead(c)
                         let settling = !slid && !quick && steady < REF_WINS
                         if w { wait = true } else if sx != 0 && !settling { slid = true }
                         if slid && (want != ref_ || sx == 0) && !w && !settling {
-                            let vNeed = ((want - here) / lead) * bs
+                            let lo = THUMB.aimFloor + THUMB.aimFade, tauS = HOLD_TAU + (SHOW_SLIDE_TAU - HOLD_TAU) * jsMax(0, jsMin(1, (SHOW_SLIDE_H - h) / (SHOW_SLIDE_H - lo)))
+                            let vNeed = ((want - here) / (run.course == "show" && sx != 0 ? tGo / (1 + tGo / (2 * tauS)) : lead)) * bs
                             let bMax = AIM_BANK * jsMax(run.course == "show" ? SHOW_AIM_LOW : AIM_LOW, jsMin(1, (h - THUMB.aimFloor) / AIM_LOW_H))
                             var bank = jsMax(-bMax, jsMin(bMax, HOLD_K * AIM_GAIN * (vb - vNeed)))
                             if quick && sx != 0 {   // 0177: never less than LAND's own hold, the way slid
@@ -290,11 +300,11 @@ public let AIM_PX_PER_M = 6.0, AIM_R = 44.0
 let mFw = V3()
 /// 0164: `ref` (the thumb's `ref`, NaN for none): the mark laid out sideways from where the slide measures from.
 /// 0165: along the run from `refA` (NaN: from `pr`), drawn only while the slide can act (`canA`). `m` stays the whole miss.
-public func markOffset(_ c: Vehicle, _ pr: Prediction, _ course: String, _ ref: Double = .nan, _ refA: Double = .nan, _ canA: Bool = true) -> (x: Double, y: Double, m: Double) {
+public func markOffset(_ c: Vehicle, _ pr: Prediction, _ course: String, _ ref: Double = .nan, _ refA: Double = .nan, _ canA: Bool = true, _ rf: V3? = nil) -> (x: Double, y: Double, m: Double) {
     let pad = (COURSES[course] ?? SHOW).pad ?? SHOW.pad!
     M3.rotate(mFw, c.quat, M3.set(mFw, 0, 0, 1))
     let ez = pad.z - pr.landZ, ex = pad.x - pr.landX
-    let along = refA == refA ? pad.z * mFw.z + pad.x * mFw.x - refA : ez * mFw.z + ex * mFw.x, side = ref == ref ? sideOf(pad.x, pad.z, mFw) - ref : ez * mFw.x - ex * mFw.z
+    let along = refA == refA ? pad.z * mFw.z + pad.x * mFw.x - refA : ez * mFw.z + ex * mFw.x, side = ref == ref ? sideOf(pad.x, pad.z, course == "show" && rf != nil ? rf! : mFw) - ref : ez * mFw.x - ex * mFw.z
     var x = side * AIM_PX_PER_M, y = canA ? -along * AIM_PX_PER_M : 0
     let d = DMath.dhypot(x, y, 0)
     if d > AIM_R { x *= AIM_R / d; y *= AIM_R / d }

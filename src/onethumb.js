@@ -143,6 +143,23 @@ const PITCH_ACC = 3, SHORT_TOP = 1, PITCH_FLOOR = 1.6, SHOW_AIM_LOW = 0.7;
 // FLANK_PAD, 0.6 m: a car 0.4 m clear of the semi's side, 1 m above its roof, read as over it for 0.5 s of the brake).
 // Along the run it keeps FLANK_PAD. The slide's shorter place still never comes down on a roof (thumb-mastery.test.js).
 const SHORT_PAD = 0.3;
+// 0478 bounce 2 (critique 2026-12-16 15:35): a thumb a reaction late overshot sideways 1.5–1.9 m on the page (4 of 6). Two causes:
+// - `ref` is a number across the car's nose, read until the slide starts, but `here`, the pad and the sight were measured
+//   across the nose *now*. The Show's car flies ≈ 8° yawed and the roll swings that by 1–2°; 30 m out, a degree moves the
+//   place ≈ 0.5 m, so the dot wandered under a thumb that read it late and the place flown to drifted with it. On the Show
+//   the sight, and the slide while the thumb is off the middle, now measure sideways in the frame `ref` was read in (`rf`, the
+//   thumb's `refF`, frozen with `ref`). A thumb back in the middle flies to `ref` across the nose as before (the frozen frame
+//   there let a full slide centred 5 m up land 1.59 m from no slide, past 0164's 1.5).
+// - The slide planned its drift over HOLD_TAU (1.3 s), as if LAND's hold took it off, but the roll fades out by 2.5 m and the
+//   drift then carries (and grows while the car levels): with the dot held still, a slide still landed 0.7–1.0 m past it.
+//   Below SHOW_SLIDE_H the slide's plan (vNeed) now ramps its τ from HOLD_TAU to SHOW_SLIDE_TAU at aimFloor + aimFade. Higher up,
+//   and for `ref` (LAND's no-slide place), HOLD_TAU stands, so 0164's sweeps and a thumb that never slides fly as before.
+//   Swept in Node (tests/unit/thumb-dot.test.js's careful thumb, taps 20–240 after the pad says let go × reaction 50–80 ticks
+//   × read period 75–100 × phase): careful 0.7–1.0 m sideways before; ≤ 0.3 m now, the frame-perfect thumb ≤ 0.4. A τ over
+//   the whole slide (2.2) also met it but left −8 px held from the release moving nothing (0164). A tap after the car has
+//   stopped on the ledge lands 0.6–1.0 m short at every τ, the ideal thumb too: that slide only starts ≈ 4.5 m up (after the
+//   semi) and flies at its bank limit, so it runs out of room, not plan.
+const SHOW_SLIDE_TAU = 2.5, SHOW_SLIDE_H = 4.5;
 // 0478: the thumb held the dot. On the Show, a tick the along-run slide asks for a place within DOT_PX of the dot's (px on
 // the pad, AIM_PX_PER_M a metre: the dot is drawn about that wide) counts; ON_DOT_TICKS of them in a row (0.3 s) in a flight
 // is a thumb that held it (a sweep across the dot never adds up to one), and NEXT RUN no longer tells it to slide onto the dot (src/pointer.js `heldDot`). Read only by the
@@ -230,7 +247,7 @@ export function thumbStage(run, released) {
 }
 
 export function createOneThumb() {
-  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0 };
+  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, rf: { x: 0, y: 0, z: 1 } };
   const pr = newPrediction();
   const aim = { x: 0, y: 0 };
   return {
@@ -245,6 +262,7 @@ export function createOneThumb() {
     get ref() { return st.ref; },
     // 0165: where the up/down slide is measured from (m along the car's nose), NaN before this hold could aim.
     get refA() { return st.refA; },
+    get refF() { return st.rf; },
     // 0165: whether the up/down slide can act this tick (markOffset's `canA`).
     get canA() { return st.canA; },
     // 0478: the longest run of ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
@@ -404,11 +422,13 @@ export function createOneThumb() {
             forward(c, fw);
             predict(c, Math.max(0, h), pr, st.landing);
             rotate(bx, c.quat, X1);
-            const bs = sideOf(bx.x, bx.z, fw);   // the body's x axis is the car's left (−1) or right (+1)
+            if (!st.slid || st.ref !== st.ref) { st.rf.x = fw.x; st.rf.z = fw.z; }   // 0478 bounce 2: the frame `ref` is read in
+            const sf = run.course === 'show' && shape(st.ax) !== 0 ? st.rf : fw;   // off the middle: in `ref`'s frame
+            const bs = sideOf(bx.x, bx.z, sf);   // the body's x axis is the car's left (−1) or right (+1)
             const vb = c.vel.x * bx.x + c.vel.y * bx.y + c.vel.z * bx.z;
             const quick = st.airPress && run.course === 'wall';   // 0177
             const tGo = Math.max(AIM_TGO, pr.tLand), lead = tGo / (1 + tGo / (2 * (quick ? QUICK_TAU : HOLD_TAU)));
-            const here = sideOf(c.pos.x, c.pos.z, fw);
+            const here = sideOf(c.pos.x, c.pos.z, sf);
             let roll = 0;
             st.wait = false;
             const sx = shape(st.ax);
@@ -424,16 +444,18 @@ export function createOneThumb() {
               }
             }
             if (sx !== 0 || st.slid) {
-              const pad = (COURSES[run.course] || COURSES.show).pad, ps = sideOf(pad.x, pad.z, fw);
+              const pad = (COURSES[run.course] || COURSES.show).pad, ps = sideOf(pad.x, pad.z, sf);
               const off = sx === 0 ? 0 : (Math.max(-1, Math.min(1, st.ax)) * THUMB.aimPx) / AIM_PX_PER_M;   // saturates at a full slide
               const want = off >= 0 ? Math.max(st.ref, Math.min(st.ref + off, ps + AIM_RING)) : Math.min(st.ref, Math.max(st.ref + off, ps - AIM_RING));
-              const inward = (want - st.ref) * sideOf(c.pos.x, 0, fw) < 0;   // toward the course's centre line
+              const inward = (want - st.ref) * sideOf(c.pos.x, 0, sf) < 0;   // toward the course's centre line
               const wait = run.course === 'show' && inward && tallAhead(c);
               const settling = !st.slid && !quick && st.steady < REF_WINS;   // the sight stays live: the place is still being read
               if (wait) st.wait = true;   // the sight dims (aimLive), and `ref` is still read
               else if (sx !== 0 && !settling) st.slid = true;
               if (st.slid && (want !== st.ref || sx === 0) && !wait && !settling) {
-                const vNeed = ((want - here) / lead) * bs;   // body-x m/s that carries it there
+                // 0478 bounce 2: on the Show, low, a slide plans its drift over a longer τ (it carries to the ground; SHOW_SLIDE_TAU).
+                const lo = THUMB.aimFloor + THUMB.aimFade, tauS = HOLD_TAU + (SHOW_SLIDE_TAU - HOLD_TAU) * Math.max(0, Math.min(1, (SHOW_SLIDE_H - h) / (SHOW_SLIDE_H - lo)));
+                const vNeed = ((want - here) / (run.course === 'show' && sx !== 0 ? tGo / (1 + tGo / (2 * tauS)) : lead)) * bs;   // body-x m/s that carries it there
                 const bMax = AIM_BANK * Math.max(run.course === 'show' ? SHOW_AIM_LOW : AIM_LOW, Math.min(1, (h - THUMB.aimFloor) / AIM_LOW_H));
                 let bank = Math.max(-bMax, Math.min(bMax, HOLD_K * AIM_GAIN * (vb - vNeed)));
                 if (quick && sx !== 0) {   // 0177: never less than LAND's own hold, the way slid
@@ -507,12 +529,13 @@ const mfw = { x: 0, y: 0, z: 0 };
 // sideways from the same place: a thumb held on the dot then lands on it, and the dot stays put while it gets there.
 // 0165: along the run the mark is laid out from `refA` (a thumb's `refA`, NaN for none: from `pr`), and drawn only as far
 // while the slide can act on it (`canA`, a thumb's `canA`), so the dot never asks for what the thumb can't do. `m` stays
-// the whole miss.
-export function markOffset(c, pr, course, out = { x: 0, y: 0, m: 0 }, ref = NaN, refA = NaN, canA = true) {
+// the whole miss. 0478 bounce 2: on the Show sideways is laid out in `rf` (a thumb's `refF`: the frame `ref` was read in, so
+// the dot doesn't wander as the car yaws); without it, across the nose now.
+export function markOffset(c, pr, course, out = { x: 0, y: 0, m: 0 }, ref = NaN, refA = NaN, canA = true, rf = null) {
   const pad = (COURSES[course] || COURSES.show).pad;
   forward(c, mfw);
   const ez = pad.z - pr.landZ, ex = pad.x - pr.landX;
-  const along = refA === refA ? pad.z * mfw.z + pad.x * mfw.x - refA : ez * mfw.z + ex * mfw.x, side = ref === ref ? sideOf(pad.x, pad.z, mfw) - ref : ez * mfw.x - ex * mfw.z;
+  const along = refA === refA ? pad.z * mfw.z + pad.x * mfw.x - refA : ez * mfw.z + ex * mfw.x, side = ref === ref ? sideOf(pad.x, pad.z, course === 'show' && rf ? rf : mfw) - ref : ez * mfw.x - ex * mfw.z;
   let x = side * AIM_PX_PER_M, y = canA ? -along * AIM_PX_PER_M : 0;
   const d = dhypot(x, y, 0);
   if (d > AIM_R) { x *= AIM_R / d; y *= AIM_R / d; }
