@@ -133,8 +133,9 @@ public final class OneThumb {
     public var ref: Double { ref_ }
     /// 0165: where the up/down slide is measured from (m along the car's nose), NaN before this hold could aim.
     public var refA: Double { refA_ }
-    /// 0478 bounce 2: the frame `ref` was read in (markOffset's `rf`).
-    public var refF: V3 { rf }
+    /// 0478 bounce 2: the frame the sideways slide flies in (markOffset's `rf`): `ref`'s frozen frame while the thumb is off the
+    /// middle, nil (across the nose now) when centred, as sample() does.
+    public var refF: V3? { thumbShape(ax) != 0 ? rf : nil }
     /// 0165: whether the up/down slide can act this tick (markOffset's `canA`).
     public var canA: Bool { canA_ }
     /// The held thumb's sideways slide, points, as far as it counts (a full slide): where the pad draws the ink dot.

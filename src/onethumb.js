@@ -262,7 +262,9 @@ export function createOneThumb() {
     get ref() { return st.ref; },
     // 0165: where the up/down slide is measured from (m along the car's nose), NaN before this hold could aim.
     get refA() { return st.refA; },
-    get refF() { return st.rf; },
+    // 0478 bounce 2: the frame the sideways slide flies in, for markOffset's `rf`: `ref`'s frozen frame while the thumb is off
+    // the middle, null (across the nose now) when it is centred, as sample() does, so the dot is always over the place flown.
+    get refF() { return shape(st.ax) !== 0 ? st.rf : null; },
     // 0165: whether the up/down slide can act this tick (markOffset's `canA`).
     get canA() { return st.canA; },
     // 0478: the longest run of ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
