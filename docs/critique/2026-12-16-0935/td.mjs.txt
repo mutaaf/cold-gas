@@ -1,0 +1,35 @@
+// Critic 2026-12-15 21:35: the touchdown frame on a phone, after loop/r2-c-touchdown.jpg showed an unlit black slab over a
+// third of the screen. PHONE 390×844 touch, returning player, one thumb (Assist). The loop's gesture (hold to the pad's
+// "LET GO", let go, tap, then hold "LAND" LATE ms after the pad asks). From the release to the sheet: a frame every
+// ~250 ms wall with the car, the camera and the director's shot. argv: OUT URL LATE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, LATE = '0'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const g = window.__coldgas, S = g.S, r = S.run, cam = g.camera; const vis = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05;
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, car: r ? [r.car.pos.x, r.car.pos.y, r.car.pos.z].map((v) => +v.toFixed(1)) : null,
+    cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), shot: g.director?.state?.shot ?? g.director?.st?.shot, dmode: g.director?.state?.mode,
+    btns: [...document.querySelectorAll('.touch button')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | ') }; });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 120000 });
+const pad = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+await touch('touchStart', pad.x, pad.y); let s;
+for (let i = 0; i < 600; i++) { await p.waitForTimeout(100); s = await st(); if (/let go/i.test(s.btns) || s.mode !== 'live') break; }
+await touch('touchEnd'); console.log('let go', JSON.stringify(s));
+for (let i = 0; i < 100; i++) { await p.waitForTimeout(100); s = await st(); if (/^tap/i.test(s.btns) || s.mode !== 'live') break; }
+await touch('touchStart', pad.x, pad.y); await p.waitForTimeout(90); await touch('touchEnd'); console.log('tap', JSON.stringify(s));
+let n = 0, pressed = false, tHold = 0;
+for (let i = 0; i < 400; i++) { s = await st(); if (s.mode !== 'live' && s.mode !== 'countdown') break;
+  if (!pressed && /hold/i.test(s.btns) && s.phase !== 'ramp') { if (!tHold) tHold = Date.now(); if (Date.now() - tHold >= +LATE) { await touch('touchStart', pad.x, pad.y); pressed = true; console.log('land press', JSON.stringify(s)); } }
+  if (s.phase === 'air' || s.phase === 'landed' || s.phase === 'done' || pressed) { const f = `${OUT}/f${String(n).padStart(2, '0')}.jpg`; await p.screenshot({ path: f, quality: 65 }); console.log('frame', n, JSON.stringify(s)); n++; }
+  await p.waitForTimeout(150); }
+await touch('touchEnd');
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 150000 }).catch(() => {});
+await p.waitForTimeout(1500);
+const sh = await p.evaluate(() => { const k = window.__coldgas.S.card; return { verdict: k?.verdict, total: k?.total, what: (document.querySelector('[data-screen="results"]')?.innerText || '').match(/What happened.{0,260}/s)?.[0]?.replace(/\s+/g, ' ') }; });
+console.log('sheet', JSON.stringify(sh)); console.log('errs', JSON.stringify(errs)); await b.close();
