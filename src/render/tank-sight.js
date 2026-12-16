@@ -154,10 +154,16 @@ export function tankNearFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
   measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
   return NEAREST;
 }
-/** What a stand costs the frame: the tanks' share, plus 1 when a tank in view is nearer than `near` m (TANK_NEAR). */
-export function tankCostFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect, near = TANK_NEAR) {
-  measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
-  return SHARE + (NEAREST < near ? 1 : 0);
+/**
+ * What a stand costs the frame: the tanks' share through `fov`, plus 1 when a tank in view through `nearFov` (default
+ * `fov`) is nearer than `near` m (TANK_NEAR). Two lenses because the two move opposite ways as a lens closes: nearness
+ * only grows (judge it through the widest lens the shot has), a tank wholly in frame only takes more of it (the narrowest).
+ */
+export function tankCostFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect, near = TANK_NEAR, nearFov = fov) {
+  measure(boxes, ex, ey, ez, tx, ty, tz, nearFov, aspect);
+  const close = NEAREST < near;
+  if (nearFov !== fov) measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect);
+  return SHARE + (close ? 1 : 0);
 }
 function measure(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
   SHARE = 0; NEAREST = Infinity;

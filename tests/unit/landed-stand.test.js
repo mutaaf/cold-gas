@@ -161,8 +161,9 @@ describe('0108 and 0119 still hold on the Show at rest', () => {
       expect(s.cam.x).toBeGreaterThan(s.car.x + 4);
       expect(ahead.x).toBeLessThan(-0.3);
     } else {
-      expect(s.cam.x).toBeGreaterThan(s.car.x);
-      expect(ahead.x).toBeLessThan(0);
+      // measured: 3.1 m and −0.26 (390×844), 2.2 m and −0.20 (393×659); a rear view straight down −z must not pass
+      expect(s.cam.x).toBeGreaterThan(s.car.x + 1.5);
+      expect(ahead.x).toBeLessThan(-0.15);
       cam.updateMatrixWorld();
       expect(rayNear('show', cam)).toBeGreaterThanOrEqual(6);
     }

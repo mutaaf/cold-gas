@@ -204,15 +204,15 @@ export function createDirector(camera) {
         if (standFree(bx, x, y, z, carPos, mark, row)) { st.landA = a; st.landK = 0; want.set(x, y, z); return; }
       }
     } else {
-      // Judged through the wider of the landed lens and the one the camera still has (it eases in from the descent's):
-      // a tank's share and nearness only shrink as the lens closes.
-      fov = Math.max(fov, camera.fov);
+      // A tank's nearness is judged through the wider of the landed lens and the one the camera still has (it eases in
+      // from the descent's): a near corner only leaves the frame as the lens closes. Its share through the landed lens.
+      const nearFov = Math.max(fov, camera.fov);
       let held = Infinity;
       if (st.landIn) {
         const k = STAND_BACK[st.landK], c = TURN_COS[st.landA] * k, s = TURN_SIN[st.landA] * k;
         const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
         if (standFree(bx, x, y, z, carPos, mark, row)) {
-          held = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND);
+          held = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND, nearFov);
           if (held <= SHARE_HOLD) { want.set(x, y, z); return; }
         }
       }
@@ -223,7 +223,7 @@ export function createDirector(camera) {
           const c = TURN_COS[a] * k, s = TURN_SIN[a] * k;
           const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
           if (!standFree(bx, x, y, z, carPos, mark, row)) continue;
-          const share = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND);
+          const share = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND, nearFov);
           if (share <= SHARE_LAND) { st.landA = a; st.landK = j; want.set(x, y, z); return; }
           if (share < least) { least = share; bestA = a; bestK = j; }
         }
@@ -264,7 +264,7 @@ export function createDirector(camera) {
     // Not within CARRY_MIN of the last cut (0357: the landed rig's own cut in may have just fallen); it eases on instead.
     if (st.t - st.cutAt < CARRY_MIN) return;
     const bad = !standClear(bx, p.x, p.y, p.z, carPos, MARKS[st.course]) || (fov > 0 &&
-      tankCostFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect) > SHARE_MAX &&
+      tankCostFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect, TANK_NEAR, Math.max(fov, camera.fov)) > SHARE_MAX &&
       tankCostFrom(bx, want.x, want.y, want.z, lookWant.x, lookWant.y, lookWant.z, fov, camera.aspect) <= SHARE_LAND);
     if (bad) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); }
   }
