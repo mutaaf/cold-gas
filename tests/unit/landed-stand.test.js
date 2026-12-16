@@ -297,6 +297,13 @@ describe('0479 show: the landed rig never shoots the car past the tank\'s corner
       for (const [x, z] of RESTS) {
         const seen = landedFrames('show', frames, view, COURSES.show.pad.x + x - rest.x, z - rest.z);
         expect(seen.length).toBeGreaterThan(60);
+        // and no sweep round the car: a move over 1 m in a frame is a cut, never two within 0.3 s (0063)
+        let lastCut = -Infinity;
+        for (let i = 1; i < seen.length; i++) {
+          if (seen[i].cam.distanceTo(seen[i - 1].cam) <= 1) continue;
+          if (i - lastCut < 0.3 * 60) { bad.push(`rest ${x}, ${z}: two cuts ${((i - lastCut) / 60).toFixed(2)} s apart at frame ${i}`); break; }
+          lastCut = i;
+        }
         for (const [i, s] of seen.entries()) {
           cam.fov = s.fov; cam.aspect = s.aspect; cam.position.copy(s.cam); cam.quaternion.copy(s.q);
           cam.updateMatrixWorld(); cam.updateProjectionMatrix();
