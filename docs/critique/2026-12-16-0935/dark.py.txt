@@ -1,0 +1,8 @@
+# Critic 2026-12-15 21:35: near-black share (luma < 10) of a 390x844 phone frame below the horizon (y > 480), whole width
+# and the right third (x > 260). python3 dark.py.txt <jpg>...
+import sys
+from PIL import Image
+for f in sys.argv[1:]:
+    im = Image.open(f).convert('L'); w, h = im.size
+    a = list(im.crop((0, 480, w, h)).getdata()); r = list(im.crop((260, 480, w, h)).getdata())
+    print(f, 'below-horizon %.1f%%' % (100 * sum(v < 10 for v in a) / len(a)), 'right third %.1f%%' % (100 * sum(v < 10 for v in r) / len(r)))
