@@ -36,7 +36,7 @@ import { loadPerf, savePerf, record, decide, outcomeOf, afterChange, coachLive, 
 import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, livePointer, coachWords, tipFor, controlsLine } from './pointer.js';
 import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
-import { thumbStage, THUMB } from './onethumb.js';
+import { thumbStage, THUMB, ON_DOT_TICKS } from './onethumb.js';
 import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
@@ -814,8 +814,10 @@ function showPointer(run) {
     S.tip = null;
     return;
   }
-  // Worded for the tier the next run flies (an Adapt step down changes the controls that matter).
+  // Worded for the tier the next run flies (an Adapt step down changes the controls that matter). 0478: and whether this
+  // run's thumb held the dot (it is never told to slide onto it again).
   const ctx = pointerCtx(run.course, S.tier);
+  if (thumb.onDot >= ON_DOT_TICKS) ctx.heldDot = true;
   const p = pickPointer(S.coach.items, ctx, { history: S.pointerHist, card: S.card, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
   if (p.id) { S.pointerHist.push(p.id); if (S.pointerHist.length > 4) S.pointerHist.shift(); }
   comeback.nextRun(pointerAims(p));   // 0457: a missed aim Daily under a NEXT RUN that names the aim is its number alone

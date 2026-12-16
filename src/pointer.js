@@ -156,6 +156,7 @@ export function pointerText(id, ctx, flight = null, card = null) {
     case 'no-roll': return assist ? `Roll upright: ${ctl(ctx, 'land')} after you let go` : `Roll upright: ${ctl(ctx, rollAct(ctx))} after you let go`;
     case 'tilt': return assist ? `Level it for the last 2 m: ${ctl(ctx, 'land')} and stop steering` : 'Level it by the dial before the last 2 m';
     case 'mark': if (thumbOn(ctx) && oneTurnLineup(ctx, flight)) return `For Gold: ${LINEUP_CALL}, then hold in the air and slide onto the amber dot`;
+      if (thumbOn(ctx) && ctx.heldDot) return HELD_DOT_MARK;   // 0478: it did slide onto the dot: the step is being on it sooner
       return thumbOn(ctx) ? 'Aim for the rings: holding the pad in the air, slide onto the amber dot' : 'Aim for the rings: lean toward the pad above 5 m, then level';
     case 'gas': return 'Save gas: shorter boosts, one hard late brake';
     case 'flipped': return assist ? `Touch down level and slow: ${ctl(ctx, 'land')} all the way down` : 'Touch down level and slow: keep the sink in the green band';
@@ -193,6 +194,11 @@ export function pointerText(id, ctx, flight = null, card = null) {
 // own clean fix is "Try Pro"); the Wall reads the same rings since 0182 (it paid to 0.8 m and named the 2 m ring first). The miss is
 // read at the card's 0.1 m (judge.js r1), so the line and the Daily agree at the edges. Short of the ring, the slide.
 export const THUMB_MARK_RING = 3.5;
+// 0478: a thumb that held the dot (ctx.heldDot: src/onethumb.js ON_DOT_TICKS, from main.js) and still missed is never told
+// to slide onto it again (the critic's frame-perfect thumb was, under "Long of the mark"). Held from the moment it lights,
+// the dot lands inside the 2 m ring (tests/unit/thumb-dot.test.js), so the step left is to be on it sooner.
+export const HELD_DOT_MARK = 'Aim sooner: be on the amber dot the moment it lights, and stay on it to the ground';
+const HELD_DOT_NEXT = 'be on the amber dot the moment it lights, and stay on it to the ground';
 // 0191: on the Lineup one thumb flies one turn unless it calls two (src/onethumb.js LINEUP_TWICE: slid up on the run-up),
 // and no 360 reaches its Gold (src/medals.js: 92.5, a 360 tops out at 91.7). So a one-turn flight's next step is the call,
 // in the pad's words ("↑ for 720"), before the aim or Pro: the one thing that earns Gold on one thumb. A 720 keeps the
@@ -205,13 +211,13 @@ function thumbClean(ctx, flight, card = null) {
   const raw = flight?.touch?.padMiss;
   const miss = Math.round(raw * 10) / 10;
   const call = oneTurnLineup(ctx, flight);
-  if (!(miss <= THUMB_MARK_RING)) return call ? `Clean. Next: ${LINEUP_CALL}, then slide onto the amber dot` : 'Clean. Next: hold in the air and slide onto the amber dot to land on the mark';
+  if (!(miss <= THUMB_MARK_RING)) return call ? `Clean. Next: ${LINEUP_CALL}, then slide onto the amber dot` : ctx.heldDot ? `Clean. Next: ${HELD_DOT_NEXT}` : 'Clean. Next: hold in the air and slide onto the amber dot to land on the mark';
   const d = miss.toFixed(1);
   if (call) return `Clean, ${d} m from the mark. Next: ${LINEUP_CALL}, then aim for the mark`;
   // 0371: a card marked down for missing the 2 m bullseye names the ring, as the coach's clean fix does (coach.js
   // ringMiss), with the card's own distance; Pro is the step only once the mark pays full marks.
   const ring = ringMiss(card);
-  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: inside the ${SHOW_MARK_RING} m ring pays full marks. Next: slide onto the amber dot`;
+  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: inside the ${SHOW_MARK_RING} m ring pays full marks. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
   return `Clean, ${d} m from the mark. Next: try Pro and fly the landing yourself`;
 }
 

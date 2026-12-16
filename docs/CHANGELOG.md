@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-16 · #0478 · (#709) On a phone with one thumb, the amber dot now means what it shows: hold your thumb on it in the air and the car touches down inside the 2 m bullseye, and a thumb that reads the dot beats one slammed to the edge of the pad. A run whose thumb held the dot is no longer told to slide onto it. The Show's gas Daily now asks for more than 28 % gas left (the better aim saves gas).
 2026-12-15 · #0477 · (#700) Your first Daily is now a gentle one: until you've met a Daily on this device, today's Daily asks you to land the day's course, and landing it starts your streak at 1. From the next day you get the day's real goal.
 2026-12-15 · #0476 · (#696) On a phone over a slow connection, tapping Jump while the game is still loading now counts: the button says Starting… at once and the run begins as soon as the game is ready, instead of the tap being silently lost while the title looked ready. Tapping twice still starts one run.
 2026-12-14 · #0475 · (#691) On a phone, the title's Jump no longer jumps while the game finishes loading: the Daily card's place is kept from the first frame and a first visit's one-button title is drawn from the start, so a thumb that reaches for Jump in the first seconds finds it where it saw it, not 138 px away.

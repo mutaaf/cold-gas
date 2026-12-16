@@ -40,6 +40,7 @@ describe('the Daily is in reach (0135)', () => {
 
   it('the one-thumb mark, skim, 90+ and gas days still leave some short: a better flight is still worth more (0200)', () => {
     // 0200: gas-show is back. 0190 took the Show to 145/150 over "more than 25 %"; "more than 26 %" is 95/150 (n 150).
+    // 0478: the slide onto the mark took "more than 26 %" to 128/150; "more than 28 %" is 55/150.
     for (const id of ['mark-show', 'skim-show', 'ninety-show', 'gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThan(1);
   });
 

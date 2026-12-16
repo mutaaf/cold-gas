@@ -1,12 +1,12 @@
 ---
 id: 0478
 title: On one thumb, holding the sight's dot lands the car inside the 2 m bullseye, and reading it beats slamming the thumb
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-15
-pr:
+pr: 709
 by: critic
 ---
 

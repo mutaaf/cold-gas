@@ -2,12 +2,14 @@
 // numbers), press real keys (or tap the touch controls), with a person's reaction time. Nothing
 // here reads the sim. Run it against production and against a local build to compare.
 //
-//   node scripts/play-human.mjs <url> [keyboard|touch|thumb] [runs=3] [outdir] [viewport=390x844] [--skill=careless|careful|sloppy]
+//   node scripts/play-human.mjs <url> [keyboard|touch|thumb] [runs=3] [outdir] [viewport=390x844] [--skill=careless|careful|sloppy|slam|ideal]
 //
 // --skill (thumb, 0121): what the thumb does with the pad's sight in the air (src/thumb-aim.js).
 //   careless  never slides (the default; the only one-thumb player before 0121)
 //   careful   slides onto the amber dot, a reaction late, re-reading it every 0.3 s
 //   sloppy    slides 2.5× too far, the first second the wrong way up, with a shaky thumb
+//   slam      pushes the thumb 6× past the dot, a reaction late, and never reads it closely (0478)
+//   ideal     on the dot every 40 ms, no reaction delay: what the sight promises (0478)
 //
 // touch: the classic stick and pedals (the scheme is set to classic first). thumb: the one-thumb
 // Assist pad, read from its own words (Hold · Climb, Tap · Let go, Hold · Land, Hold/Slide · Aim once LAND flies), one finger.
@@ -108,11 +110,12 @@ for (let r = 0; r < RUNS; r++) {
       slidMax = Math.max(slidMax, st.slid); if (st.aim) aimReads++;
       if (/let go/i.test(st.act) && !tapped) { await set(false); await sleep(REACT); await set(true); tapped = true; }
       else if (/^hold/i.test(st.verb)) { if (!down) await sleep(REACT); await set(true); }
-      if (down && st.aim && skill !== 'careless' && Date.now() - lastAim > 300) {
+      if (down && st.aim && skill !== 'careless' && Date.now() - lastAim > (skill === 'ideal' ? 0 : 300)) {
         if (!aimT0) aimT0 = Date.now();
         lastAim = Date.now();
-        await sleep(REACT);
-        if (skill === 'careful') await slideTo(st.aim.x, st.aim.y);
+        if (skill !== 'ideal') await sleep(REACT);
+        if (skill === 'slam') await slideTo(6 * st.aim.x, 6 * st.aim.y);
+        else if (skill === 'careful' || skill === 'ideal') await slideTo(st.aim.x, st.aim.y);
         else { const flip = Date.now() - aimT0 < 1000 ? -1 : 1; await slideTo(2.5 * st.aim.x + shake(), flip * 2.5 * st.aim.y + shake()); }
       }
       await sleep(40);

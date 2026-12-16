@@ -148,9 +148,9 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4 }), 'lineup').ok).toBe(true);
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4.1 }), 'lineup')).toEqual({ ok: false, miss: '4.1 m off the mark', fix: true });
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 1, contact: true }), 'lineup').miss).toBe('no clean landing yet');
-    // 0200: the gas bar at its edge, more than 26 % (it was 25 %: 145 of 150 careful thumbs met it).
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 27 }), 'show').ok).toBe(true);
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 26 }), 'show')).toEqual({ ok: false, miss: '26 % gas left, need 27 %', fix: true });
+    // 0200: the gas bar at its edge (it was 25 %: 145 of 150 careful thumbs met it); 0478: more than 28 % (26 % was 128/150).
+    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 29 }), 'show').ok).toBe(true);
+    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 28 }), 'show')).toEqual({ ok: false, miss: '28 % gas left, need 29 %', fix: true });
     // 0200: the Wall's stick at its edge, 94+ (84+ was met by 150 of 150), on a clean landing.
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 94 }, 'wall').ok).toBe(true);
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall')).toEqual({ ok: false, miss: '93.9, need 94', fix: true });   // 3.5 m off: the aim
@@ -170,11 +170,11 @@ describe('what a miss can change (0139)', () => {
   const classic = { device: 'touch', scheme: 'classic', tier: 'assist', course: 'show' };
   const short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
   it('on one thumb, a gas miss names the pad and the hold, and what costs it', () => {
-    expect(missLine(gas, short, thumb)).toBe('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    expect(missLine(gas, short, thumb)).toBe('Daily: 24 % gas left, need 29 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
   });
   it('on keys or classic touch it names their own controls, never the pad', () => {
     const k = missLine(gas, short, keys), c = missLine(gas, short, classic), pro = missLine(gas, short, { ...keys, tier: 'pro' });
-    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 24 % gas left, need 27 % · shorter BOOST/); }
+    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 24 % gas left, need 29 % · shorter BOOST/); }
     expect(k).toContain('BOOST (F)'); expect(k).toContain('LAND (Shift)');
     expect(c).toContain('one late LAND'); expect(c).not.toContain('(');
     expect(pro).toContain('LIFT (Space)');
@@ -183,7 +183,7 @@ describe('what a miss can change (0139)', () => {
     expect(missLine(gas, gas.check({}, {}), thumb)).toBe('Daily: clear the row and land clean first — try again');
     const stick = byId('stick-wall');
     expect(missLine(stick, stick.check({ total: 80 }, { jumped: true }), thumb)).toMatch(/need 94 — try again$/);
-    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 24 % gas left, need 27 % · shorter BOOST/);   // no ctx: no throw
+    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 24 % gas left, need 29 % · shorter BOOST/);   // no ctx: no throw
   });
   it('the title card hints only on one thumb, only on the days that name a choice (gas, skim; the Lineup’s call, 0198)', () => {
     expect(titleHint(gas, thumb)).toBe('Hold the pad from the tap');
@@ -346,7 +346,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(ninety, r87, thumb)).toMatch(/ · hold the pad in the air and slide onto the amber dot/);   // no NEXT RUN: as before
     // A fix that isn't the aim keeps its hint byte for byte, whatever NEXT RUN says.
     const gas = byId('gas-show'), short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
-    expect(missLine(gas, short, thumb, true)).toBe('Daily: 24 % gas left, need 27 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    expect(missLine(gas, short, thumb, true)).toBe('Daily: 24 % gas left, need 29 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
     const sk = evaluate(skim, held, 'show', thumb);
     expect(sk.ok).toBe(false);
     expect(missLine(skim, sk, thumb, true)).toBe(missLine(skim, sk, thumb));

@@ -95,8 +95,8 @@ public enum Daily {
     public static let OBJECTIVES: [Objective] = [
         Objective(id: "mark-show", course: "show", tier: nil, goalText: { "Land within \($0.one(.len, 3.5, 1)) of the mark" },
                   checkFn: { _, f, u in !landed(f) ? .missed("no clean landing yet") : f.n("padMiss") <= 3.5 ? .done : .missed("\(u.one(.len, f.n("padMiss"), 1)) off the mark", fix: true) }, hint: aimHint, titleHintFn: nil),
-        Objective(id: "gas-show", course: "show", tier: nil, goalText: { _ in "Clear the row with more than 26 % gas left" },   // 0200
-                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("airPct") > 26 ? .done : .missed("\(f.s("airPct")) % gas left, need 27 %", fix: true) },
+        Objective(id: "gas-show", course: "show", tier: nil, goalText: { _ in "Clear the row with more than 28 % gas left" },   // 0200, 0478: 26 → 28
+                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("airPct") > 28 ? .done : .missed("\(f.s("airPct")) % gas left, need 29 %", fix: true) },
                   hint: { p in p.thumbOn ? "hold the pad from the tap to the ground; letting go and then sliding costs gas"
                       : "shorter \(p.word("boost")) bursts and one late \(p.tier == "assist" ? p.word("land") : p.word("lift"))" },
                   titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Hold the pad from the tap to the ground" : "Hold the pad from the tap" }),

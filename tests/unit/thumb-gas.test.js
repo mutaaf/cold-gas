@@ -4,7 +4,8 @@
 // is what lands with the most gas. So the bar sits between those two flights, set on the phone population
 // (scripts/human-phone.mjs --daily): a thumb held from the tap meets it, and the reference flight still does.
 // 0135 lowered it to > 25 % (scripts/daily-reach.mjs: > 30 % reached 23 % of careful thumbs, under the 30 % floor), and a
-// thumb back on the pad in the fall can meet it too (this one, at 12 m, lands with 26 %), with less gas than the held one.
+// thumb back on the pad in the fall could meet it too (this one, at 12 m, lands with 27 %), with less gas than the held one.
+// 0478 raised it to > 28 %: the held thumb meets it, the late one doesn't.
 import { describe, it, expect } from 'vitest';
 import { createRun, stepRun, simulate } from '../../src/sim/run.js';
 import { newInput } from '../../src/sim/vehicle.js';
@@ -48,23 +49,23 @@ describe('the gas Daily on one thumb (0134)', () => {
     expect(scoreRun(again.t).facts.airPct).toBe(s.facts.airPct);
   });
 
-  // 0200 raised the bar to > 26 % (since 0190, 145 of 150 careful thumbs met > 25 %). A thumb back on the pad in the fall
-  // and never slid still lands with 27 % (picked up at 16, 12, 8, 6, 4 or 3 m alike) and meets it; the careful thumbs who
-  // miss it let go and then slid onto the dot (26 %), which is what the hint names.
-  it('a thumb picked up only after the fall has begun (here at 12 m) lands with less, and still meets it; with 26 % it is told to hold', () => {
+  // 0200 raised the bar to > 26 % (since 0190, 145 of 150 careful thumbs met > 25 %), and a thumb back on the pad in the
+  // fall and never slid (27 %, picked up at 16, 12, 8, 6, 4 or 3 m alike) met it. 0478: > 28 % (the slide onto the mark took
+  // > 26 % to 128 of 150 careful thumbs): that thumb now misses it and is told the hold from the tap, the day's choice.
+  it('a thumb picked up only after the fall has begun (here at 12 m) lands with less, misses it, and is told to hold', () => {
     const tap = scoreRun(flyThumb('tap').t), late = scoreRun(flyThumb(12).t);
     expect(late.facts.crashed).toBe(false);
     expect(late.facts.airPct).toBeLessThan(tap.facts.airPct);
-    expect(late.facts.airPct).toBeGreaterThan(26);
-    expect(evaluate(gasShow, late, 'show')).toEqual({ ok: true, miss: '' });
-    // One that lands with 26 % is told the number it needs, and the choice that meets it.
-    const r = evaluate(gasShow, { ...late, facts: { ...late.facts, airPct: 26 } }, 'show');
-    expect(r).toEqual({ ok: false, miss: '26 % gas left, need 27 %', fix: true });
+    expect(late.facts.airPct).toBeLessThanOrEqual(28);
+    expect(evaluate(gasShow, late, 'show')).toEqual({ ok: false, miss: `${late.facts.airPct} % gas left, need 29 %`, fix: true });
+    // One that lands with 28 % is told the number it needs, and the choice that meets it.
+    const r = evaluate(gasShow, { ...late, facts: { ...late.facts, airPct: 28 } }, 'show');
+    expect(r).toEqual({ ok: false, miss: '28 % gas left, need 29 %', fix: true });
     expect(gasShow.hint({ device: 'touch', scheme: 'thumb', tier: 'assist' })).toMatch(/^hold the pad from the tap to the ground; letting go and then sliding costs gas/);
   });
 
   it('the goal names the new bar, and the reference flight (48 %) still meets it', () => {
-    expect(gasShow.goal()).toBe('Clear the row with more than 26 % gas left');
+    expect(gasShow.goal()).toBe('Clear the row with more than 28 % gas left');
     const run = createRun('show'), ap = createAutopilot('show');
     while (run.phase !== 'done') stepRun(run, ap(run));
     expect(evaluate(gasShow, scoreRun(run.t), 'show').ok).toBe(true);
