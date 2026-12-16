@@ -38,7 +38,7 @@ function targetSeries(again = -1) {
       up(run.car, uw);
       if (uw.y > th.aimUy) {
         predict(run.car, Math.max(0, run.car.pos.y - SPEC.comHeight), pr);
-        markOffset(run.car, pr, 'show', off, th.ref, th.refA, th.canA);
+        markOffset(run.car, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
         if (th.canA && !wasA && openAt < 0) openAt = ys.length;
         ys.push(off.y);
       } else if (ys.length) ys.push(NaN);   // the sight goes out: the pad hides it

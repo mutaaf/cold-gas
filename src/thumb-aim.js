@@ -95,7 +95,7 @@ export function mountThumbAim(pad, thumb) {
       const now = performance.now(), dt = (now - last.at) / 1000;
       last.at = now;
       if (!on) { glide.on = false; return; }
-      markOffset(c, pr, run.course, off, thumb.ref, thumb.refA, thumb.canA);
+      markOffset(c, pr, run.course, off, thumb.ref, thumb.refA, thumb.canA, thumb.refF);
       const mx = Math.round(off.x), ty = Math.round(off.y), my = Math.round(glideStep(glide, off.y, dt));   // 0174
       if (mx !== last.mx || my !== last.my) {
         mark.style.transform = `translate(${mx}px, ${my}px)`;

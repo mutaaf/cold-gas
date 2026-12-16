@@ -49,7 +49,7 @@ function careful() {
   return (run, th) => {
     if (run.tick >= next) {
       predict(run.car, Math.max(0, run.car.pos.y - SPEC.comHeight), pr);
-      markOffset(run.car, pr, 'show', off, th.ref, th.refA, th.canA);
+      markOffset(run.car, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
       want = { x: off.x, y: -off.y };
       next = run.tick + 72;
     }
@@ -233,7 +233,7 @@ describe('one thumb, a held sideways slide moves the touchdown the way it points
   // The sight as the pad draws it (src/thumb-aim.js: markOffset from the thumb's own `ref`).
   const sightNow = (run, th, course, pr, off) => {
     predict(run.car, Math.max(0, run.car.pos.y - SPEC.comHeight), pr);
-    return markOffset(run.car, pr, course, off, th.ref, th.refA, th.canA);
+    return markOffset(run.car, pr, course, off, th.ref, th.refA, th.canA, th.refF);
   };
   it('a slide held where the sight puts the dot at its first frame lands ≤ 3.5 m from the mark (the mark Daily)', () => {
     for (const course of ['show', 'wall']) {
@@ -335,14 +335,16 @@ describe('on the Wall, a tapped thumb\'s slide acts as early as a held one\'s, a
     expect(coach(run.inputLog, 'wall', card).items.map((i) => i.id)).toContain('mark');
   }, 180000);
 
-  it('the held Wall thumb and the tapped Show thumb fly the logs pinned here (0177; re-pinned for 0190)', () => {
+  it('the held Wall thumb and the tapped Show thumb fly the logs pinned here (0177; re-pinned for 0190 and 0478)', () => {
     // A slide held from the tap on the Wall, and a tapped thumb on the Show: the logs 0164 shipped (#282) still come out.
     const wall = fly(-24, -1), show = flyThumb({ again: 1.5, slide: (r, th) => th.move(-24, 0) });
     // 0190 re-pinned: the Wall's computer now aims along the run (its pitch from the brake) and LAND's hold flies on to
     // 1.5 m, so these logs changed on purpose (1.9 s, +0.6 m and −6.2 m before). They pin today's flights.
     expect(firstRoll(wall)).toBeCloseTo(1.8, 1);
     expect(wall.t.lateral).toBeCloseTo(2.1, 1);
-    expect(show.t.lateral).toBeCloseTo(-6.6, 1);
+    // 0478 bounce 2 re-pinned the Show's: its −24 px slide flies in the frame `ref` was read in and plans a longer τ low, so it
+    // sets down 0.1 m less far the way slid (−6.6 before). The Wall's are untouched (the change is the Show's only).
+    expect(show.t.lateral).toBeCloseTo(-6.5, 1);
   }, 60000);
 });
 
@@ -430,7 +432,7 @@ describe('on the Show, sliding up or down moves the touchdown along the run, as 
       const run = flyThumb({ again, slide: (r, th) => {
         if (th.ref === th.ref && r.tick >= next) {
           predict(r.car, Math.max(0, r.car.pos.y - SPEC.comHeight), pr);
-          markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA);
+          markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
           pend = { x: off.x, y: -off.y }; at = r.tick + late; next = r.tick + 72;
         }
         if (pend && r.tick >= at) { want = pend; pend = null; }
@@ -455,7 +457,7 @@ describe('on the Show, sliding up or down moves the touchdown along the run, as 
         if (th.canA && openH !== openH) openH = h;
         if (r.tick >= next) {
           predict(r.car, Math.max(0, h), pr);
-          markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA);
+          markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
           pend = { x: off.x, y: -off.y }; at = r.tick + late; next = r.tick + 72;
         }
         if (pend && r.tick >= at) { want = pend; pend = null; }
@@ -487,7 +489,7 @@ describe('on the Show, sliding up or down moves the touchdown along the run, as 
       let seenOff = false, seenOn = false, wasOn = false, opened = Infinity;
       const run = flyThumb({ again, slide: (r, th) => {
         predict(r.car, Math.max(0, r.car.pos.y - SPEC.comHeight), pr);
-        markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA);
+        markOffset(r.car, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
         if (!th.canA) { seenOff = true; expect(off.y).toBe(0); expect(wasOn, `again ${again}: closed again at ${r.tick}`).toBe(false); } else {
           seenOn = true; wasOn = true; opened = Math.min(opened, r.tick - 1);   // the hook runs before this tick's sample
         }
@@ -511,8 +513,10 @@ function fakeStorage({ throws = false } = {}) {
 // 0156: the critic's sheet (2026-11-05 §3): a thumb that slides onto the dot and holds lands ≤ 3.5 m, a Perfect 10
 // on run 1, and the sheet told it to slide onto the dot. NEXT RUN and the coach's first item now name one next step.
 describe('one thumb, a landing near the mark: the sheet names the next step (0156, 0371)', () => {
-  it('the held +24 px slide (Perfect 10, 2.2 m out): NEXT RUN and What happened agree on the 2 m ring', () => {
-    const run = flyThumb({ slide: (r, th) => th.move(24, 0) });
+  // 0478 bounce 2: +24 px now sets down 2.4 m out (the Show's slide flies in `ref`'s frame), past where the coach calls it a
+  // clean landing; +26 px is the 2.2 m case this pins.
+  it('the held +26 px slide (Perfect 10, 2.2 m out): NEXT RUN and What happened agree on the 2 m ring', () => {
+    const run = flyThumb({ slide: (r, th) => th.move(26, 0) });
     const card = scoreRun(run.t);
     expect(card.facts.crashed).toBe(false);
     expect(card.facts.padMiss).toBeLessThanOrEqual(3.5);

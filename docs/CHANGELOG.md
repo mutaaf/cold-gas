@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-16 · #0478 · (#717) On a phone with one thumb, the amber dot no longer drifts sideways as the car turns in the air, so a thumb that follows it a moment late now lands on the mark, not a metre or two to the side of it.
 2026-12-16 · #0478 · (#713) On a phone with one thumb, a thumb that follows the amber dot a moment late now lands about a metre from the mark, and it clearly beats a thumb slammed to the edge of the pad, which now carries the car past the mark.
 2026-12-16 · #0479 · (#710) On the Show, a car that comes to rest off to the right of the mark is no longer filmed past the corner of the splash tank: the landing camera picks a spot where the car sits on lit floor, with the tank's dark wall out of the frame.
 2026-12-16 · #0478 · (#709) On a phone with one thumb, the amber dot now means what it shows: hold your thumb on it in the air and the car touches down inside the 2 m bullseye, and a thumb that reads the dot beats one slammed to the edge of the pad. A run whose thumb held the dot is no longer told to slide onto it. The Show's gas Daily now asks for more than 28 % gas left (the better aim saves gas).

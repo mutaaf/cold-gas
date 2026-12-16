@@ -144,7 +144,7 @@ function guidedThumb(course, react, { landPress = false, obey = false } = {}) {
       if (pend && run.tick >= at) { want = pend; pend = null; }
       if (run.tick >= next) {
         predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr);
-        markOffset(c, pr, course, off, th.ref, th.refA, th.canA);
+        markOffset(c, pr, course, off, th.ref, th.refA, th.canA, th.refF);
         pend = { x: off.x, y: -off.y }; at = run.tick + Math.min(lag, 60); next = run.tick + 72;
       }
       th.move(want.x, want.y);
