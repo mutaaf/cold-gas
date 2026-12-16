@@ -8,7 +8,9 @@ import { createRun, stepRun, armAftermath, aftermathStep } from '../../src/sim/r
 import { createAutopilot } from '../../src/sim/autopilot.js';
 import { COURSES } from '../../src/sim/courses.js';
 import { createDirector } from '../../src/render/director.js';
-import { tankBoxes, inTank, sightBlocked, wheelsInSight, ringInSight, standClear, RING_MIN } from '../../src/render/tank-sight.js';
+import { newInput } from '../../src/sim/vehicle.js';
+import { createOneThumb, thumbStage } from '../../src/onethumb.js';
+import { tankBoxes, inTank, sightBlocked, wheelsInSight, ringInSight, standClear, tankShareFrom, RING_MIN } from '../../src/render/tank-sight.js';
 
 // The reference flight as the director sees it: position, velocity and phase every 4 ticks, then the aftermath to rest.
 function flight(course) {
@@ -59,7 +61,7 @@ const SHIFTS = [0, -4, 4];
 const pos = new THREE.Vector3(), vel = new THREE.Vector3();
 
 // Every frame from the touchdown on: the camera, and how much of the wheels and the ring it sees.
-function landedFrames(course, frames, [w, h], dx) {
+function landedFrames(course, frames, [w, h], dx, dz = 0) {
   globalThis.innerWidth = w; globalThis.innerHeight = h;   // the director reads the window's size (frameOffset)
   const cam = new THREE.PerspectiveCamera(52, w / h, 0.1, 2000);
   const dir = createDirector(cam);
@@ -67,7 +69,7 @@ function landedFrames(course, frames, [w, h], dx) {
   const seen = [];
   let down = false;
   for (const f of frames) {
-    pos.set(f.x + dx, f.y, f.z); vel.set(f.vx, f.vy, f.vz);
+    pos.set(f.x + dx, f.y, f.z + dz); vel.set(f.vx, f.vy, f.vz);
     dir.update(1 / 60, 0, { carPos: pos, carVel: vel, phase: f.phase, mode: 'live', course });
     if (f.phase === 'landed' || f.phase === 'done') down = true;
     if (!down) continue;
@@ -225,4 +227,103 @@ describe('0357 show: the brake down onto the mark is never shot across the tank'
       expect(bad.slice(0, 6)).toEqual([]);
     });
   }
+});
+
+// 0479: off the reference line the landed rig swung round to the tank's near corner and shot the car past its unlit
+// coping (a one-thumb newcomer at rest ≈ +5 m of the mark, z −34: 74.7 % of an upright phone's lower right third black).
+// From the touchdown to the results, with the car at rest from 6 m left to 6 m right of the mark and 30–34 m down the
+// approach, the tank's projected box is at most 0.10 of the screen in every frame, at a true 60 fps, on an upright phone, a
+// short one and a desktop. The share is measured by rays, not by projecting sampled points (tankShare above reads 0 for a
+// coping a metre from the lens, its samples all off screen): a ray through the middle of each cell of a 96×96 grid over the
+// screen, the box round the cells whose ray meets a tank's box before anything else could stop it.
+const GRID = 96;
+function rayShare(course, cam) {
+  const tanks = rawTanks(course), o = cam.position, d = new THREE.Vector3();
+  let lo = Infinity, hi = -Infinity, bo = Infinity, to = -Infinity;
+  for (let gy = 0; gy < GRID; gy++) for (let gx = 0; gx < GRID; gx++) {
+    const nx = -1 + (2 * gx + 1) / GRID, ny = -1 + (2 * gy + 1) / GRID;
+    d.set(nx, ny, 0.5).unproject(cam).sub(o).normalize();
+    for (const t of tanks) {
+      let t0 = 0, t1 = Infinity, hit = true;
+      for (const [p, v, a, b] of [[o.x, d.x, t.x0, t.x1], [o.y, d.y, 0, t.top], [o.z, d.z, t.z0, t.z1]]) {
+        if (Math.abs(v) < 1e-12) { if (p < a || p > b) { hit = false; break; } continue; }
+        let u = (a - p) / v, w = (b - p) / v; if (u > w) [u, w] = [w, u];
+        t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) { hit = false; break; }
+      }
+      if (hit) { lo = Math.min(lo, nx); hi = Math.max(hi, nx); bo = Math.min(bo, ny); to = Math.max(to, ny); break; }
+    }
+  }
+  const c = 1 / GRID;   // half a cell: the box round the cells, not their middles
+  return hi >= lo ? ((Math.min(1, hi + c) - Math.max(-1, lo - c)) * (Math.min(1, to + c) - Math.max(-1, bo - c))) / 4 : 0;
+}
+// The critic's flight (td.mjs): one thumb, Assist, held up the curl, tapped a reaction (260 ms) after the pad says "on the
+// ledge", held to the ground, never slid. It comes to rest ≈ 5 m right of the mark, 4 m past it (production: x +4.8,
+// z −34.1, 85.7). Recorded as flight() records the autopilot's, every 4 ticks, then the aftermath to rest.
+function thumbFlight() {
+  const run = createRun('show'), th = createOneThumb(), out = [];
+  const rec = () => { const c = run.car; out.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, vx: c.vel.x, vy: c.vel.y, vz: c.vel.z, phase: run.phase }); };
+  let released = false, ledgeT = -1;
+  th.down();
+  while (run.phase !== 'done') {
+    const inp = newInput();
+    if (ledgeT < 0 && thumbStage(run, released) === 'ledge') { ledgeT = run.tick; th.up(); }
+    if (ledgeT >= 0 && run.tick === ledgeT + 62) th.down();
+    th.sample(run, released, inp);
+    if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && run.car.pos.z > -16)) ? 1 : 0;
+    stepRun(run, inp);
+    if (run.tick % 4 === 0) rec();
+  }
+  armAftermath(run);
+  while (!aftermathStep(run)) if (run.tick % 4 === 0) rec();
+  for (let i = 0; i < 120; i++) rec();
+  return out;
+}
+// Both flights, each shifted so the car comes to rest from 6 m left to 6 m right of the mark and 30–34 m down the approach
+// (the thumb's descent comes in steeper and from further left than the autopilot's, so its rig hands over from elsewhere).
+describe('0479 show: the landed rig never shoots the car past the tank\'s corner', () => {
+  const flights = {};
+  beforeAll(() => { flights.autopilot = flight('show'); flights.thumb = thumbFlight(); });
+  it('the thumb flight is a clean landing (post-0478 it rests left of the mark; the critic\'s +4.8 m is a shift of it)', () => {
+    const r = flights.thumb[flights.thumb.length - 1];
+    expect(Math.hypot(r.x - COURSES.show.pad.x, r.z - COURSES.show.pad.z)).toBeLessThan(9);
+    expect(r.y).toBeLessThan(0.6);
+  });
+  const RESTS = [[-6, -30], [-6, -34], [-4, -32], [0, -30], [0, -32], [0, -34], [4, -30], [4, -32], [4, -34], [4.8, -34.1], [5, -30], [5, -32], [5, -34], [6, -30], [6, -32], [6, -34]];
+  for (const which of ['autopilot', 'thumb']) for (const view of VIEWS) {
+    it(`${which}, ${view.join('×')}: at every rest, the tank ≤ 0.10 of the screen in every frame from the touchdown to the results`, () => {
+      const frames = flights[which], rest = frames[frames.length - 1], bad = [];
+      const cam = new THREE.PerspectiveCamera(52, view[0] / view[1], 0.1, 2000);
+      for (const [x, z] of RESTS) {
+        const seen = landedFrames('show', frames, view, COURSES.show.pad.x + x - rest.x, z - rest.z);
+        expect(seen.length).toBeGreaterThan(60);
+        // and no sweep round the car: a move over 1 m in a frame is a cut, never two within 0.3 s (0063)
+        let lastCut = -Infinity;
+        for (let i = 1; i < seen.length; i++) {
+          if (seen[i].cam.distanceTo(seen[i - 1].cam) <= 1) continue;
+          if (i - lastCut < 0.3 * 60) { bad.push(`rest ${x}, ${z}: two cuts ${((i - lastCut) / 60).toFixed(2)} s apart at frame ${i}`); break; }
+          lastCut = i;
+        }
+        for (const [i, s] of seen.entries()) {
+          cam.fov = s.fov; cam.aspect = s.aspect; cam.position.copy(s.cam); cam.quaternion.copy(s.q);
+          cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+          const share = rayShare('show', cam);
+          if (share > 0.1) { bad.push(`rest ${x}, ${z} frame ${i} (car ${s.car.x.toFixed(1)}, ${s.car.y.toFixed(2)}, ${s.car.z.toFixed(1)}; cam ${s.cam.x.toFixed(1)}, ${s.cam.y.toFixed(2)}, ${s.cam.z.toFixed(1)}): ${share.toFixed(3)}`); break; }
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
+describe('0479 tankShareFrom: the share a stand gives the tank, clipped to the view', () => {
+  const bx = tankBoxes(COURSES.show);
+  it('agrees with the ray grid within a cell wherever the tank is in view', () => {
+    const cam = new THREE.PerspectiveCamera(40, 1.6, 0.1, 2000);
+    // incl. the rig production stood at the touchdown (td/late600: 10.1, −21.2) and at rest (8.9, −22.9), at the critic's car
+    for (const [ex, ez, tx, tz] of [[0, -10, 14, -32], [22, -20, 14, -32], [10.1, -21.2, 4.8, -34.1], [8.9, -22.9, 4.8, -34.1], [-8, -30, 20, -30], [12, -45, 0, -30]]) {
+      cam.position.set(ex, 1.25, ez); cam.lookAt(tx, 0.6, tz); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      expect(Math.abs(tankShareFrom(bx, ex, 1.25, ez, tx, 0.6, tz, 40, 1.6) - rayShare('show', cam))).toBeLessThan(0.04);
+    }
+  });
 });

@@ -1,12 +1,12 @@
 ---
 id: 0479
 title: On a phone, a car at rest 5 m right of the mark is never shot past the splash tank's corner
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-15
-pr:
+pr: 710
 by: critic
 ---
 

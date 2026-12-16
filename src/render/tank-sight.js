@@ -107,3 +107,66 @@ export function standClear(boxes, x, y, z, car, pad, near = 12) {
   if (pad && Math.hypot(car.x - pad.x, car.z - pad.z) < near && ringInSight(boxes, x, y, z, pad) < RING_MIN) return false;
   return true;
 }
+
+// 0479: how much of the frame a set's tanks take from a stand, as the director's ground shots frame the car. 0355's bar
+// (outside the tank, the wheels and the ring in sight) let the landed rig stand at the Show's tank's near corner, 0.7–2.4 m
+// from it and 0.1 m over the coping, and shoot a car at rest ≈ 5 m right of the mark past it: an unlit slab across the lower
+// right third of an upright phone. The share is the box, on screen, round the part of every tank's box inside the view:
+// each face clipped to the frustum (near plane and four sides) in the camera's frame, its corners projected. Exact for the
+// box (no sampling: a coping 1 m from the lens whose corners are all off screen still fills it), occlusion ignored.
+// Allocation-free: one scratch polygon pair, reused.
+export const SHARE_MAX = 0.10;   // of the screen: 0357's bar for the descent, held by the landed rig too (0479)
+const NEAR = 0.1;
+const PA = new Float64Array(3 * 12), PB = new Float64Array(3 * 12);
+// The box's six faces as corner indices (bit 0: x1, bit 1: y1, bit 2: z1).
+const FACES = [0, 2, 6, 4, 1, 3, 7, 5, 0, 1, 5, 4, 2, 3, 7, 6, 0, 1, 3, 2, 4, 5, 7, 6];
+// Clip the polygon in `src` (n points) to a·x + b·y + c·z ≥ 0 (camera frame) into `dst`; returns its new count.
+function clip(src, n, dst, a, b, c, d) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const px = src[i * 3], py = src[i * 3 + 1], pz = src[i * 3 + 2], qx = src[j * 3], qy = src[j * 3 + 1], qz = src[j * 3 + 2];
+    const dp = a * px + b * py + c * pz + d, dq = a * qx + b * qy + c * qz + d;
+    if (dp >= 0) { dst[m * 3] = px; dst[m * 3 + 1] = py; dst[m * 3 + 2] = pz; m++; }
+    if ((dp >= 0) !== (dq >= 0)) {
+      const t = dp / (dp - dq);
+      dst[m * 3] = px + (qx - px) * t; dst[m * 3 + 1] = py + (qy - py) * t; dst[m * 3 + 2] = pz + (qz - pz) * t; m++;
+    }
+  }
+  return m;
+}
+/**
+ * The share of the screen (0–1) the tanks' boxes take, for a camera at (ex, ey, ez) looking at (tx, ty, tz) (up +y) with a
+ * vertical field of view `fov` degrees and `aspect` (width / height). `boxes` as tankBoxes (STRIDE floats a box).
+ */
+export function tankShareFrom(boxes, ex, ey, ez, tx, ty, tz, fov, aspect) {
+  if (!boxes.length) return 0;
+  // The camera's basis: f forward, r right (f × up), u up (r × f).
+  let fx = tx - ex, fy = ty - ey, fz = tz - ez;
+  const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  let rx = -fz, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const ty2 = Math.tan(fov * Math.PI / 360), tx2 = ty2 * aspect;
+  let lo = Infinity, hi = -Infinity, bo = Infinity, to = -Infinity;
+  for (let i = 0; i < boxes.length; i += STRIDE) {
+    for (let f = 0; f < 24; f += 4) {
+      for (let k = 0; k < 4; k++) {
+        const c = FACES[f + k];
+        const x = (c & 1 ? boxes[i + 3] : boxes[i]) - ex, y = (c & 2 ? boxes[i + 4] : boxes[i + 1]) - ey, z = (c & 4 ? boxes[i + 5] : boxes[i + 2]) - ez;
+        PA[k * 3] = x * rx + z * rz; PA[k * 3 + 1] = x * ux + y * uy + z * uz; PA[k * 3 + 2] = x * fx + y * fy + z * fz;
+      }
+      let n = clip(PA, 4, PB, 0, 0, 1, -NEAR);
+      if (n) n = clip(PB, n, PA, -1, 0, tx2, 0);
+      if (n) n = clip(PA, n, PB, 1, 0, tx2, 0);
+      if (n) n = clip(PB, n, PA, 0, -1, ty2, 0);
+      if (n) n = clip(PA, n, PB, 0, 1, ty2, 0);
+      for (let k = 0; k < n; k++) {
+        const d = PB[k * 3 + 2], sx = PB[k * 3] / (d * tx2), sy = PB[k * 3 + 1] / (d * ty2);
+        if (sx < lo) lo = sx; if (sx > hi) hi = sx; if (sy < bo) bo = sy; if (sy > to) to = sy;
+      }
+    }
+  }
+  if (!(hi > lo && to > bo)) return 0;
+  return ((Math.min(hi, 1) - Math.max(lo, -1)) * (Math.min(to, 1) - Math.max(bo, -1))) / 4;
+}
