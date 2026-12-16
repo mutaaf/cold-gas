@@ -80,7 +80,7 @@ const read = () => page.evaluate(() => ({
 }));
 
 const results = [];
-let slidMax = 0, aimReads = 0;
+let slidMax = 0, aimReads = 0, tapTicks = null;
 for (let r = 0; r < RUNS; r++) {
   if (touch) await page.locator('[data-start]').tap(); else await page.locator('[data-start]').click();
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30000 });
@@ -90,6 +90,7 @@ for (let r = 0; r < RUNS; r++) {
   if (thumbMode) {
     const pad = await centre('[data-onethumb]');
     let down = false, tapped = false, lastAim = 0, aimT0 = 0;
+    tapTicks = null;
     slidMax = 0; aimReads = 0;
     const set = async (on) => {
       if (on === down) return;
@@ -108,7 +109,12 @@ for (let r = 0; r < RUNS; r++) {
       });
       if (st.mode !== 'live') break;
       slidMax = Math.max(slidMax, st.slid); if (st.aim) aimReads++;
-      if (/let go/i.test(st.act) && !tapped) { await set(false); await sleep(REACT); await set(true); tapped = true; }
+      if (/let go/i.test(st.act) && !tapped) {
+        // 0478 bounce 1: the page's own tap, in sim ticks after the pad said "let go" (tests/unit/thumb-dot.test.js TAPS).
+        const t1 = await page.evaluate(() => window.__coldgas.S.run?.tick ?? 0);
+        await set(false); await sleep(REACT); await set(true); tapped = true;
+        tapTicks = (await page.evaluate(() => window.__coldgas.S.run?.tick ?? 0)) - t1;
+      }
       else if (/^hold/i.test(st.verb)) { if (!down) await sleep(REACT); await set(true); }
       if (down && st.aim && skill !== 'careless' && Date.now() - lastAim > (skill === 'ideal' ? 0 : 300)) {
         if (!aimT0) aimT0 = Date.now();
@@ -151,7 +157,7 @@ for (let r = 0; r < RUNS; r++) {
   for (const k of [...held]) await press(k, false);
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 60000 }).catch(() => {});
   const card = await page.evaluate(() => { const c = window.__coldgas.S.card; return c && { total: c.total, verdict: c.verdict, landed: !!c.facts.jumped, sink: c.facts.sink, padMiss: c.facts.padMiss, landZ: Math.round(window.__coldgas.S.run.t.landZ * 10) / 10, lateral: Math.round(window.__coldgas.S.run.t.lateral * 10) / 10, crossed: c.facts.crossedRow, tier: c.tier || (window.__coldgas.S.assist ? 'assist' : 'pro') }; });
-  if (card && thumbMode) { card.slid = Math.round(slidMax * 100) / 100; card.aimReads = aimReads; }
+  if (card && thumbMode) { card.slid = Math.round(slidMax * 100) / 100; card.aimReads = aimReads; card.tapTicks = tapTicks; }
   results.push(card);
   console.log(`run ${r + 1}:`, JSON.stringify(card));
   if (out) { await page.waitForTimeout(2500); await page.screenshot({ path: `${out}/human-${mode}-${r + 1}.png` }); }

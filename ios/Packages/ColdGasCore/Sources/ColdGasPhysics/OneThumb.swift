@@ -53,7 +53,9 @@ let TALL: ParkedBox = { var t = SHOW.boxes[0]; for b in SHOW.boxes where b.maxY 
 // 0165: along the run the slide is a place too, on the Show, once the brake has turned the fall (src/onethumb.js says why).
 // 0478: PITCH_ACC 5.5 → 4, PITCH_FLOOR 2.5 → 2.2 m, and shortRoom's sideways pad SHORT_PAD (it was FLANK_PAD): a thumb on
 // the dot lands inside the 2 m bullseye (src/onethumb.js says why).
-let PITCH_ACC = 4.0, SHORT_TOP = 1.0, PITCH_FLOOR = 2.2
+// 0478 bounce 1: PITCH_ACC 4 → 3, PITCH_FLOOR 2.2 → 1.6 m, the along pitch only the way slid, and the Show's sideways bank
+// tapers to SHOW_AIM_LOW of AIM_BANK (src/onethumb.js says why).
+let PITCH_ACC = 3.0, SHORT_TOP = 1.0, PITCH_FLOOR = 1.6, SHOW_AIM_LOW = 0.7
 let SHORT_PAD = 0.3
 // 0478: src/onethumb.js's `onDot` (ticks on the dot, read by the web's NEXT RUN) is not mirrored: it writes no input, and the
 // app has no NEXT RUN line. Port it with the line.
@@ -233,7 +235,7 @@ public final class OneThumb {
                         if w { wait = true } else if sx != 0 && !settling { slid = true }
                         if slid && (want != ref_ || sx == 0) && !w && !settling {
                             let vNeed = ((want - here) / lead) * bs
-                            let bMax = AIM_BANK * jsMax(AIM_LOW, jsMin(1, (h - THUMB.aimFloor) / AIM_LOW_H))
+                            let bMax = AIM_BANK * jsMax(run.course == "show" ? SHOW_AIM_LOW : AIM_LOW, jsMin(1, (h - THUMB.aimFloor) / AIM_LOW_H))
                             var bank = jsMax(-bMax, jsMin(bMax, HOLD_K * AIM_GAIN * (vb - vNeed)))
                             if quick && sx != 0 {   // 0177: never less than LAND's own hold, the way slid
                                 let hold = jsMax(-HOLD_BANK, jsMin(HOLD_BANK, HOLD_K * vb))
@@ -263,6 +265,7 @@ public final class OneThumb {
                             want = jsMax(want, jsMin(refA_, SHOW_END * tFw.z))
                             let err = want - predA, tGo = jsMax(AIM_TGO, pr.tLand)
                             pitch = jsMax(-THUMB.aimPitch, jsMin(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)))
+                            if off > 0 { pitch = jsMax(0, pitch) } else if off < 0 && predA >= jsMin(refA_, SHOW_END * tFw.z) { pitch = jsMin(0, pitch) }   // 0478: only the way slid (the row's limit still pitches up)
                             pitch *= jsMax(0, jsMin(1, (h - PITCH_FLOOR) / THUMB.aimFade))
                             if abs(pitch) < 0.02 { pitch = 0 }
                         }
