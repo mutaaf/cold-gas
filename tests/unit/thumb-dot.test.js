@@ -51,8 +51,11 @@ function fly(skill, tap) {
   return { run, card: scoreRun(run.t), onDot: th.onDot };
 }
 // A tap a reaction after the pad says "on the ledge" (the critic's production thumb, the car still rolling), later ones,
-// and a tap half a second after the car has stopped there.
-const TAPS = [REACT, 80, 100, -120];
+// and a tap half a second after the car has stopped there. 0478 bounce 1: plus 20 and 40 (where the slam used to tie or
+// win) and 150, the page's own tap (scripts/play-human.mjs logs it: 124–180 ticks after the pad said "let go" in 15 runs).
+const TAPS = [20, 40, REACT, 80, 100, 150, -120];
+// 0478 bounce 1: the reading thumb's miss stays this far inside the 2 m bullseye (the critic's margin), not on its rim.
+const CAREFUL_MAX = 1.8;
 
 describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
   const runs = {};
@@ -73,15 +76,15 @@ describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
     expect(scoreRun(again.t).total).toBe(card.total);
   }, 120000);
 
-  it('reading the dot beats slamming the thumb: careful lands nearer on every tap and scores ≥ 1.5 more on average', () => {
+  it('reading the dot beats slamming the thumb: careful lands ≤ 1.8 m out, nearer on every tap, and scores ≥ 1.5 more on average', () => {
     const mean = (rs) => rs.reduce((s, r) => s + r.card.total, 0) / rs.length;
     for (let i = 0; i < TAPS.length; i++) {
       const careful = runs.careful[i].card, slam = runs.slam[i].card, label = `tap ${TAPS[i]}`;
-      expect(careful.facts.padMiss, label).toBeLessThanOrEqual(slam.facts.padMiss);
+      expect(careful.facts.padMiss, label).toBeLessThanOrEqual(CAREFUL_MAX);
+      // Strictly nearer, by half a metre, on every tap (0478 bounce 1: at taps 20 and 40 the slam tied or won).
+      expect(careful.facts.padMiss, label).toBeLessThan(slam.facts.padMiss - 0.5);
       expect(careful.facts.crashed || slam.facts.crashed || careful.facts.contact || slam.facts.contact, label).toBe(false);
     }
-    // Strictly nearer on the critic's tap (a reaction after "on the ledge"), and on the stopped tap.
-    for (const i of [0, TAPS.length - 1]) expect(runs.careful[i].card.facts.padMiss, `tap ${TAPS[i]}`).toBeLessThan(runs.slam[i].card.facts.padMiss - 0.5);
     expect(mean(runs.careful)).toBeGreaterThanOrEqual(mean(runs.slam) + 1.5);
   }, 120000);
 

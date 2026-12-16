@@ -130,7 +130,15 @@ const bx = { x: 0, y: 0, z: 0 }, X1 = { x: 1, y: 0, z: 0 };
 // Opened sooner (SHORT_PAD), flown 0.3 m lower and a little stiffer, a thumb on the dot lands inside the bullseye and a
 // full slide lands ≈ 2.5 m short (tests/unit/thumb-dot.test.js). Lower still (1.5–2 m) moved more, but a small slide then
 // landed shorter than none (0165's monotonic sweep): the place is read from predict, ≈ 1 m short of where no slide sets down.
-const PITCH_ACC = 4, SHORT_TOP = 1, PITCH_FLOOR = 2.2;
+// 0478 bounce 1 (critique 2026-12-16 03:35): PITCH_ACC 4 → 3 and PITCH_FLOOR 2.2 → 1.6 m, each along-run slide pitches only the
+// way it was slid (below), and the Show's sideways bank tapers to SHOW_AIM_LOW (0.7) of AIM_BANK low, not AIM_LOW (0.5).
+// On the page (scripts/play-human.mjs, 390×844) the thumb that reads the dot a reaction late landed 2.0–2.4 m, always long,
+// and tied the slam (93.0 vs 92.6): its first along slide comes 0.3–0.9 s after the dot shows (canA opens ≈ 6.5 m up, beside
+// the semi), and the pitch was out by 3.2 m, so a late thumb had ≈ 0.3 s to act. Out 0.6 m lower and a little stiffer, the
+// late thumb lands 1.0–1.5 m out, and a full slide, which flew no further than the mark before (the controller was out of
+// authority both ways, so slamming the thumb to the rim *was* the right aim), now goes past it: careful 94.4 against slam
+// 92.0 over 12 page runs each. Lower than 1.6 m the whole branch is off anyway (THUMB.aimFloor 1.5).
+const PITCH_ACC = 3, SHORT_TOP = 1, PITCH_FLOOR = 1.6, SHOW_AIM_LOW = 0.7;
 // 0478: shortRoom's sideways pad: the car's side SHORT_PAD m clear of a roof's side is beside it, not over it (it was
 // FLANK_PAD, 0.6 m: a car 0.4 m clear of the semi's side, 1 m above its roof, read as over it for 0.5 s of the brake).
 // Along the run it keeps FLANK_PAD. The slide's shorter place still never comes down on a roof (thumb-mastery.test.js).
@@ -426,7 +434,7 @@ export function createOneThumb() {
               else if (sx !== 0 && !settling) st.slid = true;
               if (st.slid && (want !== st.ref || sx === 0) && !wait && !settling) {
                 const vNeed = ((want - here) / lead) * bs;   // body-x m/s that carries it there
-                const bMax = AIM_BANK * Math.max(AIM_LOW, Math.min(1, (h - THUMB.aimFloor) / AIM_LOW_H));
+                const bMax = AIM_BANK * Math.max(run.course === 'show' ? SHOW_AIM_LOW : AIM_LOW, Math.min(1, (h - THUMB.aimFloor) / AIM_LOW_H));
                 let bank = Math.max(-bMax, Math.min(bMax, HOLD_K * AIM_GAIN * (vb - vNeed)));
                 if (quick && sx !== 0) {   // 0177: never less than LAND's own hold, the way slid
                   const hold = Math.max(-HOLD_BANK, Math.min(HOLD_BANK, HOLD_K * vb));
@@ -466,6 +474,10 @@ export function createOneThumb() {
                 if (sy !== 0 && Math.abs(off - (pa - st.refA)) * AIM_PX_PER_M <= DOT_PX) { if (++st.dotRun > st.onDot) st.onDot = st.dotRun; } else st.dotRun = 0;   // 0478: on the dot
                 const err = want - predA, tGo = Math.max(AIM_TGO, pr.tLand);
                 pitch = Math.max(-THUMB.aimPitch, Math.min(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)));
+                // 0478: a slide up only ever carries further, a slide down only ever pulls shorter. Predict's touchdown creeps
+                // ≈ 1 m long through the brake, so a small slide up asked for less than the flight would do and, out lower,
+                // pulled the car back short of no slide at all (0165's monotonic sweep: +8 px 0.5 m short of 0).
+                if (off > 0) pitch = Math.max(0, pitch); else if (off < 0) pitch = Math.min(0, pitch);
                 pitch *= Math.max(0, Math.min(1, (h - PITCH_FLOOR) / THUMB.aimFade));
                 if (Math.abs(pitch) < 0.02) pitch = 0;
               }
