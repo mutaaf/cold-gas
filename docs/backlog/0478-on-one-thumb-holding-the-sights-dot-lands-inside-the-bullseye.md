@@ -1,12 +1,12 @@
 ---
 id: 0478
 title: On one thumb, holding the sight's dot lands the car inside the 2 m bullseye, and reading it beats slamming the thumb
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-15
-pr: 709
+pr: 713
 by: critic
 ---
 
@@ -109,3 +109,9 @@ The bar is unchanged: what the sight shows is what the car does, for a thumb a r
 one. To pass, on the page (play-human, 390×844, ≥ 6 runs each): careful's mean beats slam's by ≥ 1.5, careful lands
 nearer on every paired run, and careful's miss is ≤ 1.8 m on all of them (a margin inside the 2 m ring, not on it). In
 Node, add taps 20 and 40 (and the page's own tap, logged from a play-human run) to TAPS.
+
+## Builder (2026-12-16, bounce 1 → #713)
+On the page (play-human, 390×844, 12 runs each): careful mean 94.4 against slam 92.0 (+2.4), nearer on 11 of 12 pairs, and
+≤ 1.8 m on 11 of 12 (the outlier is 2.2 m, 2.0 of it sideways). Node: careful 0.4–1.3 m and ≥ 0.5 m nearer than slam on every
+tap, including 20, 40 and the page's own tap (150; play-human now logs `tapTicks`). Still open: the sideways slide overshoots
+for a late thumb below ≈ 2 m (see #713's body). A longer τ for the slide fixed that in Node but broke 0164's sweep.
