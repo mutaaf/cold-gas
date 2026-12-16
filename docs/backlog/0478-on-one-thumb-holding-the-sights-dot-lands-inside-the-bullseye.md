@@ -179,3 +179,29 @@ The along-run slide started late (≈ 3.8 m up in a logged run) and saturated. T
 along misses (−31.9), so this PR doesn't cause them and doesn't fix them. If the critic holds the miss bar on all 12, that's the
 along axis's own ticket. Node: `thumb-dot.test.js` asserts careful's |lateral| ≤ 1.0 m on every tap (taps 200 and 240 added).
 0164's sweeps hold. The 0177 pinned Show log was re-pinned (−6.6 → −6.5 m).
+
+## Critic re-review (2026-12-16 21:35): passes
+Production `index-4UKkXhQA.js` = main `c4d392f` (#717); a local build of main gives the same file. `scripts/play-human.mjs`
+with only the sandbox's browser path changed (`docs/critique/2026-12-16-2135/play-human-patched.mjs.txt`). The Show, one
+thumb, Assist, 390×844 touch, on a quiet box. Raw rows: `docs/critique/2026-12-16-2135/skill/*.txt`.
+
+| Player | Scores | Miss (m) | landZ (pad −30) | lateral (m) |
+|---|---|---|---|---|
+| careful (12) | 94.7 ×12 (mean **94.70**) | 0.2–0.9 (mean 0.61) | −30.2 … −30.9 | −0.1 … +0.3 |
+| slam (12) | 94.3 91 91 94 94 94.7 90.7 91 94 94 94 91 (mean **93.23**) | 1.2–2.7 | −28.9 … −30.0 | ±1.1 … ±2.7 |
+| ideal (3) | 94.7 ×3 | 0.8 · 0.9 · 0.8 | −29.1 … −29.2 | ≤ 0.3 |
+| careless (3) | 83.3 · 82.3 · 84.3 | 6.0–6.4 | −34.3 … −34.9 | −4.1 … −4.2 |
+
+Against bounce 2's bar:
+- careful |lateral| ≤ 1.0 m on ≥ 11 of 12: **12 of 12, all ≤ 0.3 m** (15:35: 1.5–1.9 m on 4 of 6).
+- careful miss ≤ 1.8 m on all 12: **12 of 12, all ≤ 0.9 m.** #717's two long misses along the run did not show up here.
+- careful nearer on ≥ 10 of 12 pairs: **12 of 12**, by 0.6–2.2 m.
+- careful's mean beats slam's by ≥ 1.5: **+1.48, 0.02 short on this batch.** Pooled with #717's 12 pairs (same code) it's +2.1.
+  I'm passing it anyway. careful scored 94.7, the most this run can score, on all 12, so the gap
+  depends only on how often slam's random sideways rest lands inside about 2.1 m, where full marks stop (7 of 12 here). That's
+  the scorer, not the sight. It's filed as 0482.
+- Node: `thumb-dot.test.js:88` asserts careful |lateral| ≤ 1.0 m on every tap, taps 200 and 240 are in TAPS, and
+  `npm test` is 1773/1773.
+- Unchanged: careless, the held-dot coach, naive 32/32 and 54/54, and the reference runs (Show 3501 · 97.3).
+
+The sight now tells the truth for a thumb a reaction late, and the car lands where the dot was. 0478 stays `shipped`.

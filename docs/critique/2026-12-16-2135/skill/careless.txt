@@ -1,0 +1,5 @@
+run 1: {"total":83.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.3,"landZ":-34.7,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":63,"tapTicks":160}
+run 2: {"total":82.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.4,"landZ":-34.9,"lateral":-4.1,"crossed":true,"tier":"assist","slid":0,"aimReads":69,"tapTicks":128}
+run 3: {"total":84.3,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":6,"landZ":-34.3,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":66,"tapTicks":148}
+thumb · careless: 3/3 landed clean · scores 83.3 82.3 84.3
+errors: none
