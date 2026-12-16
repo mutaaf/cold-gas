@@ -10,12 +10,12 @@
   },
   {
    "path": "client.json",
-   "sha256": "bc5c6d9d71a3b36dd001d3b62e0b75214e74ecadd5b354f8b2a134b0f0293372",
+   "sha256": "dda0f53f69e177ea1607463110f17fbe3cd8bb3bd710ee212bfeb22e50ddae61",
    "bytes": 1123165
   },
   {
    "path": "coach.json",
-   "sha256": "359b7766ff83001334200e3524d6b04c7d3e3d1fdc2720e69c4b76bb7b3f58b7",
+   "sha256": "b3ebecedc0e26c55ba86aa9fe2e7bc167a87172d21c81ecea48c4b8956e32983",
    "bytes": 469739
   },
   {
@@ -80,8 +80,8 @@
   },
   {
    "path": "input/thumb-show-aim.json",
-   "sha256": "1eafdd6fc26dc7fa452841da476e951e44e2cc52788809ed3fbc2ad6acc7a8ca",
-   "bytes": 72789
+   "sha256": "7740ef9e64c2f3f109c9bc31e2ee22b6909a9febcd9cc02af783d9ac7653d507",
+   "bytes": 73416
   },
   {
    "path": "input/thumb-show-hold.json",
@@ -90,8 +90,8 @@
   },
   {
    "path": "input/thumb-show-lapse-tilt.json",
-   "sha256": "5c53aac2cc24b22fcb8ebd369989b1d8efc9a7034240ab152ea5feb779527742",
-   "bytes": 73734
+   "sha256": "bf46f32a71a7d163af56d8bbb8601660c7e83b1f9936d2ae7fcd8b63dfdee3c0",
+   "bytes": 74946
   },
   {
    "path": "input/thumb-show-tap-hold.json",

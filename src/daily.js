@@ -66,7 +66,11 @@ const TIER_MISS = 'fly it on Pro or Advanced';
 // 12345, on c34f51c): more than 25 % gas was met by 145/150 and 84+ on the Wall by 150/150. More than 26 % is 95/150 (63 %:
 // every thumb held from the tap lands with 32–33 %, the let-go thumbs split 26 / 27 %); 94+ is 67/150 (45 %: the thumbs
 // whose slide brought the Wall in inside 3.3 m; the bullseye's 2 m is the same on every course, courses.js pad.rings).
-const GAS = 26;
+// 0478: more than 28 %. The one-thumb slide now brings the Show's touchdown onto the mark, and a thumb that let go and slid
+// sets down sooner with more gas: more than 26 % went to 128/150 (85 %: 26 % 22, 27 % 58, 28 % 15, 29 % 13, 30 % 1, 32 % 28,
+// 33 % 13), a gift. More than 28 % is 55/150 (37 %): every thumb held from the tap, and the slid thumbs that came in best;
+// no rounded value within a point of the bar holds more than 15 % of the flights (28 %: 10 %, 29 %: 9 %; 0454's rule).
+const GAS = 28;
 const STICK = 94;
 // 0452: the Wall's hang day, upside down at least this long (s); the Show's skim-and-mark day, under this over the roofs and
 // within it of the mark (m: the 2 m bullseye, SHOW_MARK_RING).

@@ -51,14 +51,17 @@ let QUICK_TAU = 1.6
 let TALL: ParkedBox = { var t = SHOW.boxes[0]; for b in SHOW.boxes where b.maxY > t.maxY { t = b }; return t }()
 @inline(__always) func tallAhead(_ c: Vehicle) -> Bool { c.pos.z > TALL.minZ - CAR.halfL }
 // 0165: along the run the slide is a place too, on the Show, once the brake has turned the fall (src/onethumb.js says why).
-let PITCH_ACC = 5.5, SHORT_TOP = 1.0, PITCH_FLOOR = 2.5
+// 0478: PITCH_ACC 5.5 → 4, PITCH_FLOOR 2.5 → 2.2 m, and shortRoom's sideways pad SHORT_PAD (it was FLANK_PAD): a thumb on
+// the dot lands inside the 2 m bullseye (src/onethumb.js says why).
+let PITCH_ACC = 4.0, SHORT_TOP = 1.0, PITCH_FLOOR = 2.2
+let SHORT_PAD = 0.3
 let SHOW_END = SHOW.rowFar - CAR.halfL - ROW_MARGIN
 /// The Show's roofs the car hasn't passed: is its floor still clear of each one + SHORT_TOP whenever it is over it?
 /// 0374: stepped through the pass, the fall carried on at today's sink and the drift at what LAND's hold leaves of it
 /// (src/onethumb.js says why).
 let ROOM_DT = 0.0625, ROOM_T = 4.0
 func shortRoom(_ c: Vehicle, _ h: Double) -> Bool {
-    let hw = CAR.halfW + FLANK_PAD, hl = CAR.halfL + FLANK_PAD
+    let hw = CAR.halfW + SHORT_PAD, hl = CAR.halfL + FLANK_PAD
     let vz = jsMin(-0.5, c.vel.z), sink = jsMin(0, c.vel.y)
     for b in SHOW.boxes {
         if b.minZ - hl >= c.pos.z { continue }
