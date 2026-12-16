@@ -20,10 +20,10 @@
 import * as THREE from 'three';
 import { LINEUP, WALL, SHOW, FIXTURES } from '../sim/courses.js';
 import { hudMode, onHudMode } from '../hud-mode.js';
-import { tankBoxes, standClear, sightBlocked, wheelsInSight } from './tank-sight.js';
+import { tankBoxes, standClear, sightBlocked, wheelsInSight, tankShareFrom, SHARE_MAX } from './tank-sight.js';
 
 const PAD = LINEUP.pad, LINEUP_Z0 = LINEUP.lineupZ0, LINEUP_END = LINEUP.lineupEnd;
-const tmp = new THREE.Vector3(), want = new THREE.Vector3(), lookWant = new THREE.Vector3(), qInv = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3();
+const tmp = new THREE.Vector3(), want = new THREE.Vector3(), lookWant = new THREE.Vector3(), qInv = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3(), tmpHold = new THREE.Vector3();
 const m4 = new THREE.Matrix4();
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // The Wall's rigs were framed on a 19.8 m lip; they scale with the wall's real height.
@@ -67,6 +67,12 @@ const TANKS = { show: tankBoxes(SHOW), lineup: tankBoxes(LINEUP) };
 const MARKS = { show: SHOW.pad, lineup: LINEUP.pad };
 const LAND_CUT = 6;   // m: the landed rig cuts in rather than ease from further than this (0357)
 const FOLLOW_LOW = 2.2, FOLLOW_AHEAD = 1.5, FOLLOW_STEPS = 4, FOLLOW_SWING = 60, FOLLOW_RECUT = 30;   // m: the lowest the Show's follow comes down to; s: the most ahead it looks for its bearing (0357)
+// The share of the frame (0479) a landed stand may give the tanks: under SHARE_MAX (0.10, 0357's bar) by enough that the
+// eased camera, which trails the stand by a frame or two and aims a little off it, stays under the bar too.
+// A bearing the shot already holds is kept up to SHARE_HOLD, so a stand at the edge of SHARE_LAND doesn't flip every frame.
+const SHARE_LAND = 0.08, SHARE_HOLD = 0.09, SHARE_SLACK = 0.02;
+// How far a landed stand may step back from its distance to keep the tanks under SHARE_LAND (× the stand's offset), in order.
+const STAND_BACK = [1, 1.25, 1.5];
 const LIFT_STEP = 0.75, LIFT_STEPS = 8;   // m: a stand no bearing of which is clear rises in these steps over the coping
 // deg: the bearings a ground stand may swing to round the car, in the order tried, 5° steps: toward +z (for a stand at +x,
 // past the Show's tank's near corner, keeping the floor between the car and the camera lit) to 90°, then toward −z, then
@@ -78,6 +84,8 @@ for (let d = 95; d <= 180; d += 5) STAND_TURN.push(d);
 const TURN_COS = STAND_TURN.map((d) => Math.cos(d * Math.PI / 180)), TURN_SIN = STAND_TURN.map((d) => Math.sin(d * Math.PI / 180));
 // The Show's parked row as boxes, for a turned side stand's sight of the car (0355).
 const ROW_BOXES = new Float64Array(SHOW.boxes.flatMap((b) => [b.minX, 0, b.minZ, b.maxX, b.h, b.maxZ]));
+// A ground stand clear of the tanks (standClear) and, for the upright side stand (`row`), seeing the car past the row.
+const standFree = (bx, x, y, z, car, mark, row) => !(row && sightBlocked(ROW_BOXES, x, y, z, car.x, 0.6, car.z, 6)) && standClear(bx, x, y, z, car, mark);
 // The Lineup's kickflip shot (0358). The broadcast stand beside the flight: AIR_OUT m out at +x, but kept POLE_GAP inside
 // the floodlight poles' line (FIXTURES.poles, x ±13), so no pole stands between the lens and the car, as long as that
 // leaves AIR_NEAR m to the car (a flight up to ≈ 7 m right of the line; further right it stands out at AIR_OUT, as
@@ -120,7 +128,7 @@ export function createDirector(camera) {
     carryT: 0,                                           // when the carry cut in (0128)
     titleSide: '', titleY: 0, titleAnchor: 0,            // where titleHold keeps the car's box: the band, its middle (px)
     titleFov: 0,                                         // the title's wider lens on an upright screen, when the car needs it (0131)
-    landA: 0, standOk: true,                             // the ground stand's bearing (an index into STAND_TURN), whether it's clear (0355)
+    landA: 0, landK: 0, standOk: true,                   // the ground stand's bearing (an index into STAND_TURN), its STAND_BACK step (0479), whether it's clear (0355)
     followA: 0, followDeg: NaN,                          // the Show follow's bearing: its STAND_TURN index and the angle it's at (0357)
     cutAt: -Infinity, landIn: false,                     // when the last hard cut fell (st.t); whether the landed rig has taken over (0357)
     placed: false, carryPos: new THREE.Vector3(), carryLook: new THREE.Vector3(), carryY: 0, placeT: 0, recuts: 0,   // the carry's locked-off placement (0113); the car's height and the time there, re-cuts so far (0118)
@@ -142,7 +150,7 @@ export function createDirector(camera) {
   function snap() { st.init = false; }
   // A new run, a replay from the top or its loop: forget the last stunt (the Wall starts a few
   // metres from where it lands, so the car's position can't tell a new run from a landing).
-  function restart() { st.peak = 0; st.launched = false; st.shot = -1; st.landA = 0; st.cutAt = -Infinity; st.landIn = false; snap(); }
+  function restart() { st.peak = 0; st.launched = false; st.shot = -1; st.landA = 0; st.landK = 0; st.cutAt = -Infinity; st.landIn = false; snap(); }
 
   // Smoothly fly the camera toward want/lookWant (rate per second).
   function ease(dt, rate, lookRate = 8) {
@@ -171,17 +179,54 @@ export function createDirector(camera) {
   // once the car rolls clear (a car at rest holds one bearing; a rolling one moves the stand a step, eased). With none
   // clear it rises over the coping until it sees, keeping the bearing it held. `row`: the stand must also see the car
   // past the parked row (the upright side stand, 0119). Sets st.standOk: whether `want` is clear.
-  function groundStand(carPos, ox, y, oz, row) {
+  // `lookY`, `fov` (0479): the shot aims at the car at that height through that vertical lens, and a stand from which the
+  // tanks take more than SHARE_LAND of the frame is passed over too: clear of 0355's sight lines, the rig still swung to
+  // the Show's tank's near corner for a car at rest right of the mark and shot it past the unlit coping. Where no bearing
+  // at the stand's distance is under it, the stand steps back (STAND_BACK: the tank, behind the car, shrinks faster than
+  // the car does), and where none is at any, the stand that shows least wins. Once the landed shot holds a stand it keeps
+  // it while it stays clear and under SHARE_HOLD, or within SHARE_SLACK of the least: the first stand under the bar can
+  // jump across the car as it rolls, and the eased rig then swept metres a frame. Without them (the Lineup's crash cut)
+  // no share is asked.
+  function groundStand(carPos, ox, y, oz, row, lookY = NaN, fov = 0) {
     const bx = TANKS[st.course];
     st.standOk = true;
     if (!bx || !bx.length) { want.set(carPos.x + ox, y, carPos.z + oz); return; }
     const mark = MARKS[st.course];
-    for (let a = 0; a < STAND_TURN.length; a++) {
-      const c = TURN_COS[a], s = TURN_SIN[a];
-      const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
-      if (row && sightBlocked(ROW_BOXES, x, y, z, carPos.x, 0.6, carPos.z, 6)) continue;
-      if (standClear(bx, x, y, z, carPos, mark)) { st.landA = a; want.set(x, y, z); return; }
+    if (!fov) {
+      for (let a = 0; a < STAND_TURN.length; a++) {
+        const c = TURN_COS[a], s = TURN_SIN[a];
+        const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
+        if (standFree(bx, x, y, z, carPos, mark, row)) { st.landA = a; st.landK = 0; want.set(x, y, z); return; }
+      }
+    } else {
+      let held = Infinity;
+      if (st.landIn) {
+        const k = STAND_BACK[st.landK], c = TURN_COS[st.landA] * k, s = TURN_SIN[st.landA] * k;
+        const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
+        if (standFree(bx, x, y, z, carPos, mark, row)) {
+          held = tankShareFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect);
+          if (held <= SHARE_HOLD) { want.set(x, y, z); return; }
+        }
+      }
+      let bestA = -1, bestK = 0, least = Infinity;
+      for (let j = 0; j < STAND_BACK.length; j++) {
+        const k = STAND_BACK[j];
+        for (let a = 0; a < STAND_TURN.length; a++) {
+          const c = TURN_COS[a] * k, s = TURN_SIN[a] * k;
+          const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
+          if (!standFree(bx, x, y, z, carPos, mark, row)) continue;
+          const share = tankShareFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect);
+          if (share <= SHARE_LAND) { st.landA = a; st.landK = j; want.set(x, y, z); return; }
+          if (share < least) { least = share; bestA = a; bestK = j; }
+        }
+      }
+      if (bestA >= 0) {
+        if (held <= least + SHARE_SLACK) { bestA = st.landA; bestK = st.landK; }
+        const k = STAND_BACK[bestK], c = TURN_COS[bestA] * k, s = TURN_SIN[bestA] * k;
+        st.landA = bestA; st.landK = bestK; want.set(carPos.x + ox * c - oz * s, y, carPos.z + ox * s + oz * c); return;
+      }
     }
+    st.landK = 0;
     const c = TURN_COS[st.landA], s = TURN_SIN[st.landA];
     const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
     const ok = (h) => standClear(bx, x, h, z, carPos, mark) && !(row && sightBlocked(ROW_BOXES, x, h, z, carPos.x, 0.6, carPos.z, 6));
@@ -193,13 +238,27 @@ export function createDirector(camera) {
   // ease() for a ground stand: where the ease would carry the camera through a tank's box or behind its walls (the
   // descent's rig at +21 m eases down across the Show's tank), it cuts to the stand instead (0355), broadcast-style. Only
   // to a stand that is itself clear: one that isn't (nothing round the car is) eases, never cutting every frame.
-  function easeGround(carPos, dt, rate, lookRate) {
+  // `fov` (0479): also where the eased frame (through that lens, at the eased aim) would give the tanks more than SHARE_MAX
+  // of the screen, if the stand itself gives them no more than SHARE_LAND (the ease from the descent's rig, swung toward +z
+  // past the tank's near corner, crossed the coping's end a few metres from the lens on its way round).
+  // And (0479) a stand that has moved more than LAND_CUT from the camera (the bearing changed as the car rolled) is cut
+  // to, not swept to round the car past the tank; within CARRY_MIN of the last cut the camera holds where it is (only its
+  // aim follows) until the cut is allowed.
+  function easeGround(carPos, dt, rate, lookRate, fov = 0) {
+    if (fov > 0 && st.init && camera.position.distanceTo(want) > LAND_CUT) {
+      if (st.t - st.cutAt >= CARRY_MIN) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); return; }
+      tmpHold.copy(st.smooth); ease(dt, rate, lookRate); st.smooth.copy(tmpHold); camera.position.copy(tmpHold); camera.lookAt(st.lookS); return;
+    }
     ease(dt, rate, lookRate);
     const bx = TANKS[st.course];
     if (!bx || !bx.length || !st.standOk) return;
-    const p = camera.position;
+    const p = camera.position, l = st.lookS;
     // Not within CARRY_MIN of the last cut (0357: the landed rig's own cut in may have just fallen); it eases on instead.
-    if (st.t - st.cutAt >= CARRY_MIN && !standClear(bx, p.x, p.y, p.z, carPos, MARKS[st.course])) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); }
+    if (st.t - st.cutAt < CARRY_MIN) return;
+    const bad = !standClear(bx, p.x, p.y, p.z, carPos, MARKS[st.course]) || (fov > 0 &&
+      tankShareFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect) > SHARE_MAX &&
+      tankShareFrom(bx, want.x, want.y, want.z, lookWant.x, lookWant.y, lookWant.z, fov, camera.aspect) <= SHARE_LAND);
+    if (bad) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); }
   }
   // The Show's follow down to the pad (0357), kept clear of the splash tank: the rig `ox` m out, `oz` m along, `y` up,
   // swung round the car to the first bearing in STAND_TURN from which the floor under the four wheels (and, near the
@@ -661,8 +720,13 @@ export function createDirector(camera) {
       const u = st.course === 'show' && !rowBlocks(carPos, LAND_SIDE[0]) ? upright() : 0;
       // Never in a splash tank, nor behind its walls (0355): groundStand swings it round the car or lifts it.
       const ox = LAND_AHEAD[0] + u * (LAND_SIDE[0] - LAND_AHEAD[0]), oz = LAND_AHEAD[1] + u * (LAND_SIDE[1] - LAND_AHEAD[1]);
-      groundStand(carPos, ox, 1.25, oz, u > 0);
-      lookWant.set(carPos.x, carPos.y + 0.2 + liftFor(u, Math.hypot(ox, oz), 40), carPos.z);
+      const lookY = carPos.y + 0.2 + liftFor(u, Math.hypot(ox, oz), 40);
+      // ...and never with the tank's coping across the frame (0479): the stand passes over a bearing that shows it.
+      // Judged through the landed lens, the narrowest the shot has (it eases in from the descent's wider one): the
+      // tank's share only grows as the lens closes.
+      const fovLand = lens(40);
+      groundStand(carPos, ox, 1.25, oz, u > 0, lookY, fovLand);
+      lookWant.set(carPos.x, lookY, carPos.z);
       // 0357: a stand far from where the descent left the camera (ahead of the car on a wide screen, the follow out at
       // +x and swung toward +z) is cut to, once, as the rig takes over: eased, it swept metres a frame round the car and
       // then cut anyway where the sweep crossed the tank. Not within CARRY_MIN of the last cut.
@@ -670,7 +734,7 @@ export function createDirector(camera) {
         st.landIn = true;
         if (st.course === 'show' && st.init && camera.position.distanceTo(want) > LAND_CUT && st.t - st.cutAt >= CARRY_MIN) { snap(); st.cutAt = st.t; }
       }
-      easeGround(carPos, dt, 3, 8);
+      easeGround(carPos, dt, 3, 8, st.course === 'show' ? fovLand : 0);   // the Wall's landed shot is unchanged
       fovTo(lens(40), dt);
     }
   }
@@ -878,7 +942,7 @@ export function createDirector(camera) {
   // update(dt, time, { carPos, carVel, phase, mode: 'title' | 'live' | 'replay', course: 'show' | 'wall' | 'lineup' })
   function update(dt, time, { carPos, carVel, phase, mode, course = 'show', subject = null }) {
     if (mode !== st.mode || course !== st.course) {
-      st.mode = mode; st.course = course; st.t = 0; st.shot = -1; st.peak = 0; st.launched = false; st.dip = 0; st.punch = 0; st.landA = 0; st.cutAt = -Infinity; st.landIn = false;
+      st.mode = mode; st.course = course; st.t = 0; st.shot = -1; st.peak = 0; st.launched = false; st.dip = 0; st.punch = 0; st.landA = 0; st.landK = 0; st.cutAt = -Infinity; st.landIn = false;
       st.hx = 0; st.hz = 1; st.cutT = 0; st.titleFov = 0; st.titleSide = '';
       snap(); frameOffset(mode);
     }
