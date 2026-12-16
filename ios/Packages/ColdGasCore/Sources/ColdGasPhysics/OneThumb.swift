@@ -265,7 +265,7 @@ public final class OneThumb {
                             want = jsMax(want, jsMin(refA_, SHOW_END * tFw.z))
                             let err = want - predA, tGo = jsMax(AIM_TGO, pr.tLand)
                             pitch = jsMax(-THUMB.aimPitch, jsMin(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)))
-                            if off > 0 { pitch = jsMax(0, pitch) } else if off < 0 { pitch = jsMin(0, pitch) }   // 0478: only the way slid
+                            if off > 0 { pitch = jsMax(0, pitch) } else if off < 0 && predA >= jsMin(refA_, SHOW_END * tFw.z) { pitch = jsMin(0, pitch) }   // 0478: only the way slid (the row's limit still pitches up)
                             pitch *= jsMax(0, jsMin(1, (h - PITCH_FLOOR) / THUMB.aimFade))
                             if abs(pitch) < 0.02 { pitch = 0 }
                         }

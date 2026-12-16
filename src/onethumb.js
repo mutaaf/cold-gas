@@ -477,7 +477,8 @@ export function createOneThumb() {
                 // 0478: a slide up only ever carries further, a slide down only ever pulls shorter. Predict's touchdown creeps
                 // ≈ 1 m long through the brake, so a small slide up asked for less than the flight would do and, out lower,
                 // pulled the car back short of no slide at all (0165's monotonic sweep: +8 px 0.5 m short of 0).
-                if (off > 0) pitch = Math.max(0, pitch); else if (off < 0) pitch = Math.min(0, pitch);
+                // (Except toward the row's limit: a touchdown predicted shorter than SHOW_END is still pitched back up.)
+                if (off > 0) pitch = Math.max(0, pitch); else if (off < 0 && predA >= Math.min(st.refA, SHOW_END * fw.z)) pitch = Math.min(0, pitch);
                 pitch *= Math.max(0, Math.min(1, (h - PITCH_FLOOR) / THUMB.aimFade));
                 if (Math.abs(pitch) < 0.02) pitch = 0;
               }
