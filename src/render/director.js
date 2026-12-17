@@ -72,7 +72,7 @@ const FOLLOW_LOW = 2.2, FOLLOW_AHEAD = 1.5, FOLLOW_STEPS = 4, FOLLOW_SWING = 60,
 // A bearing the shot already holds is kept up to SHARE_HOLD, so a stand at the edge of SHARE_LAND doesn't flip every frame.
 const SHARE_LAND = 0.08, SHARE_HOLD = 0.09, SHARE_SLACK = 0.02;
 // A landed stand keeps every tank in view this much further than TANK_NEAR (m), for the same reason (0479 bounce 1): the
-// eased camera lags the stand and still has the descent's wider lens for the first half-second.
+// eased camera lags the stand and still has the descent's wider lens for the first half-second. Upright screens only.
 const NEAR_LAND = TANK_NEAR + 1;
 // How far a landed stand may step back from its distance to keep the tanks under SHARE_LAND (× the stand's offset), in order.
 const STAND_BACK = [1, 1.25, 1.5];
@@ -207,12 +207,16 @@ export function createDirector(camera) {
       // A tank's nearness is judged through the wider of the landed lens and the one the camera still has (it eases in
       // from the descent's): a near corner only leaves the frame as the lens closes. Its share through the landed lens.
       const nearFov = Math.max(fov, camera.fov);
+      // Only on a screen narrower than it is tall, where the slab was (the critic's bar is the upright phone's frame): at
+      // aspect ≥ 1 the landed framing is pinned unchanged (0108, touchdown-frame.spec.js), and the reference's own stand
+      // ahead of the car has the tank's end wall a few metres off at the edge of the descent's wider lens.
+      const nearM = camera.aspect < 1 ? NEAR_LAND : 0;
       let held = Infinity;
       if (st.landIn) {
         const k = STAND_BACK[st.landK], c = TURN_COS[st.landA] * k, s = TURN_SIN[st.landA] * k;
         const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
         if (standFree(bx, x, y, z, carPos, mark, row)) {
-          held = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND, nearFov);
+          held = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, nearM, nearFov);
           if (held <= SHARE_HOLD) { want.set(x, y, z); return; }
         }
       }
@@ -223,7 +227,7 @@ export function createDirector(camera) {
           const c = TURN_COS[a] * k, s = TURN_SIN[a] * k;
           const x = carPos.x + ox * c - oz * s, z = carPos.z + ox * s + oz * c;
           if (!standFree(bx, x, y, z, carPos, mark, row)) continue;
-          const share = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, NEAR_LAND, nearFov);
+          const share = tankCostFrom(bx, x, y, z, carPos.x, lookY, carPos.z, fov, camera.aspect, nearM, nearFov);
           if (share <= SHARE_LAND) { st.landA = a; st.landK = j; want.set(x, y, z); return; }
           if (share < least) { least = share; bestA = a; bestK = j; }
         }
@@ -264,7 +268,7 @@ export function createDirector(camera) {
     // Not within CARRY_MIN of the last cut (0357: the landed rig's own cut in may have just fallen); it eases on instead.
     if (st.t - st.cutAt < CARRY_MIN) return;
     const bad = !standClear(bx, p.x, p.y, p.z, carPos, MARKS[st.course]) || (fov > 0 &&
-      tankCostFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect, TANK_NEAR, Math.max(fov, camera.fov)) > SHARE_MAX &&
+      tankCostFrom(bx, p.x, p.y, p.z, l.x, l.y, l.z, fov, camera.aspect, camera.aspect < 1 ? TANK_NEAR : 0, Math.max(fov, camera.fov)) > SHARE_MAX &&
       tankCostFrom(bx, want.x, want.y, want.z, lookWant.x, lookWant.y, lookWant.z, fov, camera.aspect) <= SHARE_LAND);
     if (bad) { snap(); st.cutAt = st.t; ease(dt, rate, lookRate); }
   }

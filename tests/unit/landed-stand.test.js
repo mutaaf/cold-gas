@@ -345,8 +345,9 @@ describe('0479 tankShareFrom: the share a stand gives the tank, clipped to the v
 // rig 3.7 m from the tank's near corner, and the corner's unlit wall ran down the right of an upright phone (35–44 % of the
 // right third near-black) while its box, a thin slab seen edge-on, read 0.069. The critic's flight: the reference autopilot
 // fed a car x offset by −dx from the apex on (td/tdpage.mjs), so the car itself flies to rest off the line, with its real
-// drift and heading. From the touchdown to the results at 60 Hz, every frame: no part of a tank in view nearer than 6 m
-// along the view (rays, independent of tank-sight.js), and the tank's box ≤ 0.10 of the screen.
+// drift and heading. From the touchdown to the results at 60 Hz, every frame: on an upright screen no part of a tank in
+// view nearer than 6 m along the view (rays, independent of tank-sight.js), and everywhere the tank's box ≤ 0.10 of the
+// screen. A wide screen's landed framing is pinned unchanged (0108's touchdown-frame.spec.js), so it keeps the share bar only.
 function offsetFlight(dx) {
   const run = createRun('show'), ap = createAutopilot('show'), out = [];
   const rec = () => { const c = run.car; out.push({ x: c.pos.x, y: c.pos.y, z: c.pos.z, vx: c.vel.x, vy: c.vel.y, vz: c.vel.z, phase: run.phase }); };
@@ -391,7 +392,7 @@ describe('0479 show: a car flown to rest right of the mark is never shot past th
     expect(r.z).toBeCloseTo(-31.7, 1);
   });
   for (const view of VIEWS) {
-    it(`${view.join('×')}: every frame from the touchdown, no tank nearer than 6 m in view and its box ≤ 0.10`, () => {
+    it(`${view.join('×')}: every frame from the touchdown, no tank nearer than 6 m in view (upright) and its box ≤ 0.10`, () => {
       const cam = new THREE.PerspectiveCamera(52, view[0] / view[1], 0.1, 2000), bad = [];
       for (const dx of [5, 6, 7, 8]) {
         const seen = landedFrames('show', flights[dx], view, 0);
@@ -400,7 +401,7 @@ describe('0479 show: a car flown to rest right of the mark is never shot past th
           cam.fov = s.fov; cam.aspect = s.aspect; cam.position.copy(s.cam); cam.quaternion.copy(s.q);
           cam.updateMatrixWorld(); cam.updateProjectionMatrix();
           const near = rayNear('show', cam), share = rayShare('show', cam);
-          if (near < 6 || share > 0.1) {
+          if ((view[0] < view[1] && near < 6) || share > 0.1) {
             bad.push(`dx ${dx} frame ${i} (car ${s.car.x.toFixed(1)}, ${s.car.z.toFixed(1)}; cam ${s.cam.x.toFixed(1)}, ${s.cam.y.toFixed(2)}, ${s.cam.z.toFixed(1)}): tank ${near.toFixed(1)} m, ${share.toFixed(3)}`);
             break;
           }
