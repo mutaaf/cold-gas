@@ -152,6 +152,8 @@ if (KEYS.join() !== 'throttle,brake,steer,pitch,roll,yaw,lift,thrust,retro,level
 }
 const packScratch = new Int16Array(KEYS.length);
 const unpack = (arr, out) => { for (let i = 0; i < KEYS.length; i++) out[KEYS[i]] = (arr[i] || 0) / 100; return out; };
+// One input-log row ([tick, ...ints]) into `out`, as simulate reads it (src/sim/wreck.js replays a log with the aftermath).
+export const unpackLogRow = (row, out) => { for (let i = 0; i < KEYS.length; i++) out[KEYS[i]] = (row[i + 1] || 0) / 100; return out; };
 
 // Everything the judges score.
 function newTelemetry(courseId, surfaces = null) {
@@ -260,7 +262,8 @@ export function wallProgress(pos) {
   return wallArcLength(pos.z, pos.y) / WALL.length;
 }
 
-function advance(run, input) {
+// One tick with an already-quantised input (stepRun logs first; simulate and wreck.js's wreckOf replay a log through this).
+export function advance(run, input) {
   const c = run.car, t = run.t;
   if (input.assist) t.usedAssist = true;
   else if (input.manual) t.usedManual = true;
@@ -419,7 +422,7 @@ function advance(run, input) {
   return run;
 }
 
-function finish(run, reason) {
+export function finish(run, reason) {
   run.phase = 'done';
   closeBook(run, run.t, reason);
   // The run is over: give the engine its memory back (the bodies' poses stay readable). A run armed
@@ -479,7 +482,7 @@ export function aftermathStep(run) {
   if (a.still >= AFTER_STILL || a.ticks >= AFTER_CAP) return endAftermath(run);
   return false;
 }
-function endAftermath(run) {
+export function endAftermath(run) {
   run.after.done = true;
   freeWorld(run.car.world);
   return true;

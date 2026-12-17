@@ -96,6 +96,8 @@ describe('native vectors (0146)', () => {
   it('the manifest names every file with its hash', () => {
     const m = JSON.parse(disk('manifest.json'));
     expect(m.simVersion).toBe(SIM_VERSION);
-    expect(m.files.length).toBe(runList().length + 5 + HAPTIC_RUNS.length + inputList().length);
+    // The fixed files: dmath, engine-spike, challenge, client, coach and wreck (0237).
+    expect(m.files.length).toBe(runList().length + 6 + HAPTIC_RUNS.length + inputList().length);
+    expect(m.files.map((f) => f.path)).toContain('wreck.json');
   });
 });
