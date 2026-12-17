@@ -1,0 +1,14 @@
+run 1: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.5,"landZ":-30.2,"lateral":-0.5,"crossed":true,"tier":"assist","slid":1,"aimReads":10,"tapTicks":196}
+run 2: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.1,"landZ":-28.7,"lateral":1.7,"crossed":true,"tier":"assist","slid":1,"aimReads":10,"tapTicks":208}
+run 3: {"total":94,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.2,"landZ":-29.6,"lateral":-1.1,"crossed":true,"tier":"assist","slid":1,"aimReads":9,"tapTicks":188}
+run 4: {"total":92,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.9,"landZ":-28.7,"lateral":1.4,"crossed":true,"tier":"assist","slid":1,"aimReads":9,"tapTicks":168}
+run 5: {"total":93,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":1.6,"landZ":-29,"lateral":-1.3,"crossed":true,"tier":"assist","slid":1,"aimReads":10,"tapTicks":152}
+run 6: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.3,"landZ":-28.4,"lateral":-1.6,"crossed":true,"tier":"assist","slid":1,"aimReads":9,"tapTicks":172}
+run 7: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.5,"landZ":-30.2,"lateral":2.5,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":152}
+run 8: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.4,"landZ":-30,"lateral":-2.4,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":164}
+run 9: {"total":91,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.7,"landZ":-30.6,"lateral":2.6,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":160}
+run 10: {"total":91.3,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":2.5,"landZ":-31.8,"lateral":-1.7,"crossed":true,"tier":"assist","slid":1,"aimReads":10,"tapTicks":180}
+run 11: {"total":90.7,"verdict":"Stuck it","landed":true,"sink":1.2,"padMiss":2.9,"landZ":-31.2,"lateral":-2.6,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":176}
+run 12: {"total":91.7,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":2,"landZ":-28.1,"lateral":0.6,"crossed":true,"tier":"assist","slid":1,"aimReads":11,"tapTicks":180}
+thumb · slam: 12/12 landed clean · scores 94.7 91 94 92 93 91 91 91 91 91.3 90.7 91.7
+errors: none

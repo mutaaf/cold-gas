@@ -1,0 +1,3 @@
+# play-human-cats.mjs.txt, local build (= production bundle index-7vnptTdL.js), thumb --skill=ideal, 2 runs, 390x844
+run 1: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.6,"landZ":-29.5,"lateral":-0.2,"crossed":true,"cats":{"climb":9.8,"inversion":10,"rotation":9.7,"landing":9.4,"precision":10,"efficiency":7,"clearance":9.3,"damage":10},"invS":5.4,"airPct":31,"clr":4,"judges":[9.5,9.5,9.4],"tier":"assist"}
+run 2: {"total":94.7,"verdict":"Perfect 10","landed":true,"sink":1.1,"padMiss":0.7,"landZ":-29.3,"lateral":0.1,"crossed":true,"cats":{"climb":9.8,"inversion":10,"rotation":9.7,"landing":9.4,"precision":10,"efficiency":6.8,"clearance":9.3,"damage":10},"invS":5.3,"airPct":30,"clr":3.8,"judges":[9.5,9.5,9.4],"tier":"assist"}
