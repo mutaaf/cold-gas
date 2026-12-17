@@ -114,7 +114,7 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     let res;
     try { res = await postScore({ log: run.inputLog, t: run.t, initials, course: run.course, card: c.card }); } finally { postingRun = null; }
     obs.play(res.ok ? 'post' : 'post-fail');
-    if (res.ok) postedRun = run;
+    if (res.ok) { postedRun = run; obs.markEnd?.('post'); }
     if (ctx().run !== run) return;   // a new run's sheet: this answer belongs to the last one
     msg.textContent = postMessage(res);
     sync();

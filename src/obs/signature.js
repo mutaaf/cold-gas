@@ -151,9 +151,13 @@ export const COURSE_EVENTS = ['on', 'landed', 'wrecked'].flatMap((k) => RUN_COUR
 export const CARD_EVENTS = ['card-next', 'card-home'];
 // 0171: the results' one quiet "Add to Home Screen" line (src/install-hint.js): drawn, and its Install tapped.
 export const INSTALL_EVENTS = ['install-hint-shown', 'install-tap'];
+// 0365: what a `visit-return` followed (src/obs/last-end.js: the last decided run landed or wrecked, or a Post). Short names
+// on purpose: every name at its cap must stay under a quarter of the Worker's 8 kB body (tests/unit/obs-run-end.test.js),
+// and these three leave 5 characters of it.
+export const RETURN_EVENTS = ['return-landed', 'return-wreck', 'return-post'];
 export const PLAY_EVENTS = ['visit-new', 'visit-return', 'howto', 'howto-skip', 'run', 'run-quit', 'run-landed', 'run-wrecked', 'retry',
   'post', 'post-fail', 'share', 'board-open', 'challenge-open', 'challenge-run', 'daily-start', 'daily-miss', 'daily-run', 'daily-done', 'daily-wreck', 'drive', 'sandbox',
-  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...DWELL_EVENTS, ...DWELL_BACK_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS, ...INSTALL_EVENTS];
+  'jump-tap', 'title-left', 'title-back', 'words-replaced', ...LEAVE_EVENTS, ...DWELL_EVENTS, ...DWELL_BACK_EVENTS, ...CTL_EVENTS, ...FLY_EVENTS, ...WRECK_EVENTS, ...COURSE_EVENTS, ...QUIT_EVENTS, ...DAILY_EVENTS, ...CARD_EVENTS, ...INSTALL_EVENTS, ...RETURN_EVENTS];
 // The coach's finding ids (src/sim/coach.js) → the wreck's cause. Into the row; a hard touchdown (never braked,
 // braked or landed late); braked but ran out at the bottom; the roll-out or the attitude; on its roof; off the
 // curl's side; the release; the Lineup's lift that never got over the roofs. Anything else (the mark, the gas, clean, no coach) is `other`.

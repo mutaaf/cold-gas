@@ -502,7 +502,7 @@ function disposeRun() {
 // Once the run's card is decided (its end, before the aftermath's ≈1.4 s and the sheet) it is landed or wrecked:
 // a Retry, Home or a closed tab in the aftermath isn't a quit. 0138: the decided card also counts how the run was
 // flown (ctl-*, fly-*) and a wreck what wrecked it (wreck-*, the coach's first finding): src/obs/run-end.js.
-const runEnd = createRunEnd(obs.play, (run, card) => late?.coach(run.inputLog, run.course, card).items ?? []);
+const runEnd = createRunEnd(obs.play, (run, card) => late?.coach(run.inputLog, run.course, card).items ?? [], undefined, (k) => obs.markEnd(k));
 // How it was flown is taken as its card is decided (closeCard), before a Retry's key or a mouse on Home can change it.
 function settleRun(left, now = false) {
   runEnd.settle(S.run, S.card, left, S.cardHow, now);

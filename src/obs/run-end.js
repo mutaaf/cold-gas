@@ -9,7 +9,8 @@
 // at once when the page goes (its last beacon), else deferred off the Retry/Home tap (`defer`).
 import { wreckCauses, courseOf, ctlOf, flyOf, quitPhase } from './signature.js';
 
-export function createRunEnd(play, coachOf, defer = (fn) => setTimeout(fn, 0)) {
+// mark(kind): a decided card's end, 'landed' or 'wreck', for the next day's return (0365, src/obs/last-end.js).
+export function createRunEnd(play, coachOf, defer = (fn) => setTimeout(fn, 0), mark = () => {}) {
   let open = null, owed = null;
   const pay = (items) => {
     if (!owed) return;
@@ -31,6 +32,7 @@ export function createRunEnd(play, coachOf, defer = (fn) => setTimeout(fn, 0)) {
           play(flyOf(card.tier || how.tier));
           for (const n of courseOf(current.course, wrecked)) play(n);   // which course it was on (0276)
           if (wrecked) owed = { run: current, card };
+          try { mark(wrecked ? 'wreck' : 'landed'); } catch { /* a flag is never worth a run's count */ }
         } else if (left) { play('run-quit'); play(quitPhase(current)); }   // and where it was left (0295)
       }
       open = null;

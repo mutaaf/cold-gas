@@ -1,7 +1,7 @@
 ---
 id: 0365
 title: The funnel says whether a posted player opens the board and whether a landed player returns the next UTC day
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
@@ -33,3 +33,13 @@ Unit over the flag reader with a stubbed clock; e2e with the clock advanced a da
 
 ## Out of scope
 Notifications, reminders, streak mechanics.
+
+## Shipped (2026-12-17, builder)
+- The names are `return-landed`, `return-wreck` and `return-post`, not `return-after-*`: every name at its cap must stay under
+  a quarter of the Worker's 8 kB body (`tests/unit/obs-run-end.test.js`, a gate), and the list had 62 characters left. These
+  three use 57.
+- `board-open-posted` is **not** shipped: no fourth name fits under that gate (even `bd-posted` overshoots), and the results
+  sheet has no board of its own, so a posted player can only open the board from the title. To ship it, the operator either
+  retires the one-release aliases `daily-run` (0136) and `wreck-brake` (0276) and accepts a looser headroom bound, or picks
+  another budget for the play map. Not a Builder's call.
+- The last end wins: a Post after a landing reads `post`; a run after the Post reads that run.

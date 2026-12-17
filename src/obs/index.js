@@ -22,6 +22,7 @@ import { signature, moduleOf, redact, MODULE_IDS, KIND_IDS, PLAY_EVENTS } from '
 import { createBreaker } from './breaker.js';
 import { createFrameStats, recordFrame, summary, NB } from './frames.js';
 import { ON_PORTAL } from '../portal/flag.js';
+import { markEnd, takeReturn } from './last-end.js';
 import { loadLedger, saveLedger, chooseBoot, createGovernor, diedOnScreen, SCALES, TIER_IDS } from './ledger.js';
 
 export const BUILD = (import.meta.env?.VITE_CG_BUILD || 'dev').replace(/[^0-9a-z.-]/gi, '').slice(0, 24) || 'dev';
@@ -63,6 +64,8 @@ function createObs() {
   };
   // Last words before the page goes (a run still live counts as left, 0130): they ride on the pagehide beacon.
   const leaving = [];
+  // 0365: a decided run's end or a Post, for the next day's `return-after-*` (src/obs/last-end.js).
+  o.markEnd = (kind) => markEnd(storage, kind);
   o.beforeLeave = (fn) => { leaving.push(fn); };
   const hiding = [];
   o.beforeHide = (fn) => { hiding.push(fn); };
@@ -173,7 +176,11 @@ function createObs() {
     // A visit: new on this device, or back on a later UTC day (one count a day, nothing else kept).
     try {
       const today = new Date().toISOString().slice(0, 10), last = storage?.getItem(SEEN_KEY);
-      if (last !== today) { o.play(last ? 'visit-return' : 'visit-new'); storage?.setItem(SEEN_KEY, today); }
+      if (last !== today) {
+        o.play(last ? 'visit-return' : 'visit-new');
+        if (last) { const back = takeReturn(storage); if (back) o.play(back); }   // what it came back after (0365)
+        storage?.setItem(SEEN_KEY, today);
+      }
     } catch { /* storage blocked: no visit count */ }
     // Beacons go to production only (or with ?obs=1): a dev server or a test runner has no Worker.
     const host = globalThis.location?.hostname || '';
