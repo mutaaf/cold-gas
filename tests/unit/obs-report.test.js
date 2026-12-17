@@ -35,6 +35,11 @@ describe('obs:report', () => {
     expect(text).toMatch(/ALERT \(exit 2\)/);
     expect(text).toMatch(/people 120/);
   });
+  it('prints what a return followed (0365)', () => {
+    const days = [{ day: '2026-12-17', human: 3, 'visit-return': 2, 'return-landed': 1, 'return-post': 1 }];
+    const text = render(summarize({ ...digest, players: { days } }));
+    expect(text).toMatch(/returns 2 \(after landed 1 wreck 0 post 1\)/);
+  });
 });
 
 // 0300: the iPhone's session summaries ride the same digest as rows `perf@<build>` and `use@<build>`. They're read into a
