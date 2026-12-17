@@ -114,8 +114,9 @@ export function createPost({ ctx, onLeaveOpen = () => {}, onLeavePost = () => {}
     let res;
     try { res = await postScore({ log: run.inputLog, t: run.t, initials, course: run.course, card: c.card }); } finally { postingRun = null; }
     obs.play(res.ok ? 'post' : 'post-fail');
-    if (res.ok) { postedRun = run; obs.markEnd?.('post'); }
-    if (ctx().run !== run) return;   // a new run's sheet: this answer belongs to the last one
+    if (res.ok) postedRun = run;
+    if (ctx().run !== run) return;   // a new run's sheet: this answer belongs to the last one (and that run is the last end)
+    if (res.ok) obs.markEnd?.('post');   // 0365
     msg.textContent = postMessage(res);
     sync();
   }

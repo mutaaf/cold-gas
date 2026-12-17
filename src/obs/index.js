@@ -64,7 +64,7 @@ function createObs() {
   };
   // Last words before the page goes (a run still live counts as left, 0130): they ride on the pagehide beacon.
   const leaving = [];
-  // 0365: a decided run's end or a Post, for the next day's `return-after-*` (src/obs/last-end.js).
+  // 0365: a decided run's end or a Post, for the next day's `return-landed|wreck|post` (src/obs/last-end.js).
   o.markEnd = (kind) => markEnd(storage, kind);
   o.beforeLeave = (fn) => { leaving.push(fn); };
   const hiding = [];

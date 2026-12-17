@@ -30,10 +30,14 @@ describe('0365: the return after a landing, a wreck or a Post', () => {
     expect(takeReturn(s, DAY_N1)).toBe('return-wreck');
   });
 
-  it('no flag, no count; a flag from today or garbage counts nothing (and is cleared)', () => {
+  it('a run decided after UTC midnight in a tab opened the day before still names the next visit\'s return', () => {
     const s = mem();
-    expect(takeReturn(s, DAY_N1)).toBe(null);
-    markEnd(s, 'landed', DAY_N1);
+    markEnd(s, 'landed', DAY_N1);   // the tab opened on day N; this landing came after midnight
+    expect(takeReturn(s, DAY_N1)).toBe('return-landed');   // the next load that day is a return (seen day N)
+  });
+
+  it('no flag, no count; garbage counts nothing (and is cleared)', () => {
+    const s = mem();
     expect(takeReturn(s, DAY_N1)).toBe(null);
     for (const v of ['sold|2026-12-16', 'landed|yesterday', 'landed', '']) {
       s.setItem(LAST_END_KEY, v);
