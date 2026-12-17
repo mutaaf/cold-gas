@@ -8,6 +8,7 @@ import { createAutopilot } from '../src/sim/autopilot.js';
 import { newInput, CAR } from '../src/sim/vehicle.js';
 const AIR_MASS = CAR.airMass;
 import { scoreRun } from '../src/sim/judge.js';
+import { wreckOf, WRECK_KINDS, COMBO_WINDOW, WRECK_AFTER_TICKS } from '../src/sim/wreck.js';
 import { dsin, dcos, datan, datan2, dacos, dhypot, dexp, dlog } from '../src/sim/dmath.js';
 import { RAPIER } from '../src/sim/engine.js';
 import { engineSpike } from './engine-spike.js';
@@ -565,11 +566,12 @@ export function buildVectors({ only } = {}) {
     dm.functions.map((f) => `{"name":${JSON.stringify(f.name)},"args":${f.args},"cases":[\n` + f.cases.map((c) => JSON.stringify(c)).join(',\n') + '\n]}').join(',\n') + '\n]}\n';
   // The engine on its own (scripts/engine-spike.js): native Rapier must give the WASM build's hash.
   files['engine-spike.json'] = JSON.stringify({ format: VECTOR_FORMAT, steps: [240, 2400].map((n) => ({ steps: n, ...engineSpike(RAPIER, n) })) }) + '\n';
-  const flown = [];
+  const flown = [], wrecked = [];
   for (const r of runList()) {
     if (only && !only.includes(r.name)) continue;
     const log = r.log(), keep = {};
     files[`runs/${r.name}.json`] = stringifyRun(runVector(r.name, r.course, log, keep, r.v));
+    wrecked.push({ name: r.name, course: r.course, v: r.v ?? SIM_VERSION, log });
     if (r.v) continue;   // the surface runs are run vectors only (the app vectors below are SIM_VERSION's)
     flown.push({ name: r.name, course: r.course, log, t: keep.t });
     if (HAPTIC_RUNS.includes(r.name)) {
@@ -589,8 +591,20 @@ export function buildVectors({ only } = {}) {
     files['challenge.json'] = lines(challengeVectors(flown));
     files['client.json'] = lines(clientVectors(flown));
     files['coach.json'] = lines(coachVectors([...flown.map((f) => ({ ...f, fromTick: 0 })), ...touched]));
+    files['wreck.json'] = lines(wreckVectors(wrecked));
   }
   return files;
+}
+// wreck.json (0237): the Wreck card of every run vector, from src/sim/wreck.js's wreckOf (the scored run, then the aftermath
+// up to WRECK_AFTER_TICKS), with the events it scored: what ColdGasPhysics WreckTracker + ColdGasClient Wreck.swift should give
+// (kinds by name: WRECK_KINDS, the Swift enum's cases in order). No Swift test reads it yet (an operator's-Mac follow-up), and no
+// case shoves or topples a parked car yet.
+export function wreckVectors(runs) {
+  const cases = runs.map((r) => {
+    const { card, events } = wreckOf(r.log, r.course, r.v);
+    return { name: r.name, course: r.course, simVersion: r.v, card, events: events.map((e) => [e.tick, e.kind, e.points]) };
+  });
+  return { format: VECTOR_FORMAT, simVersion: SIM_VERSION, kinds: WRECK_KINDS, comboWindow: COMBO_WINDOW, afterTicks: WRECK_AFTER_TICKS, cases };
 }
 // A JSON object with one top-level key per line, and each array's items one per line, so a diff names the case.
 function lines(o) {

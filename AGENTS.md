@@ -289,6 +289,10 @@ src/sim/              PURE, shared with the Worker:
   autopilot.js          reference runs for both courses, closed-loop through the same physics
   judge.js              scoreRun: per-course categories → three judges → total /100 + verdict;
                           TIERS (Assist ×1, Pro ×1.08, Advanced ×1.15) from the flown inputs
+  wreck.js              the Wreck score (0237, Wreck Club; the iPhone's WreckTracker + Wreck.swift in JS): a tracker reads
+                          each tick (impacts, rollovers, airborne, parked cars shoved/toppled; the aftermath's first 2.5 s too)
+                          and never writes the sim; wreckCard → total /100, categories, the best combo (kinds within 1.25 s),
+                          the calls; wreckOf(log) for tools and the vectors' wreck.json. Never blended with scoreRun's
   predict.js            the descent from here: sink band, BRAKE line, time to ground, touchdown
                           point, gas to stop, roll/pitch to level (HUD, coach, drills; not scored)
   damage.js             the damage sensor: per-zone % from impact events + crush; judges' Integrity
@@ -557,6 +561,9 @@ npm run audit [-- --shard=N/M] [--port=4655]   the HUD + title audits as a gate 
                    estimated cost (scripts/audit-plan.mjs, 0087); CI runs --shard=1/6 … 6/6 in parallel. Its frames are
                    deterministic: condition waits (CI=1 doubles them), the results stepped in the page, not the wall clock
 node scripts/fly.mjs '{"apex":7,"rolls":1}'   headless reference flight telemetry
+node scripts/naive-wrecks.mjs [--json]   the Wreck score's naive gate (0237): nothing / hold GO / hold everything / GO then roll / mash on
+                   every course and tier vs the designed wrecks; exit 1 if a naive one reaches min(60, 0.85 × the best designed).
+                   A report, not in CI: it fails today (bar 60, naive 84.8, best designed 87.9: the combo multiplier; 0237's Found while building)
 npm run forge -- <slot>|--all [--seed N] [--promote]   the forge (0211, needs Blender): build a slot's asset headless, gate it
                    (budget, the sim's box, closed solids, no lettering/emblems), turntable in tools/forge/out/<slot>-<seed>/;
                    --promote puts it in public/forge/ + the manifest. Slots: sedan suv semi pickup cab cone barrier, and the

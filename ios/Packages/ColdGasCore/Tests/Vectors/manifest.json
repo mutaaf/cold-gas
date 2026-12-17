@@ -452,6 +452,11 @@
    "path": "runs/splash-show-wide.json",
    "sha256": "0522795e5721b06ab258a0221ebbfb14c7b86c0f0b6af77013658cacc9435e53",
    "bytes": 41683
+  },
+  {
+   "path": "wreck.json",
+   "sha256": "ae4548e66977c3ee316cef7e9aebf499a0e3132992c094f202b0b26fd13f4e58",
+   "bytes": 23147
   }
  ]
 }
