@@ -1,0 +1,17 @@
+
+> cold-gas@0.10.0 test
+> vitest run
+
+
+ RUN  v4.1.11 /home/user/cold-gas
+
+(node:1490) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1652) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  144 passed (144)
+      Tests  1806 passed (1806)
+   Start at  21:46:03
+   Duration  284.31s (transform 3.77s, setup 9.25s, import 40.39s, tests 784.12s, environment 11ms)
+

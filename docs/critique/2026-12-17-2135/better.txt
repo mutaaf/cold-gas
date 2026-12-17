@@ -1,0 +1,17 @@
+idle           No climb                11.7 crashed=false padMiss=30 fixes=[stopped-climb]
+   mark→Better: 30 m from the mark | gas→Better: 100% gas left | tilt→Better: 0° at touchdown | late-land→Better: sink 0 m/s | no-brake→Better: sink 0 m/s | late-roll→Better: 0° roll-out | short→Better: over the row | row→Better: over the row
+drive-no-fan   No climb                  12 crashed=true padMiss=30 fixes=[stopped-climb]
+   mark→· | gas→· | tilt→· | late-land→· | no-brake→· | late-roll→· | short→· | row→·
+slow-climb     No climb                12.7 crashed=false padMiss=30 fixes=[stopped-climb]
+   mark→Better: 30 m from the mark | gas→Better: 100% gas left | tilt→Better: 0° at touchdown | late-land→Better: sink 0 m/s | no-brake→Better: sink 0 m/s | late-roll→Better: 0° roll-out | short→Better: over the row | row→Better: over the row
+release@0.5    Wrecked                   19 crashed=true padMiss=15.9 fixes=[short,early-release]
+   mark→· | gas→· | tilt→· | late-land→· | no-brake→· | late-roll→· | short→· | row→·
+release@0.7    Short of the row          50 crashed=false padMiss=12.6 fixes=[early-release,mark]
+   mark→· | gas→Better: 42% gas left | tilt→Better: 0.4° at touchdown | late-land→Better: sink 0.8 m/s | no-brake→Better: sink 0.8 m/s | late-roll→Better: 151° roll-out | short→Better: over the row | row→Better: over the row
+release@0.85   Clean                   74.7 crashed=false padMiss=11 fixes=[mark,early-release]
+   mark→· | gas→Better: 40% gas left | tilt→Better: 0.2° at touchdown | late-land→Better: sink 0.8 m/s | no-brake→Better: sink 0.8 m/s | late-roll→Better: 177° roll-out | short→Better: 3.7 m over the roofs | row→Better: 3.7 m over the roofs
+release@1.2    Rough landing             70 crashed=false padMiss=15.7 fixes=[mark]
+   mark→· | gas→Better: 42% gas left | tilt→Better: 0.3° at touchdown | late-land→Better: sink 0.8 m/s | no-brake→Better: sink 0.8 m/s | late-roll→Better: 178° roll-out | short→Better: 8.6 m over the roofs | row→Better: 8.6 m over the roofs
+never-land     Rough landing             67 crashed=false padMiss=12.6 fixes=[mark]
+   mark→· | gas→Better: 42% gas left | tilt→Better: 0.4° at touchdown | late-land→Better: sink 0.8 m/s | no-brake→Better: sink 0.8 m/s | late-roll→Better: 179° roll-out | short→Better: 4.7 m over the roofs | row→Better: 4.7 m over the roofs
+44 of 64 (fail run × last pointer) pairs show a "Better" line
