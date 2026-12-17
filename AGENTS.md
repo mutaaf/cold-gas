@@ -184,7 +184,9 @@ left in the tanks; on a wreck, combos that come from the physics.
    (33, `simVersionOf(course)`: the identity a challenge link and a ghost carry), the Wall's are still 32, and a v32 run on a
    wet set replays on the set as it was (`courseAt`, `replayable`), to its bits (the 52 older run vectors are unchanged). **The 2 m bullseye (0360)** is a scores-only bump: the Show and the Wall are `MARK_VERSION` (34), so a v32/v33
    Show or Wall run (a challenge, a ghost) is stale; the Lineup stays 33. **A wreck shuts the valves (0361)**: every course is
-   `WRECK_VERSION` (35); a landed run is the same bits, and a run of the course's version before it still replays as it was flown. Physical numbers live in `spec.js` with a source or an
+   `WRECK_VERSION` (35); a landed run is the same bits, and a run of the course's version before it still replays as it was flown.
+   **The mark graded inside the ring (0482)** is a scores-only bump on the Show and the Wall: `GRADE_VERSION` (36, full Precision
+   within 1 m, 0.9 at the 2 m ring), so a v34/v35 Show or Wall run is stale; the Lineup stays 35. Physical numbers live in `spec.js` with a source or an
    ESTIMATE note; never tune the car to "feel" without saying what real quantity changed.
    `node scripts/physics-bench.mjs` (0–60, braking, cornering) and `node scripts/naive-players.mjs`
    (32 simple strategies must all land upright with Assist) are the realism and accessibility

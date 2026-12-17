@@ -12,11 +12,13 @@ import ColdGasClient
 struct SurfaceTests {
     @Test func onlyTheShowAndTheLineupCarryThem() {
         #expect(SHOW.surfaces != nil && LINEUP.surfaces != nil && WALL_COURSE.surfaces == nil)
-        // 0361: every course flies at WRECK_VERSION; the version before it still replays.
-        #expect(simVersionOf("show") == WRECK_VERSION && simVersionOf("lineup") == WRECK_VERSION && simVersionOf("wall") == WRECK_VERSION)
-        #expect(replayable("show", WRECK_VERSION) && replayable("wall", MARK_VERSION) && !replayable("lineup", MARK_VERSION))
+        // 0361: every course flies at WRECK_VERSION, the Lineup's version before it still replays; 0482: the Show and the
+        // Wall fly at GRADE_VERSION, and their older cards read another mark curve, so those runs are stale.
+        #expect(simVersionOf("show") == GRADE_VERSION && simVersionOf("lineup") == WRECK_VERSION && simVersionOf("wall") == GRADE_VERSION)
+        #expect(replayable("show", GRADE_VERSION) && replayable("wall", GRADE_VERSION) && !replayable("lineup", MARK_VERSION))
+        #expect(!replayable("show", WRECK_VERSION) && !replayable("wall", MARK_VERSION) && !replayable("lineup", GRADE_VERSION))
         #expect(courseAt("show", SIM_VERSION).surfaces == nil && courseAt("show").surfaces != nil)
-        #expect(replayable("lineup", 32) && replayable("lineup", 33) && replayable("show", MARK_VERSION))
+        #expect(replayable("lineup", 32) && replayable("lineup", 33) && replayable("lineup", WRECK_VERSION))
         // 0360: an older Show or Wall card reads the old mark curve, so those runs are stale.
         #expect(!replayable("show", 31) && !replayable("show", 32) && !replayable("show", 33) && !replayable("wall", 32) && !replayable("wall", 33))
     }

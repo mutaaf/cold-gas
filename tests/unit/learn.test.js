@@ -74,7 +74,8 @@ describe('SIM_VERSION 21: the rigid-body engine, the reveal G trace, relaxed tyr
     const runs = Object.fromEntries(['show', 'wall', 'lineup'].map((c) => [c, fly(c)]));
     const cards = Object.fromEntries(Object.entries(runs).map(([c, r]) => [c, scoreRun(r.t)]));
     // (+ the Integrity category, which a clean run scores ≈10: it lifts every reference a little)
-    expect(cards.show.total).toBeGreaterThanOrEqual(97.7 - 0.5); expect(cards.show.total).toBeLessThanOrEqual(97.7 + 0.5);   // 94.0 before the v27 Show judging (0121)
+    // 0482: the Show's reference lands 1.5 m off, inside the ring but not within 1 m, which is graded now: 97.3 → 96.0.
+    expect(cards.show.total).toBeGreaterThanOrEqual(96.0 - 0.5); expect(cards.show.total).toBeLessThanOrEqual(97.7 + 0.5);   // 94.0 before the v27 Show judging (0121)
     expect(cards.wall.total).toBeGreaterThanOrEqual(92.3 - 0.5); expect(cards.wall.total).toBeLessThanOrEqual(97.7 + 0.5);   // 96.0 before the v31 Wall judging (0182)
     expect(cards.wall.categories.efficiency).toBeGreaterThan(8.5);   // the late burn's saving (v13: 6.0)
     expect(cards.lineup.total).toBeGreaterThanOrEqual(86.3 - 1.05); expect(cards.lineup.total).toBeLessThanOrEqual(92.0 + 0.5);
@@ -242,7 +243,12 @@ describe('the coach', () => {
     const ref = fly('show');
     const t0 = { ...ref.t, lateral: 0, landZ: COURSES.show.pad.z };
     expect(markCost(t0)).toBe(0);
-    expect(markCost({ ...t0, lateral: 2.0 })).toBe(0);
+    expect(markCost({ ...t0, lateral: 1.0 })).toBe(0);
+    // 0482: inside the 2 m ring the mark is graded (full marks within 1 m), so 2 m off costs what the judges take, under
+    // MARK_POINTS (the coach still calls it clean and NEXT RUN names the centre).
+    expect(markCost({ ...t0, lateral: 2.0 })).toBeCloseTo(scoreRun(t0).total - scoreRun({ ...t0, lateral: 2.0 }).total, 1);
+    expect(markCost({ ...t0, lateral: 2.0 })).toBeGreaterThan(0);
+    expect(markCost({ ...t0, lateral: 2.0 })).toBeLessThan(MARK_POINTS);
     // 0360: the full-marks ring is the painted 2 m bullseye (it was 3.5 m), so 3 m off now costs the points it loses.
     expect(markCost({ ...t0, lateral: 3.0 })).toBeCloseTo(scoreRun(t0).total - scoreRun({ ...t0, lateral: 3.0 }).total, 1);
     expect(markCost({ ...t0, lateral: 3.0 })).toBeGreaterThan(MARK_POINTS);
