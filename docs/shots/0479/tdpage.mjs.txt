@@ -1,0 +1,25 @@
+// Critic 2026-12-16 09:35: 0479 AC2 on production. The reference autopilot, fed a car x offset by -DX from the apex on,
+// so the real car rests off the line (DX 7 → x ≈ +5.2). Sim and director stepped together at 1/60 s (brake-prod.mjs
+// pattern), a screenshot at touchdown and every 0.5 s to the results. argv: OUT VIEW DX
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, view = 'phone', DX = '7', URL = 'https://mutaafaziz.com/coldgas/'] = process.argv;
+const phone = view === 'phone';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+await c.route('**/boxoffice/**', (r) => r.fulfill({ status: 200, body: '' })); await c.route('**/ads/**', (r) => r.fulfill({ status: 200, body: '' }));
+await c.route('**/api/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 204 }) : r.continue());
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(URL); await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 120000 });
+await p.evaluate(() => window.__coldgas.startRun('jump'));
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 });
+await p.evaluate((dx) => { const g = window.__coldgas, S = g.S; const ap = g.createAutopilot('show');
+  g.S.autopilot = (run) => ap(new Proxy(run, { get(t, k) { if (k !== 'car') return t[k]; return new Proxy(t.car, { get(cc, kk) { if (kk === 'pos') return { x: cc.pos.x - (t.phase === 'air' && cc.vel.y < 0 ? dx : 0), y: cc.pos.y, z: cc.pos.z }; const v = cc[kk]; return typeof v === 'function' ? v.bind(cc) : v; } }); } }));
+  g.skipCountdown(); S.holdLive = true; const orig = g.director.update; g.director.update = () => {};
+  window.__step = () => { if (S.mode === 'live') g.liveStep(1 / 60); orig(1 / 60, S.time, { carPos: g.carRoot.position, carVel: S.mode === 'live' ? S.run.car.vel : { x: 0, y: 0, z: 0 }, phase: S.run.phase, mode: S.mode === 'live' ? 'live' : 'replay', course: 'show', subject: g.hero.group }); };
+  while (!(S.run.phase === 'air' && S.run.car.vel.y < 0 && S.run.car.pos.y < 3)) window.__step(); }, +DX);
+let n = 0, down = -1;
+for (let i = 0; i < 400; i++) { const s = await p.evaluate(() => { window.__step(); const S = window.__coldgas.S, r = S.run, cam = window.__coldgas.camera; return { phase: r.phase, mode: S.mode, car: [r.car.pos.x, r.car.pos.y, r.car.pos.z].map((v) => +v.toFixed(2)), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)) }; });
+  if (down < 0 && s.phase !== 'air') down = i;
+  if (down >= 0 && (i - down) % 30 === 0) { await p.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))); const f = `${OUT}/${view}-dx${DX}-${String(n++).padStart(2, '0')}.jpg`; await p.screenshot({ path: f, quality: 70 }); console.log(f, JSON.stringify(s)); }
+  if (down >= 0 && i - down > 200) break; }
+console.log('errs', JSON.stringify(errs)); await b.close();
