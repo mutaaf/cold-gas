@@ -8,7 +8,7 @@
 // The device a player is on, from src/input.js's lastDevice ('touch' | 'key' | 'pad' | 'mouse' | 'none'):
 // a mouse or nothing yet is a desktop, so its keyboard.
 import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD, LINEUP_SPEED_SLACK, LINEUP_LIFT_LATE, ringMiss } from './sim/aim-words.js';
-import { LANDING, SHOW_MARK_RING, CLEARANCE, SHOW_GAS_FULL, WALL_GAS_FULL, LINEUP_FULL, TIERS, PANEL, SHOW_W, WALL_W, DAMAGE_W } from './sim/judge.js';
+import { LANDING, SHOW_MARK_RING, SHOW_MARK_FULL, CLEARANCE, SHOW_GAS_FULL, WALL_GAS_FULL, LINEUP_FULL, TIERS, PANEL, SHOW_W, WALL_W, DAMAGE_W } from './sim/judge.js';
 
 export const deviceOf = (last) => (last === 'touch' ? 'touch' : last === 'pad' ? 'pad' : 'key');
 
@@ -217,7 +217,8 @@ function thumbClean(ctx, flight, card = null) {
   // 0371: a card marked down for missing the 2 m bullseye names the ring, as the coach's clean fix does (coach.js
   // ringMiss), with the card's own distance; Pro is the step only once the mark pays full marks.
   const ring = ringMiss(card);
-  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: inside the ${SHOW_MARK_RING} m ring pays full marks. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
+  // 0482: inside the ring the mark is graded too, so a card marked down there names the centre, not the ring.
+  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: within ${SHOW_MARK_FULL} m pays full marks${ring > SHOW_MARK_RING ? `, the ${SHOW_MARK_RING} m ring first` : ''}. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
   return `Clean, ${d} m from the mark. Next: try Pro and fly the landing yourself`;
 }
 
@@ -231,6 +232,9 @@ export const CLEAN_MIN_POINTS = 0.1;
 const STEERED = { show: ['clearance', 'landing', 'precision', 'efficiency'], wall: ['landing', 'precision', 'efficiency'], lineup: ['height', 'rotation', 'clearance', 'landing', 'precision', 'efficiency'] };
 // The full-marks ring around the mark, per course: the rings' curve on the Show and the Wall, the Lineup's band.
 export const markRing = (course) => (course === 'lineup' ? LINEUP_FULL.padMiss : SHOW_MARK_RING);   // 0360: the 2 m bullseye
+// How close to the mark pays full marks (0482): inside the 2 m ring the Show and the Wall grade the mark too, full only within
+// 1 m (judge.js SHOW_MARK_FULL); the Lineup's band as before. What "land within N m of the mark" names.
+export const markFull = (course) => (course === 'lineup' ? LINEUP_FULL.padMiss : SHOW_MARK_FULL);
 // The Show's clearance pays full marks between its curve's first and last 1.
 const CLEAR_FULL = CLEARANCE.filter(([, v]) => v === 1).map(([x]) => x);
 const n1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
@@ -300,7 +304,7 @@ function cleanPhrase(id, f, course, tier) {
       return f.clearance < lo ? `clear the roofs by at least ${lo} m (this one ${n1(f.clearance)} m)` : `cross the roofs within ${hi} m (this one ${n1(f.clearance)} m)`;
     }
     case 'landing': return landingPhrase(f, course, tier);
-    case 'precision': return `land within ${markRing(course)} m of the mark (this one ${n1(f.padMiss)} m)`;
+    case 'precision': return `land within ${markFull(course)} m of the mark (this one ${n1(f.padMiss)} m)`;
     case 'efficiency': return `keep ${course === 'show' ? SHOW_GAS_FULL : course === 'wall' ? WALL_GAS_FULL : LINEUP_FULL.airPct} % of the gas (this one ${Math.round(f.airPct)} %)`;
     case 'height': return `an apex of ${LINEUP_FULL.apex} m (this one ${n1(f.apex)} m)`;
     case 'rotation': return (f.rotations || 0) < 2 ? 'two full turns: a 720' : 'finish the roll exactly on the turn';
@@ -331,8 +335,8 @@ function cleanLine(ctx, card) {
   // The card's own tier (what was flown; an Adapt step or the picker may already have moved S.tier), as What happened reads it.
   const course = ctx.course || card?.course || 'show', tier = card?.tier || ctx.tier;
   if (!card || !card.categories || !card.facts) {
-    return tier === 'assist' ? `Clean. Next: a touchdown under ${LANDING.sink[1]} m/s, within ${markRing(course)} m of the mark`
-      : `Clean. Next: under ${LANDING.sink[1]} m/s and inside the ${markRing(course)} m ring`;
+    return tier === 'assist' ? `Clean. Next: a touchdown under ${LANDING.sink[1]} m/s, within ${markFull(course)} m of the mark`
+      : `Clean. Next: under ${LANDING.sink[1]} m/s and within ${markFull(course)} m of the mark`;
   }
   const k = cleanTarget(card, course, tier);
   if (k) return `Clean. Next: ${cleanPhrase(k, card.facts, course, tier)}`;

@@ -79,15 +79,21 @@ const MARKED = new Set(['show', 'wall']);
 // the aftermath's normally-closed solenoids (below) already were. Every course: a landed run (each reference) is the same
 // bits, so only a wreck's outcome changes (its gas, its tumble, its damage after the hit).
 export const WRECK_VERSION = 35;
+// v36 (0482): the Show and the Wall grade the mark inside the 2 m ring (judge.js SHOW_PRECISION: full marks to 1 m, 0.9 at
+// 2.05 m). Scores only, as v34 was: the flights are WRECK_VERSION's bits (the crash sensor on), but a card from before
+// reads another curve, so a v34 or v35 Show or Wall run (a challenge, a ghost) is stale. The Lineup stays v35.
+export const GRADE_VERSION = 36;
 /** The version a run on this course was flown at before WRECK_VERSION: MARK_VERSION on the Show and the Wall,
  *  SURFACE_VERSION on another course that carries surfaces, else SIM_VERSION. */
 const before35 = (courseId) => (MARKED.has(courseId) ? MARK_VERSION : COURSES[courseId]?.surfaces ? SURFACE_VERSION : SIM_VERSION);
-/** The version a run on this course is flown at today (WRECK_VERSION on every course). */
-export const simVersionOf = (courseId) => WRECK_VERSION;
-/** True when a run of this version on this course can be replayed to its bits and scored as it was: today's; the
- *  course's version before WRECK_VERSION (it replays with the valves left open after a wreck, as it was flown); or (off
- *  the Show and the Wall) a v32 run on a set that has surfaces now: it replays on the course without them. */
-export const replayable = (courseId, v) => v === WRECK_VERSION || v === before35(courseId) || (!MARKED.has(courseId) && v === SIM_VERSION);
+/** The version a run on this course is flown at today: GRADE_VERSION on the Show and the Wall, else WRECK_VERSION. */
+export const simVersionOf = (courseId) => (MARKED.has(courseId) ? GRADE_VERSION : WRECK_VERSION);
+/** True when a run of this version on this course can be replayed to its bits and scored as it was: today's; off the
+ *  Show and the Wall, the course's version before WRECK_VERSION (it replays with the valves left open after a wreck, as
+ *  it was flown) or a v32 run on a set that has surfaces now (it replays on the course without them). On the Show and the
+ *  Wall only GRADE_VERSION: every earlier card read another Precision curve (0482). */
+export const replayable = (courseId, v) => (MARKED.has(courseId) ? v === GRADE_VERSION
+  : v === WRECK_VERSION || v === before35(courseId) || v === SIM_VERSION);
 /** The course a run of version `v` was flown on: without its surfaces before SURFACE_VERSION. */
 export const courseAt = (courseId, v = simVersionOf(courseId)) => {
   const id = COURSES[courseId] ? courseId : DEFAULT_COURSE;

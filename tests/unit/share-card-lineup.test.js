@@ -26,7 +26,7 @@ describe('a Lineup share names the Lineup (0377)', () => {
   });
 
   it('the Show and the Wall texts are byte for byte what they were', () => {
-    expect(shareText(cards.show)).toBe('COLD GAS 97.3: Perfect 10 on The Show. Up the wall 88 ft · Over the roofs 17 ft · Touchdown 2.6 ft/s.');
+    expect(shareText(cards.show)).toBe('COLD GAS 96.0: Perfect 10 on The Show. Up the wall 88 ft · Over the roofs 17 ft · Touchdown 2.6 ft/s.');
     expect(shareText(cards.wall)).toBe('COLD GAS 94.3: Perfect 10 on The Wall. Up the wall 88 ft · Inverted 5.2 s · Touchdown 2.6 ft/s.');
   });
 

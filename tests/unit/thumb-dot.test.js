@@ -80,7 +80,8 @@ describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
     expect(scoreRun(again.t).total).toBe(card.total);
   }, 120000);
 
-  it('reading the dot beats slamming the thumb: careful lands ≤ 1.8 m out, nearer on every tap, and scores ≥ 1.5 more on average', () => {
+  // 0482: the score sees it too: inside the 2 m ring the mark is graded (full within 1 m), so the mean gap is ≥ 2.5.
+  it('reading the dot beats slamming the thumb: careful lands ≤ 1.8 m out, nearer on every tap, and scores ≥ 2.5 more on average', () => {
     const mean = (rs) => rs.reduce((s, r) => s + r.card.total, 0) / rs.length;
     for (let i = 0; i < TAPS.length; i++) {
       const careful = runs.careful[i].card, slam = runs.slam[i].card, label = `tap ${TAPS[i]}`;
@@ -90,7 +91,7 @@ describe('one thumb on the Show: the dot is the touchdown (0478)', () => {
       expect(careful.facts.padMiss, label).toBeLessThan(slam.facts.padMiss - 0.5);
       expect(careful.facts.crashed || slam.facts.crashed || careful.facts.contact || slam.facts.contact, label).toBe(false);
     }
-    expect(mean(runs.careful)).toBeGreaterThanOrEqual(mean(runs.slam) + 1.5);
+    expect(mean(runs.careful)).toBeGreaterThanOrEqual(mean(runs.slam) + 2.5);
   }, 120000);
 
   it('a thumb that never slides flies as before: no pitch or roll in the log, ≈ 6 m off the mark', () => {

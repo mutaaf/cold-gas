@@ -484,8 +484,9 @@ func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashe
     if out.isEmpty {
         let miss = ring ? coachRingMiss(card) : -1, s = jsNumberString
         out.append(CoachItem(id: "clean", weight: 0, title: "Clean", detail: card.map { "\($0.verdict): nothing big to fix." } ?? "Nothing big to fix.",
-                             fix: miss >= 0 ? "Land inside the \(s(SHOW_MARK_RING)) m ring for full marks: this one was \(s(r1(miss))) m from the mark."
-                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, the 2 m ring, more gas left."))
+                             fix: miss > SHOW_MARK_RING ? "Land inside the \(s(SHOW_MARK_RING)) m ring, then within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from the mark."
+                                : miss >= 0 ? "Land within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from it."   // 0482
+                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, within \(s(SHOW_MARK_FULL)) m of the mark, more gas left."))
     }
     return CoachResult(items: Array(out.prefix(3)), flight: f)
 }

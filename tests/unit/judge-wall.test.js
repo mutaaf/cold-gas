@@ -19,8 +19,8 @@ describe('on the Wall, the mark counts (0182)', () => {
   // The reference's own flight (soft, level, all its gas sense), moved to land `miss` m from the mark.
   const at = (miss) => scoreRun({ ...ref, lateral: miss, landZ: WALL.pad.z });
 
-  it('precision reads the painted rings (2 · 4 · 7 m): full inside 2 m (0360; 3.5 m before), under half at the outer ring', () => {
-    const table = [[0, 10], [2, 10], [2.05, 10], [2.1, 9.5], [2.15, 9], [3.5, 8.6], [4, 8.5], [5, 8], [7, 4.5], [12, 1.5], [20, 0]];
+  it('precision reads the painted rings (2 · 4 · 7 m): full within 1 m, 9 at the 2 m ring (0482; 0360 full to it), under half at the outer ring', () => {
+    const table = [[0, 10], [1, 10], [1.5, 9.5], [2, 9], [2.05, 9], [2.1, 9], [2.15, 9], [3.5, 8.6], [4, 8.5], [5, 8], [7, 4.5], [12, 1.5], [20, 0]];
     for (const [miss, p] of table) expect(at(miss).categories.precision, `${miss} m`).toBeCloseTo(p, 1);
   });
 
@@ -43,7 +43,7 @@ describe('on the Wall, the mark counts (0182)', () => {
     // 0182: the mark paid, 96.0 → 97.7; 0360: the 2 m bullseye, and the reference lands 3.5 m off it: 97.7 → 94.3.
     expect(scoreRun(ref).total).toBe(94.3);
     expect(scoreRun(ref).verdict).toBe('Perfect 10');
-    expect(scoreRun(fly('show').t).total).toBe(97.3);
+    expect(scoreRun(fly('show').t).total).toBe(96.0);   // 0482: 97.3 → 96.0, it lands 1.5 m off (graded inside the ring now)
     expect(scoreRun(fly('lineup').t).total).toBe(91.7);
   });
 });

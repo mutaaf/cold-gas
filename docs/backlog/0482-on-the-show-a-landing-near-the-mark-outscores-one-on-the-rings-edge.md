@@ -1,12 +1,12 @@
 ---
 id: 0482
 title: On the Show, a landing 0.3 m from the mark outscores one on the bullseye's edge
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-16
-pr:
+pr: 722
 by: critic
 ---
 
