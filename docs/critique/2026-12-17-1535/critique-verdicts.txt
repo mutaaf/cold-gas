@@ -1,0 +1,4 @@
+# Verdicts on soft landings (sink <= 1.3 m/s), from naive-show.txt / naive-players.txt (this run)
+naive-show: 45/54 "Rough landing"; sinks 0.8 x7, 0.9 x10, 1.0 x11, 1.1 x5, 1.2 x9, 1.3 x3; landZ -42 ... -63 (mark at -30)
+naive-players: 8/32 "Rough landing"; all sink 0.8, tilt 0
+keys (play-human keyboard, 1280x720): 69.3 / 70.0 "Rough landing" at sink 0.9 / 1.0, Landing 9.7, padMiss 17.1 / 15.0
