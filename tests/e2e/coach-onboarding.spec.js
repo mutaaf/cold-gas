@@ -414,7 +414,7 @@ test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the mark\'s centr
   await expect(ptr).toBeVisible({ timeout: 10_000 });
   await expect(ptr).toHaveAttribute('data-fix', 'clean');
   const text = (await page.locator('[data-pointer-text]').textContent()).trim();
-  expect(text).toMatch(/land within (1 m|3\.3 ft) of the mark/);
+  expect(text).toMatch(/land within (1 m|3\.3 ft)\b.* of the mark/);   // both units show: "3.3 ft 1 m"
   expect(text).not.toMatch(/softer|ring/);
   const card = await page.evaluate(() => ({ prec: window.__coldgas.S.card.categories.precision, sink: window.__coldgas.S.card.facts.sink }));
   expect(card.prec).toBeLessThan(10);   // 0482: 1.5 m off, inside the ring, graded
