@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-17 · #0365 · (#724) Nothing changes on screen: when you come back to the game on a later day, it now counts (only as a number, with no ids) whether your last visit ended with a landing, a wreck or a Post, so we can see which of those brings players back.
 2026-12-17 · #0482 · (#722) On the Show and the Wall, landing near the centre of the mark now beats landing on the edge of the 2 m bullseye: full marks for the mark only within 1 m, sliding to 9 at the ring (scores only, version 36; older Show and Wall challenges and ghosts are out of date). The reference Show scores 96.0, and the next-run tip names the centre when a landing inside the ring missed it.
 2026-12-16 · #0479 · (#720) On a phone, a car that comes to rest a few metres right of the mark is no longer filmed from right beside the splash tank: the landing camera keeps the tank's dark wall at least 6 m away, so the car sits on lit floor instead of next to a black slab.
 2026-12-16 · #0478 · (#717) On a phone with one thumb, the amber dot no longer drifts sideways as the car turns in the air, so a thumb that follows it a moment late now lands on the mark, not a metre or two to the side of it.
