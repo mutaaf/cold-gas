@@ -153,6 +153,14 @@ function landingScore(t) {
   return 10 * (L.sink[2] * sinkS + L.tiltDeg[2] * tiltS + L.headingDeg[2] * headS + L.wheelSpreadMs[2] * syncS) * suspS * (t.bodyStrike ? 0.6 : 1);
 }
 
+// 0486: the 55–72 band's word. A soft touchdown (the Landing category ≥ 8.5, so no bottom-out or body strike, and sink
+// ≤ 1.5 m/s: the reveal's car came down soft at 1.1–1.4 G, docs/REVEAL_RESEARCH.md) didn't cost the points, so it is
+// never called rough: outside the pad's outer ring the miss did ("Off the mark"), else it was the stunt ("Soft landing").
+// Words only, every score is the same.
+export const SOFT_TOUCHDOWN = { landing: 8.5, sink: 1.5 };
+const lowBandVerdict = (landing, t, padMiss, rings) => (landing >= SOFT_TOUCHDOWN.landing && t.sink <= SOFT_TOUCHDOWN.sink
+  ? (padMiss > rings[rings.length - 1] ? 'Off the mark' : 'Soft landing') : 'Rough landing');
+
 // Clearance over the parked row: contact is a zero; close-but-clean is the art (≈0.8 m is
 // perfect, 3 m+ is safe).
 // (SIM_VERSION 27: a margin up to 2 m is as good as a skim, and a high, safe crossing costs less: 0.85 at
@@ -218,7 +226,7 @@ function scoreWall(t, opts) {
   else if (total >= 92 && (show || padMiss <= course.pad.rings[1])) verdict = 'Perfect 10';
   else if (total >= 84) verdict = 'Stuck it';
   else if (total >= 72) verdict = 'Clean';
-  else if (total >= 55) verdict = 'Rough landing';
+  else if (total >= 55) verdict = lowBandVerdict(c.landing, t, padMiss, course.pad.rings);
   else verdict = 'Survived';
   return {
     course: course.id, total, judges, tier: tier.id, multiplier: tier.factor,
@@ -313,7 +321,7 @@ function scoreLineup(t, opts = {}) {
     },
     // 0361: a wreck that hit the row is Wrecked whether or not it left the ground (the HUD said WRECKED): since its dead
     // jets no longer throw it up, a car driven into the row at speed stays on its wheels, and it is no "No jump".
-    verdict: splash ? 'Splash' : wrecked && (jumped || rowHit(t) || t.contact) ? 'Wrecked' : verdictOf(total, crashed, jumped, t),
+    verdict: splash ? 'Splash' : wrecked && (jumped || rowHit(t) || t.contact) ? 'Wrecked' : verdictOf(total, crashed, jumped, t, c.landing, padMiss),
   };
 }
 
@@ -322,7 +330,7 @@ function scoreLineup(t, opts = {}) {
 // the landed paths) stay as they were, since the apex after a hit on the way up is the bounce, not the flight.
 const rowHit = (t) => t.airStartTick >= 0 && t.contact;
 
-function verdictOf(total, crashed, jumped, t) {
+function verdictOf(total, crashed, jumped, t, landing, padMiss) {
   if (!jumped && !rowHit(t)) return 'No jump';
   if (t.contact) return 'Contact';
   if (t.flipped) return 'Rolled over';
@@ -331,7 +339,7 @@ function verdictOf(total, crashed, jumped, t) {
   if (total >= 92) return 'Perfect 10';
   if (total >= 84) return 'Stuck it';
   if (total >= 72) return 'Clean';
-  if (total >= 55) return 'Rough landing';
+  if (total >= 55) return lowBandVerdict(landing, t, padMiss, LINEUP.pad.rings);
   return 'Survived';
 }
 

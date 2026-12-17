@@ -25,7 +25,7 @@ const BG = '#05070c', INK = '#f5f6f8', ICE = '#bfe6ff', SIGNAL = '#e8323c';
 const LEN = { us: 0, metric: 1 };
 // The verdict's colour is its state (judge.js's verdicts): a landing reads in ice, a run without
 // a trick in ink, anything that went wrong (a crash, contact, short, no climb...) in the signal red.
-const LANDED = new Set(['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Survived']);
+const LANDED = new Set(['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Off the mark', 'Soft landing', 'Survived']);   // 0486: the soft touchdown's two words
 const verdictColor = (v) => (LANDED.has(v) ? ICE : v === 'No trick' ? INK : SIGNAL);
 
 // The three numbers a card carries (label, value in the player's primary units). Pure.

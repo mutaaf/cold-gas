@@ -1,12 +1,12 @@
 ---
 id: 0486
 title: A soft touchdown far off the mark is never headlined "Rough landing"
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: authenticity
 created: 2026-12-17
-pr:
+pr: 730
 by: critic
 ---
 

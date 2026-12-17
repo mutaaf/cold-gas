@@ -220,7 +220,7 @@ describe('0448: a headline that holds the verdict is swapped, not only one that 
     for (let i = 1; i < seen.length; i++) if (seen[i - 1]) expect(seen[i].startsWith(seen[i - 1]), `${seen[i - 1]} → ${seen[i]}`).toBe(true);
   });
   it('no local headline is an echo of its own verdict, on any branch', () => {
-    const VERDICTS = ['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Survived', 'Rolled over', 'Crash', 'Contact', 'Wrecked', 'Splash', 'No jump', 'Short of the row', 'Fell off the wall', 'Stalled on the wall', 'No climb', 'Came down on the deck', 'No trick'];
+    const VERDICTS = ['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Off the mark', 'Soft landing', 'Survived', 'Rolled over', 'Crash', 'Contact', 'Wrecked', 'Splash', 'No jump', 'Short of the row', 'Fell off the wall', 'Stalled on the wall', 'No climb', 'Came down on the deck', 'No trick'];
     for (const [id, card] of Object.entries(CARDS)) for (const verdict of VERDICTS) {
       const c = bend(card, {}, verdict), own = localWords(c).headline;
       expect(echoesVerdict(own, c), `${id} ${verdict}: ${own}`).toBe(false);
