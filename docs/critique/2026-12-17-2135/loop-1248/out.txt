@@ -1,0 +1,19 @@
+r1 let go at {"mode":"live","phase":"ramp","simT":13.33,"y":26.4,"btns":"HOLDING CLIMB"}
+r1 tap at {"mode":"live","phase":"ramp","simT":17.45,"y":26.7,"btns":"HOLD CLIMB"}
+r1 hold cue at {"mode":"live","phase":"ramp","simT":25.85,"y":26.7,"btns":"TAP LET GO"}
+r1 land press at {"mode":"live","phase":"ramp","simT":25.85,"y":26.7,"btns":"TAP LET GO"}
+r1 results s after live 113.6
+r1 sheet {"card":{"verdict":"Stuck it","total":84.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 84.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 84.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 5.7 to go NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 84.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 1542
+r2 let go at {"mode":"live","phase":"ramp","simT":9.38,"y":26.4,"btns":"HOLDING CLIMB"}
+r2 tap at {"mode":"live","phase":"ramp","simT":13.38,"y":26.7,"btns":"HOLD CLIMB"}
+r2 hold cue at {"mode":"results","phase":"done","simT":20.35,"y":26.7,"btns":""}
+r2 land press at {"mode":"results","phase":"done","simT":20.35,"y":26.7,"btns":""}
+r2 results s after live 71.0
+r2 sheet {"card":{"verdict":"Stalled on the wall","total":21.7,"crashed":true},"buttons":["Retry@782 135x48","Share@786 62x40","Replay@786 68x40","Home@786 62x40","MORE What happened · the judges · post@718 346x52"],"text":"TRAGIC STALL DURING THE SHOW Stalled on the wall 21.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Silver at 90 · 68.3 to go NEXT RUN Climb to the ledge: keep holding the pad until you’re upside down on it Retry Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 1789
+r3 results s after live 157.2
+r3 sheet {"card":null,"buttons":[],"text":" TRAGIC STALL DURING THE SHOW Stalled on the wall 21.7/ 100 Bronze 80Silver 90Gold 95Silver at 90 · 68.3 to go Flown in Assist · Pro pays ×1.08, Advanced ×1.15 Retry RNext drillAll drills Run 2 Best 84.3 · -62.6 to beat it Judged by gemma-4-26b-a4b-it560 → 76 tok$0.000079 Next runClimb to the ledge: keep holding the pad until you’re upside down on it AssistOnrolls you out, levels and brakes Next jumpThe WallN RetryR Back to Assist Share Replay HomeH Initials Post Change Install Not now Rookie modeeasier car · auto-land Three crashes in a row. Easy driving and Assist flying land it for you; switch back in Controls. Undo Ready for Pro? ×1.08 MoreWhat happened · the judges · post What happened Stopped on the climbYou stopped 86 ft 26.3 m up the curl, short of the ledge.Keep holding the pad until you're upside down on the ledge. Watch an ad · ask the panel again The EngineerChief Vehicle Eng"}
+no visible replay button
+storage {"coldgas_medals":"{\"show:assist\":84.3}"}
+errs []
