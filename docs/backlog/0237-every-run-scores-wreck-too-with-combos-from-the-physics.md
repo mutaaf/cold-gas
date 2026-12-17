@@ -12,8 +12,8 @@ by: operator
 
 ## Why
 The operator's call, 2026-11-13: Wreck Club (docs/proposals/creative-direction.md, Direction 2; AGENTS.md §1 and
-invariant 5). Wrecks outnumber landings 2:1 in production's funnel, and today a wreck ends with "write-off". A second score
-turns the most common outcome into a payoff, from the crash physics players already praise.
+invariant 5). Wrecks outnumbered landings 2:1 in the funnel when this was written; the 14 days to 2026-12-16 read 11 landed to 1 wrecked on the web (Assist lands almost everything), so the crash is rarer, not commoner (0481 gives it a door). Today a wreck ends with "write-off". A second score
+turns the crash into a payoff, from the crash physics players already praise.
 
 ## What
 - A pure scorer beside `scoreRun`, e.g. `src/sim/wreck.js` `wreckRun(run)`, reading only what the sim already records:
