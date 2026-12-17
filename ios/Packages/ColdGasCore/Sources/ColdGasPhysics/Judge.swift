@@ -38,7 +38,7 @@ func curve(_ x: Double, _ pts: [(Double, Double)]) -> Double {
 // still reads 2.0, held to 2.15 m (judge.js SHOW_PRECISION).
 let SHOW_MARK_RING = 2.0
 let SHOW_MARK_FULL = 1.0
-let SHOW_PRECISION: [(Double, Double)] = [(0.5, 1), (SHOW_MARK_FULL, 0.9999), (2.05, 0.9), (2.15, 0.9), (4, 0.85), (5, 0.8), (7, 0.45), (12, 0.15), (20, 0)]
+let SHOW_PRECISION: [(Double, Double)] = [(0.5, 1), (SHOW_MARK_FULL, 1 - 1e-9), (2.05, 0.9), (2.15, 0.9), (4, 0.85), (5, 0.8), (7, 0.45), (12, 0.15), (20, 0)]
 let SHOW_GAS_FULL = 45.0
 let DAMAGE_W: [String: Double] = ["engineer": 0.15, "coordinator": 0.08, "designer": 0.12]
 public let WRECK_PCT = 60.0

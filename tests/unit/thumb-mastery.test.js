@@ -532,7 +532,7 @@ describe('one thumb, a landing near the mark: the sheet names the next step (015
     expect(card.facts.padMiss).toBeGreaterThan(2.05);
     expect(card.categories.precision).toBeLessThan(10);
     expect(c.items[0].fix).toMatch(/2 m ring/);
-    expect(p.text).toMatch(/2 m ring pays full marks\. Next: slide onto the amber dot$/);
+    expect(p.text).toMatch(/within 1 m pays full marks, the 2 m ring first\. Next: slide onto the amber dot$/);   // 0482
     expect(c.items[0].fix).not.toMatch(/Pro/);
     expect(p.text).not.toMatch(/Pro/);
   });

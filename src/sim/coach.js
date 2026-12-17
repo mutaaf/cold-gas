@@ -386,7 +386,7 @@ export function finish(out, f, card, crashed = false, ring = false) {
     const miss = ring ? ringMiss(card) : -1;
     out.push({ id: 'clean', weight: 0, title: 'Clean', detail: card ? `${card.verdict}: nothing big to fix.` : 'Nothing big to fix.',
       // 0482: inside the 2 m ring the mark is graded too (full marks within SHOW_MARK_FULL), so that miss names the centre.
-      fix: miss > SHOW_MARK_RING ? `Land inside the ${SHOW_MARK_RING} m ring for full marks: this one was ${r1(miss)} m from the mark.`
+      fix: miss > SHOW_MARK_RING ? `Land inside the ${SHOW_MARK_RING} m ring, then within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from the mark.`
         : miss >= 0 ? `Land within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from it.`
         : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : `Chase the details: sink under 1 m/s, within ${SHOW_MARK_FULL} m of the mark, more gas left.` });
   }

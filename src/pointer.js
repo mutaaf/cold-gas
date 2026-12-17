@@ -218,7 +218,7 @@ function thumbClean(ctx, flight, card = null) {
   // ringMiss), with the card's own distance; Pro is the step only once the mark pays full marks.
   const ring = ringMiss(card);
   // 0482: inside the ring the mark is graded too, so a card marked down there names the centre, not the ring.
-  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: ${ring > SHOW_MARK_RING ? `inside the ${SHOW_MARK_RING} m ring` : `within ${SHOW_MARK_FULL} m`} pays full marks. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
+  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: within ${SHOW_MARK_FULL} m pays full marks${ring > SHOW_MARK_RING ? `, the ${SHOW_MARK_RING} m ring first` : ''}. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
   return `Clean, ${d} m from the mark. Next: try Pro and fly the landing yourself`;
 }
 

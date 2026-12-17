@@ -756,7 +756,7 @@
 ["thumb-wall-aim","thumb",true,[["clean","0000000000000000","Clean","Perfect 10: nothing big to fix.","Land within 1 m of the mark for full marks: this one was 1.1 m from it."]]],
 ["thumb-wall-aim","classic",true,[["clean","0000000000000000","Clean","Perfect 10: nothing big to fix.","Want more? Try Pro: you fly the landing yourself, and it scores ×1.08."]]],
 ["thumb-wall-aim","key",false,[["clean","0000000000000000","Clean","Nothing big to fix.","Chase the details: sink under 1 m/s, within 1 m of the mark, more gas left."]]],
-["thumb-wall-again-aim","thumb",true,[["clean","0000000000000000","Clean","Perfect 10: nothing big to fix.","Land inside the 2 m ring for full marks: this one was 3.3 m from the mark."]]],
+["thumb-wall-again-aim","thumb",true,[["clean","0000000000000000","Clean","Perfect 10: nothing big to fix.","Land inside the 2 m ring, then within 1 m of the mark for full marks: this one was 3.3 m from the mark."]]],
 ["thumb-wall-again-aim","classic",true,[["clean","0000000000000000","Clean","Perfect 10: nothing big to fix.","Want more? Try Pro: you fly the landing yourself, and it scores ×1.08."]]],
 ["thumb-wall-again-aim","key",false,[["clean","0000000000000000","Clean","Nothing big to fix.","Chase the details: sink under 1 m/s, within 1 m of the mark, more gas left."]]],
 ["thumb-wall-stall","thumb",true,[["stopped-climb","4024000000000000","Stopped on the climb","You stopped 19.4 m up the curl, short of the ledge.","Keep holding the pad until you're upside down on the ledge."]]],

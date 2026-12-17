@@ -113,13 +113,14 @@ export function curve(x, pts) {
 // says "2.0 m": a card that reads inside the ring is never marked down for the mark.
 // 0482 (GRADE_VERSION 36): inside the ring the mark is graded too. Since 0478 a careful thumb lands 0.2–0.9 m from the
 // mark and a slam 1.7–2.1 m, and both read full marks, so the score couldn't see the thumb. Full marks now run to 1 m
-// (SHOW_MARK_FULL: 0.5 → 1 m gives up 1e-4, under any card's 0.1, so no landing within 1 m scores below what it did), then
+// (SHOW_MARK_FULL: 0.5 → 1 m gives up 1e-9, so the curve still falls but no judge's 0.1 rounding can flip on it and no
+// landing within 1 m scores below what it did), then
 // fall straight to 0.9 at 2.05 m, where the card still reads "2.0", and hold 0.9 to 2.15 m, where the old step landed: a
 // card reading 2.0 m is never marked below one reading 2.1 m. From 2.15 m out the curve is as it was. On the Show's Assist
 // panel a landing at 2.0 m now gives up ≈ 2.7 against one at 0.5 m (tests/unit/judge-grade.test.js).
 export const SHOW_MARK_RING = 2;   // the painted bullseye (courses.js pad.rings[0]): what the words name
 export const SHOW_MARK_FULL = 1;   // full marks within this of the mark (0482): the words' "centre"
-export const SHOW_PRECISION = [[0.5, 1], [SHOW_MARK_FULL, 0.9999], [2.05, 0.9], [2.15, 0.9], [4, 0.85], [5, 0.8], [7, 0.45], [12, 0.15], [20, 0]];
+export const SHOW_PRECISION = [[0.5, 1], [SHOW_MARK_FULL, 1 - 1e-9], [2.05, 0.9], [2.15, 0.9], [4, 0.85], [5, 0.8], [7, 0.45], [12, 0.15], [20, 0]];
 // Gas left on the Show: full marks from 45 % (the reference keeps 48 %).
 export const SHOW_GAS_FULL = 45;
 // Gas left on the Wall: full marks from 50 %.

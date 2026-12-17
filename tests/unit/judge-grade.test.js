@@ -8,6 +8,7 @@ import { createRun, stepRun } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
 import { scoreRun, curve, SHOW_PRECISION, SHOW_MARK_FULL, SHOW_MARK_RING } from '../../src/sim/judge.js';
 import { COURSES } from '../../src/sim/courses.js';
+import { CAR } from '../../src/sim/vehicle.js';
 
 function fly(course) {
   const run = createRun(course), ap = createAutopilot(course);
@@ -46,6 +47,14 @@ describe('inside the 2 m ring the mark is graded (0482)', () => {
           const now = at(m, side);
           expect(now.categories.precision, `${m.toFixed(2)} m`).toBe(10);
           expect(now.total, `${m.toFixed(2)} m`).toBe(at(0, side).total);
+        }
+      }
+      // Not only the reference: with any gas left (each judge rounds on its own, so a tiny loss could flip one), a landing
+      // within 1 m scores what one on the mark does (the self-review found 89.7 → 89.3 at 8.284 % with 1e-4 given up).
+      for (let g = 0; g <= 60; g += 0.173) {
+        const airEnd = (g / 100) * CAR.airMass;
+        for (const m of [0.6, 0.8, 1.0]) {
+          expect(scoreRun({ ...ref, airEnd, lateral: m, landZ: pad.z }).total, `${g.toFixed(3)} % at ${m} m`).toBe(scoreRun({ ...ref, airEnd, lateral: 0, landZ: pad.z }).total);
         }
       }
       // A card that reads 2.0 m is never below one that reads 2.1 m.

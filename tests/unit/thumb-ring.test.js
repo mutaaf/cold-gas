@@ -59,9 +59,9 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
       // Outside it: the ring and this run's distance, never Pro, on both surfaces.
       expect(b.c.items[0].id).toBe('clean');
       expect(b.p.id).toBe('clean');
-      expect(b.p.text).toBe(`Clean, ${outside.toFixed(1)} m from the mark: inside the 2 m ring pays full marks. Next: slide onto the amber dot`);
+      expect(b.p.text).toBe(`Clean, ${outside.toFixed(1)} m from the mark: within 1 m pays full marks, the 2 m ring first. Next: slide onto the amber dot`);
       expect(b.p.text).not.toMatch(/Pro/);
-      expect(b.c.items[0].fix).toBe(`Land inside the 2 m ring for full marks: this one was ${outside} m from the mark.`);
+      expect(b.c.items[0].fix).toBe(`Land inside the 2 m ring, then within 1 m of the mark for full marks: this one was ${outside} m from the mark.`);
       expect(b.c.items[0].fix).not.toMatch(/Pro/);
       // The units layer converts each number with its own unit (LESSONS 2026-11-24).
       expect(toUS(b.p.text)).toMatch(/6\.6 ft/);
@@ -94,7 +94,7 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
     // A drill (fromTick > 0) gets the run's full card in the app (main.js), but its sheet shows no marks: no ring.
     const thumb = coachWords({ device: 'touch', scheme: 'thumb', tier: 'assist', course: 'show' });
     const drill = coach(log, 'show', card, 1200, thumb);
-    for (const it of drill.items) expect(it.fix).not.toMatch(/ring for full marks/);
+    for (const it of drill.items) expect(it.fix).not.toMatch(/for full marks/);
   });
 
   // 0482: 2.0 m is inside the ring but graded now, so it names the centre; 2.1 m, past the ring, names the ring; 1.0 m
@@ -102,6 +102,6 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
   it('the edges: 1.0 m says Pro; 2.0 m names within 1 m; 2.1 m names the ring', () => {
     expect(at('show', 1.0).p.text).toMatch(/try Pro/);
     expect(at('show', 2.0).p.text).toMatch(/^Clean, 2\.0 m from the mark: within 1 m pays full marks/);
-    expect(at('show', 2.1).p.text).toMatch(/^Clean, 2\.1 m from the mark: inside the 2 m ring/);
+    expect(at('show', 2.1).p.text).toMatch(/^Clean, 2\.1 m from the mark: within 1 m pays full marks, the 2 m ring first/);
   });
 });
