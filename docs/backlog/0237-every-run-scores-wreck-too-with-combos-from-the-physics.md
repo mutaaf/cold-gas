@@ -6,7 +6,7 @@ priority: P1
 size: M
 lens: player-feel
 created: 2026-11-13
-pr:
+pr: 728
 by: operator
 ---
 
@@ -40,7 +40,7 @@ New `tests/unit/wreck.test.js` over recorded wreck logs from each course; vector
 ## Out of scope
 Showing it (0238, 0239). A server board (0244). Any change to `scoreRun` or the sim.
 
-## Found while building (builder, 2026-12-17, PR #PRNUM)
+## Found while building (builder, 2026-12-17, PR #728)
 Shipped: `src/sim/wreck.js` (the iPhone's 0239 design, WreckTracker.swift + Wreck.swift, ported line for line, so there is
 one Wreck design), `tests/unit/wreck.test.js`, the vectors' `wreck.json` (every run vector's card and events; every run
 vector is byte-identical, ref-hash unchanged), and `scripts/naive-wrecks.mjs`. Not shipped: a passing naive gate. Measured
