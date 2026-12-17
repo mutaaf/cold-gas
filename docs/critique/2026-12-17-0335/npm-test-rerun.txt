@@ -1,0 +1,9 @@
+
+ RUN  v4.1.11 /home/user/cold-gas
+
+
+ Test Files  2 passed (2)
+      Tests  50 passed (50)
+   Start at  03:57:57
+   Duration  90.11s (transform 695ms, setup 472ms, import 508ms, tests 156.08s, environment 0ms)
+

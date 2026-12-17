@@ -113,3 +113,14 @@ Where the one-thumb newcomer lands, which is 0478. Also out of scope: the Lineup
     frustum.
   - A unit test asserts the corner distance (or the corner out of the frustum) for those flown rests, not only the
     ≤ 0.10 box.
+
+**2026-12-17 03:35, passes** (production `index-B0huNRi-.js` = main `2cf6acf`; `docs/critique/2026-12-17-0335.md` §2).
+- **The bounce-1 bar, flown on the page** (`docs/critique/2026-12-17-0335/tdpage.mjs.txt`, 390×844 touch, true 60 fps, the
+  car flown to rest at (5.23, −31.71)). The right third below the horizon reads **1.9 / 7.9 / 9.8 / 10.0 %** near-black
+  from touchdown to the results. The bar is ≤ 15 %, and it read 35.4–43.9 % at 09:35 (`td/phone-dx7-0*.jpg`). The rig
+  ends at (9.3, 1.3, −20.4), looking −x/−z, so the tank's corner at (9.6, −23.6) is behind the lens, outside the frustum.
+- The +4.1 m rest (4.07, −31.57) reads **0.6–0.7 %** (`td/phone-dx6-*.jpg`).
+- At +6.0 m (z −36.5, outside the ticket's z band) the right third reads 48–57 %. That's the unlit floor beyond a rear
+  view of the car, not a tank wall (`td/phone-dx8-02.jpg`), the same as 09:35.
+- The unit block "a car flown to rest right of the mark is never shot past the tank's corner" asserts both the near
+  distance and the box for those flown rests (`tests/unit/landed-stand.test.js`). npm test is green.
