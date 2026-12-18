@@ -1,0 +1,15 @@
+title ready s 9.174
+title {"extra":"CHALLENGE JRB · 85.3 · The Show · Assist — beat it Take the challenge Not now","buttons":["IPHONE BETA@20 121x32","JUDGES · FREE@20 115x32","Menu@20 80x32","The Show@350 109x44","The Wall@350 109x44","The Lineup@350 109x44","Jump THE SHOW@436 342x56","Take the challenge@651 220x50","Not now@654 78x44","How to play@752 60x14","iPhone beta@752 60x14"]}
+title 4.5s {"extra":"CHALLENGE JRB · 85.3 · The Show · Assist — beat it Take the challenge Not now","buttons":["IPHONE BETA@20 121x32","JUDGES · FREE@20 115x32","Menu@20 80x32","The Show@350 109x44","The Wall@350 109x44","The Lineup@350 109x44","Jump THE SHOW@436 342x56","Take the challenge@651 220x50","Not now@654 78x44","How to play@752 60x14","iPhone beta@752 60x14"]}
+after start countdown
+w1 let go at {"mode":"live","phase":"ramp","simT":17.3,"y":26.7,"btns":"TAP LET GO"}
+w1 tap at {"mode":"live","phase":"ramp","simT":18.4,"y":27,"btns":"TAP LET GO"}
+w1 hold cue at {"mode":"live","phase":"air","simT":19.4,"y":27.3,"btns":"HOLD LAND"}
+w1 land press at {"mode":"live","phase":"air","simT":19.4,"y":27.3,"btns":"HOLD LAND"}
+w1 results s after live 54.8
+w1 sheet {"card":{"verdict":"Stuck it","total":87.3,"crashed":false},"buttons":["Send it back@480 122x44","Retry@782 135x48","Share@786 62x40","Replay@786 68x40","Home@786 62x40","MORE What happened · the judges · post@718 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go You beat JRB by 2.0Your best 87.3 Send it back Daily ✓ land it on The Show · streak 1 Tomorrow · The Lineup: roll two turns and land within 13 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Retry Share Replay Home MORE What happened · the judges · post"}
+result-extra You beat JRB by 2.0Your best 87.3 Send it back Daily ✓ land it on The Show · streak 1 Tomorrow · The Lineup: roll two turns and land within 13 ft of the mark
+pressing Send it back
+shared [{"title":"COLD GAS","text":"Beat 87.3 on The Show · over the row","url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVdLTsMwFPTk44RKdMceJI7AAZsNVanYI3EGzmEvOABXYMUVUNVYikadvJcSVtMZz5s6iePn4DF8xxBC-IgBGZuMY8bXbcgYEl6xS8Auo9olHE8_TsJ2xM2I_YhRYDtiI3jt5Aor5zj7WC8Ip664hUv9c1hd4HP57K8ner3QX5H-IOYzxYZ4begK2d-SXht6Y-it0C1u6ZxfeHTWs4-xM-bfGTk8L87jceYqj7EzfGW8F9fP_ihQ_f-1OWpcYUeodAtLXW_41Djrilv6tXjj1BVn9Nazbl2X9z56n-_S9eJdf971_Fe03jvlV_uD8vF-5M1T-6aq5z5SfNx3WPfu_zXVqX5m9bm5-kv9XflLn2bkc0gl8jnXm1OV81tIGDLuh4RPrHy-iSvnKexWzJ_y9h_mr85xa-Y3K-Zh6f04r6d3nD9Q3k48ZrwkYJ9xt0_YPic8HTJ-emQcEn4B","files":["coldgas-87.3.jpg 119076"]}]
+mode results
+errs []
