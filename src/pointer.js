@@ -366,6 +366,51 @@ export function betterText(id, card) {
   }
 }
 
+// 0487: "Better" is earned, not assumed. Each fix's number, signed so that bigger is better, read only once the run reached
+// the phase the fix is about (null otherwise: a run that never left the start fixed nothing). `lastCard` is the card of
+// the run whose pointer this was; the line is shown only when this run's number beat it.
+const courseOf = (card) => card?.course || card?.facts?.course || 'lineup';
+const landed = (f) => !!f.jumped;   // a touchdown after a release (judge.js: launched && touchTick >= 0)
+const overRow = (f) => landed(f) && !f.contact && f.crossedRow !== false;
+const clearMiss = (f, course) => {
+  if (!Number.isFinite(f.clearance)) return null;
+  if (course === 'lineup') return Math.abs(f.clearance - LINEUP_FULL.clearance);
+  const [lo, hi] = CLEAR_FULL;
+  return f.clearance < lo ? lo - f.clearance : f.clearance > hi ? f.clearance - hi : 0;
+};
+const turnMiss = (f, course) => {
+  const turned = Math.max(f.rollDeg || 0, f.pitchDeg || 0);
+  if (course !== 'lineup') return Math.abs(turned - 180);   // off the ledge upside down: a half-roll lands it
+  return Math.abs(turned - 360 * Math.max(1, Math.round(turned / 360)));
+};
+function betterScore(kind, f, course) {
+  switch (kind) {
+    case 'sink': return landed(f) && Number.isFinite(f.sink) ? -f.sink : null;
+    case 'tilt': return landed(f) && Number.isFinite(f.tiltDeg) ? -f.tiltDeg : null;
+    case 'mark': return landed(f) && Number.isFinite(f.padMiss) ? -f.padMiss : null;
+    case 'gas': return landed(f) && Number.isFinite(f.airPct) ? f.airPct : null;
+    case 'roll': return landed(f) ? -turnMiss(f, course) : null;
+    case 'release': return f.launchHeight > 0 ? f.launchHeight : null;
+    case 'height': return Number.isFinite(f.height) ? f.height : null;
+    case 'clear': {
+      // Over the row at all beats not over it; over it, closer to the band beats further (inside it is 0).
+      if (!overRow(f)) return null;
+      const m = clearMiss(f, course);
+      return 1000 - (m ?? 0);
+    }
+    default: return null;
+  }
+}
+function earnedBetter(id, card, lastCard) {
+  const kind = BETTER[id], f = card?.facts, lf = lastCard?.facts;
+  if (!kind || !f || !lf || courseOf(card) !== courseOf(lastCard)) return false;
+  const now = betterScore(kind, f, courseOf(card));
+  if (now == null) return false;
+  const then = betterScore(kind, lf, courseOf(lastCard));
+  if (kind === 'clear' && then == null) return true;   // now over the row when last run wasn't
+  return then != null && now > then;
+}
+
 // Which drill practises a fix, for the third time the same pointer would come up.
 const DRILL_FOR = { 'fell-off': 'ledge', 'no-release': 'ledge', 'early-release': 'ledge', short: 'carry', 'no-brake': 'land', 'late-brake': 'land', 'late-land': 'land', 'ran-out': 'land', 'late-roll': 'release', 'no-roll': 'release', 'over-roll': 'release', tilt: 'land', flipped: 'land' };
 const DRILL_LABEL = { ledge: 'On the ledge', release: 'Just let go', carry: 'Over the row', land: '10 m up' };
@@ -377,11 +422,13 @@ const DRILL_LABEL = { ledge: 'On the ledge', release: 'Just let go', carry: 'Ove
 // 0457: whether a NEXT RUN line names the aim (the coach's mark fix, or one thumb's clean line that says the slide onto the
 // amber dot), so a missed aim Daily under it gives its number alone (src/daily.js missLine) and says the fix once.
 export const pointerAims = (p) => !!p && (p.id === 'mark' || (p.id === 'clean' && /\bamber dot\b/.test(p.text || '')));
-export function pickPointer(items, ctx, { history = [], card = null, flight = null, crashed = false, daily = '' } = {}) {
+// `lastCard` (0487): the card of the run that showed `history`'s last pointer; without it there is no number to beat, so no "Better".
+export function pickPointer(items, ctx, { history = [], card = null, lastCard = null, flight = null, crashed = false, daily = '' } = {}) {
   const list = (items || []).filter((it) => pointerText(it.id, ctx, flight, card));
   const last = history[history.length - 1], prev = history[history.length - 2];
-  // Fixed: last time's pointer isn't among this run's fixes, and this run didn't crash.
-  const better = last && BETTER[last] && !crashed && !list.some((it) => it.id === last) ? betterText(last, card) : '';
+  // Fixed: last time's pointer isn't among this run's fixes, this run didn't crash, it reached the phase the fix is about,
+  // and its number for that fix beat last run's.
+  const better = last && BETTER[last] && !crashed && !list.some((it) => it.id === last) && earnedBetter(last, card, lastCard) ? betterText(last, card) : '';
   if (daily) return { id: 'daily', text: daily, better };
   let pick = list[0] || null;
   // Never the same pointer three times running: the next fix instead, or the drill for it.

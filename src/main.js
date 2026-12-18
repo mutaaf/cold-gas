@@ -783,6 +783,7 @@ function yourTurn() {
 // last run's fix is fixed; never the same pointer three runs running.
 const pointerBox = document.querySelector('[data-pointer]');
 S.pointerHist = [];
+S.pointerCard = null;   // 0487
 S.tip = null;   // { text, device, scheme, tier }: the words and the controls they were worded for (0468)
 function pointerCtx(course = S.run?.course || stage.course, tier = S.flyTier) {
   const device = deviceOf(lastDevice());
@@ -818,8 +819,9 @@ function showPointer(run) {
   // run's thumb held the dot (it is never told to slide onto it again).
   const ctx = pointerCtx(run.course, S.tier);
   if (thumb.onDot >= ON_DOT_TICKS) ctx.heldDot = true;
-  const p = pickPointer(S.coach.items, ctx, { history: S.pointerHist, card: S.card, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
-  if (p.id) { S.pointerHist.push(p.id); if (S.pointerHist.length > 4) S.pointerHist.shift(); }
+  const p = pickPointer(S.coach.items, ctx, { history: S.pointerHist, card: S.card, lastCard: S.pointerCard, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
+  // 0487: the card behind the history's last pointer, so the next run's "Better" compares numbers.
+  if (p.id) { S.pointerHist.push(p.id); S.pointerCard = S.card; if (S.pointerHist.length > 4) S.pointerHist.shift(); }
   comeback.nextRun(pointerAims(p));   // 0457: a missed aim Daily under a NEXT RUN that names the aim is its number alone
   const text = p.text || '';
   pointerBox.querySelector('[data-pointer-better]').textContent = '';
