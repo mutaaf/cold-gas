@@ -30,6 +30,9 @@ export const MEDAL_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 //    (three judges' 0.1s), and 94.7 vs 95 is one Designer rounding (raw 9.42–9.45 against 9.45), not a skill. Now: careful
 //    37/150 (25 %: the thumbs held from the tap and slid onto the dot, that group's median; the let-go-and-press-again median is 92),
 //    sloppy 9/150 (6 %), never slides 0/150 (max 88.3); nothing within 0.3 under it; the reference (96) above it, under Pro's 96.5.
+//    Still open (0488's bars, which a bar can't meet): careful gold is 25 %, over the ticket's 5–15 %, because no bar
+//    lies between 94.7 (25 %) and 95 (1.3 %); and the sloppy best (95.3) still tops the careful best (95.0). Both
+//    need a judge change. The iPhone's Medals.swift keeps its own bars (its Lineup gold was already 90).
 //  - The Wall, Assist, SIM_VERSION 31 judging (0182: the mark counts): scripts/naive-players.mjs (32 naive strategies,
 //    60–74.3: the 24 that land Clean earn the bronze, 8 Rough landings don't; all 32 did at the old 84–88) and a thumb
 //    that never finds the mark (≈ 78) earn the bronze, a clean landing (72, was 84); careful thumbs that slide onto the mark median 96.7; the reference 97.7.
