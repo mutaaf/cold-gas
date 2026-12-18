@@ -13,6 +13,13 @@
   size-adjust: 106.5%; ascent-override: 94.8%; descent-override: 28.2%; line-gap-override: 0%; }
 @font-face { font-family: 'Geist Fallback DV'; src: local('DejaVu Sans'), local('DejaVuSans');
   size-adjust: 90.1%; ascent-override: 112.1%; descent-override: 33.3%; line-gap-override: 0%; }
+/* The wordmark's face, Michroma, likewise: until it arrives "COLD GAS" is drawn in a local face given Michroma's ascent and
+   descent (hhea/typo 2368 and 544 of 2048 units: 115.6 % and 26.6 % of the em, no line gap), so the swap leaves the glyphs where
+   they were. With the bare stack the fallback's own metrics set the text 10 px lower in the 0.92 line box and Michroma lifted
+   both lines at once: a late swap on the booted 1280×720 title scored 0.076 layout shift (title-steady, main red on 421614b). */
+@font-face { font-family: 'Michroma Fallback'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'),
+  local('Arimo'), local('FreeSans'), local('Nimbus Sans'), local('NimbusSans-Regular'), local('DejaVu Sans'), local('DejaVuSans');
+  ascent-override: 115.6%; descent-override: 26.6%; line-gap-override: 0%; }
 :root {
   --ink: #f5f6f8;
   --ink-2: rgba(245, 246, 248, 0.72);
@@ -27,7 +34,7 @@
   --amber: #ffbf5a;
   --hot: #ff5a62;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --display: 'Michroma', 'Geist Variable', sans-serif;
+  --display: 'Michroma', 'Michroma Fallback', 'Geist Variable', sans-serif;
   --text: 'Geist Variable', 'Geist Fallback', 'Geist Fallback FS', 'Geist Fallback DV', ui-sans-serif, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   /* Never below 0 (0103): mid-fold, Safari on the folding phone reports insets like right −84 or −282 for
