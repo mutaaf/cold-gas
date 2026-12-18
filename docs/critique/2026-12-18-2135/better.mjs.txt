@@ -1,0 +1,56 @@
+// Critic 2026-12-18 21:35 (re-review of 0487, replays 12-17's matrix with lastCard): does a failed (not crashed) run get "Better: …" for last run's fix? Show, Assist, phone thumb words.
+import { createRun, stepRun, wallProgress } from '/home/user/cold-gas/src/sim/run.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { coach } from '/home/user/cold-gas/src/sim/coach.js';
+import { pickPointer, coachWords } from '/home/user/cold-gas/src/pointer.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+const ctx = { device: 'touch', scheme: 'thumb', tier: 'assist', course: 'show' };
+const fails = {
+  idle: () => newInput(),
+  'drive-no-fan': (run) => { const i = newInput(); i.throttle = run.phase === 'drive' ? 1 : 0; return i; },
+  'slow-climb': (run) => { const i = newInput(); i.throttle = run.phase === 'drive' ? (Math.hypot(run.car.vel.x, run.car.vel.z) < 4 ? 1 : 0) : 0.2; return i; },
+};
+for (const rel of [0.5, 0.7, 0.85, 1.2]) fails[`release@${rel}`] = (run, st) => { const c = run.car, i = newInput(); i.assist = 1; i.steer = Math.max(-1, Math.min(1, c.pos.x * 0.25));
+  if (run.phase === 'drive') { i.throttle = 1; i.fan = c.pos.z > -16 ? 1 : 0; } else if (run.phase === 'ramp' && !st.r) { i.throttle = 1; i.fan = 1; if (wallProgress(c.pos) >= rel) st.r = true; if (st.r) i.lift = 1; } else if (run.phase === 'ramp' || run.phase === 'air') i.level = 1; else i.brake = 1; return i; };
+fails['never-land'] = (run, st) => { const c = run.car, i = newInput(); i.assist = 1; i.steer = Math.max(-1, Math.min(1, c.pos.x * 0.25));
+  if (run.phase === 'drive') { i.throttle = 1; i.fan = c.pos.z > -16 ? 1 : 0; } else if (run.phase === 'ramp' && !st.r) { i.throttle = 1; i.fan = 1; if (wallProgress(c.pos) >= 0.97) st.r = true; if (st.r) i.lift = 1; } return i; };
+const LAST = ['mark', 'gas', 'tilt', 'late-land', 'no-brake', 'late-roll', 'short', 'row'];
+fails['autopilot'] = null;
+const cards = {};
+for (const [name, pol] of Object.entries(fails)) {
+  const run = createRun('show'), st = {}, ap = pol ? null : createAutopilot('show');
+  while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, ap ? ap(run) : pol(run, st));
+  const card = scoreRun(run.t, { assist: true });
+  cards[name] = { card, items: coach(run.inputLog, 'show', card, 0, coachWords(ctx)).items };
+}
+let n = 0, bad = 0; const goods = [];
+for (const [name, { card, items }] of Object.entries(cards)) {
+  const crashed = !!card.facts?.crashed; const f = card.facts || {};
+  console.log(`${name.padEnd(14)} ${card.verdict.padEnd(22)} ${String(card.total).padStart(5)} crashed=${crashed} jumped=${f.jumped} sink=${f.sink} tilt=${f.tiltDeg} padMiss=${f.padMiss} air=${f.airPct} launchH=${f.launchHeight} fixes=[${items.map((x) => x.id)}]`);
+  for (const [lname, { card: lastCard }] of Object.entries(cards)) for (const last of LAST) {
+    const p = pickPointer(items, ctx, { history: [last], card, lastCard, crashed }); n++;
+    if (p.better) { bad++; goods.push(`   now=${name} last=${lname}/${last} → ${p.better}`); }
+  }
+}
+console.log(goods.join('\n'));
+console.log(`${bad} of ${n} (run × last run × last pointer) pairs show a "Better" line`);
+if (false) {
+for (const [name, pol] of Object.entries({})) {
+  const run = createRun('show'), st = {};
+  while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, pol(run, st));
+  const card = scoreRun(run.t, { assist: true });
+  const items = coach(run.inputLog, 'show', card, 0, coachWords(ctx)).items;
+  const crashed = !!card.facts?.crashed;
+  const row = LAST.map((last) => { const p = pickPointer(items, ctx, { history: [last], card, crashed }); n++; if (p.better) bad++; return `${last}→${p.better || '·'}`; });
+  console.log(`${name.padEnd(14)} ${card.verdict.padEnd(22)} ${String(card.total).padStart(5)} crashed=${crashed} padMiss=${card.facts?.padMiss} fixes=[${items.map((x) => x.id)}]\n   ${row.join(' | ')}`);
+}
+}// Realistic pairs: the last pointer is the one the last run actually showed (pickPointer on its own items, no history).
+let rn = 0, rb = 0; const rl = [];
+for (const [lname, L] of Object.entries(cards)) {
+  const lp = pickPointer(L.items, ctx, { card: L.card, crashed: !!L.card.facts?.crashed }).id;
+  for (const [name, N] of Object.entries(cards)) { const p = pickPointer(N.items, ctx, { history: [lp], card: N.card, lastCard: L.card, crashed: !!N.card.facts?.crashed }); rn++; if (p.better) { rb++; rl.push(`   last=${lname}(${lp}) → now=${name} ${N.card.verdict}: ${p.better}`); } }
+}
+console.log('REAL PAIRS\n' + rl.join('\n') + `\n${rb} of ${rn} realistic pairs show a "Better" line`);
