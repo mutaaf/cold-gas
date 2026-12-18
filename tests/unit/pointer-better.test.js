@@ -82,6 +82,33 @@ describe('a genuine fix still says it (0487)', () => {
     const p = pickPointer([{ id: 'mark' }], KEY, { history: ['short'], card: landedCard({ clearance: 1.4 }), lastCard: { course: 'show', facts: { course: 'show', jumped: true, crossedRow: false, clearance: null } } });
     expect(p.better).toBe('Better: 1.4 m over the roofs');
   });
+  it('let go at last, after a run that never did (no-release)', () => {
+    const p = pickPointer([{ id: 'mark' }], KEY, { history: ['no-release'], card: landedCard({ launchHeight: 11.8 }), lastCard: { course: 'show', facts: { course: 'show', jumped: false, launchHeight: 0 } } });
+    expect(p.better).toBe('Better: let go at 11.8 m');
+    // early-release: higher is nearer the ledge; lower is not better
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['early-release'], card: landedCard({ launchHeight: 11.8 }), lastCard: landedCard({ launchHeight: 9 }) }).better).toBe('Better: let go at 11.8 m');
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['early-release'], card: landedCard({ launchHeight: 9 }), lastCard: landedCard({ launchHeight: 11.8 }) }).better).toBe('');
+  });
+  it('late-roll has no number on the card (the height it came upright at): never Better', () => {
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['late-roll'], card: landedCard({ rollDeg: 180 }), lastCard: landedCard({ rollDeg: 240 }) }).better).toBe('');
+    // over-roll: nearer the half-roll is better
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['over-roll'], card: landedCard({ rollDeg: 190 }), lastCard: landedCard({ rollDeg: 240 }) }).better).toBe('Better: 190° roll-out');
+  });
+  it('an unread clearance beats only a run that wasn’t over the row', () => {
+    const unread = landedCard({ clearance: null });
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['short'], card: unread, lastCard: landedCard({ clearance: 20 }) }).better).toBe('');
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['short'], card: unread, lastCard: landedCard({ crossedRow: false, clearance: null }) }).better).toBe('Better: over the row');
+  });
+  it('the Lineup (no course key): over the row after a run into it; the Wall: higher up', () => {
+    const LINE = { ...KEY, course: 'lineup' };
+    const line = (f) => ({ facts: { jumped: true, contact: false, ...f } });
+    expect(pickPointer([{ id: 'mark' }], LINE, { history: ['no-lift'], card: line({ clearance: 0.9 }), lastCard: line({ jumped: false, contact: true, clearance: 0 }) }).better).toBe('Better: 0.9 m over the roofs');
+    expect(pickPointer([{ id: 'mark' }], LINE, { history: ['row'], card: line({ clearance: 2 }), lastCard: line({ clearance: 0.9 }) }).better).toBe('');
+    const wall = (f) => ({ course: 'wall', facts: { course: 'wall', crossedRow: null, ...f } });
+    const W = { ...KEY, course: 'wall' };
+    expect(pickPointer([{ id: 'mark' }], W, { history: ['stopped-climb'], card: wall({ height: 9.4 }), lastCard: wall({ height: 3 }) }).better).toBe('Better: 9.4 m up the Wall');
+    expect(pickPointer([{ id: 'mark' }], W, { history: ['stopped-climb'], card: wall({ height: 3 }), lastCard: wall({ height: 9.4 }) }).better).toBe('');
+  });
   it('a different course’s card is no yardstick', () => {
     const p = pickPointer([{ id: 'mark' }], KEY, { history: ['late-land'], card: landedCard({ sink: 0.8 }), lastCard: { facts: { jumped: true, sink: 3 } } });
     expect(p.better).toBe('');

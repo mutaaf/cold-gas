@@ -393,22 +393,26 @@ function betterScore(kind, f, course) {
     case 'release': return f.launchHeight > 0 ? f.launchHeight : null;
     case 'height': return Number.isFinite(f.height) ? f.height : null;
     case 'clear': {
-      // Over the row at all beats not over it; over it, closer to the band beats further (inside it is 0).
+      // Over the row at all beats not over it; over it, closer to the band beats further (inside it is 0). An unread
+      // clearance is over the row with no number (NaN): it beats only a run that wasn't over it.
       if (!overRow(f)) return null;
       const m = clearMiss(f, course);
-      return 1000 - (m ?? 0);
+      return m == null ? NaN : 1000 - m;
     }
     default: return null;
   }
 }
+// The fixes whose first number is the fix itself: last run had none (never let go, never over the row), now it has one.
+const FIRST_NUMBER = new Set(['clear', 'release']);
 function earnedBetter(id, card, lastCard) {
-  const kind = BETTER[id], f = card?.facts, lf = lastCard?.facts;
+  // late-roll is about the height the car came upright at, which the card doesn't carry: no number, no Better.
+  const kind = id === 'late-roll' ? null : BETTER[id], f = card?.facts, lf = lastCard?.facts;
   if (!kind || !f || !lf || courseOf(card) !== courseOf(lastCard)) return false;
   const now = betterScore(kind, f, courseOf(card));
   if (now == null) return false;
   const then = betterScore(kind, lf, courseOf(lastCard));
-  if (kind === 'clear' && then == null) return true;   // now over the row when last run wasn't
-  return then != null && now > then;
+  if (then == null) return FIRST_NUMBER.has(kind);
+  return now > then;   // NaN (an unread number) never beats anything
 }
 
 // Which drill practises a fix, for the third time the same pointer would come up.
