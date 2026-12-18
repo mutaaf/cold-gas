@@ -1,0 +1,2 @@
+hp-careful.json n 150 >=95 2 >=94.7 37 max 95
+hp-sloppy.json n 150 >=95 1 >=94.7 9 max 95.3

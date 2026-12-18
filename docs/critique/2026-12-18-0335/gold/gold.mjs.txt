@@ -1,0 +1,55 @@
+// Sweep one-thumb Show flights (Assist): tap timing x aim skill x when the thumb is held in the air. Max total vs Gold 95.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { predict, newPrediction } from '/home/user/cold-gas/src/sim/predict.js';
+import { SPEC } from '/home/user/cold-gas/src/sim/spec.js';
+import { createOneThumb, thumbStage, markOffset } from '/home/user/cold-gas/src/onethumb.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+await initPhysics();
+const REACT = 62;
+function fly(skill, tap, holdAt) {
+  const run = createRun('show'), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
+  let released = false, ledgeT = -1, stopT = -1, tapT = -1, next = 0; const pend = [];
+  th.down();
+  while (run.phase !== 'done' && run.tick < 240 * 90) {
+    const c = run.car, inp = newInput();
+    if (tapT < 0 && thumbStage(run, released) === 'ledge') {
+      if (ledgeT < 0) ledgeT = run.tick;
+      if (stopT < 0 && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) stopT = run.tick;
+      const from = tap >= 0 ? ledgeT : stopT;
+      if (from >= 0) { if (run.tick === from) th.up(); if (run.tick === from + Math.abs(tap)) { th.down(); tapT = run.tick; } }
+    }
+    if (holdAt !== 'tap') {
+      if (tapT > 0 && run.tick === tapT + 24 && th.held && !run._relet) { th.up(); run._relet = 1; }
+      if (run._relet === 1 && released && c.vel.y < 0 && c.pos.y < holdAt) { th.down(); run._relet = 2; }
+    }
+    if (released && run.phase === 'air' && th.held && skill !== 'careless') {
+      predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr, th.landing);
+      markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
+      if (run.tick >= next) {
+        if (skill === 'ideal') { th.move(off.x, -off.y); next = run.tick + 10; }
+        else { const k = skill === 'slam' ? 6 : 1; pend.push([run.tick + REACT, k * off.x, -k * off.y]); next = run.tick + 82; }
+      }
+      while (pend.length && pend[0][0] <= run.tick) { const [, x, y] = pend.shift(); th.move(x, y); }
+    }
+    th.sample(run, released, inp);
+    if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
+    stepRun(run, inp);
+  }
+  return scoreRun(run.t, { assist: true });
+}
+const rows = [];
+for (const skill of ['ideal', 'careful', 'careless'])
+  for (const tap of [20, 40, 62, 80, 100, 150, 200, 240, -120])
+    for (const holdAt of ['tap', 16, 10]) {
+      const k = fly(skill, tap, holdAt), f = k.facts, c = k.categories;
+      rows.push({ skill, tap, holdAt, total: k.total, verdict: k.verdict, gas: f.airPct, eff: c.efficiency, land: c.landing, prec: c.precision, clr: c.clearance, climb: c.climb, rot: c.rotation, sink: f.sink });
+    }
+for (const r of rows) console.log(JSON.stringify(r));
+const best = rows.reduce((a, b) => (b.total > a.total ? b : a));
+console.log('BEST', JSON.stringify(best), 'n>=95', rows.filter((r) => r.total >= 95).length, 'of', rows.length);
+const run = createRun('show'), ap = createAutopilot('show'); while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, ap(run));
+const k = scoreRun(run.t, { assist: true }); console.log('REF', k.total, k.verdict, 'gas', k.facts.airPct, JSON.stringify(k.categories));
