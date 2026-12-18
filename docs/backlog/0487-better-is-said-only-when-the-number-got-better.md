@@ -1,12 +1,12 @@
 ---
 id: 0487
 title: "Better: …" is said only when this run's number beats last run's
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-17
-pr:
+pr: 741
 by: critic
 ---
 

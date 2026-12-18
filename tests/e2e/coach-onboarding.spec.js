@@ -425,3 +425,34 @@ test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the mark\'s centr
   expect(what).toMatch(/Try Pro/);
   expect(errors).toEqual([]);
 });
+
+// 0487: a run that never left the start fixed nothing. The critic's phone case: a landing whose NEXT RUN aimed for the rings,
+// then a run that sat at the start to the timeout, read "No climb 11.7 · Better: 98 ft 30 m from the mark" in green.
+test('phone 390×844: an idle No climb after a landing says no "Better"', async ({ browser }) => {
+  const page = await touchPage(browser);
+  const errors = await boot(page);
+  const landed = await fly(page, false, { tier: 'assist' });
+  expect(landed.crashed, JSON.stringify(landed)).toBe(false);
+  const ptr = page.locator('[data-pointer]');
+  await page.waitForFunction(() => window.__coldgas.S.coach, null, { timeout: 10_000 });
+  await page.evaluate(() => {
+    const g = window.__coldgas, S = g.S;
+    S.pointerHist.push('mark');   // last run's NEXT RUN: the mark (its card is the landing's)
+    g.startRun('jump', true);
+    S.autopilot = () => ({});
+    g.skipCountdown();
+    for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
+    S.autopilot = null;
+    for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
+  });
+  await page.waitForFunction(() => window.__coldgas.S.coach, null, { timeout: 10_000 });
+  await expect(ptr).toBeVisible({ timeout: 10_000 });
+  const r = await page.evaluate(() => {
+    const S = window.__coldgas.S, b = document.querySelector('[data-pointer-better]');
+    return { mode: S.mode, verdict: S.card?.verdict, fix: document.querySelector('[data-pointer]').dataset.fix, better: b.hidden ? '' : b.textContent.trim() };
+  });
+  expect(r, JSON.stringify(r)).toMatchObject({ mode: 'results', verdict: 'No climb', fix: 'stopped-climb', better: '' });
+  await page.screenshot({ path: test.info().outputPath('idle-after-landing-390.png') });
+  expect(errors).toEqual([]);
+  await page.close();
+});

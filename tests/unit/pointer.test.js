@@ -135,10 +135,11 @@ describe('the pointer after a run', () => {
     expect(pickPointer([item('late-land')], KEY, { history: ['tilt', 'late-land'] }).id).toBe('late-land');   // twice is fine
   });
   it('says so once it’s fixed', () => {
-    const card = { facts: { sink: 3.1, clearance: 1.4 } };
-    expect(pickPointer([item('mark')], KEY, { history: ['late-land'], card })).toMatchObject({ id: 'mark', better: 'Better: sink 3.1 m/s' });
-    expect(pickPointer([item('late-land')], KEY, { history: ['late-land'], card }).better).toBe('');   // still there
-    expect(pickPointer([item('mark')], KEY, { history: ['late-land'], card, crashed: true }).better).toBe('');   // a crash isn't better
+    const card = { facts: { jumped: true, sink: 3.1, clearance: 1.4 } }, lastCard = { facts: { jumped: true, sink: 5.2 } };
+    expect(pickPointer([item('mark')], KEY, { history: ['late-land'], card, lastCard })).toMatchObject({ id: 'mark', better: 'Better: sink 3.1 m/s' });
+    expect(pickPointer([item('late-land')], KEY, { history: ['late-land'], card, lastCard }).better).toBe('');   // still there
+    expect(pickPointer([item('mark')], KEY, { history: ['late-land'], card, lastCard, crashed: true }).better).toBe('');   // a crash isn't better
+    expect(pickPointer([item('mark')], KEY, { history: ['late-land'], card }).better).toBe('');   // 0487: no last number, nothing to beat
     expect(betterText('short', card)).toBe('Better: 1.4 m over the roofs');
   });
 });
