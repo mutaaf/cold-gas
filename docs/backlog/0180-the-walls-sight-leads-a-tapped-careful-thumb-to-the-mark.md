@@ -1,7 +1,7 @@
 ---
 id: 0180
 title: On the Wall, the sight leads a tapped thumb that follows the dot to the mark
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: player-feel
