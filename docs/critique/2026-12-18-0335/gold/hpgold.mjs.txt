@@ -1,0 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+const a = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const t = a.map((r) => scoreRun(r.t, { assist: true }).total);
+console.log(process.argv[2].split('/').pop(), 'n', t.length, '>=95', t.filter((x) => x >= 95).length, '>=94.7', t.filter((x) => x >= 94.7).length, 'max', Math.max(...t));
