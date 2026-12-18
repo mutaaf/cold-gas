@@ -18,8 +18,10 @@
    they were. With the bare stack the fallback's own metrics set the text 10 px lower in the 0.92 line box and Michroma lifted
    both lines at once: a late swap on the booted 1280×720 title scored 0.076 layout shift (title-steady, main red on 421614b). */
 @font-face { font-family: 'Michroma Fallback'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'),
-  local('Arimo'), local('FreeSans'), local('Nimbus Sans'), local('NimbusSans-Regular'), local('DejaVu Sans'), local('DejaVuSans');
-  ascent-override: 115.6%; descent-override: 26.6%; line-gap-override: 0%; }
+  local('Arimo'), local('FreeSans'), local('Nimbus Sans'), local('NimbusSans-Regular'), local('DejaVu Sans'), local('DejaVuSans'), local('Roboto');
+  ascent-override: 115.6%; descent-override: 26.6%; line-gap-override: 0%;
+  /* Michroma's own Latin set: arrows, ticks and anything else it lacks still fall through to Geist, as before. */
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 :root {
   --ink: #f5f6f8;
   --ink-2: rgba(245, 246, 248, 0.72);
