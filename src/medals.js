@@ -24,6 +24,15 @@ export const MEDAL_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 //    0360 (the 2 m bullseye, MARK_VERSION 34; bars kept): never slides bronze 100 % (median 88.3 → 87.3); careful silver
 //    100 %, gold 8 → 4 %; sloppy silver 76 → 48 %, gold 6 → 4 %. On the Wall the careful thumbs' gold 62 → 43 %
 //    (the ones that land inside the ring keep it); the Wall reference 97.7 → 94.3 (3.5 m off), still gold.
+//    0488 (GRADE_VERSION 36, human-phone.mjs 150 each, main 421614b): gold 95 → 94.7. At 95 a careful thumb held from the
+//    tap reached gold only when it tapped "let go" within 167 ms of the cue (tests/unit/show-gold.test.js); 2 of 150
+//    careful did, 35 stopped at 94.7, and the sloppy best (95.3) beat the careful one. A total moves in steps of 1/3
+//    (three judges' 0.1s), and 94.7 vs 95 is one Designer rounding (raw 9.42–9.45 against 9.45), not a skill. Now: careful
+//    37/150 (25 %: the thumbs held from the tap and slid onto the dot, that group's median; the let-go-and-press-again median is 92),
+//    sloppy 9/150 (6 %), never slides 0/150 (max 88.3); nothing within 0.3 under it; the reference (96) above it, under Pro's 96.5.
+//    Still open (0488's bars, which a bar can't meet): careful gold is 25 %, over the ticket's 5–15 %, because no bar
+//    lies between 94.7 (25 %) and 95 (1.3 %); and the sloppy best (95.3) still tops the careful best (95.0). Both
+//    need a judge change. The iPhone's Medals.swift keeps its own bars (its Lineup gold was already 90).
 //  - The Wall, Assist, SIM_VERSION 31 judging (0182: the mark counts): scripts/naive-players.mjs (32 naive strategies,
 //    60–74.3: the 24 that land Clean earn the bronze, 8 Rough landings don't; all 32 did at the old 84–88) and a thumb
 //    that never finds the mark (≈ 78) earn the bronze, a clean landing (72, was 84); careful thumbs that slide onto the mark median 96.7; the reference 97.7.
@@ -35,7 +44,7 @@ export const MEDAL_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 //  - Pro and Advanced: the panel pays ×1.08 and ×1.15 (judge.js TIERS) for flying with less computer;
 //    the bars rise by less than that (ESTIMATE: the same flight is harder to fly, so not the full factor).
 export const MEDALS = {
-  show: { assist: [80, 90, 95], pro: [82, 92, 96.5], advanced: [83, 93, 97.5] },
+  show: { assist: [80, 90, 94.7], pro: [82, 92, 96.5], advanced: [83, 93, 97.5] },
   wall: { assist: [72, 90, 94], pro: [74, 92, 96], advanced: [75, 93, 97.5] },
   lineup: { assist: [72, 84, 92.5], pro: [75, 87, 93], advanced: [77, 89, 95] },
 };
