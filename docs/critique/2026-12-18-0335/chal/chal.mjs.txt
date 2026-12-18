@@ -1,0 +1,50 @@
+// Sweep one-thumb Show flights (Assist): tap timing x aim skill x when the thumb is held in the air. Max total vs Gold 95.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { newInput } from '/home/user/cold-gas/src/sim/vehicle.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { predict, newPrediction } from '/home/user/cold-gas/src/sim/predict.js';
+import { SPEC } from '/home/user/cold-gas/src/sim/spec.js';
+import { createOneThumb, thumbStage, markOffset } from '/home/user/cold-gas/src/onethumb.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+await initPhysics();
+const REACT = 62;
+function fly(skill, tap, holdAt) {
+  const run = createRun('show'), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
+  let released = false, ledgeT = -1, stopT = -1, tapT = -1, next = 0; const pend = [];
+  th.down();
+  while (run.phase !== 'done' && run.tick < 240 * 90) {
+    const c = run.car, inp = newInput();
+    if (tapT < 0 && thumbStage(run, released) === 'ledge') {
+      if (ledgeT < 0) ledgeT = run.tick;
+      if (stopT < 0 && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) stopT = run.tick;
+      const from = tap >= 0 ? ledgeT : stopT;
+      if (from >= 0) { if (run.tick === from) th.up(); if (run.tick === from + Math.abs(tap)) { th.down(); tapT = run.tick; } }
+    }
+    if (holdAt !== 'tap') {
+      if (tapT > 0 && run.tick === tapT + 24 && th.held && !run._relet) { th.up(); run._relet = 1; }
+      if (run._relet === 1 && released && c.vel.y < 0 && c.pos.y < holdAt) { th.down(); run._relet = 2; }
+    }
+    if (released && run.phase === 'air' && th.held && skill !== 'careless') {
+      predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr, th.landing);
+      markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
+      if (run.tick >= next) {
+        if (skill === 'ideal') { th.move(off.x, -off.y); next = run.tick + 10; }
+        else { const k = skill === 'slam' ? 6 : 1; pend.push([run.tick + REACT, k * off.x, -k * off.y]); next = run.tick + 82; }
+      }
+      while (pend.length && pend[0][0] <= run.tick) { const [, x, y] = pend.shift(); th.move(x, y); }
+    }
+    th.sample(run, released, inp);
+    if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
+    stepRun(run, inp);
+  }
+  return run;
+}
+import { encodeChallenge, challengeUrl } from '/home/user/cold-gas/src/challenge.js';
+const base = 'https://mutaafaziz.com/coldgas/';
+const mk = async (run, initials) => { const k = scoreRun(run.t, { assist: true }); const p = await encodeChallenge({ log: run.inputLog, course: 'show', score: k.total, tier: 'assist', initials }); return { total: k.total, verdict: k.verdict, url: challengeUrl(base, 'show', p) }; };
+const weak = await mk(fly('careless', 150, 'tap'), 'JRB');
+const ref = createRun('show'), ap = createAutopilot('show'); while (ref.phase !== 'done' && ref.tick < 240 * 120) stepRun(ref, ap(ref));
+const strong = await mk(ref, 'KTM');
+console.log(JSON.stringify({ weak, strong }, null, 1));

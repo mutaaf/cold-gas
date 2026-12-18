@@ -1,0 +1,10 @@
+import { decodeChallenge, createReplay } from '/home/user/cold-gas/src/challenge.js';
+import { simulate } from '/home/user/cold-gas/src/sim/run.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+const r = await decodeChallenge('ztVdLTsMwFPTk44RKdMceJI7AAZsNVanYI3EGzmEvOABXYMUVUNVYikadvJcSVtMZz5s6iePn4DF8xxBC-IgBGZuMY8bXbcgYEl6xS8Auo9olHE8_TsJ2xM2I_YhRYDtiI3jt5Aor5zj7WC8Ip664hUv9c1hd4HP57K8ner3QX5H-IOYzxYZ4begK2d-SXht6Y-it0C1u6ZxfeHTWs4-xM-bfGTk8L87jceYqj7EzfGW8F9fP_ihQ_f-1OWpcYUeodAtLXW_41Djrilv6tXjj1BVn9Nazbl2X9z56n-_S9eJdf971_Fe03jvlV_uD8vF-5M1T-6aq5z5SfNx3WPfu_zXVqX5m9bm5-kv9XflLn2bkc0gl8jnXm1OV81tIGDLuh4RPrHy-iSvnKexWzJ_y9h_mr85xa-Y3K-Zh6f04r6d3nD9Q3k48ZrwkYJ9xt0_YPic8HTJ-emQcEn4B');
+const run = simulate(r.log, r.course, undefined, null, r.simVersion);
+const k = scoreRun(run.t, { assist: r.tier === 'assist' });
+console.log('payload chars', 'ztVdLTsMwFPTk44RKdMceJI7AAZsNVanYI3EGzmEvOABXYMUVUNVYikadvJcSVtMZz5s6iePn4DF8xxBC-IgBGZuMY8bXbcgYEl6xS8Auo9olHE8_TsJ2xM2I_YhRYDtiI3jt5Aor5zj7WC8Ip664hUv9c1hd4HP57K8ner3QX5H-IOYzxYZ4begK2d-SXht6Y-it0C1u6ZxfeHTWs4-xM-bfGTk8L87jceYqj7EzfGW8F9fP_ihQ_f-1OWpcYUeodAtLXW_41Djrilv6tXjj1BVn9Nazbl2X9z56n-_S9eJdf971_Fe03jvlV_uD8vF-5M1T-6aq5z5SfNx3WPfu_zXVqX5m9bm5-kv9XflLn2bkc0gl8jnXm1OV81tIGDLuh4RPrHy-iSvnKexWzJ_y9h_mr85xa-Y3K-Zh6f04r6d3nD9Q3k48ZrwkYJ9xt0_YPic8HTJ-emQcEn4B'.length, 'claimed', r.score, 'tier', r.tier, 'initials', JSON.stringify(r.initials), 'stale', r.stale, 'replayed', k.total, k.verdict);
+const rp = createReplay(r.log, r.course, r.simVersion); rp.step(); console.log("createReplay", rp.card().total, rp.card().verdict);
