@@ -1,0 +1,56 @@
+designed crash-show-carry5          show     11.6 ×2
+designed crash-wall-early           wall        0 ×0
+designed crash-lineup-rolls2        lineup     36 ×6
+designed crash-lineup-late-lift     lineup   40.8 ×3
+designed pro-fuzz-0                 lineup   78.4 ×7
+designed pro-fuzz-1                 show     65.4 ×5
+designed pro-fuzz-2                 wall     72.7 ×4
+designed pro-fuzz-3                 lineup   59.1 ×4
+designed pro-fuzz-4                 show       63 ×4
+designed pro-fuzz-5                 wall       60 ×3
+designed row-ram-lineup             lineup   85.4 ×8
+designed ledge-tumble-show          show     87.9 ×7
+naive    nothing                    show    assist      0 ×0 timeout
+naive    nothing                    show    pro         0 ×0 timeout
+naive    hold-go                    show    assist      0 ×0 runout
+naive    hold-go                    show    pro      77.2 ×7 runout
+naive    hold-everything            show    assist   76.6 ×7 settled
+naive    hold-everything            show    pro      56.4 ×5 flipped
+naive    go-then-roll               show    assist      0 ×0 runout
+naive    go-then-roll               show    pro      76.9 ×6 flipped
+naive    mash-1                     show    assist      0 ×0 settled
+naive    mash-2                     show    assist   44.1 ×3 settled
+naive    mash-3                     show    assist   50.1 ×2 timeout
+naive    mash-1                     show    pro      64.3 ×6 flipped
+naive    mash-2                     show    pro      51.6 ×5 flipped
+naive    mash-3                     show    pro      58.1 ×3 settled
+naive    nothing                    wall    assist      0 ×0 timeout
+naive    nothing                    wall    pro         0 ×0 timeout
+naive    hold-go                    wall    assist      0 ×0 settled
+naive    hold-go                    wall    pro      75.2 ×5 settled
+naive    hold-everything            wall    assist   53.9 ×6 runout
+naive    hold-everything            wall    pro      57.7 ×5 settled
+naive    go-then-roll               wall    assist   18.4 ×2 runout
+naive    go-then-roll               wall    pro        75 ×5 flipped
+naive    mash-1                     wall    assist      0 ×0 settled
+naive    mash-2                     wall    assist   14.5 ×2 timeout
+naive    mash-3                     wall    assist   51.3 ×2 timeout
+naive    mash-1                     wall    pro      63.4 ×6 runout
+naive    mash-2                     wall    pro      72.5 ×6 flipped
+naive    mash-3                     wall    pro      65.1 ×5 settled
+naive    nothing                    lineup  assist      0 ×0 timeout
+naive    nothing                    lineup  pro         0 ×0 timeout
+naive    hold-go                    lineup  assist   58.4 ×4 settled
+naive    hold-go                    lineup  pro      58.4 ×4 settled
+naive    hold-everything            lineup  assist   50.7 ×6 settled
+naive    hold-everything            lineup  pro      32.1 ×3 settled
+naive    go-then-roll               lineup  assist   58.4 ×4 settled
+naive    go-then-roll               lineup  pro      58.4 ×4 settled
+naive    mash-1                     lineup  assist      0 ×0 settled
+naive    mash-2                     lineup  assist    4.4 ×2 settled
+naive    mash-3                     lineup  assist   47.8 ×2 settled
+naive    mash-1                     lineup  pro      57.2 ×4 settled
+naive    mash-2                     lineup  pro      84.8 ×7 settled
+naive    mash-3                     lineup  pro      64.8 ×4 settled
+best designed wreck 87.9; worst naive 84.8; bar 60.0 (min of 60 and 0.85 × 87.9)
+naive-wrecks: a naive strategy scored 84.8, at or over the bar 60.0
