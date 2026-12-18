@@ -750,7 +750,7 @@ const BENDS = [['wrecked', { damagePct: 72 }], ['no-jump', { jumped: false, prog
   // 0452: the hang day and the skim-and-mark day met, at their edges (7 s; under 2 m over the roofs, within 2 m of the mark).
   ['hang-long', { invertedS: 7 }], ['skim-mark', { clearance: 1.9, padMiss: 2 }], ['skim-edge', { clearance: 2, padMiss: 1 }]];
 const VERDICT_BENDS = [['rolled-over', 'Rolled over'], ['crash', 'Crash'], ['short', 'Short of the row'], ['contact', 'Contact'],
-  ['clean', 'Clean'], ['rough', 'Rough landing'], ['survived', 'Survived'], ['no-trick', 'No trick']];
+  ['clean', 'Clean'], ['rough', 'Rough landing'], ['off-mark', 'Off the mark'], ['soft', 'Soft landing'], ['survived', 'Survived'], ['no-trick', 'No trick']];   // 0486
 const cardOf = (c) => ({ total: c.total, verdict: c.verdict, tier: c.tier, facts: c.facts });
 export function clientVectors(flown) {
   const r = xorshift(0x5eed0154), u = () => r() / U32;

@@ -93,7 +93,7 @@ describe('0458: a headline that names the event, something flown or a number is 
     expect(namesNothing('THE PANEL', { verdict: 'Perfect 10' })).toBe(false);
   });
   it('the game\'s own headline always names something, on every verdict', () => {
-    const VERDICTS = ['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Survived', 'Rolled over', 'Crash', 'Contact', 'Wrecked', 'Splash', 'No jump', 'Short of the row', 'Fell off the wall', 'Stalled on the wall', 'No climb', 'Came down on the deck', 'No trick'];
+    const VERDICTS = ['Perfect 10', 'Stuck it', 'Clean', 'Rough landing', 'Off the mark', 'Soft landing', 'Survived', 'Rolled over', 'Crash', 'Contact', 'Wrecked', 'Splash', 'No jump', 'Short of the row', 'Fell off the wall', 'Stalled on the wall', 'No climb', 'Came down on the deck', 'No trick'];
     for (const [id, card] of Object.entries(CARDS)) for (const verdict of VERDICTS) {
       const own = localWords({ ...card, verdict }).headline;
       expect(namesNothing(own, { ...card, verdict }), `${id} ${verdict}: ${own}`).toBe(false);

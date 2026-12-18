@@ -10,13 +10,13 @@
   },
   {
    "path": "client.json",
-   "sha256": "ffa129f6bc42fff255ee5e03187046643454e79efd93ed9b65a20e6069607277",
-   "bytes": 1123097
+   "sha256": "9f1997d1780051a399ba10a026e55eab9267901d8c4706e326daed2bae135d8e",
+   "bytes": 1136024
   },
   {
    "path": "coach.json",
-   "sha256": "7501bf3b540a0f082840927953f7b6648091064179af02600647e3199c783f3c",
-   "bytes": 469888
+   "sha256": "ffa554197552662e78868a2c9682f17f2459f79fba40318f8e6f139e9a0e40ab",
+   "bytes": 469884
   },
   {
    "path": "dmath.json",
@@ -190,8 +190,8 @@
   },
   {
    "path": "runs/mud-show-long.json",
-   "sha256": "4364d41902214dd40f8b664f51f9bf690468bc47ef632ef1aee909e4031832c1",
-   "bytes": 76777
+   "sha256": "ea223c2982536d62378fd60d28c817993e8212e7da5693a5f23e1a54526e5772",
+   "bytes": 76776
   },
   {
    "path": "runs/naive-show-4-0.85-0.json",
@@ -200,33 +200,33 @@
   },
   {
    "path": "runs/naive-show-4-1.01-0.8.json",
-   "sha256": "3333075bcb2766d19d59a94313d59dcbfbf9eb2c6a3c7df9732da8d34ff920e2",
-   "bytes": 76456
+   "sha256": "16d3d041d2fd8ed039478164ad56836200457a08a97466536749104e918ee70d",
+   "bytes": 76455
   },
   {
    "path": "runs/naive-show-6-0.97-0.25.json",
-   "sha256": "b0905cebb21b4506ba1692bea02f1360f466ba26d59aec560d874e34217f4f7e",
-   "bytes": 63760
+   "sha256": "56314abd19fcc797ff475cb64e4cab6be753693e257bcb444a990651ddd26794",
+   "bytes": 63759
   },
   {
    "path": "runs/naive-show-6-0.97-0.5.json",
-   "sha256": "56a66741cca61684b7569dd1ccca1411469eabd27f090744866fd83bee55cef8",
-   "bytes": 66023
+   "sha256": "26e37f2022cfe39dab19b7c0318b5772d4ecddaeb252d2a1b0823137cf0fb5df",
+   "bytes": 66022
   },
   {
    "path": "runs/naive-show-9-0.85-0.35.json",
-   "sha256": "75b9dcf52d18bca4ca1118732a80049b0bad35f702cc39a2d4aecc64de0039ea",
-   "bytes": 30898
+   "sha256": "ae4ae42fc837d56a9d700608ffedcd4e248cec53f664a269adfae537954453fc",
+   "bytes": 30897
   },
   {
    "path": "runs/naive-show-9-1.01-0.15.json",
-   "sha256": "ec1765289ebd41f42e35baa17eb18aeaf38415188f4b38fcf74005d3b4398ee3",
-   "bytes": 29522
+   "sha256": "9ea07ffd2780c00ea36caaa4416d29d492cf545760962782b494b269d055231d",
+   "bytes": 29521
   },
   {
    "path": "runs/naive-wall-12-0.5-0.6.json",
-   "sha256": "c84bd5c6fc485fd63bc623c747f8a61de5e04cea7da99eabad0ba7ab18ce8092",
-   "bytes": 12326
+   "sha256": "f37407b400428b4fc0f25099a5f82db04aaf15fc3ffb61dbbf976172930a1ccb",
+   "bytes": 12325
   },
   {
    "path": "runs/naive-wall-12-0.5-0.85.json",
@@ -245,8 +245,8 @@
   },
   {
    "path": "runs/naive-wall-12-1-0.6.json",
-   "sha256": "902eede8cde1461de89eeea1b3973e9e8ad20d0d54fe19406014e2bdc6d13092",
-   "bytes": 12265
+   "sha256": "42151eaeaed68313e6a252d8992f8f82eb355df70da701b17c61200c7b737a99",
+   "bytes": 12264
   },
   {
    "path": "runs/naive-wall-12-1-0.85.json",
@@ -265,8 +265,8 @@
   },
   {
    "path": "runs/naive-wall-4-0.5-0.6.json",
-   "sha256": "a4714cdb000efe1f315cafa0ae6bf458a0a713eec6d0701434c341cbd58e9405",
-   "bytes": 24722
+   "sha256": "2c6340d9b5dbbc77f753165b14a6b9be907d00c8978773dd6f4ad3b421e0b197",
+   "bytes": 24721
   },
   {
    "path": "runs/naive-wall-4-0.5-0.85.json",
@@ -285,8 +285,8 @@
   },
   {
    "path": "runs/naive-wall-4-1-0.6.json",
-   "sha256": "ee0021dce6341c680ad3beee786884355b55606e0c86ddd15d57b47ef1740ac0",
-   "bytes": 24663
+   "sha256": "022fe224c6170d17eb7a2fe72cec41c67fd9ba0544b90d10a953d1d58f84a606",
+   "bytes": 24662
   },
   {
    "path": "runs/naive-wall-4-1-0.85.json",
@@ -305,8 +305,8 @@
   },
   {
    "path": "runs/naive-wall-8-0.5-0.6.json",
-   "sha256": "4abdc66ddcd007c4dbe63dc7bfb1a8c96b730a0520f00fce3763e42473e92ae7",
-   "bytes": 18170
+   "sha256": "1036ace3ecffa9c163cea3e08c6799f93a6e70d95d35421f326ddbbed479501a",
+   "bytes": 18169
   },
   {
    "path": "runs/naive-wall-8-0.5-0.85.json",
@@ -325,8 +325,8 @@
   },
   {
    "path": "runs/naive-wall-8-1-0.6.json",
-   "sha256": "17eafc95928bccfd8108b2f07adc791b96945db5613b74075222e7c8815677f2",
-   "bytes": 18111
+   "sha256": "9bd75606e3d9c53bf74f9d7bd2ad8858aca4da9332f32644c04e2ce049203ecb",
+   "bytes": 18110
   },
   {
    "path": "runs/naive-wall-8-1-0.85.json",
@@ -345,8 +345,8 @@
   },
   {
    "path": "runs/naive-wall-floored-0.5-0.6.json",
-   "sha256": "1dbd4635b27cbbb1d8f8460bc59d054d39a24127fe21bfa44ccc1af4324d238c",
-   "bytes": 12331
+   "sha256": "0808e8265748f9fe5103a844831c1848573ac76103e5281c69d3171db30d7495",
+   "bytes": 12330
   },
   {
    "path": "runs/naive-wall-floored-0.5-0.85.json",
@@ -365,8 +365,8 @@
   },
   {
    "path": "runs/naive-wall-floored-1-0.6.json",
-   "sha256": "9396d3a6f61f68e57ab3a1ffb8eff932154e45e87516d459f527d6f22c754a36",
-   "bytes": 12270
+   "sha256": "f2b331d2527d64e996b541f2786befdd101acdb9a5161954d00cdb3899a01fac",
+   "bytes": 12269
   },
   {
    "path": "runs/naive-wall-floored-1-0.85.json",

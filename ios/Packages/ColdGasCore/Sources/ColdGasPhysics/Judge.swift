@@ -51,6 +51,13 @@ func landingScore(_ t: Telemetry) -> Double {
     let syncS = band(t.wheelSpreadMs, 250, 20), suspS = t.bottomOut ? 0.55 : 1
     return 10 * (0.38 * sinkS + 0.26 * tiltS + 0.14 * headS + 0.22 * syncS) * suspS * (t.bodyStrike ? 0.6 : 1)
 }
+/// 0486 (judge.js SOFT_TOUCHDOWN, lowBandVerdict): the 55–72 band's word. A soft touchdown (Landing ≥ 8.5, sink ≤ 1.5 m/s)
+/// is never "Rough landing": outside the pad's outer ring it is "Off the mark", else "Soft landing". Words only.
+let SOFT_TOUCHDOWN = (landing: 8.5, sink: 1.5)
+func lowBandVerdict(_ landing: Double, _ t: Telemetry, _ padMiss: Double, _ rings: [Double]) -> String {
+    guard landing >= SOFT_TOUCHDOWN.landing && t.sink <= SOFT_TOUCHDOWN.sink else { return "Rough landing" }
+    return padMiss > rings[rings.count - 1] ? "Off the mark" : "Soft landing"
+}
 let CLEARANCE: [(Double, Double)] = [(0, 0.82), (0.8, 1), (2, 1), (6, 0.85), (12, 0.75)]
 func clearanceScore(_ t: Telemetry) -> Double {
     let clearance = t.minClearance.isFinite ? t.minClearance : 0
@@ -132,7 +139,7 @@ func scoreWall(_ t: Telemetry) -> Card {
     else if total >= 92 && (show || padMiss <= course.pad!.rings[1]) { verdict = "Perfect 10" }   // 0182: outside the Wall's 4 m ring isn't perfect
     else if total >= 84 { verdict = "Stuck it" }
     else if total >= 72 { verdict = "Clean" }
-    else if total >= 55 { verdict = "Rough landing" }
+    else if total >= 55 { verdict = lowBandVerdict(c["landing"]!, t, padMiss, course.pad!.rings) }
     else { verdict = "Survived" }
     var kv: [(String, Value)] = []
     for (k, v) in c { kv.append(("categories.\(k)", .n(r1(v)))) }
@@ -206,7 +213,7 @@ func scoreLineup(_ t: Telemetry) -> Card {
     else if total >= 92 { verdict = "Perfect 10" }
     else if total >= 84 { verdict = "Stuck it" }
     else if total >= 72 { verdict = "Clean" }
-    else if total >= 55 { verdict = "Rough landing" }
+    else if total >= 55 { verdict = lowBandVerdict(cv["landing"]!, t, padMiss, PAD.rings) }
     else { verdict = "Survived" }
     var kv: [(String, Value)] = []
     for (k, v) in c { kv.append(("categories.\(k)", .n(r1(v)))) }

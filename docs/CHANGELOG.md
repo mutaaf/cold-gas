@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-17 · #0486 · (#730) A soft touchdown that lands far from the mark is no longer called a "Rough landing": the crew now says "Off the mark" (or "Soft landing" when it was the stunt, not the aim, that cost the points). "Rough landing" is kept for touchdowns that really were hard. Scores are unchanged.
 2026-12-17 · #0237 · (#728) Nothing changes on screen yet: the web game can now score every run a second time for how spectacularly it came apart (the Wreck score, with combos from the crash physics), the same way the iPhone app does. Showing it comes next.
 2026-12-17 · #0365 · (#724) Nothing changes on screen: when you come back to the game on a later day, it now counts (only as a number, with no ids) whether your last visit ended with a landing, a wreck or a Post, so we can see which of those brings players back.
 2026-12-17 · #0482 · (#722) On the Show and the Wall, landing near the centre of the mark now beats landing on the edge of the 2 m bullseye: full marks for the mark only within 1 m, sliding to 9 at the ring (scores only, version 36; older Show and Wall challenges and ghosts are out of date). The reference Show scores 96.0, and the next-run tip names the centre when a landing inside the ring missed it.
