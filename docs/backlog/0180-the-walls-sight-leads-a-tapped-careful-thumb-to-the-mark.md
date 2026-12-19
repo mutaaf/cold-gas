@@ -1,12 +1,12 @@
 ---
 id: 0180
 title: On the Wall, the sight leads a tapped thumb that follows the dot to the mark
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-11-10
-pr:
+pr: 747
 by: builder
 ---
 
@@ -50,3 +50,27 @@ again })`).
 ## Out of scope
 - The Show's sight and slide.
 - The sideways slide's law (0177).
+
+## Builder note 2026-12-19 (shipped: the dot per axis; the 1.5 s line is LAND's envelope, not the dot)
+Measured on main `4e247c8` with the acceptance thumb (re-reads every 0.3 s, moves 48/60/70 ticks later), Node:
+
+| pressed again | main | per axis (44 each, 48 whole) | bar |
+|---|---|---|---|
+| held from the tap | 1.0–1.2 m | 0.8–1.1 m | (0177: ≤ 3.5) |
+| 1.0 s | 3.5–4.0 m | **1.8–2.4 m** | ≤ 3.5 ✓ |
+| 1.5 s | 5.9–6.6 m | 4.6–6.4 m | ≤ 3.5 ✗ (held to ≤ 6.6, no worse than main) |
+| 2.5 s | 6.5–6.7 m | 6.5–6.6 m | ≤ 8.2 ✓ |
+
+- **What fixed the 1.0 s line.** The first read has the sideways place 6.5 m out and the touchdown 11 m off along the run.
+  The 44 px circle shrank both: (−22, +38) px. Per axis it reads (−32, +36). Measured alternatives: the sideways part first
+  (5.6–8.3 m, because it starves the Wall's along-run pitch, 6 m long); a plain 48 px circle (3.1–3.6 m); per axis with no
+  circle (1.2–2.1 m, but the dot reaches 62 px, past a 116 px pad's edge); a lower along-run gain (it costs the held
+  thumb: 1.0 → 2.0 m at 0.6×). Per axis inside 48 px keeps the dot on the smallest pad (48 + 6 < 58).
+- **Why the 1.5 s line can't be met by the dot.** A full sideways slide from the first read lands 0.9 m off; the same slide
+  begun 48 ticks later lands 3.3 m off, and begun 60 ticks later 6.3 m off (−42 and −48 px fly the same then). By that point
+  LAND is behind its brake profile, and envelope protection (`src/sim/vehicle.js` `computerTargets`: as little as a quarter of
+  the stick's authority) holds the bank to uy 0.987, against 0.961 started at once. Meeting ≤ 3.5 m there for a 0.2–0.3 s
+  reaction means loosening that envelope, a sim change with safety stakes. If wanted, that is a new ticket.
+- **Native vectors.** Regenerated (`npm run vectors`), and the Swift `markOffset` mirrors the change. `thumb-wall-aim`, the
+  vectors' held thumb on the dot (a different reader from the acceptance thumb), moves 1.08 → 1.35 m from the mark. The coach
+  line changes from "1.1 m" to "1.3 m", still inside the 2 m bullseye. The Show's rows don't move.

@@ -297,7 +297,7 @@ public final class OneThumb {
 /// The pad's sight (src/thumb-aim.js draws it): the mark from the predicted touchdown, px on the pad in the car's frame
 /// (x right, y DOWN the glass, so up = further along its nose), clamped inside the ring. A thumb put on it slides
 /// AIM_PX_PER_M × the miss. `m`: the miss, metres.
-public let AIM_PX_PER_M = 6.0, AIM_R = 44.0
+public let AIM_PX_PER_M = 6.0, AIM_R = 44.0, AIM_R_WALL = 48.0
 let mFw = V3()
 /// 0164: `ref` (the thumb's `ref`, NaN for none): the mark laid out sideways from where the slide measures from.
 /// 0165: along the run from `refA` (NaN: from `pr`), drawn only while the slide can act (`canA`). `m` stays the whole miss.
@@ -307,8 +307,11 @@ public func markOffset(_ c: Vehicle, _ pr: Prediction, _ course: String, _ ref: 
     let ez = pad.z - pr.landZ, ex = pad.x - pr.landX
     let along = refA == refA ? pad.z * mFw.z + pad.x * mFw.x - refA : ez * mFw.z + ex * mFw.x, side = ref == ref ? sideOf(pad.x, pad.z, course == "show" && rf != nil ? rf! : mFw) - ref : ez * mFw.x - ex * mFw.z
     var x = side * AIM_PX_PER_M, y = canA ? -along * AIM_PX_PER_M : 0
-    let d = DMath.dhypot(x, y, 0)
-    if d > AIM_R { x *= AIM_R / d; y *= AIM_R / d }
+    // 0180: on the Wall each axis clamps on its own, then the whole to AIM_R_WALL (src/onethumb.js).
+    // The value first in each, so a NaN stays NaN as Math.min/Math.max leave it in JS.
+    if course == "wall" { x = Swift.max(Swift.min(x, AIM_R), -AIM_R); y = Swift.max(Swift.min(y, AIM_R), -AIM_R) }
+    let r = course == "wall" ? AIM_R_WALL : AIM_R, d = DMath.dhypot(x, y, 0)
+    if d > r { x *= r / d; y *= r / d }
     return (x, y, DMath.dhypot(side, along, 0))
 }
 #endif

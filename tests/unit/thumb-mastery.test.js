@@ -8,7 +8,7 @@ import { newInput } from '../../src/sim/vehicle.js';
 import { scoreRun, SHOW_MARK_RING } from '../../src/sim/judge.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
 import { SPEC } from '../../src/sim/spec.js';
-import { createOneThumb, thumbStage, markOffset, THUMB, AIM_PX_PER_M } from '../../src/onethumb.js';
+import { createOneThumb, thumbStage, markOffset, THUMB, AIM_PX_PER_M, AIM_R, AIM_R_WALL } from '../../src/onethumb.js';
 import { coach } from '../../src/sim/coach.js';
 import { coachWords, pickPointer } from '../../src/pointer.js';
 import { MEDALS, MEDAL_KEY, thresholds, medalFor, nextMedal, nextTargetText, getMedals, recordRun, _resetMedalCache } from '../../src/medals.js';
@@ -365,6 +365,55 @@ describe('on the Wall, the thumb that does what the pad says lands inside the pa
       const air = (t.touchTick - t.airStartTick) / 240;   // off the ledge → wheels down (the reveal: ≈ 4.5 s)
       expect(air, label).toBeGreaterThanOrEqual(4.1);
       expect(air, label).toBeLessThanOrEqual(4.95);
+    }
+  }, 60000);
+});
+
+// 0180: on the Wall, the tapped thumb that re-reads the dot every 0.3 s and moves onto it 0.2–0.3 s later. Its first read
+// (roof up, 1.9–2.1 s after the tap) has the place 6.5 m out sideways and the touchdown 8–11 m off along the run, and the
+// sight shrank both to fit a 44 px circle: (−22, +38) px, half the sideways slide the place needed (main: 3.5–4.0 m off
+// pressed again at 1.0 s, 5.9–6.6 at 1.5 s, 6.5–6.7 at 2.5 s). Each axis now clamps on its own (the whole to 48 px).
+// The 1.5 s line stays over the ticket's 3.5 m: a full slide from the first read lands 0.9 m off there, from 0.25 s
+// later 6.3 m. That is LAND's envelope (vehicle.js: behind the brake profile the stick keeps as little as a quarter of
+// its authority), not the dot, so that line is held to no worse than main (4.6–6.4 m now).
+describe('on the Wall, a tapped thumb that re-reads the dot gets the whole sideways slide (0180)', () => {
+  const MAX = { '-1': 2.2, 1: 3.5, 1.5: 6.6, 2.5: 8.2 };
+  it('pressed again at 1.0 s lands ≤ 3.5 m; held, 1.5 and 2.5 s no worse than main; no contact, never Rough', () => {
+    for (const again of [-1, 1, 1.5, 2.5]) for (const late of [48, 60, 70]) {
+      const pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
+      let next = 0, pend = null, at = 0, want = null;
+      const run = flyThumb({ course: 'wall', again, slide: (r, th) => {
+        if (th.ref === th.ref && r.tick >= next) {
+          predict(r.car, Math.max(0, r.car.pos.y - SPEC.comHeight), pr);
+          markOffset(r.car, pr, 'wall', off, th.ref, th.refA, th.canA, th.refF);
+          pend = { x: off.x, y: -off.y }; at = r.tick + late; next = r.tick + 72;
+        }
+        if (pend && r.tick >= at) { want = pend; pend = null; }
+        if (want) th.move(want.x, want.y);
+      } });
+      const card = scoreRun(run.t), label = `again ${again} s, ${late} ticks late`;
+      expect(card.facts.padMiss, label).toBeLessThanOrEqual(MAX[again]);
+      expect(card.facts.contact, label).toBe(false);
+      expect(card.verdict, label).not.toBe('Rough landing');
+    }
+  }, 300000);
+
+  it('the sight: on the Wall each axis to AIM_R and the whole to AIM_R_WALL; the Show\'s circle is unchanged', () => {
+    for (const course of ['wall', 'show']) {
+      const pr = newPrediction(), off = { x: 0, y: 0, m: 0 }, reads = [];
+      flyThumb({ course, again: 1, slide: (r, th) => {
+        if (th.ref !== th.ref) return;
+        predict(r.car, Math.max(0, r.car.pos.y - SPEC.comHeight), pr);
+        markOffset(r.car, pr, course, off, th.ref, th.refA, th.canA, th.refF);
+        reads.push({ x: off.x, y: off.y });
+      } });
+      expect(reads.length, course).toBeGreaterThan(0);
+      for (const p of reads) {
+        expect(Math.hypot(p.x, p.y), course).toBeLessThanOrEqual((course === 'wall' ? AIM_R_WALL : AIM_R) + 1e-9);
+        expect(Math.max(Math.abs(p.x), Math.abs(p.y)), course).toBeLessThanOrEqual(AIM_R + 1e-9);
+      }
+      // The Wall's first read, the place 6.5 m out: (−32, +36) px (main: (−22, +38), shrunk with the along-run miss).
+      if (course === 'wall') expect(Math.abs(reads[0].x)).toBeGreaterThanOrEqual(30);
     }
   }, 60000);
 });

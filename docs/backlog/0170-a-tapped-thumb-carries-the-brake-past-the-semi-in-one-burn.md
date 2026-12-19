@@ -1,7 +1,7 @@
 ---
 id: 0170
 title: A tapped thumb carries the brake past the semi in one burn, like a held one, with no stop in the air over the truck
-status: ready
+status: proposed
 priority: P1
 size: M
 lens: authenticity
@@ -136,3 +136,11 @@ for the operator or the Critic:
 - (c) Keep both, and take the tapped car off the semi's corner sideways (its footprint is 0.5 m over it). That is a carry
   or line-hold change, and it moves the touchdown (0164's frame).
 0164's tapped-thumb bounce (+8 px hovers 0.38 s over the semi) waits on the same decision.
+
+## Builder note 2026-12-19 (re-promoted in #746 without a decision; back to proposed)
+Re-measured on main `4e247c8` (gtrace's `thumbBurn`, Node): the 2026-11-06 note still holds. Tapped (lifted at +20 ticks,
+pressed again at 1.0, 1.5, 2.0, 2.5 s or never), the car still stops over the semi: least sink above 4.5 m −0.12 to −0.14
+m/s, touchdown 5.09–5.10 s after the release, Clean 85.7–87.3. Its clearance over the roofs is 1.30–1.40 m, which is what
+meets `skim-show` (< 1.5 m) and `skim-mark-show` (< 2 m) on one thumb, and `skim-show`'s hint still teaches exactly that flight
+("let go of the pad right after the tap"). Held from the tap: 4.50 m, no stop. So this ticket's bar still needs option (a),
+(b) or (c) above, a call for the operator or the Critic. A builder won't retire or re-word a Daily alone.
