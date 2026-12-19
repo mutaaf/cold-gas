@@ -15,8 +15,8 @@
   },
   {
    "path": "coach.json",
-   "sha256": "ffa554197552662e78868a2c9682f17f2459f79fba40318f8e6f139e9a0e40ab",
-   "bytes": 469884
+   "sha256": "53ad096c89349e352ff08f907fbd8bc17dc7811cc5d8406663499c112ddcf545",
+   "bytes": 469852
   },
   {
    "path": "dmath.json",
@@ -100,13 +100,13 @@
   },
   {
    "path": "input/thumb-wall-again-aim.json",
-   "sha256": "0eb8811c8dec011157cbfe46910d3d9700dfc4c3c4d957dd85f1763696147c00",
-   "bytes": 73282
+   "sha256": "43b8aca58b7bb4deba51b84f93736ced32b8c81900bac13c27cb5d2816d36572",
+   "bytes": 72073
   },
   {
    "path": "input/thumb-wall-aim.json",
-   "sha256": "3afbabf6a9341bd7527d6872517c739c8988dfe6effb6bf36e9e034e9185f9ea",
-   "bytes": 74930
+   "sha256": "31407e47a4eb4f70dcc82602d52738b54ead6e0aa2cb6351b34b0ba185aaa9d3",
+   "bytes": 74621
   },
   {
    "path": "input/thumb-wall-hold.json",
@@ -155,7 +155,7 @@
   },
   {
    "path": "input/touch-wall-pro.json",
-   "sha256": "92e7d22690fa887ee82ce2b73c6bc1faae65d8a83fc701fd68c78b56eead4ca2",
+   "sha256": "29eea247b451287bcc5de74b08a7358c929c2d797fd5029bb20c13d2326b427f",
    "bytes": 138426
   },
   {

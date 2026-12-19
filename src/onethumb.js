@@ -525,7 +525,7 @@ export function createOneThumb() {
 // touchdown (`pr`, src/sim/predict.js), in px on the pad, in the car's own frame (x right, y DOWN the
 // glass, so up = further along its nose), clamped inside the ring. A thumb put on it slides
 // AIM_PX_PER_M × the miss: a full command (THUMB.aimPx) for an 8 m miss.
-export const AIM_PX_PER_M = 6, AIM_R = 44;
+export const AIM_PX_PER_M = 6, AIM_R = 44, AIM_R_WALL = 48;
 const mfw = { x: 0, y: 0, z: 0 };
 // 0164: `ref` (a thumb's `ref`, NaN for none) is where the slide measures sideways from, so the sight lays the mark out
 // sideways from the same place: a thumb held on the dot then lands on it, and the dot stays put while it gets there.
@@ -539,8 +539,13 @@ export function markOffset(c, pr, course, out = { x: 0, y: 0, m: 0 }, ref = NaN,
   const ez = pad.z - pr.landZ, ex = pad.x - pr.landX;
   const along = refA === refA ? pad.z * mfw.z + pad.x * mfw.x - refA : ez * mfw.z + ex * mfw.x, side = ref === ref ? sideOf(pad.x, pad.z, course === 'show' && rf ? rf : mfw) - ref : ez * mfw.x - ex * mfw.z;
   let x = side * AIM_PX_PER_M, y = canA ? -along * AIM_PX_PER_M : 0;
-  const d = dhypot(x, y, 0);
-  if (d > AIM_R) { x *= AIM_R / d; y *= AIM_R / d; }
+  // 0180: on the Wall each axis is clamped on its own first, and the whole to AIM_R_WALL. Its along-run miss (8–10 m
+  // off the tapped thumb's first roof-up read, the slide there a pitch, not a place) used to shrink the sideways part
+  // with it: (−22, +38) px when the place was 6.5 m (−39 px) out, so a thumb on the dot slid half the way and landed
+  // 3.5–4.0 m off pressed again at 1.0 s. A full slide is THUMB.aimPx (48) either way; the dot stays on the round pad.
+  if (course === 'wall') { x = Math.max(-AIM_R, Math.min(AIM_R, x)); y = Math.max(-AIM_R, Math.min(AIM_R, y)); }
+  const r = course === 'wall' ? AIM_R_WALL : AIM_R, d = dhypot(x, y, 0);
+  if (d > r) { x *= r / d; y *= r / d; }
   out.x = x; out.y = y; out.m = dhypot(side, along, 0);   // 0164: the miss (0165: the whole of it along, drawn or not)
   return out;
 }
