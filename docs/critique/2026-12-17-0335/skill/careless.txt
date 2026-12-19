@@ -1,0 +1,14 @@
+run 1: {"total":83.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.2,"landZ":-34.6,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":42,"tapTicks":152}
+run 2: {"total":85,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":5.9,"landZ":-34,"lateral":-4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":44,"tapTicks":240}
+run 3: {"total":83.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.3,"landZ":-34.7,"lateral":4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":50,"tapTicks":144}
+run 4: {"total":83.7,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.2,"landZ":-34.5,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":59,"tapTicks":136}
+run 5: {"total":83.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.2,"landZ":-34.6,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":59,"tapTicks":156}
+run 6: {"total":86,"verdict":"Stuck it","landed":true,"sink":1,"padMiss":5.7,"landZ":-33.6,"lateral":-4.4,"crossed":true,"tier":"assist","slid":0,"aimReads":48,"tapTicks":204}
+run 7: {"total":84.7,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":6,"landZ":-34.2,"lateral":4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":46,"tapTicks":164}
+run 8: {"total":84.3,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":6.1,"landZ":-34.4,"lateral":-4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":59,"tapTicks":172}
+run 9: {"total":83.7,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.2,"landZ":-34.5,"lateral":-4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":50,"tapTicks":216}
+run 10: {"total":84.7,"verdict":"Stuck it","landed":true,"sink":1.1,"padMiss":6,"landZ":-34.2,"lateral":-4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":48,"tapTicks":232}
+run 11: {"total":84.3,"verdict":"Stuck it","landed":true,"sink":1,"padMiss":6.1,"landZ":-34.3,"lateral":4.3,"crossed":true,"tier":"assist","slid":0,"aimReads":52,"tapTicks":168}
+run 12: {"total":83.3,"verdict":"Clean","landed":true,"sink":1.1,"padMiss":6.2,"landZ":-34.6,"lateral":-4.2,"crossed":true,"tier":"assist","slid":0,"aimReads":54,"tapTicks":148}
+thumb · careless: 12/12 landed clean · scores 83.3 85 83.3 83.7 83.3 86 84.7 84.3 83.7 84.7 84.3 83.3
+errors: none

@@ -1,0 +1,52 @@
+
+> cold-gas@0.10.0 test
+> vitest run
+
+
+ RUN  v4.1.11 /home/user/cold-gas
+
+(node:1855) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/unit/thumb-mastery.test.js (30 tests | 1 failed) 337557ms
+     × no held slide, however wild, lands on the row or rolls it 34944ms
+ ❯ tests/unit/roads.test.js (20 tests | 2 failed) 213183ms
+     × transfagarasan: drives back on from the verge at 4 m and 8 m, both sides, all along it 61044ms
+     × bigsur: drives back on from the verge at 4 m and 8 m, both sides, all along it 76020ms
+(node:2031) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/roads.test.js > back on the road from the grass > transfagarasan: drives back on from the verge at 4 m and 8 m, both sides, all along it
+ FAIL  tests/unit/roads.test.js > back on the road from the grass > bigsur: drives back on from the verge at 4 m and 8 m, both sides, all along it
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/roads.test.js:219:5
+    217|   }
+    218|   for (const id of ['stelvio', 'transfagarasan', 'bigsur', 'atlantic']…
+    219|     it(`${id}: drives back on from the verge at 4 m and 8 m, both side…
+       |     ^
+    220|       const road = roads[id], res = { 4: [0, 0], 8: [0, 0] };
+    221|       for (let s = 180; s < road.length - 180; s += 577) for (const si…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/thumb-mastery.test.js > one-thumb touchdown slide (0121) > no held slide, however wild, lands on the row or rolls it
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/unit/thumb-mastery.test.js:83:3
+     81|   });
+     82|
+     83|   it('no held slide, however wild, lands on the row or rolls it', () =…
+       |   ^
+     84|     for (const [x, y] of [[60, 0], [-60, 0], [0, 60], [0, -60], [60, 6…
+     85|       for (const [holdAt, again] of [['tap', -1], [12, -1], ['tap', 1]…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  2 failed | 140 passed (142)
+      Tests  3 failed | 1780 passed (1783)
+   Start at  03:42:54
+   Duration  654.47s (transform 7.14s, setup 14.39s, import 70.62s, tests 1846.03s, environment 24ms)
+

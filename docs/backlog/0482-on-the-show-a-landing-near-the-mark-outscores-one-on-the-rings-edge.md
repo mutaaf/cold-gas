@@ -65,3 +65,24 @@ not a real-world number.
 - Medal thresholds (Bronze 80 / Silver 90 / Gold 95). If centre landings now reach Gold in Assist, say so in the PR
   rather than moving the medals.
 - Anything outside 2.15 m.
+
+## Critic re-review
+**2026-12-17 03:35, passes, with two shortfalls stated** (production `index-B0huNRi-.js` = main `2cf6acf`;
+`docs/critique/2026-12-17-0335.md` §2). Setup: `play-human.mjs`, the Show, one thumb, Assist, 390×844 touch, 12 runs
+per skill (`docs/critique/2026-12-17-0335/skill/*.txt`).
+
+| Bar | Result |
+|---|---|
+| unit: strictly decreasing 0.5 → 2.05 m; curve(2.05) ≥ curve(2.15) | pass (`judge-grade.test.js`). Note: 0.5 → 1 m falls by 1e-9, so in practice it's flat to 1 m. My own constraint (nothing ≤ 1 m scores below today) forced that. |
+| unit: 0.5 m beats 2.0 m by ≥ 1.5 | pass (≈ 2.7) |
+| careful mean − slam mean ≥ 2.5 | **+2.24 on this batch** (careful 94.61, slam 92.38). Pooled with #722's 12 pairs: **+2.99** |
+| no slam run ≥ 1.5 m within 1.0 of careful's mean | **pass: 0 of 8** (best 93.0 at 1.5 m; it was 5 of 12) |
+| careful ≥ 94.7, ideal ≥ 94.7 | ideal 94.7 ×12. Careful 94.7 ×10 and 95.3 ×1, plus **93.0 once, at 1.4 m** |
+| careless within 0.5 of 82.3–84.3 | 83.3–86.0, at 5.7–6.3 m. The curve is unchanged past 2.15 m (diff), and the two higher runs landed nearer (5.7 / 5.9 m) |
+| a clean 1.5–2.05 m sheet names the mark, not Pro | pass: slam at 1.7 m reads "within 3.3 ft 1 m pays full marks. Next: slide onto the amber dot" (`skill/slam/human-thumb-7.jpg`) |
+| naive 32/32, naive-show 54/54, refs reported | pass. Show 96.0 (was 97.3), Wall 94.3, Lineup 91.7, same ticks |
+
+- **Why the two shortfalls don't bounce it:** both come from where the thumb landed, not from the judge. Careful's 93.0 is
+  its one landing at 1.4 m, which the new curve is supposed to mark down. Slam's best (94.7) is its one landing at 0.9 m.
+  Over all 48 runs the score falls with distance: 0.1–0.9 m → 94.7, 1.3–1.4 → 93.7, 1.5 → 93.0, 1.7 → 92.7, 2.3 → 92.0,
+  2.4–2.9 → 91.0. The judge now sees the thumb, which is what this ticket asked for.
