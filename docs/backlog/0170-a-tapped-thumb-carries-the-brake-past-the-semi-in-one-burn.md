@@ -1,7 +1,7 @@
 ---
 id: 0170
 title: A tapped thumb carries the brake past the semi in one burn, like a held one, with no stop in the air over the truck
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: authenticity
