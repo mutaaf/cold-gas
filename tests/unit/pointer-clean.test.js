@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { createRun, stepRun } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
-import { scoreRun, LANDING, SHOW_MARK_RING, SHOW_MARK_FULL, CLEARANCE, LINEUP_FULL, SHOW_GAS_FULL } from '../../src/sim/judge.js';
+import { scoreRun, LANDING, SHOW_MARK_RING, SHOW_MARK_FULL, SHOW_CENTRE_FULL, CLEARANCE, LINEUP_FULL, SHOW_GAS_FULL } from '../../src/sim/judge.js';
 import { coach, KEY_WORDS } from '../../src/sim/coach.js';
 import { pointerText, pickPointer, cleanTarget, pointsLeft, markRing, markFull, CLEAN_MIN_POINTS } from '../../src/pointer.js';
 import { toUS } from '../../src/units.js';
@@ -29,17 +29,18 @@ const NAMES = { precision: /mark/, landing: /touchdown|touch down|wheels down/, 
 describe('the clean line (0261)', () => {
   // 0482: the reference lands 1.5 m off, inside the 2 m ring but not within 1 m, which is graded now (97.3 → 96.0): the mark
   // has the most left on its card (it named the row's clearance at 2 m before), so NEXT RUN names the centre.
-  it('the Show reference on Assist keys names the centre of the mark (within 1 m), never a softer touchdown', () => {
+  // 0488: the Show grades the centre (full marks within 0.5 m): 96.0 → 95.3, and the line names 0.5 m.
+  it('the Show reference on Assist keys names the centre of the mark (within 0.5 m), never a softer touchdown', () => {
     const { card } = refs.show;
-    expect(card.total).toBe(96.0);
+    expect(card.total).toBe(95.3);
     expect(card.facts.sink).toBeLessThanOrEqual(LANDING.sink[1]);
     expect(card.categories.precision).toBeLessThan(10);
     expect(card.facts.padMiss).toBeLessThan(SHOW_MARK_RING);
     for (const ctx of [KEY, TOUCH, PAD]) {
       const line = pointerText('clean', ctx, null, card);
       expect(line).not.toMatch(/softer|ring/);
-      expect(line).toBe(`Clean. Next: land within ${SHOW_MARK_FULL} m of the mark (this one ${card.facts.padMiss.toFixed(1)} m)`);
-      expect(toUS(line)).toMatch(/within 3\.3 ft of the mark/);
+      expect(line).toBe(`Clean. Next: land within ${SHOW_CENTRE_FULL} m of the mark (this one ${card.facts.padMiss.toFixed(1)} m)`);
+      expect(toUS(line)).toMatch(/within 1\.6 ft of the mark/);
     }
     // The threshold is the scorer's: the clearance curve's last full mark.
     expect(CLEARANCE.filter(([, v]) => v === 1).map(([x]) => x).pop()).toBe(2);
@@ -67,7 +68,7 @@ describe('the clean line (0261)', () => {
     const p = pickPointer(items, KEY, { card, flight });
     expect(p.id).toBe('clean');
     expect(p.text).toBe(pointerText('clean', KEY, flight, card));
-    expect(p.text).toMatch(/within 1 m of the mark/);   // 0482 (the row's clearance before)
+    expect(p.text).toMatch(/within 0\.5 m of the mark/);   // 0482 (the row's clearance before); 0488: the Show's 0.5 m
   });
 
   // A table of synthetic clean cards on the Show: one category short at a time.
@@ -97,7 +98,7 @@ describe('the clean line (0261)', () => {
     expect(pointerText('clean', KEY, null, proCard)).toBe(pointerText('clean', PRO, null, proCard));
     expect(lines[1]).toBe(`Clean. Next: keep ${SHOW_GAS_FULL} % of the gas (this one 30 %)`);
     expect(lines[2]).toBe('Clean. Next: clear the roofs by at least 0.8 m (this one 0.3 m)');
-    expect(lines[3]).toBe(`Clean. Next: land within ${SHOW_MARK_FULL} m of the mark (this one 4.8 m)`);   // 0482: full marks within 1 m
+    expect(lines[3]).toBe(`Clean. Next: land within ${SHOW_CENTRE_FULL} m of the mark (this one 4.8 m)`);   // 0482: full marks within 1 m; 0488: 0.5 m on the Show
     expect(lines[4]).toBe(`Clean. Next: a touchdown under ${LANDING.sink[1]} m/s (this one 2.1 m/s)`);
     cards.forEach((c, i) => {
       if (c.categories.precision === 10) expect(lines[i]).not.toMatch(/mark/);
@@ -114,8 +115,9 @@ describe('the clean line (0261)', () => {
   });
 
   it('Pro quotes the scorer’s thresholds: 0.9 m/s and the course’s full marks on the mark', () => {
-    expect(pointerText('clean', PRO)).toBe(`Clean. Next: under ${LANDING.sink[1]} m/s and within ${SHOW_MARK_FULL} m of the mark`);
-    expect(pointerText('clean', PRO)).toBe('Clean. Next: under 0.9 m/s and within 1 m of the mark');   // 0482 (0360: inside the 2 m ring)
+    expect(pointerText('clean', PRO)).toBe(`Clean. Next: under ${LANDING.sink[1]} m/s and within ${SHOW_CENTRE_FULL} m of the mark`);
+    expect(pointerText('clean', PRO)).toBe('Clean. Next: under 0.9 m/s and within 0.5 m of the mark');   // 0482 (0360: inside the 2 m ring); 0488: the Show's centre
+    expect(pointerText('clean', { ...PRO, course: 'wall' })).toBe('Clean. Next: under 0.9 m/s and within 1 m of the mark');   // the Wall keeps 1 m
     expect(pointerText('clean', { ...PRO, course: 'lineup' })).toBe(`Clean. Next: under 0.9 m/s and within ${LINEUP_FULL.padMiss} m of the mark`);
     expect(markRing('wall')).toBe(SHOW_MARK_RING);
     expect(markFull('wall')).toBe(SHOW_MARK_FULL);

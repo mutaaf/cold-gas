@@ -61,6 +61,9 @@ let SHORT_PAD = 0.3
 // the slide while the thumb is off the middle, and below SHOW_SLIDE_H the slide plans its drift over a τ that ramps from
 // HOLD_TAU to SHOW_SLIDE_TAU (src/onethumb.js says why).
 let SHOW_SLIDE_TAU = 2.5, SHOW_SLIDE_H = 4.5
+// 0488: the along slide, pulling back (slid down), aims past the place asked for by the carry predict can't see: SHOW_CREEP +
+// SHOW_CREEP_TILT × the car's backward pitch (the up axis along the nose's heading); src/onethumb.js says why.
+let SHOW_CREEP = 0.21, SHOW_CREEP_TILT = 6.0
 // 0478: src/onethumb.js's `onDot` (ticks on the dot, read by the web's NEXT RUN) is not mirrored: it writes no input, and the
 // app has no NEXT RUN line. Port it with the line.
 let SHOW_END = SHOW.rowFar - CAR.halfL - ROW_MARGIN
@@ -274,7 +277,8 @@ public final class OneThumb {
                             let off = sy == 0 ? 0 : (jsMax(-1, jsMin(1, ay)) * THUMB.aimPx) / AIM_PX_PER_M
                             var want = off >= 0 ? jsMax(refA_, jsMin(refA_ + off, pa + AIM_RING)) : jsMin(refA_, jsMax(refA_ + off, pa - AIM_RING))
                             want = jsMax(want, jsMin(refA_, SHOW_END * tFw.z))
-                            let err = want - predA, tGo = jsMax(AIM_TGO, pr.tLand)
+                            let creep = off < 0 ? SHOW_CREEP + SHOW_CREEP_TILT * jsMax(0, -(tUw.x * tFw.x + tUw.z * tFw.z)) : 0.0   // pulling back only
+                            let e0 = want - predA, err = e0 < 0 ? jsMin(0, e0 + creep) : e0, tGo = jsMax(AIM_TGO, pr.tLand)
                             pitch = jsMax(-THUMB.aimPitch, jsMin(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)))
                             if off > 0 { pitch = jsMax(0, pitch) } else if off < 0 && predA >= jsMin(refA_, SHOW_END * tFw.z) { pitch = jsMin(0, pitch) }   // 0478: only the way slid (the row's limit still pitches up)
                             pitch *= jsMax(0, jsMin(1, (h - PITCH_FLOOR) / THUMB.aimFade))

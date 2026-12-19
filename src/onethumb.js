@@ -160,6 +160,17 @@ const SHORT_PAD = 0.3;
 //   stopped on the ledge lands 0.6–1.0 m short at every τ, the ideal thumb too: that slide only starts ≈ 4.5 m up (after the
 //   semi) and flies at its bank limit, so it runs out of room, not plan.
 const SHOW_SLIDE_TAU = 2.5, SHOW_SLIDE_H = 4.5;
+// 0488 (self-review of #755): while the along-run slide pulls the car back (the thumb slid down), it stops past the place it
+// was asked for by the carry predict can't see. predict's touchdown is pos + vel · tLand at a constant horizontal velocity, but
+// the car is still pitched back when the pitch fades out (PITCH_FLOOR + aimFade ≈ 2.6 → 1.6 m up), and its lift keeps braking
+// the run while LAND levels it for the set-down, so it touches down short of that read with nothing left to correct it.
+// Measured over show-gold.test.js's thumbs (taps 20–240 on the ledge and −60/−120/−240 after the car stopped there; react
+// 0–80 ticks, re-read 1–100), that carry is SHOW_CREEP + SHOW_CREEP_TILT × the car's backward pitch (the up axis's component
+// along the nose's heading) at the fade, to ±0.06 m: 0.75–0.8 m for a slide made while the car rolls (tilted ≈ 0.09), 0.45–0.5 m
+// after it has stopped (≈ 0.04). A constant (0.5 m, b167590) only fit the rolling taps: after a stop the tight thumb then
+// overshot 0.5 m long and the 0.5 m centre paid the lagged one again. Read each tick from the attitude, it fits both: every
+// tight follower now lands within 0.3 m along at every tap. A slide up and a thumb back in the middle are unchanged.
+const SHOW_CREEP = 0.21, SHOW_CREEP_TILT = 6;
 // 0478: the thumb held the dot. On the Show, a tick the along-run slide asks for a place within DOT_PX of the dot's (px on
 // the pad, AIM_PX_PER_M a metre: the dot is drawn about that wide) counts; ON_DOT_TICKS of them in a row (0.3 s) in a flight
 // is a thumb that held it (a sweep across the dot never adds up to one), and NEXT RUN no longer tells it to slide onto the dot (src/pointer.js `heldDot`). Read only by the
@@ -247,7 +258,7 @@ export function thumbStage(run, released) {
 }
 
 export function createOneThumb() {
-  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, rf: { x: 0, y: 0, z: 1 } };
+  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, flew: false, upAtLetGo: false, rf: { x: 0, y: 0, z: 1 } };
   const pr = newPrediction();
   const aim = { x: 0, y: 0 };
   return {
@@ -256,7 +267,7 @@ export function createOneThumb() {
     up() { st.held = false; st.ax = 0; st.ay = 0; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; },
     // The held thumb's slide from where it pressed, CSS px (+x right, +y up the glass).
     move(dx, dy) { if (st.held) { st.ax = dx / THUMB.aimPx - st.ox; st.ay = dy / THUMB.aimPx - st.oy; } },
-    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
+    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; st.flew = false; st.upAtLetGo = false; },
     // 0164: where the sideways slide is measured from (m, the car's right +, along the car's own side axis), NaN
     // before this hold could aim.
     get ref() { return st.ref; },
@@ -269,6 +280,10 @@ export function createOneThumb() {
     get canA() { return st.canA; },
     // 0478: the longest run of ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
     get onDot() { return st.onDot; },
+    // 0488: the thumb was off the pad when the car was let go (it tapped "let go" and lifted, then held LAND later or never),
+    // not held down from the tap. Held from the tap, LAND flies the whole fall and sets the Show down softer with more gas
+    // left (sink 1.0 against 1.3 m/s, 31 against 26 %): what NEXT RUN names (src/pointer.js LET_GO_HOLD). Kept until reset().
+    get upAtLetGo() { return st.upAtLetGo; },
     // The held thumb's sideways slide, CSS px, as far as it counts (a full slide): where the pad draws the ink dot.
     get slidePx() { return Math.max(-1, Math.min(1, st.ax)) * THUMB.aimPx; },
     get held() { return st.held; },
@@ -367,6 +382,7 @@ export function createOneThumb() {
           else if (v > want + 1.5) out.brake = 1;
         }
       } else if (stage === 'fly') {
+        if (!st.flew) { st.flew = true; st.upAtLetGo = !st.held && !st.landing; }   // 0488: held or lifted as it was let go
         if (st.push > 0) { out.lift = 1; st.push--; }   // finish the push-off begun on the ledge
         // The carry over the row (the Show only): the rear jets top up to the reference's carry once,
         // whether or not the thumb stays down (the row is the one thing a late thumb can't recover from).
@@ -496,7 +512,8 @@ export function createOneThumb() {
                 let want = off >= 0 ? Math.max(st.refA, Math.min(st.refA + off, pa + AIM_RING)) : Math.min(st.refA, Math.max(st.refA + off, pa - AIM_RING));
                 want = Math.max(want, Math.min(st.refA, SHOW_END * fw.z));
                 if (sy !== 0 && Math.abs(off - (pa - st.refA)) * AIM_PX_PER_M <= DOT_PX) { if (++st.dotRun > st.onDot) st.onDot = st.dotRun; } else st.dotRun = 0;   // 0478: on the dot
-                const err = want - predA, tGo = Math.max(AIM_TGO, pr.tLand);
+                const creep = off < 0 ? SHOW_CREEP + SHOW_CREEP_TILT * Math.max(0, -(uw.x * fw.x + uw.z * fw.z)) : 0;   // pulling back only
+                const e0 = want - predA, err = e0 < 0 ? Math.min(0, e0 + creep) : e0, tGo = Math.max(AIM_TGO, pr.tLand);
                 pitch = Math.max(-THUMB.aimPitch, Math.min(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)));
                 // 0478: a slide up only ever carries further, a slide down only ever pulls shorter. Predict's touchdown creeps
                 // ≈ 1 m long through the brake, so a small slide up asked for less than the flight would do and, out lower,

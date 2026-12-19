@@ -21,12 +21,15 @@ private func before35(_ courseId: String) -> Int {
 /// v36 (0482): the Show and the Wall grade the mark inside the 2 m ring (run.js GRADE_VERSION). Scores only; a v34 or v35
 /// Show or Wall run is stale. The Lineup stays v35.
 public let GRADE_VERSION = 36
-public func simVersionOf(_ courseId: String) -> Int { MARKED.contains(courseId) ? GRADE_VERSION : WRECK_VERSION }
+/// v37 (0488): the Show grades the centre (run.js CENTRE_VERSION). Scores only, the Show only; a v36 Show run is stale. The
+/// Wall stays v36.
+public let CENTRE_VERSION = 37
+public func simVersionOf(_ courseId: String) -> Int { courseId == "show" ? CENTRE_VERSION : MARKED.contains(courseId) ? GRADE_VERSION : WRECK_VERSION }
 /// A run of this version on this course replays to its bits and scores as it was here: today's; off the Show and the Wall,
 /// the course's version before WRECK_VERSION (valves left open after a wreck, as flown) or a v32 run on a set that has
-/// surfaces now. On the Show and the Wall only GRADE_VERSION (0482).
+/// surfaces now. On the Show and the Wall only today's (CENTRE_VERSION, GRADE_VERSION: 0482, 0488).
 public func replayable(_ courseId: String, _ v: Int) -> Bool {
-    MARKED.contains(courseId) ? v == GRADE_VERSION : (v == WRECK_VERSION || v == before35(courseId) || v == SIM_VERSION)
+    MARKED.contains(courseId) ? v == simVersionOf(courseId) : (v == WRECK_VERSION || v == before35(courseId) || v == SIM_VERSION)
 }
 /// The course a run of version `v` was flown on: without its surfaces before SURFACE_VERSION.
 public func courseAt(_ courseId: String, _ v: Int? = nil) -> Course {

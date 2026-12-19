@@ -8,7 +8,7 @@
 // The device a player is on, from src/input.js's lastDevice ('touch' | 'key' | 'pad' | 'mouse' | 'none'):
 // a mouse or nothing yet is a desktop, so its keyboard.
 import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD, LINEUP_SPEED_SLACK, LINEUP_LIFT_LATE, ringMiss } from './sim/aim-words.js';
-import { LANDING, SHOW_MARK_RING, SHOW_MARK_FULL, CLEARANCE, SHOW_GAS_FULL, WALL_GAS_FULL, LINEUP_FULL, TIERS, PANEL, SHOW_W, WALL_W, DAMAGE_W } from './sim/judge.js';
+import { LANDING, SHOW_MARK_RING, markFullOf, CLEARANCE, SHOW_GAS_FULL, WALL_GAS_FULL, LINEUP_FULL, TIERS, PANEL, SHOW_W, WALL_W, DAMAGE_W } from './sim/judge.js';
 
 export const deviceOf = (last) => (last === 'touch' ? 'touch' : last === 'pad' ? 'pad' : 'key');
 
@@ -199,6 +199,12 @@ export const THUMB_MARK_RING = 3.5;
 // the dot lands inside the 2 m ring (tests/unit/thumb-dot.test.js), so the step left is to be on it sooner.
 export const HELD_DOT_MARK = 'Aim sooner: be on the amber dot the moment it lights, and stay on it to the ground';
 const HELD_DOT_NEXT = 'be on the amber dot the moment it lights, and stay on it to the ground';
+// 0488: on the Show a careful thumb that tapped "let go", lifted and held LAND again later topped out at 93.3, 1.4 under the
+// gold, at every timing (critique 2026-12-19 09:35: 0 of 111); held down from the tap, LAND flies the whole fall, sets the
+// car down softer (sink 1.0 against 1.3 m/s) with more gas left (31 against 26 %), and the same careful thumb reaches gold
+// (tests/unit/show-gold.test.js). So a slide that landed inside the mark ring with the thumb off the pad at the let-go
+// (ctx.upAtLetGo: src/onethumb.js, from main.js) names that, before the aim: it is worth more than the last metre.
+export const LET_GO_HOLD = 'keep your thumb down after the tap, all the way to the ground: LAND sets it down softer and saves gas';
 // 0191: on the Lineup one thumb flies one turn unless it calls two (src/onethumb.js LINEUP_TWICE: slid up on the run-up),
 // and no 360 reaches its Gold (src/medals.js: 92.5, a 360 tops out at 91.7). So a one-turn flight's next step is the call,
 // in the pad's words ("↑ for 720"), before the aim or Pro: the one thing that earns Gold on one thumb. A 720 keeps the
@@ -214,11 +220,12 @@ function thumbClean(ctx, flight, card = null) {
   if (!(miss <= THUMB_MARK_RING)) return call ? `Clean. Next: ${LINEUP_CALL}, then slide onto the amber dot` : ctx.heldDot ? `Clean. Next: ${HELD_DOT_NEXT}` : 'Clean. Next: hold in the air and slide onto the amber dot to land on the mark';
   const d = miss.toFixed(1);
   if (call) return `Clean, ${d} m from the mark. Next: ${LINEUP_CALL}, then aim for the mark`;
+  if (ctx.course === 'show' && ctx.upAtLetGo) return `Clean, ${d} m from the mark. Next: ${LET_GO_HOLD}`;   // 0488
   // 0371: a card marked down for missing the 2 m bullseye names the ring, as the coach's clean fix does (coach.js
   // ringMiss), with the card's own distance; Pro is the step only once the mark pays full marks.
   const ring = ringMiss(card);
   // 0482: inside the ring the mark is graded too, so a card marked down there names the centre, not the ring.
-  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: within ${SHOW_MARK_FULL} m pays full marks${ring > SHOW_MARK_RING ? `, the ${SHOW_MARK_RING} m ring first` : ''}. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
+  if (ring >= 0) return `Clean, ${ring.toFixed(1)} m from the mark: within ${markFull(ctx.course)} m pays full marks${ring > SHOW_MARK_RING ? `, the ${SHOW_MARK_RING} m ring first` : ''}. Next: ${ctx.heldDot ? HELD_DOT_NEXT : 'slide onto the amber dot'}`;
   return `Clean, ${d} m from the mark. Next: try Pro and fly the landing yourself`;
 }
 
@@ -233,8 +240,9 @@ const STEERED = { show: ['clearance', 'landing', 'precision', 'efficiency'], wal
 // The full-marks ring around the mark, per course: the rings' curve on the Show and the Wall, the Lineup's band.
 export const markRing = (course) => (course === 'lineup' ? LINEUP_FULL.padMiss : SHOW_MARK_RING);   // 0360: the 2 m bullseye
 // How close to the mark pays full marks (0482): inside the 2 m ring the Show and the Wall grade the mark too, full only within
-// 1 m (judge.js SHOW_MARK_FULL); the Lineup's band as before. What "land within N m of the mark" names.
-export const markFull = (course) => (course === 'lineup' ? LINEUP_FULL.padMiss : SHOW_MARK_FULL);
+// 1 m on the Wall and 0.5 m on the Show (0488; judge.js markFullOf); the Lineup's band as before. What "land within N m of
+// the mark" names.
+export const markFull = (course) => (course === 'lineup' ? LINEUP_FULL.padMiss : markFullOf(course));
 // The Show's clearance pays full marks between its curve's first and last 1.
 const CLEAR_FULL = CLEARANCE.filter(([, v]) => v === 1).map(([x]) => x);
 const n1 = (x) => (Math.round(x * 10) / 10).toFixed(1);

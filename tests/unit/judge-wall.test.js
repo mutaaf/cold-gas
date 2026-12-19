@@ -43,7 +43,7 @@ describe('on the Wall, the mark counts (0182)', () => {
     // 0182: the mark paid, 96.0 → 97.7; 0360: the 2 m bullseye, and the reference lands 3.5 m off it: 97.7 → 94.3.
     expect(scoreRun(ref).total).toBe(94.3);
     expect(scoreRun(ref).verdict).toBe('Perfect 10');
-    expect(scoreRun(fly('show').t).total).toBe(96.0);   // 0482: 97.3 → 96.0, it lands 1.5 m off (graded inside the ring now)
+    expect(scoreRun(fly('show').t).total).toBe(95.3);   // 0482: 97.3 → 96.0, it lands 1.5 m off (graded inside the ring now); 0488: 95.3 (the centre graded)
     expect(scoreRun(fly('lineup').t).total).toBe(91.7);
   });
 });

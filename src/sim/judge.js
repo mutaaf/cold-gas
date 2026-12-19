@@ -121,6 +121,19 @@ export function curve(x, pts) {
 export const SHOW_MARK_RING = 2;   // the painted bullseye (courses.js pad.rings[0]): what the words name
 export const SHOW_MARK_FULL = 1;   // full marks within this of the mark (0482): the words' "centre"
 export const SHOW_PRECISION = [[0.5, 1], [SHOW_MARK_FULL, 1 - 1e-9], [2.05, 0.9], [2.15, 0.9], [4, 0.85], [5, 0.8], [7, 0.45], [12, 0.15], [20, 0]];
+// 0488 (CENTRE_VERSION 37, the Show only): the Show grades the centre too. Held from the tap, Assist flies every careful
+// thumb's touchdown the same (sink 1.04 m/s, tilt 0.7°, gas 31 %), and with full marks out to 1 m their 0.67–1.0 m misses
+// all read 10, so the gold was one Designer rounding: 37 of 150 careful thumbs at 94.7, 2 at 95, and the sloppy best (95.3)
+// over the careful one. Full marks now run to 0.5 m and fall to 0.96 at 1 m, then straight on to 0.9 at 2.05 m as before
+// (2.05 m reads "2.0" and holds 0.9 to 2.15 m; from there the curve is SHOW_PRECISION's). Measured (scripts/human-phone.mjs
+// 150 --scheme=thumb): careful gold (94.7) 37 → 14 (the thumbs held from the tap that land nearest the mark), sloppy 9 → 2,
+// never slides 0; the careful best 94.7 = the sloppy best; nothing within 0.3 under gold. Full marks at 0.55, 0.6 and 0.4 m
+// kept careful gold at 8–19 of 150, so the bar isn't a knife edge. The Wall keeps SHOW_PRECISION (its gold isn't measured
+// here). A landing ≤ 0.5 m from the mark scores what it did; 0.5–2.15 m gives up at most 0.04 of Precision more than it did.
+export const SHOW_CENTRE_FULL = 0.5;
+export const SHOW_CENTRE_PRECISION = [[SHOW_CENTRE_FULL, 1], [1, 0.96], ...SHOW_PRECISION.filter(([x]) => x > SHOW_MARK_FULL)];
+/** How near the mark pays full Precision on the Show (SHOW_CENTRE_FULL) or the Wall (SHOW_MARK_FULL): what "within N m" names. */
+export const markFullOf = (course) => (course === 'show' ? SHOW_CENTRE_FULL : SHOW_MARK_FULL);
 // Gas left on the Show: full marks from 45 % (the reference keeps 48 %).
 export const SHOW_GAS_FULL = 45;
 // Gas left on the Wall: full marks from 50 %.
@@ -194,7 +207,7 @@ function scoreWall(t, opts) {
   // roll; a roll-dominant turn scores higher than a flip.
   c.rotation = 10 * clamp01(turned / 160) * (0.7 + 0.3 * rollShare);
   c.landing = landingScore(t);
-  c.precision = 10 * curve(padMiss, SHOW_PRECISION);
+  c.precision = 10 * curve(padMiss, show ? SHOW_CENTRE_PRECISION : SHOW_PRECISION);
   c.efficiency = 10 * band(airPct, 0, show ? SHOW_GAS_FULL : WALL_GAS_FULL) * clamp01(turned / 120);
   if (show) c.clearance = t.crossedRow ? clearanceScore(t) : 0;
   c.damage = 10 * (1 - damagePct(t) / 100);

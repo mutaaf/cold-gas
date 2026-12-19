@@ -516,8 +516,9 @@ describe('on the Show, sliding up or down moves the touchdown along the run, as 
       safe(card, label);
       expect(openH, label).toBeGreaterThanOrEqual(6);   // main: 4.5–5.1 m; now 8.3
       expect(card.facts.padMiss, label).toBeLessThanOrEqual(SHOW_MARK_RING);   // now 1.0–1.2 m
-      // 0482: inside the ring the mark is graded (full marks within 1 m): 1.0–1.2 m reads 9.8–10.
-      expect(card.categories.precision, label).toBeGreaterThanOrEqual(9.8);
+      // 0482: inside the ring the mark is graded (full marks within 1 m): 1.0–1.2 m reads 9.8–10. 0488: the Show grades the
+      // centre (full marks within 0.5 m, 0.96 at 1 m), so 1.0–1.2 m reads 9.5–9.6.
+      expect(card.categories.precision, label).toBeGreaterThanOrEqual(9.5);
     }
   }, 300000);
 
@@ -581,7 +582,7 @@ describe('one thumb, a landing near the mark: the sheet names the next step (015
     expect(card.facts.padMiss).toBeGreaterThan(2.05);
     expect(card.categories.precision).toBeLessThan(10);
     expect(c.items[0].fix).toMatch(/2 m ring/);
-    expect(p.text).toMatch(/within 1 m pays full marks, the 2 m ring first\. Next: slide onto the amber dot$/);   // 0482
+    expect(p.text).toMatch(/within 0\.5 m pays full marks, the 2 m ring first\. Next: slide onto the amber dot$/);   // 0482; 0488: the Show's 0.5 m
     expect(c.items[0].fix).not.toMatch(/Pro/);
     expect(p.text).not.toMatch(/Pro/);
   });
