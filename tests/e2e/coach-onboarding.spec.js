@@ -394,8 +394,8 @@ test('a new player\'s cue line says "Let go now" with the key, on the ledge', as
   expect(errors).toEqual([]);
 });
 
-// 0261: after a clean reference Show in Assist on keys (96.0, sink 0.81 m/s, 1.5 m off the mark, the row at 5.1 m),
-// NEXT RUN names what the score still pays for (0482: the mark, graded inside the ring, full marks within 1 m; it was the
+// 0261: after a clean reference Show in Assist on keys (95.3, 0488; sink 0.81 m/s, 1.5 m off the mark, the row at 5.1 m),
+// NEXT RUN names what the score still pays for (0482: the mark, graded inside the ring, full marks within 1 m, 0.5 m since 0488; it was the
 // row's clearance at 2 m while the ring paid full marks), never a softer touchdown,
 // and never contradicts What happened (which says nothing big is left, try Pro). A Wall Daily is pinned, so no Show
 // Daily's line stands in for the coach's (LESSONS 2026-11-16).
@@ -414,7 +414,7 @@ test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the mark\'s centr
   await expect(ptr).toBeVisible({ timeout: 10_000 });
   await expect(ptr).toHaveAttribute('data-fix', 'clean');
   const text = (await page.locator('[data-pointer-text]').textContent()).trim();
-  expect(text).toMatch(/land within (1 m|3\.3 ft)\b.* of the mark/);   // both units show: "3.3 ft 1 m"
+  expect(text).toMatch(/land within (0\.5 m|1\.6 ft)\b.* of the mark/);   // both units show: "1.6 ft 0.5 m" (0488: the Show's centre)
   expect(text).not.toMatch(/softer|ring/);
   const card = await page.evaluate(() => ({ prec: window.__coldgas.S.card.categories.precision, sink: window.__coldgas.S.card.facts.sink }));
   expect(card.prec).toBeLessThan(10);   // 0482: 1.5 m off, inside the ring, graded

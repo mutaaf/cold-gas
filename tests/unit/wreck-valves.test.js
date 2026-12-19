@@ -2,7 +2,7 @@
 // says WRECKED) and every valve is shut from the next tick to the end of the aftermath: no jet fires from a dead car.
 // A run flown before WRECK_VERSION replays as it was (its jets kept firing), and a crash short of a wreck keeps its jets.
 import { describe, it, expect } from 'vitest';
-import { createRun, stepRun, armAftermath, aftermathStep, simulate, simVersionOf, replayable, WRECK_VERSION, GRADE_VERSION, MARK_VERSION, SURFACE_VERSION, SIM_VERSION } from '../../src/sim/run.js';
+import { createRun, stepRun, armAftermath, aftermathStep, simulate, simVersionOf, replayable, WRECK_VERSION, GRADE_VERSION, CENTRE_VERSION, MARK_VERSION, SURFACE_VERSION, SIM_VERSION } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
 import { newInput } from '../../src/sim/vehicle.js';
 import { WRECK_PCT } from '../../src/sim/judge.js';
@@ -100,14 +100,17 @@ describe('0361: the version', () => {
     expect(WRECK_VERSION).toBe(35);
     expect(GRADE_VERSION).toBeGreaterThan(WRECK_VERSION);
     expect(simVersionOf('lineup')).toBe(WRECK_VERSION);
-    for (const c of ['show', 'wall']) expect(simVersionOf(c)).toBe(GRADE_VERSION);
+    expect(simVersionOf('wall')).toBe(GRADE_VERSION);
+    expect(simVersionOf('show')).toBe(CENTRE_VERSION);   // 0488: past GRADE_VERSION on the Show
+    expect(CENTRE_VERSION).toBeGreaterThan(GRADE_VERSION);
     for (const c of ['show', 'wall', 'lineup']) expect(createRun(c).crashSensor).toBe(true);
   });
   it('a run from the version before replays and stays a mark (landed runs are the same bits)', () => {
     // 0482: on the Show and the Wall a MARK_VERSION or WRECK_VERSION card reads another mark curve: stale.
     expect(replayable('show', MARK_VERSION) || replayable('show', WRECK_VERSION)).toBe(false);
     expect(replayable('wall', MARK_VERSION) || replayable('wall', WRECK_VERSION)).toBe(false);
-    expect(replayable('show', GRADE_VERSION) && replayable('wall', GRADE_VERSION)).toBe(true);
+    expect(replayable('show', CENTRE_VERSION) && replayable('wall', GRADE_VERSION)).toBe(true);
+    expect(replayable('show', GRADE_VERSION)).toBe(false);   // 0488: another centre
     expect(replayable('lineup', SURFACE_VERSION)).toBe(true);
     expect(replayable('lineup', SIM_VERSION)).toBe(true);
     // what was stale stays stale

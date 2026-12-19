@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { createRun, stepRun } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
-import { scoreRun, SHOW_MARK_RING, SHOW_MARK_FULL } from '../../src/sim/judge.js';
+import { scoreRun, SHOW_MARK_RING, markFullOf } from '../../src/sim/judge.js';
 import { COURSES } from '../../src/sim/courses.js';
 import { coach, finish } from '../../src/sim/coach.js';
 import { ringMiss } from '../../src/sim/aim-words.js';
@@ -36,9 +36,11 @@ function at(course, miss, tier = 'assist') {
 
 describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
   // 0482: inside the ring the mark is graded too (full marks within 1 m), so Pro is the step only within 1 m; between 1 m
-  // and the ring the words name the centre (judge-grade.test.js), outside it the ring.
-  for (const [course, inside, mid, outside] of [['show', 0.9, 1.5, 2.2], ['wall', 0.8, 1.6, 3.0]]) {
-    it(`${course}: ${inside} m says Pro, ${mid} m names within ${SHOW_MARK_FULL} m, ${outside} m names the ${SHOW_MARK_RING} m ring and the miss; both agree with What happened`, () => {
+  // and the ring the words name the centre (judge-grade.test.js), outside it the ring. 0488: on the Show full marks run to
+  // 0.5 m (the centre graded), on the Wall still 1 m (judge.js markFullOf).
+  for (const [course, inside, mid, outside, ft] of [['show', 0.5, 1.5, 2.2, '1.6'], ['wall', 0.8, 1.6, 3.0, '3.3']]) {
+    const full = markFullOf(course);
+    it(`${course}: ${inside} m says Pro, ${mid} m names within ${full} m, ${outside} m names the ${SHOW_MARK_RING} m ring and the miss; both agree with What happened`, () => {
       const a = at(course, inside), m = at(course, mid), b = at(course, outside);
       expect(a.card.facts.crashed).toBe(false);
       expect(a.card.categories.precision).toBe(10);
@@ -47,10 +49,10 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
       // Inside the ring, off the centre: within 1 m and this run's distance, never Pro, on both surfaces.
       expect(m.c.items[0].id).toBe('clean');
       expect(m.p.id).toBe('clean');
-      expect(m.p.text).toBe(`Clean, ${mid.toFixed(1)} m from the mark: within 1 m pays full marks. Next: slide onto the amber dot`);
-      expect(m.c.items[0].fix).toBe(`Land within 1 m of the mark for full marks: this one was ${mid} m from it.`);
+      expect(m.p.text).toBe(`Clean, ${mid.toFixed(1)} m from the mark: within ${full} m pays full marks. Next: slide onto the amber dot`);
+      expect(m.c.items[0].fix).toBe(`Land within ${full} m of the mark for full marks: this one was ${mid} m from it.`);
       expect(m.p.text + m.c.items[0].fix).not.toMatch(/Pro|ring/);
-      expect(toUS(m.p.text)).toMatch(/3\.3 ft pays/);
+      expect(toUS(m.p.text)).toContain(`${ft} ft pays`);
       // Within 1 m: today's line, Pro.
       expect(a.c.items[0].id).toBe('clean');
       expect(a.p.id).toBe('clean');
@@ -59,9 +61,9 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
       // Outside it: the ring and this run's distance, never Pro, on both surfaces.
       expect(b.c.items[0].id).toBe('clean');
       expect(b.p.id).toBe('clean');
-      expect(b.p.text).toBe(`Clean, ${outside.toFixed(1)} m from the mark: within 1 m pays full marks, the 2 m ring first. Next: slide onto the amber dot`);
+      expect(b.p.text).toBe(`Clean, ${outside.toFixed(1)} m from the mark: within ${full} m pays full marks, the 2 m ring first. Next: slide onto the amber dot`);
       expect(b.p.text).not.toMatch(/Pro/);
-      expect(b.c.items[0].fix).toBe(`Land inside the 2 m ring, then within 1 m of the mark for full marks: this one was ${outside} m from the mark.`);
+      expect(b.c.items[0].fix).toBe(`Land inside the 2 m ring, then within ${full} m of the mark for full marks: this one was ${outside} m from the mark.`);
       expect(b.c.items[0].fix).not.toMatch(/Pro/);
       // The units layer converts each number with its own unit (LESSONS 2026-11-24).
       expect(toUS(b.p.text)).toMatch(/6\.6 ft/);
@@ -98,10 +100,12 @@ describe('one thumb, a touchdown just outside the 2 m ring (0371)', () => {
   });
 
   // 0482: 2.0 m is inside the ring but graded now, so it names the centre; 2.1 m, past the ring, names the ring; 1.0 m
-  // (full marks at the card's 0.1) says Pro.
-  it('the edges: 1.0 m says Pro; 2.0 m names within 1 m; 2.1 m names the ring', () => {
-    expect(at('show', 1.0).p.text).toMatch(/try Pro/);
-    expect(at('show', 2.0).p.text).toMatch(/^Clean, 2\.0 m from the mark: within 1 m pays full marks/);
-    expect(at('show', 2.1).p.text).toMatch(/^Clean, 2\.1 m from the mark: within 1 m pays full marks, the 2 m ring first/);
+  // (full marks at the card's 0.1) says Pro. 0488: on the Show full marks end at 0.5 m, so 1.0 m names the centre too.
+  it('the edges: 0.5 m says Pro on the Show (1.0 m on the Wall); 1.0 and 2.0 m name within 0.5 m; 2.1 m names the ring', () => {
+    expect(at('show', 0.5).p.text).toMatch(/try Pro/);
+    expect(at('wall', 1.0).p.text).toMatch(/try Pro/);
+    expect(at('show', 1.0).p.text).toMatch(/^Clean, 1\.0 m from the mark: within 0\.5 m pays full marks/);
+    expect(at('show', 2.0).p.text).toMatch(/^Clean, 2\.0 m from the mark: within 0\.5 m pays full marks/);
+    expect(at('show', 2.1).p.text).toMatch(/^Clean, 2\.1 m from the mark: within 0\.5 m pays full marks, the 2 m ring first/);
   });
 });

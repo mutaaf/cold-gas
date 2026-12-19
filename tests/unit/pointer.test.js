@@ -95,10 +95,11 @@ describe('the pointer after a run', () => {
     expect(pointerText('clean', THUMB)).toMatch(/slide onto the amber dot/);   // no flight read (a drill): as before
     // Keys, pads and classic touch keep their lines whatever the miss.
     // With no card (0261: tests/unit/pointer-clean.test.js has the card-aware lines) they quote the scorer's thresholds.
-    // 0482: full marks within 1 m of the mark (0360: the 2 m bullseye).
-    expect(pointerText('clean', KEY, at(2.4))).toBe('Clean. Next: a touchdown under 0.9 m/s, within 1 m of the mark');
-    expect(pointerText('clean', TOUCH, at(2.4))).toBe('Clean. Next: a touchdown under 0.9 m/s, within 1 m of the mark');
-    expect(pointerText('clean', PRO, at(2.4))).toBe('Clean. Next: under 0.9 m/s and within 1 m of the mark');
+    // 0482: full marks within 1 m of the mark (0360: the 2 m bullseye); 0488: within 0.5 m on the Show, 1 m on the Wall.
+    expect(pointerText('clean', KEY, at(2.4))).toBe('Clean. Next: a touchdown under 0.9 m/s, within 0.5 m of the mark');
+    expect(pointerText('clean', TOUCH, at(2.4))).toBe('Clean. Next: a touchdown under 0.9 m/s, within 0.5 m of the mark');
+    expect(pointerText('clean', PRO, at(2.4))).toBe('Clean. Next: under 0.9 m/s and within 0.5 m of the mark');
+    expect(pointerText('clean', { ...KEY, course: 'wall' }, at(2.4))).toBe('Clean. Next: a touchdown under 0.9 m/s, within 1 m of the mark');
   });
   it('one thumb on the Lineup: a 360 names the call for two turns before the aim or Pro; a 720 keeps the aim, then Pro (0191)', () => {
     const LINEUP = { ...THUMB, course: 'lineup' };

@@ -1,4 +1,4 @@
-{"format":1,"simVersion":36,"name":"ref-show-dry-wet","course":"show","ticks":3501,"checkEvery":24,"fullEvery":240,"fields":["pos.x","pos.y","pos.z","quat.x","quat.y","quat.z","quat.w","vel.x","vel.y","vel.z","angVel.x","angVel.y","angVel.z","angMom.x","angMom.y","angMom.z","air","phase","wheel0","wheel1","wheel2","wheel3"],"final":"f119750e12ee3ff5",
+{"format":1,"simVersion":37,"name":"ref-show-dry-wet","course":"show","ticks":3501,"checkEvery":24,"fullEvery":240,"fields":["pos.x","pos.y","pos.z","quat.x","quat.y","quat.z","quat.w","vel.x","vel.y","vel.z","angVel.x","angVel.y","angVel.z","angMom.x","angMom.y","angMom.z","air","phase","wheel0","wheel1","wheel2","wheel3"],"final":"f119750e12ee3ff5",
 "log":[
 [0,100,0,0,0,0,0,0,0,0,0,100,100,0,0,0,0,0,0,0,0,0,0,0],
 [154,0,0,0,0,0,0,0,0,0,0,100,100,0,0,0,0,0,0,0,0,0,0,0],
@@ -695,7 +695,7 @@
 ["categories.efficiency","n","4024000000000000"],
 ["categories.inversion","n","4024000000000000"],
 ["categories.landing","n","4022cccccccccccd"],
-["categories.precision","n","4023000000000000"],
+["categories.precision","n","402299999999999a"],
 ["categories.rotation","n","402399999999999a"],
 ["course","s","show"],
 ["facts.airPct","n","4048000000000000"],
@@ -745,11 +745,11 @@
 ["facts.zeroToSixty","z",null],
 ["judges[0].id","s","engineer"],
 ["judges[0].name","s","The Engineer"],
-["judges[0].score","n","4023333333333333"],
+["judges[0].score","n","4023000000000000"],
 ["judges[0].title","s","Chief Vehicle Engineer"],
 ["judges[1].id","s","coordinator"],
 ["judges[1].name","s","The Coordinator"],
-["judges[1].score","n","4023333333333333"],
+["judges[1].score","n","4023000000000000"],
 ["judges[1].title","s","Stunt Coordinator"],
 ["judges[2].id","s","designer"],
 ["judges[2].name","s","The Designer"],
@@ -757,6 +757,6 @@
 ["judges[2].title","s","Head of Design"],
 ["multiplier","n","3ff0000000000000"],
 ["tier","s","assist"],
-["total","n","4058000000000000"],
+["total","n","4057d33333333333"],
 ["verdict","s","Perfect 10"]
 ]}

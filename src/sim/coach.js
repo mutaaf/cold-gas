@@ -7,7 +7,7 @@ import { up, CAR, NOZZLES, forward, DT } from './vehicle.js';
 import { COURSES } from './courses.js';
 import { SPEC } from './spec.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from './predict.js';
-import { scoreRun, SHOW_MARK_RING, SHOW_MARK_FULL } from './judge.js';
+import { scoreRun, SHOW_MARK_RING, markFullOf } from './judge.js';
 import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD as LIFT_HOLD, LINEUP_SPEED_SLACK as SPEED_SLACK, LINEUP_TAP_BEFORE, LINEUP_LIFT_LATE, LINEUP_LIFT_HIGH, KICKFLIP_APEX, ringMiss } from './aim-words.js';
 
 export { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH };
@@ -384,11 +384,13 @@ export function finish(out, f, card, crashed = false, ring = false) {
   }
   if (!out.length) {
     const miss = ring ? ringMiss(card) : -1;
+    // 0482: inside the 2 m ring the mark is graded too (full marks within judge.js markFullOf: 1 m on the Wall, 0.5 m on the
+    // Show since 0488), so that miss names the centre.
+    const full = markFullOf(card?.course || card?.facts?.course);
     out.push({ id: 'clean', weight: 0, title: 'Clean', detail: card ? `${card.verdict}: nothing big to fix.` : 'Nothing big to fix.',
-      // 0482: inside the 2 m ring the mark is graded too (full marks within SHOW_MARK_FULL), so that miss names the centre.
-      fix: miss > SHOW_MARK_RING ? `Land inside the ${SHOW_MARK_RING} m ring, then within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from the mark.`
-        : miss >= 0 ? `Land within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from it.`
-        : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : `Chase the details: sink under 1 m/s, within ${SHOW_MARK_FULL} m of the mark, more gas left.` });
+      fix: miss > SHOW_MARK_RING ? `Land inside the ${SHOW_MARK_RING} m ring, then within ${full} m of the mark for full marks: this one was ${r1(miss)} m from the mark.`
+        : miss >= 0 ? `Land within ${full} m of the mark for full marks: this one was ${r1(miss)} m from it.`
+        : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : `Chase the details: sink under 1 m/s, within ${full} m of the mark, more gas left.` });
   }
   return { items: out.slice(0, 3), flight: f };
 }

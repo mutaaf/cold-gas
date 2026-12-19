@@ -39,6 +39,10 @@ func curve(_ x: Double, _ pts: [(Double, Double)]) -> Double {
 let SHOW_MARK_RING = 2.0
 let SHOW_MARK_FULL = 1.0
 let SHOW_PRECISION: [(Double, Double)] = [(0.5, 1), (SHOW_MARK_FULL, 1 - 1e-9), (2.05, 0.9), (2.15, 0.9), (4, 0.85), (5, 0.8), (7, 0.45), (12, 0.15), (20, 0)]
+// 0488 (CENTRE_VERSION 37, the Show only): the Show grades the centre, full marks to 0.5 m and 0.96 at 1 m, then SHOW_PRECISION's
+// points past 1 m (judge.js SHOW_CENTRE_PRECISION). The Wall keeps SHOW_PRECISION.
+let SHOW_CENTRE_FULL = 0.5
+let SHOW_CENTRE_PRECISION: [(Double, Double)] = [(SHOW_CENTRE_FULL, 1), (1, 0.96)] + SHOW_PRECISION.filter { $0.0 > SHOW_MARK_FULL }
 let SHOW_GAS_FULL = 45.0
 let DAMAGE_W: [String: Double] = ["engineer": 0.15, "coordinator": 0.08, "designer": 0.12]
 public let WRECK_PCT = 60.0
@@ -110,7 +114,7 @@ func scoreWall(_ t: Telemetry) -> Card {
     c["inversion"] = t.progress > 0.8 ? 10 * band(t.invertedTime, 0, 1.0) : 0
     c["rotation"] = 10 * clamp01(turned / 160) * (0.7 + 0.3 * rollShare)
     c["landing"] = landingScore(t)
-    c["precision"] = 10 * curve(padMiss, SHOW_PRECISION)   // 0182: the Wall reads its rings too
+    c["precision"] = 10 * curve(padMiss, show ? SHOW_CENTRE_PRECISION : SHOW_PRECISION)   // 0182: the Wall reads its rings too; 0488: the Show its centre
     c["efficiency"] = 10 * band(airPct, 0, show ? SHOW_GAS_FULL : 50) * clamp01(turned / 120)
     if show { c["clearance"] = t.crossedRow ? clearanceScore(t) : 0 }
     c["damage"] = 10 * (1 - damagePct(t) / 100)

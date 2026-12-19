@@ -83,16 +83,20 @@ export const WRECK_VERSION = 35;
 // 2.05 m). Scores only, as v34 was: the flights are WRECK_VERSION's bits (the crash sensor on), but a card from before
 // reads another curve, so a v34 or v35 Show or Wall run (a challenge, a ghost) is stale. The Lineup stays v35.
 export const GRADE_VERSION = 36;
+// v37 (0488): the Show grades the centre (judge.js SHOW_CENTRE_PRECISION: full marks to 0.5 m, 0.96 at 1 m). Scores only, the
+// Show only: its flights are GRADE_VERSION's bits, but a card from before reads another curve, so a v36 Show run (a challenge,
+// a ghost) is stale. The Wall stays v36 and the Lineup v35.
+export const CENTRE_VERSION = 37;
 /** The version a run on this course was flown at before WRECK_VERSION: MARK_VERSION on the Show and the Wall,
  *  SURFACE_VERSION on another course that carries surfaces, else SIM_VERSION. */
 const before35 = (courseId) => (MARKED.has(courseId) ? MARK_VERSION : COURSES[courseId]?.surfaces ? SURFACE_VERSION : SIM_VERSION);
-/** The version a run on this course is flown at today: GRADE_VERSION on the Show and the Wall, else WRECK_VERSION. */
-export const simVersionOf = (courseId) => (MARKED.has(courseId) ? GRADE_VERSION : WRECK_VERSION);
+/** The version a run on this course is flown at today: CENTRE_VERSION on the Show, GRADE_VERSION on the Wall, else WRECK_VERSION. */
+export const simVersionOf = (courseId) => (courseId === 'show' ? CENTRE_VERSION : MARKED.has(courseId) ? GRADE_VERSION : WRECK_VERSION);
 /** True when a run of this version on this course can be replayed to its bits and scored as it was: today's; off the
  *  Show and the Wall, the course's version before WRECK_VERSION (it replays with the valves left open after a wreck, as
  *  it was flown) or a v32 run on a set that has surfaces now (it replays on the course without them). On the Show and the
- *  Wall only GRADE_VERSION: every earlier card read another Precision curve (0482). */
-export const replayable = (courseId, v) => (MARKED.has(courseId) ? v === GRADE_VERSION
+ *  Wall only today's (CENTRE_VERSION, GRADE_VERSION): every earlier card read another Precision curve (0482, 0488). */
+export const replayable = (courseId, v) => (MARKED.has(courseId) ? v === simVersionOf(courseId)
   : v === WRECK_VERSION || v === before35(courseId) || v === SIM_VERSION);
 /** The course a run of version `v` was flown on: without its surfaces before SURFACE_VERSION. */
 export const courseAt = (courseId, v = simVersionOf(courseId)) => {

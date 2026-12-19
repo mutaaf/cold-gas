@@ -132,7 +132,8 @@ export const OBJECTIVES = [
     // 6 m; with the slide, 95.7 at 2.4 m), so that miss names the aim. A crash, a scrape on the row, a hard or tilted
     // touchdown, or a landing on the mark keeps "try again": the aim isn't what cost it. 0360: "on the mark" is inside the
     // 2 m bullseye (SHOW_MARK_RING; it was 3.5 m), since 2.1–3.5 m now costs 2–4 points; 0482: within 1 m (SHOW_MARK_FULL),
-    // since inside the ring 1–2 m now costs up to 2.7.
+    // since inside the ring 1–2 m now costs up to 2.7. (0488 grades the Show's centre from 0.5 m, but 0.5–1 m costs at most
+    // ≈ 1 point, so a run short of 90 by more is still not the aim's: the hint keeps 1 m.)
     check: (c, f) => (c.total >= 90 ? done() : miss(`${r1(c.total)}, need 90`, cleanOver(f) && f.padMiss > SHOW_MARK_FULL && !(f.sink > 1.5) && !(f.tiltDeg > 15))),
     hint: aimHint },
   // 0198: two turns onto the mark. A 360 can't carry the mark day: the held-from-Go thumb's is already 1.3 m off, and an

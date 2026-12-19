@@ -59,7 +59,10 @@ const verbose = args.includes('-v');
 const skill = opt('skill', 'none');
 const COACH = args.includes('--coach');
 const { coach } = COACH ? await import('../src/sim/coach.js') : {};
-const { coachWords, pickPointer } = COACH ? await import('../src/pointer.js') : {};
+const { coachWords, pickPointer, LET_GO_HOLD } = COACH ? await import('../src/pointer.js') : {};
+// 0488: the Show's Assist gold, read off src/medals.js (it imports CSS, so Node reads the number from its source).
+const GOLD = +readFileSync(new URL('../src/medals.js', import.meta.url), 'utf8').match(/show: \{ assist: \[[\d.]+, [\d.]+, ([\d.]+)\]/)[1];
+const byLandAt = {}, lever = { n: 0, named: 0 };
 const DAILY = args.includes('--daily');
 const { OBJECTIVES, evaluate } = DAILY ? await import('../src/daily.js') : {};
 const dailyMet = {}, gasLeft = [];
@@ -140,7 +143,7 @@ for (let n = 0; n < N; n++) {
     for (let k = 0; k < 3 && rnd2() > p; k++) { missed++; t += P.lag + mt; }
     return Math.round(t * 240);
   };
-  let why = '', choice = '', readBig = false;
+  let why = '', choice = '', readBig = false, upLetGo = false;
   if (scheme === 'thumb') {
     const th = createOneThumb();
     let released = false, tapped = false, ledgeT = -1, tapAt = -1, holdFrom = -1, holding = false, lapseAt = -1, landSeen = -1;
@@ -210,6 +213,7 @@ for (let n = 0; n < N; n++) {
       gp.before(run.car); stepRun(run, inp); gp.after(run.car);
     }
     // 0150: a let-go thumb that never came back (the skim day's hint) is its own bucket.
+    upLetGo = th.upAtLetGo;   // 0488: off the pad at the let-go (what NEXT RUN reads, src/main.js ctx.upAtLetGo)
     choice = `${P.landAt === 'with-boost' ? 'held from the tap' : holdFrom < 0 ? 'lifted, stayed off' : 'lifted, pressed again'} · ${slid ? 'slid' : 'no slide'}`;
   } else {
     let released = false, relT = -1, ledgeT = -1, relPress = -1, boostOn = false, cueOffT = -1, rollOn = false, rollDone = false, rollUprightT = -1;
@@ -286,7 +290,7 @@ for (let n = 0; n < N; n++) {
     }
   }
   const t = run.t, s = scoreRun(t);
-  if (DUMP) dumped.push({ t: { ...t }, why: null });
+  if (DUMP) dumped.push({ t: { ...t }, why: null, landAt: P.landAt, choice });
   if (DAILY) {
     for (const o of OBJECTIVES) if (o.course === 'show') dailyMet[o.id] = (dailyMet[o.id] || 0) + (evaluate(o, s, 'show').ok ? 1 : 0);
     if (s.facts.jumped && !s.facts.crashed) gasLeft.push(s.facts.airPct);
@@ -316,8 +320,13 @@ for (let n = 0; n < N; n++) {
     if (readBig) b.read++;
   }
   if (COACH && !why) {
-    const ctx = { device: 'touch', scheme, tier: s.tier, course: 'show' };
+    const ctx = { device: 'touch', scheme, tier: s.tier, course: 'show', ...(upLetGo ? { upAtLetGo: true } : {}) };
     const c = coach(run.inputLog, 'show', s, 0, coachWords(ctx)), first = c.items[0], id = first.id;
+    // 0488: a thumb that lifted at the let-go and landed within 3 points under gold: does NEXT RUN name holding from the tap?
+    if (scheme === 'thumb' && P.landAt !== 'with-boost' && s.total >= GOLD - 3 && s.total < GOLD) {
+      lever.n++;
+      if (pickPointer(c.items, ctx, { card: s, flight: c.flight }).text.includes(LET_GO_HOLD)) lever.named++;
+    }
     firsts[id] = (firsts[id] || 0) + 1;
     // 0371: the sheet's NEXT RUN line against the 2 m ring: outside it (Precision under 10) it never says "try Pro".
     if (id === 'clean') {
@@ -332,6 +341,7 @@ for (let n = 0; n < N; n++) {
     }
   }
   if (verbose) console.log(JSON.stringify(P), JSON.stringify(F), why || 'OK', s.total, 'sink', t.sink.toFixed(1), 'pad', s.facts.padMiss);
+  if (scheme === 'thumb' && !why) (byLandAt[P.landAt] ||= []).push({ total: s.total, sink: t.sink, miss: s.facts.padMiss });
 }
 totals.sort((a, b) => a - b);
 const q = (f) => totals[Math.min(totals.length - 1, Math.floor(totals.length * f))] ?? '–';
@@ -347,6 +357,18 @@ if (Object.keys(byChoice).length) {
   const ns = Object.entries(byChoice).filter(([k]) => k.endsWith('no slide')).reduce((a, [, b]) => a + b.read, 0);
   console.log(`  ${skill} · no slide though a dot ≥ 2 px was read held in the air: ${ns}`);
 }
+// 0488: the gold split by what the thumb does after "let go" (held from the tap, or lifted and held again at 4 m, 8 m or the
+// HUD's word), so a check reads it directly. Gold is src/medals.js's Show Assist bar.
+if (Object.keys(byLandAt).length) {
+  const med = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  for (const [k, rs] of Object.entries(byLandAt).sort()) {
+    const tot = rs.map((r) => r.total);
+    console.log(`  landAt ${String(k).padEnd(10)} n ${String(rs.length).padStart(3)} · min ${Math.min(...tot)} · med ${med(tot)} · max ${Math.max(...tot)} · gold>=${GOLD} ${tot.filter((x) => x >= GOLD).length} · sink med ${med(rs.map((r) => r.sink)).toFixed(1)} · miss med ${med(rs.map((r) => r.miss))}`);
+  }
+  const all = Object.values(byLandAt).flat().map((r) => r.total);
+  console.log(`  gold (>= ${GOLD}) ${all.filter((x) => x >= GOLD).length}/${N} · within 0.3 under it ${all.filter((x) => x < GOLD && x >= GOLD - 0.3 - 1e-9).length}`);
+}
+if (COACH && scheme === 'thumb') console.log(`  lifted at the let-go, clean, ${Math.round((GOLD - 3) * 10) / 10}–${GOLD}: NEXT RUN names holding from the tap ${lever.named}/${lever.n} (0488)`);
 if (COACH) console.log(`  coach's first finding (landed runs): ${JSON.stringify(firsts)} · clean ${Math.round((100 * (firsts.clean || 0)) / Math.max(1, ok))}%`);
 if (COACH) console.log(`  clean NEXT RUN (0371): Precision < 10: ${ring.out} (${ring.outPro} say try Pro, ${ring.outRing} name the 2 m ring) · Precision 10: ${ring.in} (${ring.inPro} say try Pro)`);
 if (COACH) console.log(`  the mark's title when it leads: ${JSON.stringify(markTitles)} · "Long" on a mostly-sideways miss: ${longButWide}`);

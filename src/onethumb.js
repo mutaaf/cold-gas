@@ -247,7 +247,7 @@ export function thumbStage(run, released) {
 }
 
 export function createOneThumb() {
-  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, rf: { x: 0, y: 0, z: 1 } };
+  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, flew: false, upAtLetGo: false, rf: { x: 0, y: 0, z: 1 } };
   const pr = newPrediction();
   const aim = { x: 0, y: 0 };
   return {
@@ -256,7 +256,7 @@ export function createOneThumb() {
     up() { st.held = false; st.ax = 0; st.ay = 0; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; },
     // The held thumb's slide from where it pressed, CSS px (+x right, +y up the glass).
     move(dx, dy) { if (st.held) { st.ax = dx / THUMB.aimPx - st.ox; st.ay = dy / THUMB.aimPx - st.oy; } },
-    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
+    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; st.flew = false; st.upAtLetGo = false; },
     // 0164: where the sideways slide is measured from (m, the car's right +, along the car's own side axis), NaN
     // before this hold could aim.
     get ref() { return st.ref; },
@@ -269,6 +269,10 @@ export function createOneThumb() {
     get canA() { return st.canA; },
     // 0478: the longest run of ticks this flight's along-run slide sat on the dot (ON_DOT_TICKS: it held it). Kept until reset().
     get onDot() { return st.onDot; },
+    // 0488: the thumb was off the pad when the car was let go (it tapped "let go" and lifted, then held LAND later or never),
+    // not held down from the tap. Held from the tap, LAND flies the whole fall and sets the Show down softer with more gas
+    // left (sink 1.0 against 1.3 m/s, 31 against 26 %): what NEXT RUN names (src/pointer.js LET_GO_HOLD). Kept until reset().
+    get upAtLetGo() { return st.upAtLetGo; },
     // The held thumb's sideways slide, CSS px, as far as it counts (a full slide): where the pad draws the ink dot.
     get slidePx() { return Math.max(-1, Math.min(1, st.ax)) * THUMB.aimPx; },
     get held() { return st.held; },
@@ -367,6 +371,7 @@ export function createOneThumb() {
           else if (v > want + 1.5) out.brake = 1;
         }
       } else if (stage === 'fly') {
+        if (!st.flew) { st.flew = true; st.upAtLetGo = !st.held && !st.landing; }   // 0488: held or lifted as it was let go
         if (st.push > 0) { out.lift = 1; st.push--; }   // finish the push-off begun on the ledge
         // The carry over the row (the Show only): the rear jets top up to the reference's carry once,
         // whether or not the thumb stays down (the row is the one thing a late thumb can't recover from).

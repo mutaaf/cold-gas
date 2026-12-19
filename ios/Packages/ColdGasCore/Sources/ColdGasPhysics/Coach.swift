@@ -483,10 +483,16 @@ func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashe
     }
     if out.isEmpty {
         let miss = ring ? coachRingMiss(card) : -1, s = jsNumberString
+        // 0488: the Show's full marks run to SHOW_CENTRE_FULL (0.5 m), the Wall's to SHOW_MARK_FULL (judge.js markFullOf).
+        let courseOf: String? = card.flatMap { c in
+            for k in ["course", "facts.course"] { if case .s(let x)? = c.flat.first(where: { $0.0 == k })?.1 { return x } }
+            return nil
+        }
+        let full = courseOf == "show" ? SHOW_CENTRE_FULL : SHOW_MARK_FULL
         out.append(CoachItem(id: "clean", weight: 0, title: "Clean", detail: card.map { "\($0.verdict): nothing big to fix." } ?? "Nothing big to fix.",
-                             fix: miss > SHOW_MARK_RING ? "Land inside the \(s(SHOW_MARK_RING)) m ring, then within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from the mark."
-                                : miss >= 0 ? "Land within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from it."   // 0482
-                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, within \(s(SHOW_MARK_FULL)) m of the mark, more gas left."))
+                             fix: miss > SHOW_MARK_RING ? "Land inside the \(s(SHOW_MARK_RING)) m ring, then within \(s(full)) m of the mark for full marks: this one was \(s(r1(miss))) m from the mark."
+                                : miss >= 0 ? "Land within \(s(full)) m of the mark for full marks: this one was \(s(r1(miss))) m from it."   // 0482
+                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, within \(s(full)) m of the mark, more gas left."))
     }
     return CoachResult(items: Array(out.prefix(3)), flight: f)
 }

@@ -819,6 +819,7 @@ function showPointer(run) {
   // run's thumb held the dot (it is never told to slide onto it again).
   const ctx = pointerCtx(run.course, S.tier);
   if (thumb.onDot >= ON_DOT_TICKS) ctx.heldDot = true;
+  if (thumb.upAtLetGo) ctx.upAtLetGo = true;   // 0488: lifted at the let-go, so NEXT RUN can name holding from the tap
   const p = pickPointer(S.coach.items, ctx, { history: S.pointerHist, card: S.card, lastCard: S.pointerCard, flight: S.coach.flight, crashed: !!S.card?.facts?.crashed, daily: dailyLine(run) });
   // 0487: the card behind the history's last pointer, so the next run's "Better" compares numbers.
   if (p.id) { S.pointerHist.push(p.id); S.pointerCard = S.card; if (S.pointerHist.length > 4) S.pointerHist.shift(); }
