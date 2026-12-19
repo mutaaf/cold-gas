@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -143,5 +143,13 @@ it. While it pulls back, the slide now stops 0.5 m past that place (`onethumb.js
 and scores 95.0 (was 94.0, 0.9 m short), the 62/82 reader 94.7–95.0, the 80/100 reader 94.0; tighter tracking never scores
 under looser by more than one judge's rounding; the tap after the car stopped (-120) is gold (was silver). `human-phone.mjs 150
 --scheme=thumb`: careful gold **11/150 (7.3 %)**, sloppy 5/150, none 0/150; careful best 94.7 = sloppy best 94.7; 0 within 0.3
-under gold. Known: a tap after the car has stopped, followed frame-perfectly (react 1), still lands ≈ 1 m off sideways (93.7):
-that slide opens after the semi and runs out of bank (0478's note), a sideways limit this doesn't touch.
+under gold. **Still held (self-review of b167590).** That fixes taps made while the car still rolls (20–240), but not taps after it has
+stopped on the ledge, which is where human-phone's careful thumbs tap. At −60/−120/−240 every tracking tier tied at 93.7 before;
+with SHOW_CREEP 0.5 the 62/82 reader is gold (94.7) while the ideal 0/10 and the 1/1 thumbs stay 93.7: their along miss swings
+from 0.5 m short to 0.5 m long (the creep there is ≈ 0.5 m, not 1.1), so the 0.5 m centre pays lag again. (The earlier "sideways
+limit" note was wrong: the tight thumb's along overshoot tips it.) So the population's 11/150 is still the lagged regime.
+What would close it: a creep that depends on the flight rather than a constant, e.g. the residual pitch command or attitude at
+the fade (predict doesn't model LAND levelling the car), or keeping the along loop closed lower than PITCH_FLOOR; and extend
+show-gold.test.js's monotonic test to taps −60/−120/−240 and the 0/10 ideal thumb, with no +0.34 slack between tiers.
+Also: with SHOW_CREEP keyed on e0, a thumb that slid then returned to the middle now stops 0.5 m past `refA`, and a slide down
+under 0.5 m does nothing.
