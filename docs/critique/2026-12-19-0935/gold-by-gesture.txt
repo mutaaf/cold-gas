@@ -1,0 +1,24 @@
+== careful (human-phone.mjs 150 --scheme=thumb --skill=careful -v, main 840f98e)
+Phone 390x844 · thumb · skill careful · after: 150/150 landed clean (100%), 150 inside the 7 m ring; median clean score 92.7 · mis-taps 0/261
+  clean scores: min 90 · p10 91 · median 92.7 · p90 94.7 · max 95
+  failures: {}
+  landAt 4          n  23  min 91.0  med 92.0  max 93.3  gold>=94.7   0  sink med 1.3  miss med 1.3
+  landAt 8          n  21  min 91.0  med 92.3  max 93.3  gold>=94.7   0  sink med 1.3  miss med 1.2
+  landAt hud        n  67  min 90.0  med 92.0  max 93.3  gold>=94.7   0  sink med 1.3  miss med 1.2
+  landAt with-boost n  39  min 92.7  med 94.7  max 95.0  gold>=94.7  37  sink med 1.0  miss med 0.9
+== sloppy (human-phone.mjs 150 --scheme=thumb --skill=sloppy -v, main 840f98e)
+Phone 390x844 · thumb · skill sloppy · after: 150/150 landed clean (100%), 135 inside the 7 m ring; median clean score 88.7 · mis-taps 0/261
+  clean scores: min 77.7 · p10 78.7 · median 88.7 · p90 93.3 · max 95.3
+  failures: {}
+  landAt 4          n  23  min 85.7  med 89.0  max 93.3  gold>=94.7   0  sink med 1.5  miss med 1.9
+  landAt 8          n  21  min 83.0  med 88.0  max 92.0  gold>=94.7   0  sink med 1.5  miss med 2.7
+  landAt hud        n  67  min 78.0  med 88.3  max 92.0  gold>=94.7   0  sink med 1.5  miss med 2.3
+  landAt with-boost n  39  min 77.7  med 91.3  max 95.3  gold>=94.7   9  sink med 1.0  miss med 2.9
+== none (human-phone.mjs 150 --scheme=thumb --skill=none -v, main 840f98e)
+Phone 390x844 · thumb · skill none · after: 150/150 landed clean (100%), 150 inside the 7 m ring; median clean score 87.3 · mis-taps 0/261
+  clean scores: min 85.7 · p10 86.3 · median 87.3 · p90 88 · max 88.3
+  failures: {}
+  landAt 4          n  23  min 85.7  med 87.3  max 88.3  gold>=94.7   0  sink med 1.3  miss med 5.3
+  landAt 8          n  21  min 85.7  med 87.3  max 88.3  gold>=94.7   0  sink med 1.3  miss med 5.4
+  landAt hud        n  67  min 85.7  med 87.3  max 88.3  gold>=94.7   0  sink med 1.3  miss med 5.3
+  landAt with-boost n  39  min 88.0  med 88.0  max 88.0  gold>=94.7   0  sink med 1.1  miss med 5.3
