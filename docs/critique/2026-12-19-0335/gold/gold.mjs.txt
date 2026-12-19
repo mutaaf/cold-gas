@@ -1,0 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const f of process.argv.slice(2)) { const d = JSON.parse(readFileSync(f)); const tot = d.map((x) => scoreRun(x.t, { assist: true }).total);
+  const h = {}; tot.forEach((v) => { h[v] = (h[v] || 0) + 1; });
+  const top = Object.entries(h).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([k, v]) => `${k}:${v}`).join(' ');
+  console.log(f.split('/').pop(), 'n', tot.length, 'gold(>=94.7)', tot.filter((v) => v >= 94.7).length, 'in [94.4,94.7)', tot.filter((v) => v >= 94.4 && v < 94.7).length, 'top', top); }
