@@ -15,7 +15,7 @@
   },
   {
    "path": "coach.json",
-   "sha256": "e5f67ed2548a0cb30dabc2b4a7d08b7fd3a9f6f8c06bcdbb1f933d6c9d168d0d",
+   "sha256": "a646a9fe319b55e58dbd40ba820fc11838b0636156f65d266d44f006634ce831",
    "bytes": 469862
   },
   {
@@ -80,8 +80,8 @@
   },
   {
    "path": "input/thumb-show-aim.json",
-   "sha256": "38995c93646298a1c15c8f6fe5957bd6d37ffc5711fbbfa2df3b69d3bbab7f2b",
-   "bytes": 74005
+   "sha256": "fbd048c3781077ccb101eb98f5a591329bd9dd0a50456cc6f3296c63a8249676",
+   "bytes": 73822
   },
   {
    "path": "input/thumb-show-hold.json",
@@ -90,8 +90,8 @@
   },
   {
    "path": "input/thumb-show-lapse-tilt.json",
-   "sha256": "ed147bc56efa1c5202404d0c7d94c1baabf2908373da7ddb787d5114ac625271",
-   "bytes": 75436
+   "sha256": "8e8027745ab3d3664e5dd5b49eb39f6cff20ff70d5c910ffd58f51640be7a015",
+   "bytes": 75673
   },
   {
    "path": "input/thumb-show-tap-hold.json",

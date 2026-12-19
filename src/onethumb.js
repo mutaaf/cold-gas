@@ -160,17 +160,17 @@ const SHORT_PAD = 0.3;
 //   stopped on the ledge lands 0.6–1.0 m short at every τ, the ideal thumb too: that slide only starts ≈ 4.5 m up (after the
 //   semi) and flies at its bank limit, so it runs out of room, not plan.
 const SHOW_SLIDE_TAU = 2.5, SHOW_SLIDE_H = 4.5;
-// 0488 (self-review of #755): while the along-run slide pulls the car back, it stops SHOW_CREEP m past the place it was
-// asked for (a slide up, carrying further, is unchanged: it overshot +24 px past 0165's 8 m bound). The pitch fades out
-// ≈ 1.9 m up (PITCH_FLOOR + aimFade) with predict's touchdown on `want`, then LAND's set-down carries the car ≈ 1.1 m short of
-// that read with nothing left to correct it. A thumb that followed the dot tightly (react 1–30 ticks, re-read 1–40) so settled
-// 0.9 m short of the mark (94.0, no gold), while a thumb a reaction and a re-read late (62/82) landed 0.2 m by luck: its late,
-// over-sized slide happened to cancel the creep. 0.5 m (swept 0, 0.3, 0.5, 0.6, 0.8; tests/unit/show-gold.test.js): every
-// tight follower tapped on or after the cue lands within 0.45 m (95.0), the 62/82 reader still gold (−0.3 m), an 80/100
-// reader 94.0, and scripts/human-phone.mjs's careful thumbs (who tap after the car stops) lose least of their along aim
-// (median −0.6 m; 0.8 left them −0.85 m long and dropped their gold to 4 of 150). A no-slide thumb flies as before;
-// careful gold 11/150, sloppy 5/150, none 0/150.
-const SHOW_CREEP = 0.5;
+// 0488 (self-review of #755): while the along-run slide pulls the car back (the thumb slid down), it stops past the place it
+// was asked for by the carry predict can't see. predict's touchdown is pos + vel · tLand at a constant horizontal velocity, but
+// the car is still pitched back when the pitch fades out (PITCH_FLOOR + aimFade ≈ 2.6 → 1.6 m up), and its lift keeps braking
+// the run while LAND levels it for the set-down, so it touches down short of that read with nothing left to correct it.
+// Measured over show-gold.test.js's thumbs (taps 20–240 on the ledge and −60/−120/−240 after the car stopped there; react
+// 0–80 ticks, re-read 1–100), that carry is SHOW_CREEP + SHOW_CREEP_TILT × the car's backward pitch (the up axis's component
+// along the nose's heading) at the fade, to ±0.06 m: 0.75–0.8 m for a slide made while the car rolls (tilted ≈ 0.09), 0.45–0.5 m
+// after it has stopped (≈ 0.04). A constant (0.5 m, b167590) only fit the rolling taps: after a stop the tight thumb then
+// overshot 0.5 m long and the 0.5 m centre paid the lagged one again. Read each tick from the attitude, it fits both: every
+// tight follower now lands within 0.3 m along at every tap. A slide up and a thumb back in the middle are unchanged.
+const SHOW_CREEP = 0.21, SHOW_CREEP_TILT = 6;
 // 0478: the thumb held the dot. On the Show, a tick the along-run slide asks for a place within DOT_PX of the dot's (px on
 // the pad, AIM_PX_PER_M a metre: the dot is drawn about that wide) counts; ON_DOT_TICKS of them in a row (0.3 s) in a flight
 // is a thumb that held it (a sweep across the dot never adds up to one), and NEXT RUN no longer tells it to slide onto the dot (src/pointer.js `heldDot`). Read only by the
@@ -512,7 +512,8 @@ export function createOneThumb() {
                 let want = off >= 0 ? Math.max(st.refA, Math.min(st.refA + off, pa + AIM_RING)) : Math.min(st.refA, Math.max(st.refA + off, pa - AIM_RING));
                 want = Math.max(want, Math.min(st.refA, SHOW_END * fw.z));
                 if (sy !== 0 && Math.abs(off - (pa - st.refA)) * AIM_PX_PER_M <= DOT_PX) { if (++st.dotRun > st.onDot) st.onDot = st.dotRun; } else st.dotRun = 0;   // 0478: on the dot
-                const e0 = want - predA, err = e0 < 0 ? Math.min(0, e0 + SHOW_CREEP) : e0, tGo = Math.max(AIM_TGO, pr.tLand);   // SHOW_CREEP: pulling back only
+                const creep = off < 0 ? SHOW_CREEP + SHOW_CREEP_TILT * Math.max(0, -(uw.x * fw.x + uw.z * fw.z)) : 0;   // pulling back only
+                const e0 = want - predA, err = e0 < 0 ? Math.min(0, e0 + creep) : e0, tGo = Math.max(AIM_TGO, pr.tLand);
                 pitch = Math.max(-THUMB.aimPitch, Math.min(THUMB.aimPitch, (2 * err) / (tGo * tGo * PITCH_ACC)));
                 // 0478: a slide up only ever carries further, a slide down only ever pulls shorter. Predict's touchdown creeps
                 // ≈ 1 m long through the brake, so a small slide up asked for less than the flight would do and, out lower,

@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: ready
+status: proposed
 priority: P1
 size: M
 lens: player-feel
@@ -153,3 +153,31 @@ the fade (predict doesn't model LAND levelling the car), or keeping the along lo
 show-gold.test.js's monotonic test to taps −60/−120/−240 and the 0/10 ideal thumb, with no +0.34 slack between tiers.
 Also: with SHOW_CREEP keyed on e0, a thumb that slid then returned to the middle now stops 0.5 m past `refA`, and a slide down
 under 0.5 m does nothing.
+
+**Un-held, second pass (2026-12-19 21:00, builder).** The carry the slide must aim past isn't a constant. It is the car's backward
+pitch braking the run while LAND levels it for the set-down, which predict's constant-velocity touchdown can't see. Fitted on
+show-gold.test.js's thumbs (taps 20–240 and −60/−120/−240, react 0–80, re-read 1–100), it is 0.21 m + 6 × the up axis along the
+heading at the fade, to ±0.06 m (`onethumb.js SHOW_CREEP`, `SHOW_CREEP_TILT`, read each tick, only while the thumb slid down;
+a thumb back in the middle no longer gets it, so it stops at `refA`). Node, the tracking sweep:
+- **On the ledge (taps 20/62/150/240):** every thumb that reads the dot every 1/6 s or faster (react 0–62) scores **95.0**,
+  within 0.3 m along. A 62/82 reader (every 1/3 s) is 94.0–94.7, 0.7 m long, and an 80/100 reader is 93.0–93.7. Tighter never
+  scores lower, with no slack.
+- **After the stop (−60/−120/−240):** every tight follower lands within 0.15 m along, nearer than the lagged ones (0.35–0.54 m).
+  Sideways every thumb is still 0.77–0.93 m off (the slide waits for the semi, 0478's `tallAhead`, then has ≈ 4 m of fall).
+  With Precision equal (9.7) the totals then split 93.7 / 94.7 on the judges' rounding of tiny differences (brake height 8.4 vs
+  8.7 m, tilt 0.6° vs 0.7°): the ideal 0/10 thumb scores 93.7 at −120/−240 while the 62/82 reader scores 94.7. So after the
+  stop, where human-phone's careful thumbs tap, gold is still not ranked by tracking.
+- show-gold.test.js's careful thumb now re-reads every 40 ticks (it was 82). The monotonic test covers all seven taps and the
+  ideal 0/10 thumb, with no slack.
+`human-phone.mjs 150 --scheme=thumb`: careful gold **9/150 (6 %)**, sloppy 2/150, none 0/150; careful best 94.7 = sloppy best
+94.7; 0 within 0.3 under gold; per `landAt`, with-boost gold 9 (med 93.7), hud/8/4 gold 0 (max 93.0). naive-players 32/32.
+
+**Held a third time (2026-12-19 21:30, self-review), parked as `proposed`.** Three passes on #755 (common.md §3), so it stays
+a draft. What blocks it is no longer the centre or the along aim, which now rank tracking on the ledge. It is the sideways
+slide after the car stops: every thumb lands 0.8–0.9 m off sideways, and a 0.5 m centre then turns judge rounding into a
+1-point lottery. Also noted by the review: `EVERY` 40 in show-gold.test.js is faster than human-phone's careful re-read
+(60–120 ticks); a slide down asking less than the creep (0.21–0.75 m) pulls nothing; the 6.0 gain is fitted on the test's own
+thumbs. **To unblock:** a ticket that makes the Show's sideways slide after a stop land a tight follower inside 0.5 m (0478's
+`tallAhead` wait then ≈ 4 m of fall, with the reversal at the end), with show-gold's tracking test checking totals at
+−60/−120/−240 too. Then re-measure this ticket on #755's branch. Or the Scout/Critic re-scopes 0488 (for example, the centre
+at 1 m and a different separator).
