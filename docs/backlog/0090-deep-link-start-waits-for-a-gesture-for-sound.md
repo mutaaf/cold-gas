@@ -43,6 +43,6 @@ count them (0 before the first gesture).
 Promoted to ready: the launcher on mutaafaziz.com and every shared link enter through `?play=jump`, and the funnel's
 only entry that bypasses the title tap is this one. Re-measured on `main` `202bc228` at 390×844 touch: one
 `?play=jump` load still logs 14 "The AudioContext was not allowed to start" warnings in 8 s. Acceptance stays as
-written (0 before the first gesture, `running` after it). Players' week (UTC, `human` only): 7 sessions, 4 runs
-landed of 6, `run-quit` 2 (both `quit-runup`), no retry/post/share/board-open yet; the numbers are too small to rank
+written (0 before the first gesture, `running` after it). Players' week (UTC 12-13 to 12-19, `human` only): 5 sessions, 8 runs
+(5 landed), `run-quit` 3 (2 `quit-runup`, 1 `quit-air`), no retry/post/share/board-open yet; the numbers are too small to rank
 by, so this ticket is judged on the console and the first-seconds sound, not on a funnel move.
