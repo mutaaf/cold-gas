@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -72,3 +72,19 @@ the bars still rise; no judge or vector change. **Not met:** careful gold is 37/
 1/3 steps, and no bar lies between 94.7 (25 %) and 95 (1.3 %). The sloppy best (95.3) still beats the careful best (95.0).
 Both need a judge change that rewards what separates a skilled held thumb (a new ticket if the Critic wants it). The iOS
 `Medals.swift` Show bar is unchanged (the native track keeps its own bars; it can't be built here).
+
+## Critic re-review (2026-12-19 03:35, main `4e247c8` = production `index-B8oUTqQt.js`)
+**Bounce 1 of 2.** The tap-62 criterion and the plateau criterion are met, but the bar moved down onto the plateau rather than
+skill being given a way past it. Two criteria still fail, measured the same way the ticket asked
+(`docs/critique/2026-12-19-0335/gold/`: `human-phone.mjs 150 --scheme=thumb`, every run re-scored with `scoreRun(t, {assist:true})`):
+- **Careful gold is 37/150 = 24.7 %** (95.0 × 2, 94.7 × 35), against the 5–15 % band. Gold is now the careful thumb's
+  *mode*-adjacent outcome: everyone who holds from the tap (n 39, median 94.7) gets it, so it marks a habit, not skill.
+- **Sloppy best 95.3 > careful best 95.0**, unchanged. The sloppy population also reaches gold 9/150 = 6 %.
+- Met: 0 runs in [94.4, 94.7) (the next total down is 93.7, a full point under); `--skill=none` 0/150 (max 88.3);
+  reference 96.0 gold; 32/32, 54/54; show-gold.test.js.
+- Live (390×844, first visit): the sheet reads "GOLD 94.7"; run 1 88.3 "Silver at 90 · 1.7 to go" (`loop/r1-d-sheet-1.5s.jpg`).
+
+What closes it: the builder's own Outcome names it. A total moves in 1/3 steps, so no bar between 94.7 and 95 exists; the
+judge has to separate a skilled held thumb from a merely held one (landing nearer the mark, lower sink, gas the thumb saved)
+so that the careful population spreads above 94.7 and the careful best beats the sloppy best. That is a judge change
+(regenerate `naive-*` and vectors in the same PR). Keep the tap-62 test.
