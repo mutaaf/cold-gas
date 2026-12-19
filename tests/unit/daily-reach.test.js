@@ -17,7 +17,7 @@ describe('the Daily is in reach (0135)', () => {
     for (const r of rows) expect(r.n).toBe(40);
     expect(populationOf(OBJECTIVES.find((o) => o.id === 'pro-wall'))).toBe('pro');
     expect(populationOf(OBJECTIVES.find((o) => o.id === 'mark-lineup'))).toBe('thumb');   // 0181
-    expect(populationOf(OBJECTIVES.find((o) => o.id === 'gas-show'))).toBe('thumb');
+    expect(populationOf(OBJECTIVES.find((o) => o.id === 'hang-show'))).toBe('thumb');
   });
 
   it(`every objective is met by at least ${FLOOR * 100} % of the players who fly it`, () => {
@@ -38,10 +38,9 @@ describe('the Daily is in reach (0135)', () => {
     }
   });
 
-  it('the one-thumb mark, skim, 90+ and gas days still leave some short: a better flight is still worth more (0200)', () => {
-    // 0200: gas-show is back. 0190 took the Show to 145/150 over "more than 25 %"; "more than 26 %" is 95/150 (n 150).
-    // 0478: the slide onto the mark took "more than 26 %" to 128/150; "more than 28 %" is 55/150.
-    for (const id of ['mark-show', 'skim-show', 'ninety-show', 'gas-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThan(1);
+  it('the one-thumb mark, skim, 90+ and hang days still leave some short: a better flight is still worth more (0200)', () => {
+    // 0454: the Show's hang replaced its gas day (0200–0478), which split the careful thumbs on a rounding.
+    for (const id of ['mark-show', 'skim-show', 'ninety-show', 'hang-show', 'stick-wall']) expect(rows.find((r) => r.id === id).share, id).toBeLessThan(1);
   });
 
   // 0200: a ceiling as well as the floor, so a sim change that turns a Daily into a gift goes red in the PR that makes it.
@@ -51,8 +50,21 @@ describe('the Daily is in reach (0135)', () => {
   it(`no Daily is a gift: every objective leaves more than ${Math.round((1 - CEILING) * 100)} % of its players short`, () => {
     const high = rows.filter((r) => !r.form && r.share > CEILING).map((r) => `${r.id} ${r.met}/${r.n}`);
     expect(high).toEqual([]);
-    for (const id of ['gas-show', 'stick-wall', 'hang-wall', 'skim-mark-show']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
+    for (const id of ['hang-show', 'stick-wall', 'hang-wall', 'skim-mark-show']) expect(rows.find((r) => r.id === id).share, id).toBeLessThanOrEqual(0.7);
   });
+});
+
+// 0454: a choice day's bar sits in a gap between the choices, not on a rounding inside one cluster. The Show's gas day cut
+// the let-go thumbs between 28 and 29 % (840f98e, n 150: 61 flights within a point of the bar). The hang days are read to
+// a tenth of a second: no rounded value within a tenth of the 7 s bar holds more than 15 % of the careful thumbs.
+describe('a hang day is decided by the wait, not a rounding (0454)', () => {
+  it('on the one-thumb Show and Wall, the hang values within 0.1 s of 7 s hold at most 15 % of the flights', () => {
+    for (const course of ['show', 'wall']) {
+      const list = cards('thumb', course, 40, 12345), near = list.filter((c) => Math.abs(c.facts.invertedS - 7) <= 0.1 + 1e-9);
+      expect(near.length / list.length, course).toBeLessThanOrEqual(0.15);
+      expect(list.some((c) => c.facts.invertedS >= 7) && list.some((c) => c.facts.invertedS < 7), course).toBe(true);
+    }
+  }, 120_000);
 });
 
 // 0453: a Daily never contradicts the sheet's verdict. "Stuck it" (84+) and "Perfect 10" (92+, inside the Wall's 4 m ring)

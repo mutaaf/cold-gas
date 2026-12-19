@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-19 · #0454 · (#749) The Show's gas Daily ("more than 28 % gas left") is replaced by a hang day: hang upside down 7 s on the ledge, then clear the row clean. Waiting two seconds before the tap meets it; the gas day was decided by a rounding of half a percent that no player could choose. The days fall on the same dates as before, and scores are unchanged.
 2026-12-19 · #0180 · (#747) On the Wall with one thumb, the amber dot no longer shrinks its sideways part when the landing is also far off along the run, so a thumb that lifts after the tap, presses again a second later and follows the dot now lands about 2 m from the mark instead of about 4.
 2026-12-18 · #0488 · (#743) On the Show with one thumb, the Gold medal (Assist) is now 94.7, the score a careful thumb reaches by holding from the tap and sliding onto the amber dot: it no longer depends on tapping "let go" faster than a human reacts. Players stuck at 94.7 "0.3 to go" now hold Gold.
 2026-12-18 · #0487 · (#741) The green "Better: …" line on the results sheet now appears only when your number for last run's fix actually improved, and only once the run got far enough to show it: a run that never left the start, or a carry that came down short of the row, no longer gets told it did better.

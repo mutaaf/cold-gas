@@ -249,8 +249,9 @@ describe('a wreck is not a missed Daily', () => {
   });
 });
 
-// 0139: the results' Daily line on a gas day says what to change, in the words of the device the run was flown on.
-describe('the gas day’s miss line', () => {
+// 0139: the results' Daily line on a choice day says what to change, in the words of the device the run was flown on.
+// 2026-11-15 was the gas day; 0454 made that slot the Show's hang.
+describe('the Show hang day’s miss line', () => {
   const GAS_DAY = Date.parse('2026-11-15T12:00:00Z');
   const stub = () => ({ innerHTML: '', replaceChildren() { this.innerHTML = ''; }, querySelector: () => null });
   const lineOf = (card, ctx) => {
@@ -260,29 +261,29 @@ describe('the gas day’s miss line', () => {
     cb.results({ inputLog: ref.log, course: 'show' }, card);
     return { line: resultMount.innerHTML.replace(/<[^>]+>/g, ''), asked };
   };
-  const short = () => ({ ...ref.card, facts: { ...ref.card.facts, airPct: 24 } });
-  it('the day is a gas-show day', async () => {
+  const short = () => ({ ...ref.card, facts: { ...ref.card.facts, invertedS: 6 } });
+  const long = () => ({ ...ref.card, facts: { ...ref.card.facts, invertedS: 7.8 } });
+  it('the day is a hang-show day', async () => {
     const { objectiveFor } = await import('../../src/daily.js');
-    expect(objectiveFor(GAS_DAY).id).toBe('gas-show');
+    expect(objectiveFor(GAS_DAY).id).toBe('hang-show');
   });
-  it('flown on one thumb, a miss names the pad and the hold; on keys it names no pad', () => {
+  it('flown on one thumb, a miss names the wait on the ledge; on keys it names no pad', () => {
     const t = lineOf(short(), { device: 'touch', scheme: 'thumb' });
-    expect(t.line).toBe('Daily: 24 % gas left, need 29 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    expect(t.line).toBe('Daily: 6.0 s upside down, need 7 s · wait two seconds on the ledge before you tap');
     expect(t.asked).toEqual([['show', ref.card.tier]]);   // asked for the run's course and tier
     const k = lineOf(short(), { device: 'key', scheme: 'classic' });
     expect(k.line).not.toMatch(/pad/);
-    expect(k.line).toContain('BOOST (F)');
+    expect(k.line).toContain('RELEASE (Space)');
   });
-  it('a met gas Daily is unchanged', () => {
-    expect(ref.card.facts.airPct).toBeGreaterThan(25);
+  it('a met hang Daily reads as met', () => {
     // the Daily's own line, then (0137) tomorrow's in its own
-    expect(lineOf(ref.card, { device: 'touch', scheme: 'thumb' }).line).toMatch(/^Daily ✓ complete · streak \d+Tomorrow · The \w+: /);
+    expect(lineOf(long(), { device: 'touch', scheme: 'thumb' }).line).toMatch(/^Daily ✓ complete · streak \d+Tomorrow · The \w+: /);
   });
 });
 
 // 0139: the title card's hint. A device, scheme or tier change redraws the card only when the hint changes (a redraw replaces
 // the buttons, and the switch is noted on the very press that is pressing one); Play today's hands the hint to the countdown.
-describe('the gas day’s title hint', () => {
+describe('the Show hang day’s title hint', () => {
   const GAS_DAY = Date.parse('2026-11-15T12:00:00Z');
   const mountStub = () => {
     const handlers = {};
@@ -307,12 +308,12 @@ describe('the gas day’s title hint', () => {
     ctx = { device: 'touch', scheme: 'thumb' };
     cb.refresh();
     expect(mount.writes).toBe(w + 1);
-    expect(mount.innerHTML).toContain('>Hold the pad from the tap<');
+    expect(mount.innerHTML).toContain('>Wait on the ledge, then tap<');
     expect(mount.innerHTML).toContain('class="vh">Start a streak today<');   // the streak's words, for a screen reader
     cb.refresh();
     expect(mount.writes).toBe(w + 1);
     mount.handlers['[data-daily-play]']();
-    expect(tips).toEqual(['Hold the pad from the tap to the ground']);
+    expect(tips).toEqual(['Wait two seconds on the ledge before you tap']);
   });
 });
 
@@ -633,7 +634,7 @@ describe('a device’s first Daily is the starter', () => {
     let pro = SHOW_DAY; while (d.objectiveFor(pro).id !== 'pro-wall') pro += DAY;
     expect(d.objectiveForDevice(pro, false).tier).toBeUndefined();
     expect(d.objectiveForDevice(pro, false).goal()).toBe('Land it on The Wall');
-    expect(d.OBJECTIVES.map((o) => o.id)).toEqual(['mark-show', 'gas-show', 'hang-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'skim-mark-show']);
+    expect(d.OBJECTIVES.map((o) => o.id)).toEqual(['mark-show', 'hang-show', 'hang-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'skim-mark-show']);
     // hasMetDaily: never met; met before today; met today with the starter (it stays the starter today, the real one tomorrow)
     const met = { last: '2026-12-01', streak: 1, best: 1 };
     expect(d.hasMetDaily({ last: '', streak: 0, best: 0 }, '', SHOW_DAY)).toBe(false);

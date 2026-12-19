@@ -141,7 +141,7 @@ export const quitPhase = (run) => run?.phase === 'ramp' ? 'quit-climb' : ['air',
 // 0384: done and miss also name the Daily (daily-done-<id> / daily-miss-<id>) so the miss rate reads per goal. The ids are
 // src/daily.js's OBJECTIVES ids, listed here because this file is the Worker's allow-list and the boot chunk's, and
 // daily.js would bring the judge and the coach's words into both; tests/unit/comeback.test.js fails if they drift.
-export const DAILY_IDS = ['mark-show', 'gas-show', 'hang-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'skim-mark-show',
+export const DAILY_IDS = ['mark-show', 'hang-show', 'hang-wall', 'pro-wall', 'skim-show', 'roll-lineup', 'stick-wall', 'ninety-show', 'mark-lineup', 'skim-mark-show',
   // 0477: a device's first Daily, the gentle one (src/daily.js STARTER), not one of the day's OBJECTIVES.
   'starter'];
 export const DAILY_EVENTS = ['done', 'miss'].flatMap((k) => DAILY_IDS.map((id) => `daily-${k}-${id}`));

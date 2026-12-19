@@ -7,7 +7,7 @@
 // table, tests/unit/daily-reach.test.js holds a 30 % floor): the Show and the Wall on one thumb (a phone, Assist, careful),
 // the Lineup on two thumbs (classic touch, Assist), Pro on the keys. Measured n 150, seed 12345:
 //   mark-show    within 3.5 m of the mark   44 %  (3 m was 11 %: the careful thumb's touchdowns sit at 3.0–3.7 m)
-//   gas-show     more than 25 % gas left    51 %  (see below; 97 % after 0190, so 0200: more than 26 %, 63 %; 0478: more than 28 %, 37 %)
+//   hang-show    upside down 7 s, clean     41 %  (0454; it was gas-show, more than 28 % gas left: see below)
 //   hang-wall    upside down 7 s, clean     41 %  (0452; it was soft-wall, 0.8 m/s or softer: 89 % after 0190) · stick-wall 84+ 69 % (100 % before 0182 and
 //                after 0190, so 0200: 94+, 45 %) · ninety-show 90+ 69 %
 //   pro-wall     72+ on Pro or Advanced     43 %  on the Wall (85+ before 0182 counted the Wall's mark); it was on the Show, where 9 % of Pro flights score
@@ -16,13 +16,10 @@
 //   skim-show    roofs by under 1.5 m       78 %  · skim-mark-show under 2 m and within 2 m 51 % (0452; it was scratch-show, 100 %)
 //   roll-lineup  two turns, clean           51 %  (0198; a clean 360 was 150/150 on one thumb)
 //   mark-lineup  two turns within 4 m       35 %  (0198; within 7 m was 150/150; within 1.2 m of any landing, 5 %)
-// The gas bar (0134, then 0135): on one thumb the computer flies the push-off and the carry; what a thumb chooses is when
-// to hold the pad. Kept down from the tap through the let-go it lands with 33–37 %; picked up after the fall has begun,
-// at any height, 23–27 %. 0134 set the bar in that gap (> 30 %), which only 19–23 % of careful thumbs met. > 25 % is met
-// by every thumb held from the tap and by about a third of those that let go: in the model the let-go thumbs all come
-// back on the descent warning and land in two clusters, 24 % (64 of 109) and 26 % (40), split by nothing they choose, so
-// for them the day is partly luck. Holding from the tap is the sure way. A 1–2 % change in the flight's gas swings this
-// day's reach a lot: tests/unit/daily-reach.test.js will catch the downside.
+// The gas day (0134–0478, retired by 0454): on one thumb the only choice that moved the Show's gas was the hold from the tap,
+// made by 41 of 150 careful thumbs (32–33 %, 27 % of the population: under the floor), and the let-go thumbs landed in a
+// cluster split by roundings nobody chose (840f98e, n 150: 27 % 47, 28 % 19, 29 % 42, 30 % 1), so every bar between them was
+// a coin toss on half a percent of nitrogen. The hang is the Show's choice instead: the ledge's wait moves it as on the Wall.
 // The Lineup sat on the floor on two thumbs (at other seeds, n 80, mark-lineup 26–31 %, roll-lineup 29–44 %). Since 0181
 // a phone flies it on one thumb, and the careful one-thumb population meets both (150/150 each, the bars unchanged): the
 // computer flies the kickflip, so these two days were a phone's easy days, and Pro (keys) is where the Lineup is hard. The Pro day is measured on the keys; classic-touch Pro (a phone on Pro) is not modelled.
@@ -40,10 +37,8 @@
 //   mark-lineup  by hand: near the mark  keys 33 % (5 m)   two thumbs 31 % (10 m; 7 m was 27 %, 5 m 21 %)
 // Pro on the keys gets the same form and is not measured here. A keys player who holds ↑ to the line, as the go hint says,
 // crashes into the row on the Lineup (0/150 land): that is the guide's to fix, not the Daily's.
-// What a miss can change (0139, 0150): the gas, skim, mark and ninety days' misses name the choice that meets it, in the device's words. Measured on the
-// careful one-thumb population (human-phone.mjs 150 --scheme=thumb --skill=careful --daily, seed as committed):
-//   held from the tap · slid 27/29 met · no slide 10/10    lifted, pressed again · no slide 31/31 (all at 26 %) · slid 5/80
-// so the hold is the sure way, and a slide after a lift is what costs the day.
+// What a miss can change (0139, 0150): the hang, skim, mark and ninety days' misses name the choice that meets it, in the
+// device's words (the hang: the wait on the ledge; skim: the let-go after the tap; mark and ninety: the slide onto the dot).
 import { one } from './units.js';
 import { coachWords } from './pointer.js';
 import { SHOW_MARK_RING, SHOW_MARK_FULL } from './sim/judge.js';
@@ -62,17 +57,11 @@ const PRO_WALL = 72;
 // 0467: the Pro day's miss when the run was flown on Assist. The sheet never says "try again" under it (Retry keeps the
 // tier, so it can never meet it): it names the goal and offers the day's tier (src/comeback.js results, isTierMiss).
 const TIER_MISS = 'fly it on Pro or Advanced';
-// 0200: the gas and stick bars, re-set on the careful one-thumb population after 0190 (scripts/daily-reach.mjs n 150, seed
-// 12345, on c34f51c): more than 25 % gas was met by 145/150 and 84+ on the Wall by 150/150. More than 26 % is 95/150 (63 %:
-// every thumb held from the tap lands with 32–33 %, the let-go thumbs split 26 / 27 %); 94+ is 67/150 (45 %: the thumbs
-// whose slide brought the Wall in inside 3.3 m; the bullseye's 2 m is the same on every course, courses.js pad.rings).
-// 0478: more than 28 %. The one-thumb slide now brings the Show's touchdown onto the mark, and a thumb that let go and slid
-// sets down sooner with more gas: more than 26 % went to 128/150 (85 %: 26 % 22, 27 % 58, 28 % 15, 29 % 13, 30 % 1, 32 % 28,
-// 33 % 13), a gift. More than 28 % is 55/150 (37 %): every thumb held from the tap, and the slid thumbs that came in best;
-// no rounded value within a point of the bar holds more than 15 % of the flights (28 %: 10 %, 29 %: 9 %; 0454's rule).
-const GAS = 28;
+// 0200: the stick bar, re-set on the careful one-thumb population after 0190 (scripts/daily-reach.mjs n 150, seed 12345, on
+// c34f51c): 84+ on the Wall was met by 150/150; 94+ is 67/150 (45 %: the thumbs whose slide brought the Wall in inside 3.3 m;
+// the bullseye's 2 m is the same on every course, courses.js pad.rings).
 const STICK = 94;
-// 0452: the Wall's hang day, upside down at least this long (s); the Show's skim-and-mark day, under this over the roofs and
+// 0452: the Wall's hang day (0454: and the Show's), upside down at least this long (s); the Show's skim-and-mark day, under this over the roofs and
 // within it of the mark (m: the 2 m bullseye, SHOW_MARK_RING).
 const HANG = 7;
 const SKIM_MARK = SHOW_MARK_RING;
@@ -90,12 +79,12 @@ export const OBJECTIVES = [
   { id: 'mark-show', course: 'show', goal: () => `Land within ${len(3.5, 1)} of the mark`,
     check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.padMiss <= 3.5 ? done() : miss(`${len(f.padMiss, 1)} off the mark`, true)),
     hint: aimHint },
-  { id: 'gas-show', course: 'show', goal: () => `Clear the row with more than ${GAS} % gas left`,
-    check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.airPct > GAS ? done() : miss(`${f.airPct} % gas left, need ${GAS + 1} %`, true)),
-    hint: (ctx) => (thumbOn(ctx) ? 'hold the pad from the tap to the ground; letting go and then sliding costs gas'
-      : `shorter ${coachWords(ctx).boost} bursts and one late ${ctx.tier === 'assist' ? coachWords(ctx).land : coachWords(ctx).lift}`),
-    // The card's line is short enough to share the streak's row with its pips at 320 px; the countdown's tip says it whole.
-    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Hold the pad from the tap to the ground' : 'Hold the pad from the tap') },
+  // 0454: the Show's choice day is the hang, as the Wall's is (0452). The gas day it replaces split the careful thumbs on a
+  // rounding (see the header), and the hold, its only choice, is made by 41 of 150 (27 %, under the floor). The wait on the
+  // ledge moves the Show's hang as it moves the Wall's (5.8–6.1, 6.4–6.7, 7.6–7.9 s): 7 s sits in the gap, held or let go.
+  { id: 'hang-show', course: 'show', goal: () => `Hang upside down ${HANG} s, clear the row clean`,
+    check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.invertedS >= HANG ? done() : miss(`${r1(f.invertedS)} s upside down, need ${HANG} s`, true)),
+    hint: hangHint, titleHint: hangTitle },
   // 0452: the hang, the Wall's choice a thumb makes. The soft day before it ("0.8 m/s or softer") was the computer's: LAND
   // sets the Wall down at 0.8 or 0.9 m/s wherever the thumb is (134/150 met it, nobody chose anything). How long the car
   // hangs upside down is the thumb's: the wait on the ledge before the tap. The careful thumbs' three waits hang 5.8–6.1 s
@@ -104,13 +93,12 @@ export const OBJECTIVES = [
     check: (c, f) => (!landed(f) ? miss('no clean landing yet') : f.invertedS >= HANG ? done() : miss(`${r1(f.invertedS)} s upside down, need ${HANG} s`, true)),
     // One thumb: two seconds (the 0.8 s wait hangs 6.4–6.7 s, short of 7). By hand the climb is flown differently (the Assist
     // reference hangs 5.2 s), so no number: the miss line already says how long it hung and the 7 s it needs.
-    hint: (ctx) => (thumbOn(ctx) ? 'wait two seconds on the ledge before you tap' : `stay longer on the ledge before ${coachWords(ctx).release}`),
-    titleHint: (ctx, whole) => (!thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait on the ledge, then tap') },
+    hint: hangHint, titleHint: hangTitle },
   { id: 'pro-wall', course: 'wall', tier: 'pro', goal: () => `Score ${PRO_WALL}+ on Pro or Advanced`,
     check: (c) => (c.tier === 'assist' ? miss(TIER_MISS) : c.total >= PRO_WALL ? done() : miss(`${r1(c.total)}, need ${PRO_WALL}`)) },
   { id: 'skim-show', course: 'show', goal: () => `Clear the roofs by under ${len(1.5, 1)} and land clean`,
     check: (c, f) => (!cleanOver(f) ? miss('clear the row and land clean first') : f.clearance < 1.5 ? done() : miss(`cleared by ${len(f.clearance, 1)}`, true)),
-    // 0150: the opposite thumb to the gas day's. Held from the tap, the computer carries the car 4.5 m over the roofs; let go
+    // 0150: the opposite of holding from the tap. Held from the tap, the computer carries the car 4.5 m over the roofs; let go
     // within 0.6 s of the tap and kept off, 1.3 m (a cliff between 0.6 and 0.7 s: lifted later, 4.5 m again; pressed again
     // 0.25 s later, 3.2–4.5 m). "Right after the tap" is the window. On keys and classic touch (human-show.mjs 150 assist
     // --cues=new --daily, seed as committed): BOOST held to its cue never meets it (0/60); a short burst with LAND from
@@ -188,6 +176,9 @@ function aimHint(ctx) { return thumbOn(ctx) ? 'hold the pad in the air and slide
 const turnsMiss = (f) => ({ ok: false, miss: `rolled ${f.rollDeg}°, need 720°`, fix: true, turns: true });
 // 0218: by hand, a clean landing with at least one full turn (a 720 counts too); null when it has both.
 const handTurn = (f) => (!cleanLineup(f) ? miss('no clean landing yet') : f.rotations >= 1 ? null : miss(`rolled ${f.rollDeg}°, need 360°`));
+// The hang days' words (0452 the Wall, 0454 the Show): one thumb waits two seconds before the tap; by hand, the release waits.
+function hangHint(ctx) { return thumbOn(ctx) ? 'wait two seconds on the ledge before you tap' : `stay longer on the ledge before ${coachWords(ctx).release}`; }
+function hangTitle(ctx, whole) { return !thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait on the ledge, then tap'; }
 function twiceHint(ctx) { return thumbOn(ctx) ? 'slide up on the run-up for two turns' : ''; }
 function twiceTitle(ctx, whole) { return !thumbOn(ctx) ? '' : whole ? 'Slide up on the run-up for two turns' : 'Slide up on the run-up'; }
 // The sheet's NEXT RUN line on a one-turn Lineup day: the coach would teach the mark, the day wants the call.
@@ -204,7 +195,7 @@ export const goalOf = (obj, ctx) => formOf(obj, ctx).goal();
 // The results' line for a missed Daily (0139): the reason with its number, then what to change in this device's words
 // (ctx as src/pointer.js: { device, scheme, tier, course }) when the objective has one, else "try again".
 // 0457: `nextAims`, the sheet's NEXT RUN line names the aim (src/pointer.js pointerAims): a miss whose fix is the aim is
-// then its number alone, so the sheet says the fix once. Any other fix (gas, skim, hang, the call) keeps its hint.
+// then its number alone, so the sheet says the fix once. Any other fix (skim, hang, the call) keeps its hint.
 export function missLine(obj, r, ctx, nextAims = false) {
   const hint = r?.fix && obj?.hint ? obj.hint(ctx || {}, r) : '';
   if (hint && nextAims && hint === aimHint(ctx || {})) return `Daily: ${r.miss}`;
