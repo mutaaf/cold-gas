@@ -1,0 +1,19 @@
+r1 let go at {"mode":"live","phase":"ramp","simT":14.3,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":15.2,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":16.3,"y":27.3,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":16.3,"y":27.3,"btns":"HOLD LAND"}
+r1 results s after live 59.8
+r1 sheet {"card":{"verdict":"Stuck it","total":88.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 88.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · OVER THE ROW Stuck it 88.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 New Bronze · Silver at 90 · 1.7 to go NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 88.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 3869
+r2 let go at {"mode":"live","phase":"ramp","simT":10.3,"y":26.7,"btns":"TAP LET GO"}
+r2 tap at {"mode":"live","phase":"ramp","simT":11.2,"y":27,"btns":"TAP LET GO"}
+r2 hold cue at {"mode":"live","phase":"air","simT":12.3,"y":27.3,"btns":"HOLD LAND"}
+r2 land press at {"mode":"live","phase":"air","simT":12.6,"y":26.2,"btns":"HOLD LAND"}
+r2 results s after live 48.1
+r2 sheet {"card":{"verdict":"Stuck it","total":85.7,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 88.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze run · Silver at 90 · 4.3 to go NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 88.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 4285
+r3 results s after live 206.1
+r3 sheet {"card":{"verdict":"No climb","total":11.7,"crashed":false},"buttons":["Retry@782 135x48","Share@786 62x40","Replay@786 68x40","Home@786 62x40","MORE What happened · the judges · post@718 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · NEVER REACHED THE CURL No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Silver at 90 · 78.3 to go NEXT RUN Climb to the ledge: keep holding the pad until you’re upside down on it Retry Share Replay Home MORE What happened · the judges · post"}
+replay mode results
+storage {"coldgas_medals":"{\"show:assist\":88.3}"}
+errs []
