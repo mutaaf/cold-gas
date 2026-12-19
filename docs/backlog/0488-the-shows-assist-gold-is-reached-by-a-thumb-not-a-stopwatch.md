@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
@@ -135,3 +135,13 @@ human-phone's slow aim model sitting in the lucky regime. Before a centre curve 
 tight follower inside 0.5 m (`onethumb.js markOffset` / the sight's target / LAND's set-down: find the ≈ 1 m bias), with a
 test that faster, more frequent tracking never scores lower and thumb-dot.test.js's `ideal` thumb is gold. The
 `upAtLetGo` lever (pointer.js LET_GO_HOLD) is sound on its own and can land separately.
+
+**Un-held (2026-12-19, builder).** The ≈ 1 m bias was the along slide's, not the centre's: the pitch fades out ≈ 1.9 m up with
+predict's touchdown on the place asked for, and LAND's set-down then carries the car ≈ 1.1 m short with nothing left to correct
+it. While it pulls back, the slide now stops 0.5 m past that place (`onethumb.js SHOW_CREEP`; a slide up is unchanged; swept
+0–0.8). show-gold.test.js (Node, taps 20–240 after the cue): every tight follower (react 1–30, re-read 1–40) lands within 0.45 m
+and scores 95.0 (was 94.0, 0.9 m short), the 62/82 reader 94.7–95.0, the 80/100 reader 94.0; tighter tracking never scores
+under looser by more than one judge's rounding; the tap after the car stopped (-120) is gold (was silver). `human-phone.mjs 150
+--scheme=thumb`: careful gold **11/150 (7.3 %)**, sloppy 5/150, none 0/150; careful best 94.7 = sloppy best 94.7; 0 within 0.3
+under gold. Known: a tap after the car has stopped, followed frame-perfectly (react 1), still lands ≈ 1 m off sideways (93.7):
+that slide opens after the semi and runs out of bank (0478's note), a sideways limit this doesn't touch.

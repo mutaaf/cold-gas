@@ -25,7 +25,7 @@ const REACT = 62;   // ticks: play-human.mjs's 260 ms
 // and pressed again, then held to the ground (`relift`: a number lifts the thumb 24 ticks after the tap, as a tap does, and
 // holds it again once the car falls through that height, the critique's 16 and 10 m). careful slides onto the sight's dot a
 // reaction late every 0.34 s; careless never slides. Returns the card and NEXT RUN's line as the sheet words it.
-function fly(skill, tap, relift = null) {
+function fly(skill, tap, relift = null, react = REACT, every = 82) {
   const run = createRun('show'), th = createOneThumb(), pr = newPrediction(), off = { x: 0, y: 0, m: 0 };
   let released = false, ledgeT = -1, stopT = -1, tapT = -1, next = 0, relet = 0;
   const pend = [];
@@ -48,7 +48,7 @@ function fly(skill, tap, relift = null) {
     if (released && run.phase === 'air' && th.held && skill === 'careful') {
       predict(c, Math.max(0, c.pos.y - SPEC.comHeight), pr, th.landing);
       markOffset(c, pr, 'show', off, th.ref, th.refA, th.canA, th.refF);
-      if (run.tick >= next) { pend.push([run.tick + REACT, off.x, -off.y]); next = run.tick + 82; }
+      if (run.tick >= next) { pend.push([run.tick + react, off.x, -off.y]); next = run.tick + every; }
       while (pend.length && pend[0][0] <= run.tick) { const [, x, y] = pend.shift(); th.move(x, y); }
     }
     th.sample(run, released, inp);
@@ -79,15 +79,40 @@ describe("the Show's Assist gold is a careful thumb's, not a stopwatch's (0488)"
 
   it('every tap on the cue or after it reaches gold when the thumb reads the dot, and none does when it never slides', () => {
     for (const [i, card] of careful.entries()) {
-      // A tap half a second after the car has stopped on the ledge (-120) lands 1.0 m off: silver, and NEXT RUN names the centre.
-      if (TAPS[i] < 0) {
-        expect(medalFor('show', 'assist', card.total), `careful tap ${TAPS[i]}`).toBe('silver');
-        expect(card.next).toMatch(/within 0\.5 m pays full marks/);
-      } else expect(medalFor('show', 'assist', card.total), `careful tap ${TAPS[i]}`).toBe('gold');
+      // (A tap half a second after the car has stopped on the ledge, -120, landed 1.0 m off and silver before the slide
+      // aimed past predict's creep, onethumb.js SHOW_CREEP; now −0.3 m along.)
+      expect(medalFor('show', 'assist', card.total), `careful tap ${TAPS[i]}`).toBe('gold');
       expect(card.upAtLetGo).toBe(false);
     }
     for (const [i, card] of careless.entries()) expect(medalFor('show', 'assist', card.total), `careless tap ${TAPS[i]}`).not.toBe('gold');
   });
+
+  // Self-review of #755: with full marks inside 0.5 m, a thumb that followed the dot tightly (react 1–30 ticks, re-read
+  // every 1–40) settled 0.9 m short (94.0) while the 62/82 reader landed 0.3 m (94.7): the centre paid the lag, not the
+  // skill. The along slide now aims past predict's late creep (onethumb.js SHOW_CREEP). Tighter tracking never scores
+  // lower, and the tightest thumb is gold, inside the 0.5 m centre along the run.
+  it('a thumb that follows the dot tighter never scores lower, and the tightest is gold', () => {
+    const TRACK = [[1, 1], [1, 10], [30, 30], [62, 82], [80, 100]];   // [react, re-read] in ticks, tightest first
+    for (const tap of [20, REACT, 150, 240]) {
+      // A tighter tier (react ≤ 30 · a reaction late · later still) never scores under a looser one by more than one
+      // judge's rounding (a total moves in 1/3 steps: inside 0.5 m both land with full Precision, and 94.7 / 95.0 is the
+      // sink's or the tilt's 0.05 rounding either way, tap 20's 30/30 against its 62/82). Before SHOW_CREEP the tight tier
+      // was a whole 0.7 under the 62/82 reader at every tap.
+      let prev = Infinity, tier = -1, worst = Infinity;
+      for (const [react, every] of TRACK) {
+        const card = fly('careful', tap, null, react, every), label = `tap ${tap}, react ${react}, re-read ${every}`;
+        const t = react <= 30 ? 0 : react <= REACT ? 1 : 2;
+        if (t !== tier) { prev = Math.min(prev, worst); worst = Infinity; tier = t; }
+        expect(card.facts.crashed, label).toBe(false);
+        expect(card.total, label).toBeLessThanOrEqual(prev + 0.34);
+        worst = Math.min(worst, card.total);
+        if (react === 1) {
+          expect(medalFor('show', 'assist', card.total), label).toBe('gold');
+          expect(card.facts.padMiss, label).toBeLessThanOrEqual(0.6);
+        }
+      }
+    }
+  }, 120000);
 
   // The critique's added criterion: a careful thumb that reads "TAP" literally, lifts, and holds again when asked.
   it('a careful thumb lifted at the let-go misses gold, NEXT RUN names holding from the tap, and held from the tap it gains the gap', () => {
