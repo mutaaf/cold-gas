@@ -1,0 +1,19 @@
+// Critic 2026-12-19 21:35: desktop 1440×900, production. Title, then "Watch the reference" (the Show), screenshots through it.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+await p.getByText('Watch the reference').first().click();
+const seen = new Set(); const t0 = Date.now();
+while (Date.now() - t0 < 240000) {
+  const s = await p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { mode: S.mode, phase: r?.phase, t: r ? +(r.tick / 240).toFixed(1) : null, y: r ? +r.car.pos.y.toFixed(1) : null }; });
+  const key = s.mode === 'results' ? 'results' : s.phase;
+  if (key && !seen.has(key)) { seen.add(key); console.log(JSON.stringify(s)); await p.screenshot({ path: `${OUT}/${seen.size}-${key}.jpg`, quality: 70 }); }
+  if (s.mode === 'results' || s.mode === 'title') break; await p.waitForTimeout(250);
+}
+await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/9-end.jpg`, quality: 70 });
+console.log('errs', JSON.stringify(errs)); await b.close();

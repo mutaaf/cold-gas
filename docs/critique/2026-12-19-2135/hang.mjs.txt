@@ -1,0 +1,54 @@
+// Critic 2026-12-19 21:35: the Show's new hang Daily (0454, #749) on a PHONE, 390×844 touch, production.
+// The page's clock is moved to 2026-12-26 12:00 UTC (the next hang-show day by objectiveIndex). The device has met a
+// Daily the day before (coldgas_daily last 2026-12-25), so it gets the real goal, not the starter (0477).
+// Four runs with the loop's gesture (hold to LET GO, lift, tap on TAP, hold again on HOLD to touchdown); the only
+// difference is the wait between the pad saying TAP and the tap: WAITS ms. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv; const WAITS = [0, 800, 2000, 3000];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => {
+  const OFF = Date.UTC(2026, 11, 26, 12, 0, 0) - Date.now(); const R = Date;
+  class F extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + OFF); } static now() { return R.now() + OFF; } }
+  globalThis.Date = F;
+  try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_daily', JSON.stringify({ last: '2026-12-25', streak: 3, best: 3 })); localStorage.setItem('coldgas_medals', JSON.stringify({ 'show:assist': 88 })); sessionStorage.setItem('x', '1'); } } catch {}
+});
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+L('title', await p.evaluate(() => (document.querySelector('[data-screen="title"]')?.innerText || document.body.innerText).replace(/\s+/g, ' ').slice(0, 600)));
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const vis = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05;
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, y: r ? +r.car.pos.y.toFixed(1) : null, upY: r ? +r.car.up?.y?.toFixed?.(2) : null,
+    btns: [...document.querySelectorAll('.touch button')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | ') }; });
+async function fly(tag, wait) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  const pad = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await touch('touchStart', pad.x, pad.y); let s;
+  for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (/let go/i.test(s.btns) || s.mode !== 'live') break; }
+  L(tag, 'let go at', s); await touch('touchEnd');
+  for (let i = 0; i < 100; i++) { await p.waitForTimeout(100); s = await st(); if (/^tap/i.test(s.btns) || s.mode !== 'live') break; }
+  L(tag, 'TAP shown at', s); if (wait) { await p.waitForTimeout(wait / 2); await p.screenshot({ path: `${OUT}/${tag}-a-ledge.jpg`, quality: 70 }); await p.waitForTimeout(wait / 2); }
+  L(tag, 'tap at', await st()); await touch('touchStart', pad.x, pad.y); await p.waitForTimeout(90); await touch('touchEnd');
+  for (let i = 0; i < 200; i++) { await p.waitForTimeout(100); s = await st(); if ((/hold/i.test(s.btns) && s.phase !== 'ramp') || s.mode !== 'live') break; }
+  L(tag, 'hold cue at', s); await touch('touchStart', pad.x, pad.y);
+  for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (s.phase === 'landed' || s.phase === 'done' || s.mode !== 'live') break; }
+  await touch('touchEnd');
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 }).catch(() => {});
+  await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${tag}-b-sheet.jpg`, quality: 75 });
+  L(tag, 'sheet', await p.evaluate(() => { const k = window.__coldgas.S.card; return { verdict: k?.verdict, total: k?.total, invertedS: k?.facts?.invertedS, crossedRow: k?.facts?.crossedRow, contact: k?.facts?.contact, padMiss: k?.facts?.padMiss,
+    text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700) }; }));
+}
+await p.locator('[data-start]').first().tap();
+for (let i = 0; i < WAITS.length; i++) {
+  await fly(`w${WAITS[i]}`, WAITS[i]);
+  if (i < WAITS.length - 1) { await p.locator('[data-again]:visible').first().tap(); }
+}
+await p.locator('[data-screen="results"] [data-home], [data-screen="results"] button:has-text("Home")').first().tap().catch(() => {});
+await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/9-title-after.jpg`, quality: 70 });
+L('title after', await p.evaluate(() => (document.querySelector('[data-screen="title"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 500)));
+L('storage', await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /daily|medal/i.test(k)).map((k) => [k, localStorage.getItem(k).slice(0, 200)]))));
+L('errs', errs); await b.close();
