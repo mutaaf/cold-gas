@@ -1,8 +1,8 @@
 ---
 id: 0090
 title: A deep-link start (?play=jump) never builds the audio context outside a gesture
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: tech-health
 created: 2026-10-26
@@ -38,3 +38,11 @@ An on-screen "tap for sound" prompt; any change to the mute setting.
 On `main` `c1dccf1` a single `?play=jump` load (1280x720 and 390x844, headless) logs 13 "The AudioContext was not
 allowed to start" warnings: not one, so something retries `resume()`/construction outside a gesture. Acceptance should
 count them (0 before the first gesture).
+
+## Scout note (2026-12-19)
+Promoted to ready: the launcher on mutaafaziz.com and every shared link enter through `?play=jump`, and the funnel's
+only entry that bypasses the title tap is this one. Re-measured on `main` `202bc228` at 390×844 touch: one
+`?play=jump` load still logs 14 "The AudioContext was not allowed to start" warnings in 8 s. Acceptance stays as
+written (0 before the first gesture, `running` after it). Players' week (UTC 12-13 to 12-19, `human` only): 5 sessions, 8 runs
+(5 landed), `run-quit` 3 (2 `quit-runup`, 1 `quit-air`), no retry/post/share/board-open yet; the numbers are too small to rank
+by, so this ticket is judged on the console and the first-seconds sound, not on a funnel move.
