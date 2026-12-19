@@ -124,6 +124,10 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 
 /* --- Title --- */
 .title { position: fixed; left: calc(clamp(24px, 6vw, 96px) + var(--safe-l)); bottom: calc(clamp(32px, 9dvh, 110px) + var(--safe-b)); max-width: 640px; z-index: 4; }
+/* Anchored to the bottom, every row the parser adds under Jump lifts it: on a slow load the first chunk drew Jump with the
+   spec and the fine print still unparsed, and it rose 54 px a frame later (#744's flake guard). The title waits until its
+   section is whole (the next element exists); a browser without :has draws it as before. */
+.title.title:not(:has(~ *)) { display: none; }   /* doubled: outranks the later display: flex and grid rules */
 .eyebrow { margin: 0 0 18px; font: 500 11px/1 var(--text); letter-spacing: 0.32em; text-transform: uppercase; color: var(--ink-3); }
 .title { --ink-3: rgba(245, 246, 248, 0.66); }   /* the title's quiet labels hold 4.5:1 on its backing (0.46 reads 4.3 on bare black, 0069) */
 .wordmark { margin: 0; font: 400 clamp(56px, 11vw, 148px)/0.92 var(--display); letter-spacing: 0.02em; color: var(--ink);

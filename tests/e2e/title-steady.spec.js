@@ -122,3 +122,19 @@ test('1280×720: the wordmark’s glyphs don’t move when Michroma swaps in', a
     await ctx.close();
   }
 });
+
+// The title is bottom-anchored, so a half-parsed one (Jump drawn, the spec and the fine print still in the next chunk) put
+// Jump 54 px low and lifted it a frame later on a slow load (#744's flake guard, twice). It isn't drawn until the section is whole.
+test('a half-parsed title is not drawn: Jump first shows with every row under it', async ({ page }) => {
+  await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+  await page.waitForSelector('.title [data-start]', { state: 'attached' });
+  const shown = () => page.evaluate(() => document.querySelector('.title [data-start]').getClientRects().length > 0);
+  expect(await shown()).toBe(true);
+  // As the parser leaves it mid-stream: the section the last element so far.
+  const parked = await page.evaluate(() => { const t = document.querySelector('.title'); const after = [...t.parentNode.children].slice([...t.parentNode.children].indexOf(t) + 1);
+    window.__parked = after; after.forEach((e) => e.remove()); return after.length; });
+  expect(parked).toBeGreaterThan(0);
+  expect(await shown()).toBe(false);
+  await page.evaluate(() => window.__parked.forEach((e) => document.querySelector('.title').parentNode.append(e)));
+  expect(await shown()).toBe(true);
+});
