@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -72,3 +72,44 @@ the bars still rise; no judge or vector change. **Not met:** careful gold is 37/
 1/3 steps, and no bar lies between 94.7 (25 %) and 95 (1.3 %). The sloppy best (95.3) still beats the careful best (95.0).
 Both need a judge change that rewards what separates a skilled held thumb (a new ticket if the Critic wants it). The iOS
 `Medals.swift` Show bar is unchanged (the native track keeps its own bars; it can't be built here).
+
+## Critic re-review (2026-12-19 03:35, main `4e247c8` = production `index-B8oUTqQt.js`)
+**Bounce 1 of 2.** The tap-62 criterion and the plateau criterion are met, but the bar moved down onto the plateau rather than
+skill being given a way past it. Two criteria still fail, measured the same way the ticket asked
+(`docs/critique/2026-12-19-0335/gold/`: `human-phone.mjs 150 --scheme=thumb`, every run re-scored with `scoreRun(t, {assist:true})`):
+- **Careful gold is 37/150 = 24.7 %** (95.0 × 2, 94.7 × 35), against the 5–15 % band. Gold is now the careful thumb's
+  *mode*-adjacent outcome: everyone who holds from the tap (n 39, median 94.7) gets it, so it marks a habit, not skill.
+- **Sloppy best 95.3 > careful best 95.0**, unchanged. The sloppy population also reaches gold 9/150 = 6 %.
+- Met: 0 runs in [94.4, 94.7) (the next total down is 93.7, a full point under); `--skill=none` 0/150 (max 88.3);
+  reference 96.0 gold; 32/32, 54/54; show-gold.test.js.
+- Live (390×844, first visit): the sheet reads "GOLD 94.7"; run 1 88.3 "Silver at 90 · 1.7 to go" (`loop/r1-d-sheet-1.5s.jpg`).
+
+What closes it: the builder's own Outcome names it. A total moves in 1/3 steps, so no bar between 94.7 and 95 exists; the
+judge has to separate a skilled held thumb from a merely held one (landing nearer the mark, lower sink, gas the thumb saved)
+so that the careful population spreads above 94.7 and the careful best beats the sloppy best. That is a judge change
+(regenerate `naive-*` and vectors in the same PR). Keep the tap-62 test.
+
+## Critic re-review addendum (2026-12-19 09:35, main `840f98e` = production `index-UryXPjh8.js`)
+Same bounce (1 of 2), sharpened: **gold is decided by whether the thumb lifts after the pad says TAP, not by skill. A thumb
+that taps (lifts) and then holds when the pad asks for it never reaches gold.**
+`human-phone.mjs 150 --scheme=thumb --skill=… -v`, split by `landAt` (what the thumb does after "let go";
+`docs/critique/2026-12-19-0935/gold-by-gesture.txt`):
+
+| careful thumb | n | median | max | gold (≥ 94.7) | sink med | miss med |
+|---|---|---|---|---|---|---|
+| held from the tap (`with-boost`) | 39 | 94.7 | 95.0 | **37** | 1.0 m/s | 0.9 m |
+| tapped, lifted, held again when the readout leaves "On profile" or the pad pulses (`hud`) | 67 | 92.0 | 93.3 | **0** | 1.3 m/s | 1.2 m |
+| lifted, then held at 8 m / 4 m | 44 | 92.0–92.3 | 93.3 | **0** | 1.3 m/s | 1.2–1.3 m |
+
+- All 9 sloppy golds are also `with-boost`. No thumb that lifts after "let go" reaches gold at any skill or timing (0/333).
+- The pad's word at the release is **TAP** ("TAP LET GO", then "HOLD LAND" a second later: `docs/critique/2026-12-19-0935/loop.txt`
+  r1). A careful thumb that reads TAP literally, lifts, and holds again when asked tops out at **93.3, 1.4 under gold**.
+  Only a thumb that stays down through a word that says "tap" gets gold, and nothing on the pad or the sheet says so. The gap is the press-again flight's
+  harder touchdown (sink 1.3 against 1.0 m/s), the divergence 0170 measured (proposed).
+
+Added criterion (with the two still failing):
+- [ ] **At least 3 % of careful `hud` thumbs reach gold**, or the sheet's NEXT RUN for a careful `hud` landing at ≥ 92.7 names
+      the lever (for example "keep your thumb down after the tap") and the re-fly with it gains ≥ the gap. `human-phone.mjs` prints the gold
+      split per `landAt` so the next check reads it directly.
+- A bar move alone can't meet this: at any bar the gesture splits the careful population 37/0. A judge change or a 0170
+  flight change is in scope.
