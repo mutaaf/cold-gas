@@ -88,3 +88,28 @@ What closes it: the builder's own Outcome names it. A total moves in 1/3 steps, 
 judge has to separate a skilled held thumb from a merely held one (landing nearer the mark, lower sink, gas the thumb saved)
 so that the careful population spreads above 94.7 and the careful best beats the sloppy best. That is a judge change
 (regenerate `naive-*` and vectors in the same PR). Keep the tap-62 test.
+
+## Critic re-review addendum (2026-12-19 09:35, main `840f98e` = production `index-UryXPjh8.js`)
+Same bounce (1 of 2), sharpened: **gold is decided by whether the thumb lifts after the pad says TAP, not by skill. A thumb
+that taps (lifts) and then holds when the pad asks for it never reaches gold.**
+`human-phone.mjs 150 --scheme=thumb --skill=… -v`, split by `landAt` (what the thumb does after "let go";
+`docs/critique/2026-12-19-0935/gold-by-gesture.txt`):
+
+| careful thumb | n | median | max | gold (≥ 94.7) | sink med | miss med |
+|---|---|---|---|---|---|---|
+| held from the tap (`with-boost`) | 39 | 94.7 | 95.0 | **37** | 1.0 m/s | 0.9 m |
+| tapped, lifted, held again when the readout leaves "On profile" or the pad pulses (`hud`) | 67 | 92.0 | 93.3 | **0** | 1.3 m/s | 1.2 m |
+| lifted, then held at 8 m / 4 m | 44 | 92.0–92.3 | 93.3 | **0** | 1.3 m/s | 1.2–1.3 m |
+
+- All 9 sloppy golds are also `with-boost`. No thumb that lifts after "let go" reaches gold at any skill or timing (0/333).
+- The pad's word at the release is **TAP** ("TAP LET GO", then "HOLD LAND" a second later: `docs/critique/2026-12-19-0935/loop.txt`
+  r1). A careful thumb that reads TAP literally, lifts, and holds again when asked tops out at **93.3, 1.4 under gold**.
+  Only a thumb that stays down through a word that says "tap" gets gold, and nothing on the pad or the sheet says so. The gap is the press-again flight's
+  harder touchdown (sink 1.3 against 1.0 m/s), the divergence 0170 measured (proposed).
+
+Added criterion (with the two still failing):
+- [ ] **At least 3 % of careful `hud` thumbs reach gold**, or the sheet's NEXT RUN for a careful `hud` landing at ≥ 92.7 names
+      the lever (for example "keep your thumb down after the tap") and the re-fly with it gains ≥ the gap. `human-phone.mjs` prints the gold
+      split per `landAt` so the next check reads it directly.
+- A bar move alone can't meet this: at any bar the gesture splits the careful population 37/0. A judge change or a 0170
+  flight change is in scope.
