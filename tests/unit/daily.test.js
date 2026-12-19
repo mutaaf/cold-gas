@@ -92,9 +92,10 @@ describe('the daily, judged from real runs', () => {
   });
 
   it('the reference flights complete what a clean, precise Assist flight should', () => {
-    // The Show's reference: 1.5 m from the mark, 48 % gas, 94.0 on Assist, clean.
+    // The Show's reference: 1.5 m from the mark, 94.0 on Assist, clean.
     expect(evaluate(byId('mark-show'), cards.show, 'show')).toEqual({ ok: true, miss: '' });
-    expect(evaluate(byId('gas-show'), cards.show, 'show').ok).toBe(true);
+    // 0454: the reference releases as soon as it stops on the ledge: 3.7 s upside down, short of the hang day's 7 s.
+    expect(evaluate(byId('hang-show'), cards.show, 'show')).toEqual({ ok: false, miss: `${cards.show.facts.invertedS.toFixed(1)} s upside down, need 7 s`, fix: true });
     expect(evaluate(byId('ninety-show'), cards.show, 'show').ok).toBe(true);
     // 0452: the reference is the computer's flight held from the tap: it carries the roofs by 5.1 m, so it doesn't skim.
     expect(evaluate(byId('skim-mark-show'), cards.show, 'show')).toEqual({ ok: false, miss: 'cleared by 16.7 ft', fix: true });
@@ -140,7 +141,7 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('mark-show'), off, 'show')).toEqual({ ok: false, miss: '4.3 m off the mark', fix: true });
     expect(evaluate(byId('pro-wall'), { ...cards.wall, tier: 'pro', total: 71.9 }, 'wall').miss).toBe('71.9, need 72');
     expect(evaluate(byId('pro-wall'), { ...cards.wall, tier: 'advanced', total: 72 }, 'wall').ok).toBe(true);
-    // 0135's bars, at their edges: the mark at 3.5 m (Show) and 7 m (Lineup), gas over 25 %.
+    // 0135's bars, at their edges: the mark at 3.5 m (Show) and 7 m (Lineup).
     const withFacts = (card, f) => ({ ...card, facts: { ...card.facts, ...f } });
     expect(evaluate(byId('mark-show'), withFacts(cards.show, { padMiss: 3.5 }), 'show').ok).toBe(true);
     expect(evaluate(byId('mark-show'), withFacts(cards.show, { padMiss: 3.6 }), 'show')).toEqual({ ok: false, miss: '3.6 m off the mark', fix: true });
@@ -148,9 +149,11 @@ describe('the daily, judged from real runs', () => {
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4 }), 'lineup').ok).toBe(true);
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 4.1 }), 'lineup')).toEqual({ ok: false, miss: '4.1 m off the mark', fix: true });
     expect(evaluate(byId('mark-lineup'), withFacts(cards.lineup, { rotations: 2, padMiss: 1, contact: true }), 'lineup').miss).toBe('no clean landing yet');
-    // 0200: the gas bar at its edge (it was 25 %: 145 of 150 careful thumbs met it); 0478: more than 28 % (26 % was 128/150).
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 29 }), 'show').ok).toBe(true);
-    expect(evaluate(byId('gas-show'), withFacts(cards.show, { airPct: 28 }), 'show')).toEqual({ ok: false, miss: '28 % gas left, need 29 %', fix: true });
+    // 0454: the Show's hang at its edge, 7 s upside down on a clean flight over the row (the gas day it replaced is gone).
+    expect(evaluate(byId('hang-show'), withFacts(cards.show, { invertedS: 7 }), 'show').ok).toBe(true);
+    expect(evaluate(byId('hang-show'), withFacts(cards.show, { invertedS: 6.9 }), 'show')).toEqual({ ok: false, miss: '6.9 s upside down, need 7 s', fix: true });
+    expect(evaluate(byId('hang-show'), withFacts(cards.show, { invertedS: 8, contact: true }), 'show')).toEqual({ ok: false, miss: 'clear the row and land clean first' });
+    expect(OBJECTIVES.some((o) => o.id === 'gas-show')).toBe(false);
     // 0200: the Wall's stick at its edge, 94+ (84+ was met by 150 of 150), on a clean landing.
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 94 }, 'wall').ok).toBe(true);
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall')).toEqual({ ok: false, miss: '93.9, need 94', fix: true });   // 3.5 m off: the aim
@@ -161,41 +164,40 @@ describe('the daily, judged from real runs', () => {
   afterEach(() => setUnits('us', { persist: false }));
 });
 
-// 0139: a missed gas day names the choice that meets it, in this device's words (human-phone.mjs --daily's split: held
-// from the tap 37/39 met, lifted and slid 5/80). Only the gas number gets the hint; "land clean first" stays as it was.
+// 0139: a missed choice day names the choice that meets it, in this device's words. It was the gas day's; 0454 made the
+// Show's choice day the hang (the wait on the ledge). Only the hang's number gets the hint; "land clean first" stays as it was.
 describe('what a miss can change (0139)', () => {
-  const gas = byId('gas-show');
+  const gas = byId('hang-show');
   const thumb = { device: 'touch', scheme: 'thumb', tier: 'assist', course: 'show' };
   const keys = { device: 'key', scheme: 'classic', tier: 'assist', course: 'show' };
   const classic = { device: 'touch', scheme: 'classic', tier: 'assist', course: 'show' };
-  const short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
-  it('on one thumb, a gas miss names the pad and the hold, and what costs it', () => {
-    expect(missLine(gas, short, thumb)).toBe('Daily: 24 % gas left, need 29 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+  const short = gas.check({}, { jumped: true, crossedRow: true, invertedS: 6 });
+  it('on one thumb, a hang miss names the wait on the ledge before the tap', () => {
+    expect(missLine(gas, short, thumb)).toBe('Daily: 6.0 s upside down, need 7 s · wait two seconds on the ledge before you tap');
   });
   it('on keys or classic touch it names their own controls, never the pad', () => {
     const k = missLine(gas, short, keys), c = missLine(gas, short, classic), pro = missLine(gas, short, { ...keys, tier: 'pro' });
-    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 24 % gas left, need 29 % · shorter BOOST/); }
-    expect(k).toContain('BOOST (F)'); expect(k).toContain('LAND (Shift)');
-    expect(c).toContain('one late LAND'); expect(c).not.toContain('(');
-    expect(pro).toContain('LIFT (Space)');
+    for (const line of [k, c, pro]) { expect(line).not.toMatch(/pad/); expect(line).toMatch(/^Daily: 6\.0 s upside down, need 7 s · stay longer on the ledge before RELEASE/); }
+    expect(k).toContain('RELEASE (Space)'); expect(pro).toContain('RELEASE (Space)');
+    expect(c).not.toContain('(');
   });
   it('a miss before the number ("land clean first") and the objectives with nothing to change keep "try again"', () => {
     expect(missLine(gas, gas.check({}, {}), thumb)).toBe('Daily: clear the row and land clean first — try again');
     const stick = byId('stick-wall');
     expect(missLine(stick, stick.check({ total: 80 }, { jumped: true }), thumb)).toMatch(/need 94 — try again$/);
-    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 24 % gas left, need 29 % · shorter BOOST/);   // no ctx: no throw
+    expect(missLine(gas, short, undefined)).toMatch(/^Daily: 6\.0 s upside down, need 7 s · stay longer on the ledge/);   // no ctx: no throw
   });
-  it('the title card hints only on one thumb, only on the days that name a choice (gas, skim; the Lineup’s call, 0198)', () => {
-    expect(titleHint(gas, thumb)).toBe('Hold the pad from the tap');
-    expect(titleHint(gas, thumb, true)).toBe('Hold the pad from the tap to the ground');   // the countdown's tip
+  it('the title card hints only on one thumb, only on the days that name a choice (the hangs, skim; the Lineup’s call, 0198)', () => {
+    expect(titleHint(gas, thumb)).toBe('Wait 2 s on the ledge');
+    expect(titleHint(gas, thumb, true)).toBe('Wait two seconds on the ledge before you tap');   // the countdown's tip
     expect(titleHint(gas, keys)).toBe('');
     expect(titleHint(gas, classic)).toBe('');
     for (const o of OBJECTIVES.filter((x) => x !== gas && !['skim-show', 'roll-lineup', 'mark-lineup', 'hang-wall', 'skim-mark-show'].includes(x.id))) expect(titleHint(o, thumb)).toBe('');
   });
 });
 
-// 0150: the skim day asks one thumb for the opposite of the gas day: let go right after the tap and stay off. Held from the
-// tap (the gas day's hint, and the sheet's "holding the pad in the air"), the computer carries the car 4.5 m over the roofs.
+// 0150: the skim day asks one thumb for the opposite of the old gas day: let go right after the tap and stay off. Held from the
+// tap (the sheet's "holding the pad in the air"), the computer carries the car 4.5 m over the roofs.
 // The mark and ninety days' misses name the aim (one thumb: the slide onto the amber dot; keys and classic: the lean).
 // Each hint is flown here literally, as a player would read it, with the page's own one-thumb code.
 describe('the skim, mark and ninety days name the choice that meets them (0150)', () => {
@@ -284,7 +286,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     // Met, or not a skim day, or not one thumb: the coach's own line.
     expect(dailyCoach(skim, { ok: true, miss: '' }, thumb)).toBe('');
     expect(dailyCoach(skim, r, keys)).toBe('');
-    expect(dailyCoach(byId('gas-show'), byId('gas-show').check({}, { jumped: true, crossedRow: true, airPct: 20 }), thumb)).toBe('');
+    expect(dailyCoach(byId('hang-show'), byId('hang-show').check({}, { jumped: true, crossedRow: true, invertedS: 6 }), thumb)).toBe('');
     expect(dailyCoach(skim, skim.check({}, {}), thumb)).toBe('');   // "land clean first": no fix to stand in for
   });
 
@@ -347,8 +349,8 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(ninety, r87, thumb, true)).toBe('Daily: 87.3, need 90');
     expect(missLine(ninety, r87, thumb)).toMatch(/ · hold the pad in the air and slide onto the amber dot/);   // no NEXT RUN: as before
     // A fix that isn't the aim keeps its hint byte for byte, whatever NEXT RUN says.
-    const gas = byId('gas-show'), short = gas.check({}, { jumped: true, crossedRow: true, airPct: 24 });
-    expect(missLine(gas, short, thumb, true)).toBe('Daily: 24 % gas left, need 29 % · hold the pad from the tap to the ground; letting go and then sliding costs gas');
+    const gas = byId('hang-show'), short = gas.check({}, { jumped: true, crossedRow: true, invertedS: 6 });
+    expect(missLine(gas, short, thumb, true)).toBe('Daily: 6.0 s upside down, need 7 s · wait two seconds on the ledge before you tap');
     const sk = evaluate(skim, held, 'show', thumb);
     expect(sk.ok).toBe(false);
     expect(missLine(skim, sk, thumb, true)).toBe(missLine(skim, sk, thumb));
@@ -451,7 +453,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(sm, aimMiss, thumb)).toBe('Daily: 17.4 ft off the mark · hold the pad in the air and slide onto the amber dot, following it down');
     for (const o of [sm, hang]) { expect(titleHint(o, keys)).toBe(''); expect(titleHint(o, classic)).toBe(''); }
     expect(titleHint(sm, thumb)).toBe('Let go, then onto the dot');
-    expect(titleHint(hang, thumb)).toBe('Wait on the ledge, then tap');
+    expect(titleHint(hang, thumb)).toBe('Wait 2 s on the ledge');
     expect(titleHint(hang, thumb, true)).toBe('Wait two seconds on the ledge before you tap');
     expect(sm.goal()).toBe('Skim the roofs under 6.6 ft, land within 6.6 ft of the mark');
     expect(hang.goal()).toBe('Hang upside down 7 s, then land clean');

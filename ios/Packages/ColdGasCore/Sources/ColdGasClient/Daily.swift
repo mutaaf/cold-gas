@@ -72,7 +72,7 @@ public enum Daily {
     private static func cleanLineup(_ f: Facts) -> Bool { landed(f) && !f.b("contact") && !f.b("flipped") }
     /// src/daily.js LINEUP_MARK (0198): the Lineup's mark day, two turns within this of the mark (m).
     static let LINEUP_MARK = 4.0
-    /// src/daily.js HANG and SKIM_MARK (0452): the Wall's hang day (s upside down); the Show's skim-and-mark day (m: the 2 m bullseye).
+    /// src/daily.js HANG and SKIM_MARK (0452): the Wall's and (0454) the Show's hang day (s upside down); the Show's skim-and-mark day (m: the 2 m bullseye).
     static let HANG = 7
     static let SKIM_MARK = 2.0
     /// src/daily.js handMark (0218): by hand, one clean turn within this of the mark (m): keys and a pad 5, two thumbs 10.
@@ -82,6 +82,9 @@ public enum Daily {
         if !cleanLineup(f) { return Result.missed("no clean landing yet") }
         return f.n("rotations") >= 1 ? nil : Result.missed("rolled \(f.s("rollDeg"))\u{B0}, need 360\u{B0}")
     }
+    /// src/daily.js hangHint / hangTitle (0452 the Wall, 0454 the Show): the wait on the ledge before the tap.
+    static func hangHint(_ p: Pilot) -> String { p.thumbOn ? "wait two seconds on the ledge before you tap" : "stay longer on the ledge before \(p.word("release"))" }
+    static func hangTitle(_ p: Pilot, _ whole: Bool) -> String { !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait 2 s on the ledge" }
     /// src/daily.js turnsMiss / twiceHint / twiceTitle (0198).
     private static func turnsMiss(_ f: Facts) -> Result { Result(ok: false, miss: "rolled \(f.s("rollDeg"))\u{B0}, need 720\u{B0}", fix: true, turns: true) }
     static func twiceHint(_ p: Pilot) -> String { p.thumbOn ? "slide up on the run-up for two turns" : "" }
@@ -95,16 +98,14 @@ public enum Daily {
     public static let OBJECTIVES: [Objective] = [
         Objective(id: "mark-show", course: "show", tier: nil, goalText: { "Land within \($0.one(.len, 3.5, 1)) of the mark" },
                   checkFn: { _, f, u in !landed(f) ? .missed("no clean landing yet") : f.n("padMiss") <= 3.5 ? .done : .missed("\(u.one(.len, f.n("padMiss"), 1)) off the mark", fix: true) }, hint: aimHint, titleHintFn: nil),
-        Objective(id: "gas-show", course: "show", tier: nil, goalText: { _ in "Clear the row with more than 28 % gas left" },   // 0200, 0478: 26 → 28
-                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("airPct") > 28 ? .done : .missed("\(f.s("airPct")) % gas left, need 29 %", fix: true) },
-                  hint: { p in p.thumbOn ? "hold the pad from the tap to the ground; letting go and then sliding costs gas"
-                      : "shorter \(p.word("boost")) bursts and one late \(p.tier == "assist" ? p.word("land") : p.word("lift"))" },
-                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Hold the pad from the tap to the ground" : "Hold the pad from the tap" }),
+        // 0454: the Show's hang replaces the gas day (0200–0478), which split the careful thumbs on a rounding.
+        Objective(id: "hang-show", course: "show", tier: nil, goalText: { _ in "Hang upside down \(HANG) s, clear the row clean" },
+                  checkFn: { _, f, _ in !cleanOver(f) ? .missed("clear the row and land clean first") : f.n("invertedS") >= Double(HANG) ? .done : .missed("\(r1(f.n("invertedS"))) s upside down, need \(HANG) s", fix: true) },
+                  hint: hangHint, titleHintFn: hangTitle),
         // 0452: the hang (the wait on the ledge before the tap), not the computer's set-down.
         Objective(id: "hang-wall", course: "wall", tier: nil, goalText: { _ in "Hang upside down \(HANG) s, then land clean" },
                   checkFn: { _, f, _ in !landed(f) ? .missed("no clean landing yet") : f.n("invertedS") >= Double(HANG) ? .done : .missed("\(r1(f.n("invertedS"))) s upside down, need \(HANG) s", fix: true) },
-                  hint: { p in p.thumbOn ? "wait two seconds on the ledge before you tap" : "stay longer on the ledge before \(p.word("release"))" },
-                  titleHintFn: { p, whole in !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait on the ledge, then tap" }),
+                  hint: hangHint, titleHintFn: hangTitle),
         Objective(id: "pro-wall", course: "wall", tier: "pro", goalText: { _ in "Score 72+ on Pro or Advanced" },   // 0182
                   checkFn: { c, _, _ in c.tier == "assist" ? .missed("fly it on Pro or Advanced") : c.total >= 72 ? .done : .missed("\(r1(c.total)), need 72") }, hint: nil, titleHintFn: nil),
         Objective(id: "skim-show", course: "show", tier: nil, goalText: { "Clear the roofs by under \($0.one(.len, 1.5, 1)) and land clean" },

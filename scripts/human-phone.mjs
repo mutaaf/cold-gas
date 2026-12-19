@@ -29,7 +29,7 @@
 //
 // --daily (0134): also check each landed-or-not run against every Show objective of the daily jump (src/daily.js
 // evaluate, on scoreRun's card) and print each one's completion, so a Daily bar is set on phones as well as keyboards.
-// On one thumb it also splits gas-show (0139) and skim-show (0150) by the thumb's choice: held from the tap or lifted and pressed again, slid or not.
+// On one thumb it also splits the gas left (0139; the gas day was retired by 0454) and skim-show (0150) by the thumb's choice: held from the tap or lifted and pressed again, slid or not.
 // With a --skill, every run also prints a line per what the thumb did (0173): n, median miss and score, clean inside the 7 m ring, jets-out
 // gaps, and for "no slide" how many had read a dot ≥ 2 px held in the air (normally a read never acted on, so 0; a last read due after touchdown or a lift could also count; sloppy reads carry ±14 px noise).
 //
@@ -63,7 +63,7 @@ const { coachWords, pickPointer } = COACH ? await import('../src/pointer.js') : 
 const DAILY = args.includes('--daily');
 const { OBJECTIVES, evaluate } = DAILY ? await import('../src/daily.js') : {};
 const dailyMet = {}, gasLeft = [];
-// 0139: gas-show split by what the thumb chose: held from the tap or lifted and pressed again, and slid onto the mark or not.
+// 0139: the gas left split by what the thumb chose: held from the tap or lifted and pressed again, and slid onto the mark or not.
 const split = {};
 const firsts = {}, markTitles = {}, ring = { out: 0, outPro: 0, outRing: 0, in: 0, inPro: 0 };
 // 0173: every slide population split by what the thumb did (not what it was told): n, misses, scores, ring, gaps, and
@@ -291,8 +291,8 @@ for (let n = 0; n < N; n++) {
     for (const o of OBJECTIVES) if (o.course === 'show') dailyMet[o.id] = (dailyMet[o.id] || 0) + (evaluate(o, s, 'show').ok ? 1 : 0);
     if (s.facts.jumped && !s.facts.crashed) gasLeft.push(s.facts.airPct);
     if (choice) {
-      const g = (split[choice] ||= { n: 0, met: 0, skim: 0, gas: [] });
-      g.n++; if (evaluate(OBJECTIVES.find((o) => o.id === 'gas-show'), s, 'show').ok) g.met++;
+      const g = (split[choice] ||= { n: 0, skim: 0, gas: [] });
+      g.n++;
       if (evaluate(OBJECTIVES.find((o) => o.id === 'skim-show'), s, 'show').ok) g.skim++;
       if (s.facts.jumped && !s.facts.crashed) g.gas.push(s.facts.airPct);
     }
@@ -357,7 +357,7 @@ if (DAILY) {
   const over = (x) => `> ${x} % ${gasLeft.filter((a) => a > x).length}/${N}`;
   for (const [k, g] of Object.entries(split).sort()) {
     g.gas.sort((a, b) => a - b);
-    console.log(`  gas-show by the thumb's choice: ${k}: ${g.met}/${g.n} met (${Math.round((100 * g.met) / Math.max(1, g.n))}%) · gas left min ${g.gas[0] ?? '–'} · median ${g.gas[Math.floor(g.gas.length / 2)] ?? '–'} · max ${g.gas.at(-1) ?? '–'} %`);
+    console.log(`  gas left by the thumb's choice: ${k}: n ${g.n} · min ${g.gas[0] ?? '–'} · median ${g.gas[Math.floor(g.gas.length / 2)] ?? '–'} · max ${g.gas.at(-1) ?? '–'} %`);
     console.log(`  skim-show by the thumb's choice: ${k}: ${g.skim}/${g.n} met (${Math.round((100 * g.skim) / Math.max(1, g.n))}%)`);
   }
   console.log(`  gas left at touchdown, landed runs: min ${gasLeft[0] ?? '–'} · median ${g(0.5)} · max ${gasLeft[gasLeft.length - 1] ?? '–'} % · ${[25, 28, 30, 32, 35, 40].map(over).join(' · ')}`);
