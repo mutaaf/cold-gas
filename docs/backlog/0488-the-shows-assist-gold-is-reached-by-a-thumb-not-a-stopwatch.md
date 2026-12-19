@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: player-feel
@@ -126,3 +126,12 @@ lever, and held from the tap the same thumb gains ≥ the gap. Reference Show 96
 naive-players 32/32. Not done: the critic's "≥ 3 % of hud thumbs reach gold" is met by its alternative (the lever and the
 re-fly), not by gold itself: the press-again touchdown is genuinely harder (sink 1.3 vs 1.0 m/s, gas 26 vs 31 %), which a
 judge shouldn't hide; 0170 (a flight change) would be the way to close that gap.
+
+**Held, not merged (self-review, 2026-12-19).** #755's 0.5 m centre rewards a *lagged* dot-follower: in show-gold.test.js's
+own flight (tap 62), a thumb that follows the amber dot tightly (react 1–30 ticks, re-read every 1–40) settles **1.0 m** off
+and scores 94.0 (no gold), while the 62-tick/82-tick reader lands 0.3 m and gets 94.7. Likewise a thumb that holds until the
+car stops on the ledge, then taps, lands 1.0 m off (silver) at every wait. So the population's 9 % gold came from
+human-phone's slow aim model sitting in the lucky regime. Before a centre curve can mean skill, the dot itself must steer a
+tight follower inside 0.5 m (`onethumb.js markOffset` / the sight's target / LAND's set-down: find the ≈ 1 m bias), with a
+test that faster, more frequent tracking never scores lower and thumb-dot.test.js's `ideal` thumb is gold. The
+`upAtLetGo` lever (pointer.js LET_GO_HOLD) is sound on its own and can land separately.
