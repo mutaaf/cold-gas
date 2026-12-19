@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-18 · #0488 · (#743) On the Show with one thumb, the Gold medal (Assist) is now 94.7, the score a careful thumb reaches by holding from the tap and sliding onto the amber dot: it no longer depends on tapping "let go" faster than a human reacts. Players stuck at 94.7 "0.3 to go" now hold Gold.
 2026-12-18 · #0487 · (#741) The green "Better: …" line on the results sheet now appears only when your number for last run's fix actually improved, and only once the run got far enough to show it: a run that never left the start, or a carry that came down short of the row, no longer gets told it did better.
 2026-12-17 · #0486 · (#730) A soft touchdown that lands far from the mark is no longer called a "Rough landing": the crew now says "Off the mark" (or "Soft landing" when it was the stunt, not the aim, that cost the points). "Rough landing" is kept for touchdowns that really were hard. Scores are unchanged.
 2026-12-17 · #0237 · (#728) Nothing changes on screen yet: the web game can now score every run a second time for how spectacularly it came apart (the Wreck score, with combos from the crash physics), the same way the iPhone app does. Showing it comes next.

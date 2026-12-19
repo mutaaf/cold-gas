@@ -1,0 +1,125 @@
+idle           No climb                11.7 crashed=false jumped=false sink=0 tilt=0 padMiss=30 air=100 launchH=0 fixes=[stopped-climb]
+drive-no-fan   No climb                  12 crashed=true jumped=false sink=0 tilt=0 padMiss=30 air=100 launchH=0 fixes=[stopped-climb]
+slow-climb     No climb                12.7 crashed=false jumped=false sink=0 tilt=0 padMiss=30 air=100 launchH=0 fixes=[stopped-climb]
+release@0.5    Wrecked                   19 crashed=true jumped=true sink=2.5 tilt=23.9 padMiss=15.9 air=48 launchH=18.4 fixes=[short,early-release]
+release@0.7    Short of the row          50 crashed=false jumped=true sink=0.8 tilt=0.4 padMiss=12.6 air=42 launchH=25.2 fixes=[early-release,mark]
+release@0.85   Clean                   74.7 crashed=false jumped=true sink=0.8 tilt=0.2 padMiss=11 air=40 launchH=26.8 fixes=[mark,early-release]
+release@1.2    Off the mark              70 crashed=false jumped=true sink=0.8 tilt=0.3 padMiss=15.7 air=42 launchH=27.7 fixes=[mark]
+never-land     Off the mark              67 crashed=false jumped=true sink=0.8 tilt=0.4 padMiss=12.6 air=42 launchH=27.6 fixes=[mark]
+autopilot      Perfect 10                96 crashed=false jumped=true sink=0.8 tilt=1.1 padMiss=1.5 air=48 launchH=27.4 fixes=[clean]
+   now=release@0.7 last=release@0.5/tilt → Better: 0.4° at touchdown
+   now=release@0.7 last=release@0.5/late-land → Better: sink 0.8 m/s
+   now=release@0.7 last=release@0.5/no-brake → Better: sink 0.8 m/s
+   now=release@0.7 last=release@0.85/gas → Better: 42% gas left
+   now=release@0.7 last=autopilot/tilt → Better: 0.4° at touchdown
+   now=release@0.85 last=idle/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=idle/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=drive-no-fan/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=drive-no-fan/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=slow-climb/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=slow-climb/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@0.5/tilt → Better: 0.2° at touchdown
+   now=release@0.85 last=release@0.5/late-land → Better: sink 0.8 m/s
+   now=release@0.85 last=release@0.5/no-brake → Better: sink 0.8 m/s
+   now=release@0.85 last=release@0.5/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@0.5/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@0.7/tilt → Better: 0.2° at touchdown
+   now=release@0.85 last=release@0.7/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@0.7/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@1.2/tilt → Better: 0.2° at touchdown
+   now=release@0.85 last=release@1.2/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=release@1.2/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=never-land/tilt → Better: 0.2° at touchdown
+   now=release@0.85 last=never-land/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=never-land/row → Better: 3.7 m over the roofs
+   now=release@0.85 last=autopilot/tilt → Better: 0.2° at touchdown
+   now=release@0.85 last=autopilot/short → Better: 3.7 m over the roofs
+   now=release@0.85 last=autopilot/row → Better: 3.7 m over the roofs
+   now=release@1.2 last=idle/short → Better: 8.6 m over the roofs
+   now=release@1.2 last=idle/row → Better: 8.6 m over the roofs
+   now=release@1.2 last=drive-no-fan/short → Better: 8.6 m over the roofs
+   now=release@1.2 last=drive-no-fan/row → Better: 8.6 m over the roofs
+   now=release@1.2 last=slow-climb/short → Better: 8.6 m over the roofs
+   now=release@1.2 last=slow-climb/row → Better: 8.6 m over the roofs
+   now=release@1.2 last=release@0.5/tilt → Better: 0.3° at touchdown
+   now=release@1.2 last=release@0.5/late-land → Better: sink 0.8 m/s
+   now=release@1.2 last=release@0.5/no-brake → Better: sink 0.8 m/s
+   now=release@1.2 last=release@0.5/short → Better: 8.6 m over the roofs
+   now=release@1.2 last=release@0.5/row → Better: 8.6 m over the roofs
+   now=release@1.2 last=release@0.7/tilt → Better: 0.3° at touchdown
+   now=release@1.2 last=release@0.7/short → Better: 8.6 m over the roofs
+   now=release@1.2 last=release@0.7/row → Better: 8.6 m over the roofs
+   now=release@1.2 last=release@0.85/gas → Better: 42% gas left
+   now=release@1.2 last=never-land/tilt → Better: 0.3° at touchdown
+   now=release@1.2 last=autopilot/tilt → Better: 0.3° at touchdown
+   now=never-land last=idle/short → Better: 4.7 m over the roofs
+   now=never-land last=idle/row → Better: 4.7 m over the roofs
+   now=never-land last=drive-no-fan/short → Better: 4.7 m over the roofs
+   now=never-land last=drive-no-fan/row → Better: 4.7 m over the roofs
+   now=never-land last=slow-climb/short → Better: 4.7 m over the roofs
+   now=never-land last=slow-climb/row → Better: 4.7 m over the roofs
+   now=never-land last=release@0.5/tilt → Better: 0.4° at touchdown
+   now=never-land last=release@0.5/late-land → Better: sink 0.8 m/s
+   now=never-land last=release@0.5/no-brake → Better: sink 0.8 m/s
+   now=never-land last=release@0.5/short → Better: 4.7 m over the roofs
+   now=never-land last=release@0.5/row → Better: 4.7 m over the roofs
+   now=never-land last=release@0.7/short → Better: 4.7 m over the roofs
+   now=never-land last=release@0.7/row → Better: 4.7 m over the roofs
+   now=never-land last=release@0.85/gas → Better: 42% gas left
+   now=never-land last=release@1.2/short → Better: 4.7 m over the roofs
+   now=never-land last=release@1.2/row → Better: 4.7 m over the roofs
+   now=never-land last=autopilot/tilt → Better: 0.4° at touchdown
+   now=never-land last=autopilot/short → Better: 4.7 m over the roofs
+   now=never-land last=autopilot/row → Better: 4.7 m over the roofs
+   now=autopilot last=idle/short → Better: 5.1 m over the roofs
+   now=autopilot last=idle/row → Better: 5.1 m over the roofs
+   now=autopilot last=drive-no-fan/short → Better: 5.1 m over the roofs
+   now=autopilot last=drive-no-fan/row → Better: 5.1 m over the roofs
+   now=autopilot last=slow-climb/short → Better: 5.1 m over the roofs
+   now=autopilot last=slow-climb/row → Better: 5.1 m over the roofs
+   now=autopilot last=release@0.5/mark → Better: 1.5 m from the mark
+   now=autopilot last=release@0.5/tilt → Better: 1.1° at touchdown
+   now=autopilot last=release@0.5/late-land → Better: sink 0.8 m/s
+   now=autopilot last=release@0.5/no-brake → Better: sink 0.8 m/s
+   now=autopilot last=release@0.5/short → Better: 5.1 m over the roofs
+   now=autopilot last=release@0.5/row → Better: 5.1 m over the roofs
+   now=autopilot last=release@0.7/mark → Better: 1.5 m from the mark
+   now=autopilot last=release@0.7/gas → Better: 48% gas left
+   now=autopilot last=release@0.7/short → Better: 5.1 m over the roofs
+   now=autopilot last=release@0.7/row → Better: 5.1 m over the roofs
+   now=autopilot last=release@0.85/mark → Better: 1.5 m from the mark
+   now=autopilot last=release@0.85/gas → Better: 48% gas left
+   now=autopilot last=release@1.2/mark → Better: 1.5 m from the mark
+   now=autopilot last=release@1.2/gas → Better: 48% gas left
+   now=autopilot last=release@1.2/short → Better: 5.1 m over the roofs
+   now=autopilot last=release@1.2/row → Better: 5.1 m over the roofs
+   now=autopilot last=never-land/mark → Better: 1.5 m from the mark
+   now=autopilot last=never-land/gas → Better: 48% gas left
+88 of 648 (run × last run × last pointer) pairs show a "Better" line
+REAL PAIRS
+   last=idle(stopped-climb) → now=release@0.7 Short of the row: Better: 24.9 m up the Wall
+   last=idle(stopped-climb) → now=release@0.85 Clean: Better: 26.3 m up the Wall
+   last=idle(stopped-climb) → now=release@1.2 Off the mark: Better: 27.2 m up the Wall
+   last=idle(stopped-climb) → now=never-land Off the mark: Better: 27.1 m up the Wall
+   last=idle(stopped-climb) → now=autopilot Perfect 10: Better: 26.9 m up the Wall
+   last=drive-no-fan(stopped-climb) → now=release@0.7 Short of the row: Better: 24.9 m up the Wall
+   last=drive-no-fan(stopped-climb) → now=release@0.85 Clean: Better: 26.3 m up the Wall
+   last=drive-no-fan(stopped-climb) → now=release@1.2 Off the mark: Better: 27.2 m up the Wall
+   last=drive-no-fan(stopped-climb) → now=never-land Off the mark: Better: 27.1 m up the Wall
+   last=drive-no-fan(stopped-climb) → now=autopilot Perfect 10: Better: 26.9 m up the Wall
+   last=slow-climb(stopped-climb) → now=release@0.7 Short of the row: Better: 24.9 m up the Wall
+   last=slow-climb(stopped-climb) → now=release@0.85 Clean: Better: 26.3 m up the Wall
+   last=slow-climb(stopped-climb) → now=release@1.2 Off the mark: Better: 27.2 m up the Wall
+   last=slow-climb(stopped-climb) → now=never-land Off the mark: Better: 27.1 m up the Wall
+   last=slow-climb(stopped-climb) → now=autopilot Perfect 10: Better: 26.9 m up the Wall
+   last=release@0.5(short) → now=release@0.85 Clean: Better: 3.7 m over the roofs
+   last=release@0.5(short) → now=release@1.2 Off the mark: Better: 8.6 m over the roofs
+   last=release@0.5(short) → now=never-land Off the mark: Better: 4.7 m over the roofs
+   last=release@0.5(short) → now=autopilot Perfect 10: Better: 5.1 m over the roofs
+   last=release@0.7(early-release) → now=release@1.2 Off the mark: Better: let go at 27.7 m
+   last=release@0.7(early-release) → now=never-land Off the mark: Better: let go at 27.6 m
+   last=release@0.7(early-release) → now=autopilot Perfect 10: Better: let go at 27.4 m
+   last=release@0.85(mark) → now=autopilot Perfect 10: Better: 1.5 m from the mark
+   last=release@1.2(mark) → now=autopilot Perfect 10: Better: 1.5 m from the mark
+   last=never-land(mark) → now=autopilot Perfect 10: Better: 1.5 m from the mark
+25 of 81 realistic pairs show a "Better" line

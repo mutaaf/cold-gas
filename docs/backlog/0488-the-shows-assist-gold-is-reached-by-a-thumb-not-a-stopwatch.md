@@ -1,12 +1,12 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-18
-pr:
+pr: 743
 by: critic
 ---
 
@@ -64,3 +64,11 @@ Touches `src/medals.js` and maybe `src/sim/judge.js` or `src/pointer.js`. A judg
 ## Out of scope
 - Pro and Advanced bars, the Wall and the Lineup (their gold isn't measured here).
 - The daily's gas bar (thumb-gas.test.js, 0134/0478).
+
+## Outcome (#743)
+Recalibrated `MEDALS.show.assist` gold 95 → 94.7. Met: a careful thumb that taps 62 ticks after the cue reaches gold
+(tests/unit/show-gold.test.js); nothing within 0.3 under gold (was 23 %); `--skill=none` 0 %; the reference (96) is gold;
+the bars still rise; no judge or vector change. **Not met:** careful gold is 37/150 (25 %, not 5–15 %): totals move in
+1/3 steps, and no bar lies between 94.7 (25 %) and 95 (1.3 %). The sloppy best (95.3) still beats the careful best (95.0).
+Both need a judge change that rewards what separates a skilled held thumb (a new ticket if the Critic wants it). The iOS
+`Medals.swift` Show bar is unchanged (the native track keeps its own bars; it can't be built here).
