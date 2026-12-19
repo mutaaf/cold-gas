@@ -178,7 +178,7 @@ const turnsMiss = (f) => ({ ok: false, miss: `rolled ${f.rollDeg}°, need 720°`
 const handTurn = (f) => (!cleanLineup(f) ? miss('no clean landing yet') : f.rotations >= 1 ? null : miss(`rolled ${f.rollDeg}°, need 360°`));
 // The hang days' words (0452 the Wall, 0454 the Show): one thumb waits two seconds before the tap; by hand, the release waits.
 function hangHint(ctx) { return thumbOn(ctx) ? 'wait two seconds on the ledge before you tap' : `stay longer on the ledge before ${coachWords(ctx).release}`; }
-function hangTitle(ctx, whole) { return !thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait on the ledge, then tap'; }
+function hangTitle(ctx, whole) { return !thumbOn(ctx) ? '' : whole ? 'Wait two seconds on the ledge before you tap' : 'Wait 2 s on the ledge'; }
 function twiceHint(ctx) { return thumbOn(ctx) ? 'slide up on the run-up for two turns' : ''; }
 function twiceTitle(ctx, whole) { return !thumbOn(ctx) ? '' : whole ? 'Slide up on the run-up for two turns' : 'Slide up on the run-up'; }
 // The sheet's NEXT RUN line on a one-turn Lineup day: the coach would teach the mark, the day wants the call.

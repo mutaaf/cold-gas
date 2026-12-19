@@ -250,7 +250,7 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   const gasCard = p2.locator('[data-title-extra] .xc-daily');
   await expect(gasCard.locator('.xc-goal')).toHaveText('Hang upside down 7 s, clear the row clean', { useInnerText: true });
   const hint = gasCard.locator('[data-daily-hint]');
-  await expect(hint).toHaveText('Wait on the ledge, then tap');
+  await expect(hint).toHaveText('Wait 2 s on the ledge');
   expect(await hint.evaluate((e) => e.scrollWidth <= e.clientWidth + 0.5)).toBe(true);   // whole, not cut off with an ellipsis
   expect(await p2.evaluate(() => document.querySelector('.title').dataset.extraFit ?? '')).toBe('');
   const [hb, cb, go] = await Promise.all([hint.boundingBox(), gasCard.boundingBox(), p2.locator('[data-daily-play]').boundingBox()]);

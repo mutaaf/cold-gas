@@ -188,7 +188,7 @@ describe('what a miss can change (0139)', () => {
     expect(missLine(gas, short, undefined)).toMatch(/^Daily: 6\.0 s upside down, need 7 s · stay longer on the ledge/);   // no ctx: no throw
   });
   it('the title card hints only on one thumb, only on the days that name a choice (the hangs, skim; the Lineup’s call, 0198)', () => {
-    expect(titleHint(gas, thumb)).toBe('Wait on the ledge, then tap');
+    expect(titleHint(gas, thumb)).toBe('Wait 2 s on the ledge');
     expect(titleHint(gas, thumb, true)).toBe('Wait two seconds on the ledge before you tap');   // the countdown's tip
     expect(titleHint(gas, keys)).toBe('');
     expect(titleHint(gas, classic)).toBe('');
@@ -453,7 +453,7 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
     expect(missLine(sm, aimMiss, thumb)).toBe('Daily: 17.4 ft off the mark · hold the pad in the air and slide onto the amber dot, following it down');
     for (const o of [sm, hang]) { expect(titleHint(o, keys)).toBe(''); expect(titleHint(o, classic)).toBe(''); }
     expect(titleHint(sm, thumb)).toBe('Let go, then onto the dot');
-    expect(titleHint(hang, thumb)).toBe('Wait on the ledge, then tap');
+    expect(titleHint(hang, thumb)).toBe('Wait 2 s on the ledge');
     expect(titleHint(hang, thumb, true)).toBe('Wait two seconds on the ledge before you tap');
     expect(sm.goal()).toBe('Skim the roofs under 6.6 ft, land within 6.6 ft of the mark');
     expect(hang.goal()).toBe('Hang upside down 7 s, then land clean');

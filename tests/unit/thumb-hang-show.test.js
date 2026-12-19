@@ -68,7 +68,7 @@ describe('the Show\'s hang Daily on one thumb (0454)', () => {
     const r = evaluate(hang, { facts: { jumped: true, crossedRow: true, invertedS: 5.2 } }, 'show');
     expect(missLine(hang, r, keys)).toMatch(/^Daily: 5\.2 s upside down, need 7 s · stay longer on the ledge before /);
     expect(missLine(hang, r, keys)).not.toMatch(/pad/);
-    expect(titleHint(hang, thumb)).toBe('Wait on the ledge, then tap');
+    expect(titleHint(hang, thumb)).toBe('Wait 2 s on the ledge');
     expect(titleHint(hang, thumb, true)).toBe('Wait two seconds on the ledge before you tap');
     expect(titleHint(hang, keys)).toBe('');
   });

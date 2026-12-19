@@ -84,7 +84,7 @@ public enum Daily {
     }
     /// src/daily.js hangHint / hangTitle (0452 the Wall, 0454 the Show): the wait on the ledge before the tap.
     static func hangHint(_ p: Pilot) -> String { p.thumbOn ? "wait two seconds on the ledge before you tap" : "stay longer on the ledge before \(p.word("release"))" }
-    static func hangTitle(_ p: Pilot, _ whole: Bool) -> String { !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait on the ledge, then tap" }
+    static func hangTitle(_ p: Pilot, _ whole: Bool) -> String { !p.thumbOn ? "" : whole ? "Wait two seconds on the ledge before you tap" : "Wait 2 s on the ledge" }
     /// src/daily.js turnsMiss / twiceHint / twiceTitle (0198).
     private static func turnsMiss(_ f: Facts) -> Result { Result(ok: false, miss: "rolled \(f.s("rollDeg"))\u{B0}, need 720\u{B0}", fix: true, turns: true) }
     static func twiceHint(_ p: Pilot) -> String { p.thumbOn ? "slide up on the run-up for two turns" : "" }

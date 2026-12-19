@@ -308,7 +308,7 @@ describe('the Show hang day’s title hint', () => {
     ctx = { device: 'touch', scheme: 'thumb' };
     cb.refresh();
     expect(mount.writes).toBe(w + 1);
-    expect(mount.innerHTML).toContain('>Wait on the ledge, then tap<');
+    expect(mount.innerHTML).toContain('>Wait 2 s on the ledge<');
     expect(mount.innerHTML).toContain('class="vh">Start a streak today<');   // the streak's words, for a screen reader
     cb.refresh();
     expect(mount.writes).toBe(w + 1);
