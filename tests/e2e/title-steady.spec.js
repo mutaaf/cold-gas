@@ -92,3 +92,49 @@ test('1280×720 keyboard: Jump holds still for a newcomer and a returning player
     await ctx.close();
   }
 });
+
+// The wordmark's glyphs sit where Michroma will draw them before it arrives (styles.css 'Michroma Fallback': a local face with
+// Michroma's ascent and descent). Without it the fallback set "COLD GAS" 10 px lower in its 0.92 line box, and a late swap on the
+// booted 1280×720 title lifted both lines at once: 0.071–0.076 layout shift, about one CI run in three (main red on 421614b).
+test('1280×720: the wordmark’s glyphs don’t move when Michroma swaps in', async ({ browser }) => {
+  const ctx = await browser.newContext(DESKTOP);
+  const page = await ctx.newPage();
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  try {
+    await page.route(/michroma[^/]*\.woff2$/i, async (route) => { await gate; await route.continue().catch(() => {}); });
+    await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });   // the load event waits on the held face
+    await page.waitForFunction(() => window.__coldgas?.S?.mode === 'title', null, { timeout: 90_000 });
+    const glyphs = () => page.evaluate(() => {
+      const h = document.querySelector('.title > .wordmark');
+      const r = document.createRange(); r.selectNodeContents(h);
+      return { top: r.getBoundingClientRect().top - h.getBoundingClientRect().top, michroma: [...document.fonts].some((f) => f.family === 'Michroma' && f.status === 'loaded') };
+    });
+    const before = await glyphs();
+    expect(before.michroma).toBe(false);
+    release();
+    await page.waitForFunction(() => [...document.fonts].some((f) => f.family === 'Michroma' && f.status === 'loaded'), null, { timeout: 30_000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const after = await glyphs();
+    expect(Math.abs(after.top - before.top), `wordmark glyphs at ${before.top.toFixed(1)} px in the fallback, ${after.top.toFixed(1)} in Michroma`).toBeLessThanOrEqual(1);
+  } finally {
+    release();
+    await ctx.close();
+  }
+});
+
+// The title is bottom-anchored, so a half-parsed one (Jump drawn, the spec and the fine print still in the next chunk) put
+// Jump 54 px low and lifted it a frame later on a slow load (#744's flake guard, twice). It isn't drawn until the section is whole.
+test('a half-parsed title is not drawn: Jump first shows with every row under it', async ({ page }) => {
+  await page.goto('/coldgas/?gfx=low', { waitUntil: 'commit' });
+  await page.waitForSelector('.title [data-start]', { state: 'attached' });
+  const shown = () => page.evaluate(() => document.querySelector('.title [data-start]').getClientRects().length > 0);
+  expect(await shown()).toBe(true);
+  // As the parser leaves it mid-stream: the section the last element so far.
+  const parked = await page.evaluate(() => { const t = document.querySelector('.title'); const after = [...t.parentNode.children].slice([...t.parentNode.children].indexOf(t) + 1);
+    window.__parked = after; after.forEach((e) => e.remove()); return after.length; });
+  expect(parked).toBeGreaterThan(0);
+  expect(await shown()).toBe(false);
+  await page.evaluate(() => window.__parked.forEach((e) => document.querySelector('.title').parentNode.append(e)));
+  expect(await shown()).toBe(true);
+});
