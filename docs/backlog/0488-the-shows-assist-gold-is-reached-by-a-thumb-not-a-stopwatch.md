@@ -1,12 +1,12 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: player-feel
 created: 2026-12-18
-pr: 743
+pr: 755
 by: critic
 ---
 
@@ -113,3 +113,16 @@ Added criterion (with the two still failing):
       split per `landAt` so the next check reads it directly.
 - A bar move alone can't meet this: at any bar the gesture splits the careful population 37/0. A judge change or a 0170
   flight change is in scope.
+
+## Outcome (#755, re-land)
+A judge change, as the re-review asked: the Show grades the centre (`judge.js SHOW_CENTRE_PRECISION`: full Precision within
+0.5 m, 0.96 at 1 m, then as before; CENTRE_VERSION 37, the Show only; the Wall keeps its curve), and NEXT RUN tells a thumb
+that was off the pad at the let-go (`onethumb.js upAtLetGo`, `ctx.upAtLetGo`) to keep it down after the tap (`pointer.js
+LET_GO_HOLD`). Gold stays 94.7. `human-phone.mjs 150 --scheme=thumb` (main 575902b + this): careful gold **14/150 (9.3 %)**,
+`--skill=none` 0/150, sloppy 2/150; careful best 94.7 = sloppy best 94.7; 0 within 0.3 under gold; per `landAt` (careful)
+with-boost med 93.7 max 94.7 gold 14, hud/8/4 max 92.3 gold 0, and **44/44** lifted thumbs within 3 of gold are told to
+hold from the tap. show-gold.test.js: tap 62 held → gold; lifted at taps 62/150, re-pressed at 16/10 m → 92.3–92.7 and the
+lever, and held from the tap the same thumb gains ≥ the gap. Reference Show 96.0 → 95.3 (gold, under Pro's 96.5);
+naive-players 32/32. Not done: the critic's "≥ 3 % of hud thumbs reach gold" is met by its alternative (the lever and the
+re-fly), not by gold itself: the press-again touchdown is genuinely harder (sink 1.3 vs 1.0 m/s, gas 26 vs 31 %), which a
+judge shouldn't hide; 0170 (a flight change) would be the way to close that gap.
