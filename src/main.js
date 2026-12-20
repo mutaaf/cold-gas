@@ -67,7 +67,7 @@ import { pickDeviceTier, pickAA, deviceKind, readDevice, isIOS } from './gfx-tie
 import { readFold, drastic } from './fold.js';
 import { refitHudMode } from './hud-mode.js';
 import { deckOn, runUp } from './render/deck-look.js';
-import { track } from './insights.js';
+import { track, createInsights } from './insights.js';
 import { createFunnel } from './metrics/funnel.js';
 import { createInstallHint } from './install-hint.js';
 import { ON_PORTAL } from './portal/flag.js';
@@ -291,6 +291,7 @@ const S = {
 // The page knows the mode, so the quick Retry / Home buttons show only where they belong.
 // Marquee (src/ads.js): declared before anything can change the mode (setMode syncs the rewarded button).
 const ads = createAds({ mode: () => S.mode });
+const insights = createInsights({ mode: () => S.mode });   // 0222: Box Office off the wire in a run (before the funnel: its pagehide lets the held events out first)
 // The Phase 2 funnel (0245, src/metrics/): this device's counters and Box Office's events, queued and sent only on the
 // title, the results or the page going (setMode, below; pagehide), never from a frame.
 const funnel = createFunnel({ send: track });
@@ -314,7 +315,7 @@ addEventListener('keydown', firstInput, true);
 const rerollBtn = document.querySelector('[data-reroll]');
 let rerolled = null;
 const titleLeave = createTitleLeave(obs.play);   // 0143: below, with its wiring
-const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
+const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
 // The forge's models (0211): fetched after the title is up (below), swapped into the parked rows at the next change to the
 // title or to a countdown (a cut the player already sees), never under a still title, in a run, its results (a dent would be
 // lost) or its replay. A course built after they land is built with them (src/render/scene.js lineup).
@@ -570,7 +571,7 @@ function startRunNow(kind = 'jump', quick = false) {
   S.tasteT = 0;
   if (kind !== 'reveal') S.taste = false;   // a Retry or a Jump from inside the taste is the player's own run
   S.jumpN = null;
-  if (kind === 'jump') { obs.play('run'); titleLeave.ran(); runEnd.start(S.run); track('game_start', { course: stage.course, tier: S.tier }); S.jumpN = funnel.jumpStart(stage.course, S.tier); }   // the players' funnel (src/obs: counts only; Box Office: src/insights.js)
+  if (kind === 'jump') { obs.play('run'); titleLeave.ran(); runEnd.start(S.run); S.jumpN = funnel.jumpStart(stage.course, S.tier); }   // the players' funnel (src/obs: counts only; Box Office: src/insights.js)
   latchTier();
   // 0468: the controls this run is flown on, against the last Jump's: a change says so at the countdown, and a tip worded for
   // other controls is dropped (the sheet's "Try it on Pro" takes one thumb to the full pad).
@@ -593,6 +594,7 @@ function startRunNow(kind = 'jump', quick = false) {
   // (0449: on the Show and the Wall at the curl's foot, so the climb and the hang show the height and the G).
   ui.screens.hud.toggleAttribute('data-runup', fresh);
   setMode('countdown'); S.countT = 0; S.countLen = fresh ? FIRST_COUNT : quick ? 1 : 3; S.countWord = fresh ? 'Go' : 'Ready'; S.acc = 0; S.card = null; S.words = null; S.prevPhase = '';
+  if (kind === 'jump') track('game_start', { course: stage.course, tier: S.tier });   // after the countdown's setMode: Box Office holds it to the results (0222)
   S.impacts = 0; S.impact = null;
   wedge.reset(); S.wedgeGo = null; S.wedgeDemand = 0;
   newFlight();
@@ -968,6 +970,7 @@ Promise.all([stage.ready, physicsLoad]).then(() => {
   // the title's ad frame never compete with them. (0122: the frame is removed the moment the title goes, src/ads.js.)
   const startAds = () => {
     warmJudges(true);
+    insights.load();   // 0222: Box Office's loader, now or at the next title or results (src/insights.js)
     // (A load that hangs on a bad link must not keep the ads off for the session: 20 s at most.)
     Promise.race([Promise.allSettled([stage.backdrop, judgesChunk]), new Promise((r) => setTimeout(r, 20_000))]).then(() => { ads.onConfig(() => syncReroll()); ads.arm(document.querySelector('[data-screen="title"]')); });
   };
