@@ -1,7 +1,7 @@
 ---
 id: 0195
 title: The Lineup's judges are told which event they're judging, so the headline never calls it the Show
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: authenticity
