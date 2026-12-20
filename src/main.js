@@ -102,7 +102,9 @@ const initAudio = guard('audio', initAudio0), updateAudio = guard('audio', updat
 // later gesture brings back a context that stopped (iOS 'interrupted' too), unless it should be quiet.
 let lastGesture = performance.now();
 // On a portal also touchend and click: iOS lets an AudioContext resume only in one of those (CrazyGames' requirements).
-for (const ev of ON_PORTAL ? ['pointerdown', 'keydown', 'touchend', 'click'] : ['pointerdown', 'keydown']) {
+// pointerup too (0090): a touch gives the page its user activation on the lift, not the press, so a phone's first tap
+// builds the graph there (src/audio.js waits for an activation).
+for (const ev of ON_PORTAL ? ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'] : ['pointerdown', 'pointerup', 'keydown']) {
   addEventListener(ev, (e) => {
     if (e.repeat) return;
     lastGesture = performance.now();

@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-20 · #0090 · (#765) Opening the game from a link that starts a jump straight away (the site launcher, a shared link) no longer fills the browser console with sound warnings: the sound now switches on at your first tap or key.
 2026-12-20 · #0222 · (#762) On a phone, the game's usage analytics no longer load or upload anything while you fly: the analytics script now arrives after the title is ready (never ahead of the physics on a first visit), session recording pauses from the countdown to the results, and the game's own events wait for the results sheet.
 2026-12-19 · #0454 · (#749) The Show's gas Daily ("more than 28 % gas left") is replaced by a hang day: hang upside down 7 s on the ledge, then clear the row clean. Waiting two seconds before the tap meets it; the gas day was decided by a rounding of half a percent that no player could choose. The days fall on the same dates as before, and scores are unchanged.
 2026-12-19 · #0180 · (#747) On the Wall with one thumb, the amber dot no longer shrinks its sideways part when the landing is also far off along the run, so a thumb that lifts after the tap, presses again a second later and follows the dot now lands about 2 m from the mark instead of about 4.
