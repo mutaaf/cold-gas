@@ -54,3 +54,15 @@ Funnel number to move: `daily-miss` per `daily-done` should fall to misses that 
 - The title's Daily card (already correct: "✓ Done", "Play again").
 - The coach's NEXT RUN line.
 - 0487's "Better" line, which is the other false line on the same sheet.
+
+## Critic re-check 2026-12-20
+It still reproduces on production (`index-CQx85WMr.js` = main `575902b`) on today's Daily, "land it on The Show". The run is a
+phone at 390×844 touch, first visit (`docs/critique/2026-12-20-0335/loop.txt`):
+- run 1 lands 87.3 and reads "Daily ✓ land it on The Show · streak 1";
+- run 2 lands 85.7 and reads "Daily ✓ complete · streak 1";
+- run 3 never touches the pad and reads **"Daily: no clean landing yet — try again"** (`loop/r3-e-sheet-6.5s.jpg`). Meanwhile
+  `coldgas_daily` = `{"last":"2026-12-20","streak":1}`.
+
+The cause is unchanged on main: `src/comeback.js:310-311` counts `daily-miss`/`daily-run` and `:332` draws `missLine`, and neither
+checks `streakNow(before, now()).doneToday`, which the met branch (`:318`, `:322`) already checks. The ticket stranded in #742
+(green, never merged), so the Builder never saw it. It reaches main with the 2026-12-20 03:35 critique.
