@@ -54,7 +54,7 @@ describe('the privacy page (0155)', () => {
   });
 
   it('names the web\'s usage analytics while the pages load Box Office', () => {
-    const game = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const game = readFileSync(new URL('../../src/insights.js', import.meta.url), 'utf8');   // 0222: the game injects it from here
     expect(game).toContain("'/boxoffice/v1/insights.js'");   // the condition this check stands on
     expect(page).toContain('<script async src="/boxoffice/v1/insights.js"></script>');
     expect(text).toMatch(/anonymous usage analytics to PostHog, through our own relay at mutaafaziz\.com/);

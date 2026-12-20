@@ -3,7 +3,7 @@
 //
 // - index.html: the entry is src/portal/entry.js (the portal's SDK first, then the game), and everything a portal
 //   forbids comes out: the web app manifest (no install prompt), the link-preview tags (absolute mutaafaziz.com URLs),
-//   the iPhone beta links, the guide link, Box Office's loader. Each edit must match exactly once, or the build
+//   the iPhone beta links, the guide link. (Box Office's loader is injected by src/insights.js, swapped out below; 0222.) Each edit must match exactly once, or the build
 //   fails: a change to index.html that a portal build would silently ship is caught here (tests/unit/portal-html.test.js).
 // - Module swaps: src/ads.js (Marquee) → src/portal/ads.js (the portal's SDK), src/insights.js (Box Office) →
 //   src/portal/insights.js (nothing). Only for imports from outside src/portal/, which reuses ads.js's pure helpers.
@@ -49,7 +49,6 @@ const EDITS = [
   ['beta chip', /\n\s*<!-- The native app's public beta[^\n]*\n\s*<a class="chip beta-chip"[^]*?<\/a>/g, ''],
   ['beta button', /\n\s*<a class="course-btn drive-btn beta-btn"[^]*?<\/a>/g, ''],
   ['fineprint links', / <a href="guide\/">How to play<\/a><span class="fp-beta"> · <a href="beta\/">iPhone beta<\/a><\/span>/g, (portal) => (HOME_URL[portal] ? ` ${homeAnchor(portal)}` : '')],
-  ['box office', /\n\s*<!-- Box Office usage analytics[^]*?<\/script>/g, ''],
   // The boot watchdog reads any error as a failed start; on a portal the SDK's script may be blocked (an ad
   // blocker) and that is not the game failing. Script and resource errors (an element target) are ignored.
   ['watchdog', /addEventListener\('error', function \(\) \{ if \(!up\(\)\)/g, "addEventListener('error', function (e) { if (e && e.target && e.target !== window) return; if (!up())"],
