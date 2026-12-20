@@ -1,0 +1,19 @@
+r1 let go at {"mode":"live","phase":"ramp","simT":14.6,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":15.7,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":16.9,"y":27.1,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":16.9,"y":27.1,"btns":"HOLD LAND"}
+r1 results s after live 69.0
+r1 sheet {"card":{"verdict":"Stuck it","total":87.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 95 New Bronze · Silver at 90 · 2.7 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Lineup: roll two turns and land within 13 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 4872
+r2 let go at {"mode":"live","phase":"ramp","simT":10.3,"y":26.7,"btns":"TAP LET GO"}
+r2 tap at {"mode":"live","phase":"ramp","simT":11.4,"y":27,"btns":"TAP LET GO"}
+r2 hold cue at {"mode":"live","phase":"air","simT":12.4,"y":27.3,"btns":"HOLD LAND"}
+r2 land press at {"mode":"live","phase":"air","simT":12.7,"y":26.2,"btns":"HOLD LAND"}
+r2 results s after live 54.1
+r2 sheet {"card":{"verdict":"Stuck it","total":85.7,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"text":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Bronze run · Silver at 90 · 4.3 to go Daily ✓ complete · streak 1 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+again → countdown/live ms 4362
+r3 results s after live 227.4
+r3 sheet {"card":{"verdict":"No climb","total":11.7,"crashed":false},"buttons":["Retry@782 135x48","Share@786 62x40","Replay@786 68x40","Home@786 62x40","MORE What happened · the judges · post@718 346x52"],"text":"FAILED CLIMB AT THE SHOW No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 95 Silver at 90 · 78.3 to go Daily: no clean landing yet — try again Better: 98 ft 30 m from the mark NEXT RUN Climb to the ledge: keep holding the pad until you’re upside down on it Retry Share Replay Home MORE What happened · the judges · post"}
+replay mode results
+storage {"coldgas_medals":"{\"show:assist\":87.3}","coldgas_daily":"{\"last\":\"2026-12-18\",\"streak\":1,\"best\":1}","coldgas_daily_starter":"2026-12-18"}
+errs []

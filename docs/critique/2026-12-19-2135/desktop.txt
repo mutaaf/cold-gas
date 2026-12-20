@@ -1,0 +1,7 @@
+{"mode":"countdown","phase":"drive","t":0,"y":0.4}
+{"mode":"live","phase":"ramp","t":2.1,"y":1.2}
+{"mode":"live","phase":"air","t":10.2,"y":27.4}
+{"mode":"live","phase":"landed","t":14.3,"y":0.4}
+{"mode":"live","phase":"done","t":15,"y":0.4}
+{"mode":"results","phase":"done","t":15.2,"y":0.4}
+errs []

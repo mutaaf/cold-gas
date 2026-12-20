@@ -1,0 +1,22 @@
+Daily reach · n 150 per population and course · seed 12345 · floor 30 %
+  thumb  one thumb, Assist, careful (slides onto the amber dot)
+  touch  two thumbs (classic touch), Assist: lift, roll by the cue, LAND, each a reaction late (the Lineup's `hand` form, 0218)
+  keys   keys, Assist, the Lineup by hand: ↑ to their own speed (a seventh hold it to the line), Space at the line, ← or → by the roll-out cue, Shift by its cue (0218)
+  pro    keys, Pro, 1.0 cues (scripts/human-show.mjs pro --cues=new), on the course the objective names
+✓ mark-show          show    thumb   104/150  69 %  Land within 11.5 ft of the mark
+✓ hang-show          show    thumb    62/150  41 %  Hang upside down 7 s, clear the row clean
+✓ hang-wall          wall    thumb    62/150  41 %  Hang upside down 7 s, then land clean
+✓ pro-wall           wall    pro      65/150  43 %  Score 72+ on Pro or Advanced
+✓ skim-show          show    thumb    97/150  65 %  Clear the roofs by under 4.9 ft and land clean
+✓ roll-lineup        lineup  thumb    76/150  51 %  Roll two turns over the row and land clean  (slid up on the run-up for two turns: 76/150)
+✓ roll-lineup·hand   lineup  keys    109/150  73 %  Roll a full turn over the row and land clean
+✓ roll-lineup·hand   lineup  touch    54/150  36 %  Roll a full turn over the row and land clean
+✓ stick-wall         wall    thumb    89/150  59 %  Land on the mark: score 94+
+✓ ninety-show        show    thumb   104/150  69 %  Score 90 or more
+✓ mark-lineup        lineup  thumb    53/150  35 %  Roll two turns and land within 13 ft of the mark  (slid up on the run-up for two turns: 76/150)
+✓ mark-lineup·hand   lineup  keys     61/150  41 %  Roll a full turn and land within 16 ft of the mark
+✓ mark-lineup·hand   lineup  touch    47/150  31 %  Roll a full turn and land within 33 ft of the mark
+✓ skim-mark-show     show    thumb    77/150  51 %  Skim the roofs under 6.6 ft, land within 6.6 ft of the mark
+  touchPro touch, Pro, classic pad met cold from the sheet: the pro players plus a search per air decision (0.15–0.45 s) and a swiped stick (0468)
+· pro-wall           wall    touchPro   48/150  32 %
+every objective at or over the floor
