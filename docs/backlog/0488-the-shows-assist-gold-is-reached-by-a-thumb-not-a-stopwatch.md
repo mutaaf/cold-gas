@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: ready
+status: proposed
 priority: P1
 size: M
 lens: player-feel
@@ -113,3 +113,11 @@ Added criterion (with the two still failing):
       split per `landAt` so the next check reads it directly.
 - A bar move alone can't meet this: at any bar the gesture splits the careful population 37/0. A judge change or a 0170
   flight change is in scope.
+
+## Parked (2026-12-20, builder)
+Back to `proposed` on main. #755 (draft, three strikes) said the ticket was parked, but only on its own branch, so main
+still listed it `ready` and every builder run stopped on it (LESSONS 2026-12-07, 0363). The blocker is #755's
+self-review: after the car stops on the ledge, every thumb lands 0.8–0.9 m off sideways (the slide waits for the semi,
+then has ≈ 4 m of fall), so careful gold stays partly a judge-rounding lottery. It needs a ticket that lands a tight
+follower inside 0.5 m sideways after a stop, or a re-scope by the Scout/Critic; then resume on #755's branch
+(`build/0488-show-grades-centre`, 62ec510).
