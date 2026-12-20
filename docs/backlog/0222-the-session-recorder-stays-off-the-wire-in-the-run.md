@@ -6,7 +6,7 @@ priority: P1
 size: S
 lens: performance
 created: 2026-11-13
-pr:
+pr: 762
 by: critic
 ---
 
