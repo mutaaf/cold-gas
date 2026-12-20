@@ -1,0 +1,45 @@
+// Critic 2026-12-20 15:35 — 0222 re-review: Box Office requests by game mode on a 390×844 touch Show run. argv: OUT URL tag [instant]
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+import zlib from 'node:zlib'; import fs from 'node:fs';
+const [,, OUT, URL, TAG, INSTANT] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
+await c.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+const T0 = Date.now(); let mode = 'load'; const reqs = [];
+const decode = (req) => { try { const buf = req.postDataBuffer(); if (!buf) return ''; let s;
+  if (buf[0] === 0x1f && buf[1] === 0x8b) s = zlib.gunzipSync(buf).toString(); else s = buf.toString();
+  if (/^data=/.test(s)) s = Buffer.from(decodeURIComponent(s.slice(5)), 'base64').toString(); return s; } catch (e) { return 'ERR ' + e.message; } };
+await p.route('**/boxoffice/e/**', async (r) => { const u = r.request().url();
+  if (/\/(e|s|i|batch|flags|decide)\b/.test(new globalThis.URL(u).pathname.replace(/\/boxoffice\/e/, '')) && r.request().method() === 'POST') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' });
+  return r.continue(); });
+p.on('request', (req) => { const u = req.url(); if (!u.includes('/boxoffice/')) return; const body = req.method() === 'POST' ? decode(req) : '';
+  const head = body.slice(0, 160); const events = [...body.matchAll(/"event":\s*"([^"]+)"/g)].map((m) => m[1]);
+  reqs.push({ t: +((Date.now() - T0) / 1000).toFixed(2), mode, method: req.method(), path: new globalThis.URL(u).pathname + (new globalThis.URL(u).search.length > 80 ? '?…' : new globalThis.URL(u).search), bytes: req.postDataBuffer()?.length || 0, events, head, ct: req.headers()['content-type'] }); });
+await p.goto(URL, { timeout: 180000 });
+const modes = []; const poll = setInterval(async () => { try { const m = await p.evaluate(() => window.__coldgas?.S?.mode || 'load'); if (m !== mode) modes.push([+((Date.now() - T0) / 1000).toFixed(2), m]); mode = m; } catch {} }, 50);
+await p.waitForFunction(() => window.__coldgas?.S?.mode === 'title' && document.querySelector('[data-start]')?.offsetParent, null, { timeout: 180000 });
+const scriptAtTitle = await p.evaluate(() => ({ physics: !!window.__coldgas.physicsReady?.(), loader: !!document.querySelector('script[src*="boxoffice"]') }));
+if (!INSTANT) await p.waitForFunction(() => window.__coldgas.physicsReady?.(), null, { timeout: 180000 }), await p.waitForTimeout(+(process.env.WAIT || 6000));
+const atStart = await p.evaluate(() => ({ loader: !!document.querySelector('script[src*="boxoffice"]'), ph: !!window.posthog?.__loaded, rec: window.posthog?.sessionRecordingStarted?.() }));
+const tapT = +((Date.now() - T0) / 1000).toFixed(2); await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 120000 });
+const loaderInRun = await p.evaluate(() => !!document.querySelector('script[src*="boxoffice"]'));
+// one-thumb: hold the pad until results (held from the tap: the simplest landing gesture)
+const pad = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const cdp = await c.newCDPSession(p); const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pad.x, y: pad.y, radiusX: 8, radiusY: 8, force: 1 }] });
+await touch('touchStart');
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 }).catch(() => {});
+await touch('touchEnd');
+await p.waitForTimeout(15000);
+const card = await p.evaluate(() => ({ verdict: window.__coldgas.S.card?.verdict, total: window.__coldgas.S.card?.total, loader: !!document.querySelector('script[src*="boxoffice"]'), rec: window.posthog?.sessionRecordingStarted?.() }));
+// page hide flush
+await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pagehide')); }); await p.waitForTimeout(2000);
+clearInterval(poll);
+const byMode = {}; for (const r of reqs) { const k = r.mode; byMode[k] ??= { n: 0, bytes: 0, events: [] }; byMode[k].n++; byMode[k].bytes += r.bytes; byMode[k].events.push(...r.events); }
+const out = { tag: TAG, tapT, modes, url: URL, scriptAtTitle, atStart, loaderInRun, card, errs, byMode, reqs };
+fs.writeFileSync(`${OUT}/boxoffice-${TAG}.json`, JSON.stringify(out, null, 1));
+console.log(JSON.stringify({ tag: TAG, tapT, modes, scriptAtTitle, atStart, loaderInRun, card, errs, byMode: Object.fromEntries(Object.entries(byMode).map(([k, v]) => [k, { n: v.n, bytes: v.bytes, events: [...new Set(v.events)].join(',') }])) }, null, 1));
+await b.close();
