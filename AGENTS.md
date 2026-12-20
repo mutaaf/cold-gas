@@ -153,7 +153,7 @@ left in the tanks; on a wreck, combos that come from the physics.
    mutaafaziz.com, root-absolute like `/ads/`) off localhost only, so the smoke test's own-origin rule still holds. Like
    Marquee it is off the wire in a run (0222): injected once the title is up and physics is ready, on the title or the
    results only; PostHog's session recorder is stopped for the countdown, a run, a drill and Free Drive and started again on
-   the title, the results and a replay; an event named in a run waits for the next calm screen (`tests/e2e/insights.spec.js`). The
+   the title, the results and a replay; an event named in a run waits for the next calm screen, so PostHog stamps `game_start` at the results beside `game_over` (`tests/e2e/insights.spec.js`). The
    static pages (beta, guide, privacy) carry the plain `<script async>` tag last in `<body>`. It relays to the owner's
    PostHog (IPs truncated, cookies stripped, GPC/DNT honoured, inputs masked in replays; mutaaf/box-office AGENTS.md).
    Custom events go through `src/insights.js` `track()` only: `game_start` {course, tier}, `game_over` {score,

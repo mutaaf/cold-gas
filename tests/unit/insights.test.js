@@ -54,9 +54,53 @@ describe('Box Office off the wire in a run (0222)', () => {
     mode = 'live'; ins.sync();
     expect(p.scripts).toHaveLength(0);
     mode = 'results'; ins.sync();
+    expect(p.scripts).toHaveLength(0);    // the results must stay up a moment first
+    vi.advanceTimersByTime(m.CALM_MS);
     expect(p.scripts.map((s) => s.src)).toEqual(['/boxoffice/v1/insights.js']);
     mode = 'title'; ins.sync(); ins.load();
+    vi.advanceTimersByTime(m.CALM_MS);
     expect(p.scripts).toHaveLength(1);    // once
+  });
+
+  it('a title that lasts no frames ("Next jump", the Daily) never lets the loader into the countdown', async () => {
+    const m = await fresh();
+    const p = page();
+    let mode = 'results';
+    const ins = m.createInsights({ win: p.win, doc: p.doc, mode: () => mode });
+    mode = 'live'; ins.sync(); ins.load();
+    mode = 'title'; ins.sync();           // toTitle() …
+    mode = 'countdown'; ins.sync();       // … then startRun() in the same tick
+    vi.advanceTimersByTime(m.CALM_MS * 2);
+    expect(p.scripts).toHaveLength(0);
+    mode = 'results'; ins.sync();
+    vi.advanceTimersByTime(m.CALM_MS);
+    expect(p.scripts).toHaveLength(1);
+  });
+
+  it('the PostHog watch is per run: a late PostHog after a first watch timed out is still stopped', async () => {
+    const m = await fresh();
+    const p = page();
+    let mode = 'title';
+    const ins = m.createInsights({ win: p.win, doc: p.doc, mode: () => mode });
+    ins.load(); vi.advanceTimersByTime(m.CALM_MS);
+    vi.advanceTimersByTime(61_000);       // no PostHog for a minute: the first watch ends
+    mode = 'countdown'; ins.sync();
+    const ph = posthog();
+    p.win.posthog = ph;
+    vi.advanceTimersByTime(500);
+    expect(ph.calls).toEqual(['stop']);
+  });
+
+  it('a recorder that is not running is left alone: never stopped, never started', async () => {
+    const m = await fresh();
+    const p = page();
+    const ph = posthog();
+    ph.sessionRecordingStarted = () => false;
+    p.win.posthog = ph;
+    let mode = 'title';
+    const ins = m.createInsights({ win: p.win, doc: p.doc, mode: () => mode });
+    for (mode of ['countdown', 'live', 'results', 'title']) ins.sync();
+    expect(ph.calls).toEqual([]);
   });
 
   it('never on localhost without ?boxoffice=', async () => {
@@ -91,7 +135,7 @@ describe('Box Office off the wire in a run (0222)', () => {
     const p = page();
     let mode = 'title';
     const ins = m.createInsights({ win: p.win, doc: p.doc, mode: () => mode });
-    ins.load();                           // injected on the title; PostHog not here yet (the loader's stub only)
+    ins.load(); vi.advanceTimersByTime(m.CALM_MS);   // injected on the title; PostHog not here yet (the loader's stub only)
     p.win.posthog = [];
     mode = 'countdown'; ins.sync();
     mode = 'live'; ins.sync();

@@ -16,6 +16,8 @@
 import { ON_PORTAL } from './portal/flag.js';
 
 export const LOADER_SRC = '/boxoffice/v1/insights.js';
+/** How long a title or results screen must stay up before the loader goes in (0222). */
+export const CALM_MS = 1500;
 const LOCAL = /^(localhost|127\.0\.0\.1|)$/;
 
 /** Is the loader worth injecting here? Not on a local preview or a test server, unless the URL asks for it. */
@@ -72,7 +74,10 @@ export function createInsights({ win = globalThis.window, doc = globalThis.docum
     const p = ph();
     if (!p) return false;
     try {
-      if (!calm(m) && !stopped) { p.stopSessionRecording(); stopped = true; }
+      // Stop only a recorder that is running, and start only one this module stopped: a recorder the owner's config or
+      // remote settings keep off stays off.
+      const running = typeof p.sessionRecordingStarted === 'function' ? !!p.sessionRecordingStarted() : true;
+      if (!calm(m) && !stopped && running) { p.stopSessionRecording(); stopped = true; }
       else if (calm(m) && stopped) { p.startSessionRecording(); stopped = false; }
     } catch { /* analytics never breaks the game */ }
     return true;
@@ -81,12 +86,20 @@ export function createInsights({ win = globalThis.window, doc = globalThis.docum
   // never the frame loop, applies the mode the moment it's there. A loader that never brings it (GPC/DNT) ends the watch.
   function watchFor() {
     if (watch) return;
+    watchN = 0;   // the cap is per watch: a later run gets its own minute
     watch = setInterval(() => {
       if (recorder(mode()) || ++watchN > 120) { clearInterval(watch); watch = 0; }
     }, 500);
   }
+  // A calm screen must stay up a moment before the loader goes in: "Next jump" and the Daily pass through a title that
+  // lasts no frames on their way to a countdown, and a Jump tapped at once must not start the download either.
+  let pending = 0;
   function inject() {
-    if (injected || !asked || !wanted || !mayLoad(mode())) return;
+    if (injected || pending || !asked || !wanted || !mayLoad(mode())) return;
+    pending = setTimeout(() => { pending = 0; if (mayLoad(mode())) append(); }, CALM_MS);
+  }
+  function append() {
+    if (injected) return;
     injected = true;
     try {
       const s = doc.createElement('script');

@@ -21,6 +21,7 @@ const LOADER = `(() => {
       __loaded: true,
       stopSessionRecording() { log.rec.push(['stop', mode()]); },
       startSessionRecording() { log.rec.push(['start', mode()]); },
+      sessionRecordingStarted() { return true; },
     };
   }, 300);
 })();`;
@@ -82,14 +83,16 @@ test('the loader comes after the title is up; the recorder is off for the run an
 
 test('a Jump made the instant the title appears: the loader waits for the results', async ({ browser }) => {
   const page = await browser.newPage(PHONE);
-  // A busy phone: the idle moment the loader waits for comes 3 s after the title (the real one can be up to 6 s).
-  await page.addInitScript(() => { window.requestIdleCallback = (f) => setTimeout(f, 3000); });
+  // A busy phone: every idle moment comes 3 s late (the loader's can be up to 6 s).
+  // Each idle callback logs the mode it ran in, so the test can prove the loader's moment came inside the run.
+  await page.addInitScript(() => { window.__idle = []; window.requestIdleCallback = (f) => setTimeout(() => { window.__idle.push(window.__coldgas?.S?.mode || 'boot'); f(); }, 3000); });
   const errors = await boot(page);
   await page.evaluate(() => { window.__coldgas.startRun('jump'); });
   expect((await bo(page)).injected).toBe(null);
   // Held live (the test steps the clock), past the idle moment: it lands in the run, and nothing is injected.
   await page.evaluate(() => { window.__coldgas.S.holdLive = true; window.__coldgas.skipCountdown(); });
-  await page.waitForTimeout(4500);
+  await page.waitForFunction(() => window.__idle.includes('live'), null, { timeout: 20_000 });
+  await page.waitForTimeout(2000);   // past the calm window, still in the run
   expect(await page.evaluate(() => window.__coldgas.S.mode)).toBe('live');
   expect((await bo(page)).injected).toBe(null);
   await page.evaluate(() => { window.__coldgas.S.holdLive = false; });

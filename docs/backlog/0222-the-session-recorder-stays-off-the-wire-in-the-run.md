@@ -79,7 +79,10 @@ game doesn't edit.
   for the results. On every `setMode` it stops PostHog's recorder for countdown / live / drive and starts it on title /
   results / replay (only on a change; never forces recording the owner's remote config has off). It holds `track()` events
   named in a run until the next calm screen or the page going. `game_start` is now named after the countdown's `setMode`,
-  so it waits for the results. A 500 ms timer (not the frame loop) catches PostHog arriving mid-run.
+  so it waits for the results. A 500 ms timer (not the frame loop) catches PostHog arriving mid-run. Self-review fixes:
+  the calm screen must stay up 1.5 s before the loader goes in (because "Next jump" and the Daily pass through a title
+  that lasts no frames), the watch's 60 s cap is per run, and only a running recorder is stopped (and only one we
+  stopped is started again).
 - **Measured with the real loader + PostHog** (production URL routed to the local build in Playwright, 390×844 touch,
   Android UA; every `/boxoffice/e/` upload answered locally): no `/e/s/` at all, on main or here. Remote config
   (`/boxoffice/e/array/<token>/config`) has `"sessionRecording": false` today, so the 78 + 95 KB in Why is gone for now; the
