@@ -1,0 +1,162 @@
+{
+ "tag": "prod-normal",
+ "tapT": 14.48,
+ "modes": [
+  [
+   1.68,
+   "title"
+  ],
+  [
+   20.22,
+   "countdown"
+  ],
+  [
+   21.48,
+   "live"
+  ],
+  [
+   89.45,
+   "results"
+  ]
+ ],
+ "url": "https://mutaafaziz.com/coldgas/",
+ "scriptAtTitle": {
+  "physics": false,
+  "loader": false
+ },
+ "atStart": {
+  "loader": false,
+  "ph": false
+ },
+ "loaderInRun": true,
+ "card": {
+  "verdict": "Stalled on the wall",
+  "total": 22,
+  "loader": true,
+  "rec": false
+ },
+ "errs": [],
+ "byMode": {
+  "title": {
+   "n": 7,
+   "bytes": 992,
+   "events": []
+  },
+  "live": {
+   "n": 2,
+   "bytes": 2599,
+   "events": []
+  },
+  "results": {
+   "n": 2,
+   "bytes": 2188,
+   "events": []
+  }
+ },
+ "reqs": [
+  {
+   "t": 17.88,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/v1/insights.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 18.19,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/array.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 18.84,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/web-vitals-with-attribution.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 18.84,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/dead-clicks-autocapture.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 18.84,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/array/phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m/config",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 19.11,
+   "mode": "title",
+   "method": "POST",
+   "path": "/boxoffice/e/e/",
+   "bytes": 992,
+   "events": [],
+   "head": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003�Umo�6\u0010�+��\u000f-\u0010�z�,�S֢\t��uM�n\u0019\u0006��N\u0016g�\u0014H*v\u0012���Nq\u001a;K���\u0007C�{��9>w�sy/�\u0012n��훒������,?�]�\u001d'��qr�G�سO�yf�\u001f~Ӈ��Yq����:w�-�-\u001b7���\u001d\u0006Q�\u001e~��,\u000eJ/L��Kg\u0010zY:+�\"��AT\u0004~X",
+   "ct": "text/plain"
+  },
+  {
+   "t": 20.21,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/surveys.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 23.09,
+   "mode": "live",
+   "method": "POST",
+   "path": "/boxoffice/e/e/",
+   "bytes": 1170,
+   "events": [],
+   "head": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003��mo�6\u0010���A�C\u000bX�$[~Q?\u0015\u0005�`i�nM�!�@�ȓĚ\"5���\u0004��\u0003e;�ly[\u000b���{���\bԂ�pCRR���_�����>]�^_%��Ur��$q׿�\u0004K���\u0017󾺻�.�4ˊ\fI\u0006��$��4��$%a\u0004�r\u001a� ��f�<�$Ȳ�4X�\u0013>If��ń\f\tޣr$",
+   "ct": "text/plain"
+  },
+  {
+   "t": 29.19,
+   "mode": "live",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1429,
+   "events": [],
+   "head": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003�W�o�6\u0010�W\f\"\u001fV�r$�\u0001\u0005�\u000e]��Eצ됡 N���,�\u0002I�y ��@�N���\u000b��\u000f�\u0001\u001b�\u0007y�ߝ�\b�-��\u0014�o*��KWQ�V�|��ų�9{\u0016��\u001d��ū'���\u001f�ߺ�\u0017�ӿ��#SR��\u001aR�sE�ApR\u0010?\u0000�GA�YE�4�K/K��\u000b�*\u000b�2H\u0011b2%�Di",
+   "ct": "text/plain"
+  },
+  {
+   "t": 99.2,
+   "mode": "results",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1071,
+   "events": [],
+   "head": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003�Umo�6\u0010�+��\u001fZ��%Y�d�SQ`\r�6h�t\u001d2\u0014ĉ<I�%R ��I��>P��8K�m�'�\u000b��\u0001��m�\u0006\n�\u001b����m�Q\u001f.>_����yz��2u\u0017���k����y�]]�g���u\u00073(��\u0006�?��0H\u0001\u0005�\u0011��$\u0012A�U\u001cd<�A^R\u001eD\t����d��a",
+   "ct": "text/plain"
+  },
+  {
+   "t": 106.26,
+   "mode": "results",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1117,
+   "events": [],
+   "head": "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0003�Vmo�6\u0010�+��\u000f-\u0010�z�,��T\u0014X��\t�5Y�\f\u0003AQ'�3E�\u0014e;\u000e��w'ۉ��I�%\u001f\u0002\u001d�������Z�9�{\u0013��\tV�\u0015-��W�����2��]&7�ǉ���'�5��\u001f�����\u000b�U޹�s'f��\u0007�me�w\u0004!��aX�i\u0006��r\u001e�����4��4Ϣq\u001c�\u001f",
+   "ct": "text/plain"
+  }
+ ]
+}
