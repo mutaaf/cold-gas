@@ -1,7 +1,7 @@
 ---
 id: 0359
 title: The Lineup reference is wheels-up over the Semi at its peak, as the reveal's kickflip was
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -95,3 +95,6 @@ To re-scope it, pick one of these:
 - **(b)** Fly the reference in a tier without auto-land. That changes its tier and score.
 - **(c)** Relax the bar to what Assist can fly. For example, inverted within ±0.15 s of the apex over the Crossover/Semi
   gap and ≥ 150° only to the Semi's near half.
+
+## Builder note 2026-12-20 (re-promoted in #757 without a re-scope; back to `proposed`)
+The 2026-11-23 note stands: timing the pilot alone can't meet the bar in Assist. Choose (a), (b) or (c) there, then return it to `ready`.
