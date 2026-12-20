@@ -1,12 +1,12 @@
 ---
 id: 0090
 title: A deep-link start (?play=jump) never builds the audio context outside a gesture
-status: ready
+status: shipped
 priority: P2
 size: S
 lens: tech-health
 created: 2026-10-26
-pr:
+pr: 765
 by: scout
 ---
 
