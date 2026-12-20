@@ -160,6 +160,38 @@ const live = async (page) => {
 };
 const audio = (page) => G(page, () => window.__coldgas.life.audio());
 
+// 0090: the launcher's deep links start with no gesture. The page builds no audio context until the first key or tap
+// (Chrome warns "The AudioContext was not allowed to start" for one made or resumed before it, and keeps it silent
+// anyway), then that gesture builds it running. Playwright's evaluate, waitForFunction and exposeFunction's reply all
+// count as a user gesture, so nothing reaches into the page before the run is up: an init script logs the mode instead.
+test('a deep-link start builds no audio context before a gesture, and the first key starts it', async ({ browser }) => {
+  for (const play of ['jump', 'reveal']) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const warned = [];
+    let started;
+    const up = new Promise((r) => { started = r; });
+    page.on('console', (m) => {
+      const t = m.text();
+      if (/AudioContext/.test(t)) warned.push(t);
+      if (t === 'mode:countdown' || t === 'mode:live') started();
+    });
+    await page.addInitScript(() => {
+      let last;
+      setInterval(() => { const m = window.__coldgas?.S?.mode; if (m !== last) { last = m; console.debug(`mode:${m}`); } }, 100);
+    });
+    await page.goto(`/coldgas/?gfx=low&play=${play}`);
+    await up;
+    await page.waitForTimeout(1500);   // the countdown runs on: syncLife, visibility and the run's start all had their go
+    expect(warned, play).toEqual([]);
+    expect(await audio(page), play).toBe('none');
+    await page.keyboard.press('ArrowUp');   // the first gesture
+    await expect.poll(() => audio(page), { message: play }).toBe('running');
+    expect(warned, play).toEqual([]);
+    await ctx.close();
+  }
+});
+
 for (const phone of [true, false]) {
   test(`${phone ? 'phone' : 'desktop'}: pause suspends the audio, resume brings it back, hidden goes quiet`, async ({ browser }) => {
     const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
