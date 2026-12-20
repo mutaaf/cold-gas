@@ -21,7 +21,7 @@ const activation = { hasBeenActive: false, isActive: false };
 beforeEach(() => {
   made = 0; activation.hasBeenActive = false; activation.isActive = false;
   vi.resetModules();
-  globalThis.window = { AudioContext: FakeContext };
+  vi.stubGlobal('window', { AudioContext: FakeContext });
   vi.stubGlobal('navigator', { userActivation: activation });
 });
 afterEach(() => { vi.unstubAllGlobals(); });

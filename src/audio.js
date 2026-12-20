@@ -22,8 +22,8 @@ function loopNoise(c, freq, q, type = 'bandpass') {
 }
 
 // A page nobody has touched yet (a deep link: ?play=jump, ?play=reveal) builds nothing (0090): a context made then is held
-// silent by the browser's autoplay policy and every resume() logs a warning. The first pointerdown/keydown (src/main.js)
-// builds it inside the gesture. A browser without navigator.userActivation keeps the old behaviour.
+// silent by the browser's autoplay policy and every resume() logs a warning. The first key, click or tap (src/main.js's
+// gesture listeners; a touch activates the page on its pointerup) builds it inside the gesture. A browser without navigator.userActivation keeps the old behaviour.
 const mayStart = () => { const ua = globalThis.navigator?.userActivation; return !ua || ua.hasBeenActive; };
 
 // Built on the first gesture; any later gesture brings a context that isn't running back: 'suspended'

@@ -160,37 +160,43 @@ const live = async (page) => {
 };
 const audio = (page) => G(page, () => window.__coldgas.life.audio());
 
-// 0090: the launcher's deep links start with no gesture. The page builds no audio context until the first key or tap
+// 0090: the launcher's deep links start with no gesture. The page builds no audio context until the first tap or key
 // (Chrome warns "The AudioContext was not allowed to start" for one made or resumed before it, and keeps it silent
-// anyway), then that gesture builds it running. Playwright's evaluate, waitForFunction and exposeFunction's reply all
-// count as a user gesture, so nothing reaches into the page before the run is up: an init script logs the mode instead.
-test('a deep-link start builds no audio context before a gesture, and the first key starts it', async ({ browser }) => {
-  for (const play of ['jump', 'reveal']) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+// anyway), then that gesture builds it running. A touch activates the page on its lift, not its press. Playwright's
+// evaluate, waitForFunction and exposeFunction's reply all count as a user gesture, so nothing reaches into the page
+// before the gesture: an init script logs the mode and the audio state instead.
+for (const [play, phone] of [['jump', true], ['reveal', false]]) {
+  test(`?play=${play} (${phone ? 'phone, a tap' : 'desktop, a key'}): no audio context before the first gesture, running after it`, async ({ browser }) => {
+    const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
     const page = await ctx.newPage();
     const warned = [];
-    let started;
+    let state = null, started;
     const up = new Promise((r) => { started = r; });
     page.on('console', (m) => {
       const t = m.text();
       if (/AudioContext/.test(t)) warned.push(t);
-      if (t === 'mode:countdown' || t === 'mode:live') started();
+      const [, mode, aud] = /^life:(\w+):(\w+)$/.exec(t) ?? [];
+      if (mode) { state = aud; if (mode === 'countdown' || mode === 'live') started(); }
     });
     await page.addInitScript(() => {
       let last;
-      setInterval(() => { const m = window.__coldgas?.S?.mode; if (m !== last) { last = m; console.debug(`mode:${m}`); } }, 100);
+      setInterval(() => {
+        const g = window.__coldgas, s = `life:${g?.S?.mode}:${g?.life?.audio?.()}`;
+        if (s !== last) { last = s; console.debug(s); }
+      }, 100);
     });
     await page.goto(`/coldgas/?gfx=low&play=${play}`);
-    await up;
+    await Promise.race([up, new Promise((_, no) => setTimeout(() => no(new Error(`no countdown for ?play=${play}`)), 45_000))]);
     await page.waitForTimeout(1500);   // the countdown runs on: syncLife, visibility and the run's start all had their go
-    expect(warned, play).toEqual([]);
-    expect(await audio(page), play).toBe('none');
-    await page.keyboard.press('ArrowUp');   // the first gesture
-    await expect.poll(() => audio(page), { message: play }).toBe('running');
-    expect(warned, play).toEqual([]);
+    expect(warned).toEqual([]);
+    expect(state).toBe('none');
+    if (phone) await page.touchscreen.tap(195, 300); else await page.keyboard.press('ArrowUp');   // the first gesture
+    await expect.poll(() => state, { timeout: 5_000 }).toBe('running');   // still read from the log: no evaluate yet
+    expect(await audio(page)).toBe('running');
+    expect(warned).toEqual([]);
     await ctx.close();
-  }
-});
+  });
+}
 
 for (const phone of [true, false]) {
   test(`${phone ? 'phone' : 'desktop'}: pause suspends the audio, resume brings it back, hidden goes quiet`, async ({ browser }) => {
