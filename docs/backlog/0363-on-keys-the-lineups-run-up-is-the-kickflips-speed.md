@@ -1,7 +1,7 @@
 ---
 id: 0363
 title: On keys and a pad, a held ↑ runs up to the Lineup at the kickflip's speed, not 32 m/s into the row
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -75,3 +75,6 @@ rebasing onto main, re-bumping its version above `WRECK_VERSION` 35 and regenera
 - **(b)** Give the keys population its own Lineup day that a run-up at the kickflip's speed doesn't trivialise (lift
   height, the second turn, the touchdown sink rate).
 - **(c)** Raise 0218's keys ceiling, saying why a keyboard Lineup day may be easier than 70 %.
+
+## Builder note 2026-12-20 (re-promoted in #757 without a decision; back to `proposed`)
+The 2026-12-07 note stands: the code is parked in draft #524, and it waits on a call about the keys `hand` form of roll-lineup ((a), (b) or (c) there). Return it to `ready` with the choice written here.
