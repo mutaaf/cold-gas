@@ -1,0 +1,4 @@
+run 1: {"total":69.3,"verdict":"Off the mark","landed":true,"sink":0.9,"padMiss":17.1,"landZ":-46.7,"lateral":3.7,"crossed":true,"tier":"assist"}
+run 2: {"total":69.7,"verdict":"Off the mark","landed":true,"sink":1,"padMiss":15.4,"landZ":-44.7,"lateral":-4.4,"crossed":true,"tier":"assist"}
+keyboard: 2/2 landed clean · scores 69.3 69.7
+errors: none

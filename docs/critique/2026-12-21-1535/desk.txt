@@ -1,0 +1,58 @@
+daily card DAILY · DEC 21 · THE WALL ✓ DONE Land it on The Wall 1-day streak Play again
+t 10 {"mode":"countdown","phase":"drive","simT":0}
+t 20 {"mode":"live","phase":"drive","simT":0.5}
+t 30 {"mode":"live","phase":"drive","simT":2.8}
+t 40 {"mode":"live","phase":"drive","simT":4.6}
+t 50 {"mode":"live","phase":"drive","simT":6.5}
+t 60 {"mode":"live","phase":"drive","simT":8.4}
+t 70 {"mode":"live","phase":"drive","simT":10.2}
+t 80 {"mode":"live","phase":"drive","simT":12.1}
+t 90 {"mode":"live","phase":"drive","simT":14}
+t 100 {"mode":"live","phase":"drive","simT":15.9}
+t 110 {"mode":"live","phase":"drive","simT":17.7}
+t 120 {"mode":"live","phase":"drive","simT":19.6}
+t 130 {"mode":"live","phase":"drive","simT":21.4}
+t 140 {"mode":"live","phase":"drive","simT":23.3}
+t 150 {"mode":"live","phase":"drive","simT":25.2}
+t 160 {"mode":"live","phase":"drive","simT":27.1}
+t 170 {"mode":"live","phase":"drive","simT":28.9}
+t 180 {"mode":"live","phase":"drive","simT":30.7}
+t 190 {"mode":"live","phase":"drive","simT":32.5}
+t 200 {"mode":"live","phase":"drive","simT":34.4}
+t 210 {"mode":"live","phase":"drive","simT":36.2}
+t 220 {"mode":"live","phase":"drive","simT":38}
+t 230 {"mode":"live","phase":"drive","simT":39.8}
+t 240 {"mode":"live","phase":"drive","simT":41.6}
+t 250 {"mode":"live","phase":"drive","simT":43.4}
+t 260 {"mode":"live","phase":"drive","simT":45.2}
+t 270 {"mode":"live","phase":"drive","simT":47}
+t 280 {"mode":"live","phase":"drive","simT":48.9}
+t 290 {"mode":"live","phase":"drive","simT":50.8}
+t 300 {"mode":"live","phase":"drive","simT":52.7}
+t 310 {"mode":"live","phase":"drive","simT":54.6}
+t 320 {"mode":"live","phase":"drive","simT":56.5}
+t 330 {"mode":"live","phase":"drive","simT":58.4}
+t 340 {"mode":"live","phase":"drive","simT":60.3}
+t 350 {"mode":"live","phase":"drive","simT":62.3}
+t 360 {"mode":"live","phase":"drive","simT":64.2}
+t 370 {"mode":"live","phase":"drive","simT":66}
+t 380 {"mode":"live","phase":"drive","simT":67.7}
+t 390 {"mode":"live","phase":"drive","simT":69.3}
+t 400 {"mode":"live","phase":"drive","simT":71}
+t 410 {"mode":"live","phase":"drive","simT":72.8}
+t 420 {"mode":"live","phase":"drive","simT":74.7}
+t 430 {"mode":"live","phase":"drive","simT":76.6}
+t 440 {"mode":"live","phase":"drive","simT":78.5}
+t 450 {"mode":"live","phase":"drive","simT":80.4}
+t 460 {"mode":"live","phase":"drive","simT":82.3}
+t 470 {"mode":"live","phase":"drive","simT":84.2}
+t 480 {"mode":"live","phase":"drive","simT":86.1}
+t 490 {"mode":"live","phase":"drive","simT":88}
+t 500 {"mode":"live","phase":"drive","simT":89.9}
+t 510 {"mode":"results","phase":"done","simT":90.5}
+card { v: 'No climb', t: 11.7 }
+daily-line [
+  '<p class="xr xr-daily ok" data-daily-line="">Daily ✓ complete · streak 1</p>'
+]
+try-again anywhere false
+errs []

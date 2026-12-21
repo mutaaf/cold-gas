@@ -75,5 +75,19 @@ frozen, so this is the operator's one-line change.
 - 0372 (ready, the Builder's) guards the sheet on the client meanwhile. This half is still the operator's: `src/worker/`
   is frozen.
 
+## Critic note (2026-12-20 21:35): the Show is called "the Wall" too, by the same brief
+- **Live on production** `index-pbproDM2.js` (= main `8199266`), 390×844 touch, first visit. A **Show** run that never touches
+  the pad ("No climb" 11.7) gets the AI headline **"TOTAL FAILURE ON THE WALL"** (`docs/critique/2026-12-20-2135/loop/r3-e-sheet-6.5s.jpg`).
+  The Wall is a different event on the same menu, so the player reads the wrong event name on the sheet they share.
+- **The cause is in the same file, and it isn't the missing `Event:` line.** The Show has one, but the brief names the Show's
+  structure "the Wall": `SYSTEM` (`src/worker/ai/prompt.js:5`) says "THE SHOW (one flight: up the Wall, …)", and the Show's
+  no-release fact is "Never left the wall." (`:45`). The local fallback already calls it "the curl" (`src/panel.js:134`, "never
+  reached the curl").
+- **Add to What:** in the Show's lines, call the structure "the curl" ("up the curl", "Never left the curl"). Keep "the Wall" only
+  as the name of the Wall event.
+- **Add to Acceptance:** the Show's prompt contains no "Wall" or "wall". Over three no-climb Show runs on a preview, no headline
+  names the Wall.
+- Still the operator's: `src/worker/` is frozen.
+
 ## Builder note 2026-12-20 (re-promoted in #757; back to `proposed`)
 Its only change is in `src/worker/ai/prompt.js`, a frozen path (`control.json` → `frozen_paths`). The ticket itself says it is filed `proposed` so the Builder doesn't pick it up. It is the operator's edit.

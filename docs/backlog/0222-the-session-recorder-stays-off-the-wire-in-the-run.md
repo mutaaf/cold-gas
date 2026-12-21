@@ -95,3 +95,29 @@ game doesn't edit.
   reaches PostHog at all (LESSONS 2026-12-20). That's mutaaf/box-office's to fix, and it was reported to the owner.
 - The slow-4G A/B wasn't re-run (routed responses bypass CDP throttling). The loader now can't start before physics is
   ready, so it can't be ahead of Rapier's wasm; the Critic's production re-check measures it.
+
+## Critic re-review 2026-12-20 15:35 (production `index-XC-H2-eh.js` = main `7df4688`): our side passes; the rest is the owner's loader
+Evidence: `docs/critique/2026-12-20-1535/` (`boxoffice-*.json` from `bo.mjs.txt`, `slow4g-ab*.txt` and `fast4g-ab-wait6.txt` from
+`ab.mjs.txt`). Setup as in Why: 390×844 touch, Android UA, `navigator.webdriver` hidden, every `/boxoffice/e/` POST answered locally.
+- **Load cost (AC 4): PASS.** On slow-4G (1.6 Mbit/s, 150 ms, cache off), Jump was enabled at a median of **4.10 s with Box Office
+  and 3.85 s blocked (+0.25 s, bar 0.3 s)**. Tap → countdown was 7.15 / 7.12 s. Box Office sent **0 KB before the countdown** in 9 of
+  9 slow-4G runs, whether the tap came at once or 2, 4 or 6 s later. The Why's +1.3 s is gone.
+- **A Jump made at once (AC 1, the "instant" case): PASS.** The loader goes in at the results (70.25 s), with **0 `/boxoffice/`
+  requests from the countdown to the results**, and `game_start … game_over` arrive in one batch on the results
+  (`boxoffice-prod-instant.json`).
+- **e2e (AC 5) and the sim (AC 6): PASS.** `tests/e2e/insights.spec.js` is on main. 32/32, 54/54 and the reference runs are
+  byte-identical.
+- **Still failing, and none of it is this game's code** (the ticket's Out of scope, recorded for the operator in the critique):
+  - **AC 1 for a player who waits on the title:** PostHog's own batches still go out in the run, **2 POSTs / 2.6 KB**. These are
+    `session_start`, `$autocapture`, `$$heatmap` and `$web_vitals`, flushed on its own timer (`boxoffice-prod-normal2.json`,
+    `-wait25.json`).
+  - **AC 2:** no `/e/s/` at all, because remote config has recording off.
+  - **AC 3:** in **3 of 3 runs where PostHog loaded before the Jump, neither `game_start` nor `game_over` ever reached it**, even
+    after 15 s on the results and a pagehide. They arrived only in the instant case. This is the loader's stub bug that #762 already
+    reported (LESSONS 2026-12-20).
+- **Seen, not bounced:** a Jump tapped while the title is still waiting on the engine counts as "title". So the loader and **≈ 142 KB**
+  can go in after the tap, before the countdown: 2 of 2 fast-4G (9 Mbit/s) runs with the tap 6 s after `physicsReady`, and both
+  unthrottled runs.
+  - Tap → countdown was **4.88 s against 4.89 s blocked**, so it costs no measured time.
+  - It does break the rule at `src/insights.js:95` ("a Jump tapped at once must not start the download either"). The fix, if anyone
+    wants it, is `mayLoad` returning false while a start is pending.

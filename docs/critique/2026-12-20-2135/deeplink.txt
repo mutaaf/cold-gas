@@ -1,0 +1,6 @@
+## production (--autoplay-policy=user-gesture-required)
+?play=jump {"warningsBeforeGesture":0,"before":{"mode":"countdown","audio":"running"},"after":{"mode":"countdown","audio":"running"},"warningsTotal":0,"sample":[]}
+?play=reveal {"warningsBeforeGesture":0,"before":{"mode":"countdown","audio":"running"},"after":{"mode":"countdown","audio":"running"},"warningsTotal":0,"sample":[]}
+## before #765 (local 2b00b924, same flag)
+?play=jump {"warningsBeforeGesture":0,"before":{"mode":"countdown","audio":"running"},"after":{"mode":"countdown","audio":"running"},"warningsTotal":0,"sample":[]}
+?play=reveal {"warningsBeforeGesture":0,"before":{"mode":"countdown","audio":"running"},"after":{"mode":"countdown","audio":"running"},"warningsTotal":0,"sample":[]}

@@ -1,0 +1,6 @@
+A run 1 usable 12574 tapToRun 17207 engineAt 28746
+B run 1 usable 11775 tapToRun 17649 engineAt 29259
+A run 2 usable 11373 tapToRun 17790 engineAt 28677
+B run 2 usable 11433 tapToRun 17598 engineAt 28575
+A run 3 usable 11236 tapToRun 17983 engineAt 28862
+B run 3 usable 11979 tapToRun 18885 engineAt 29955
