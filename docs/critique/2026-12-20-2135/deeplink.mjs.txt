@@ -1,0 +1,19 @@
+// Critic 2026-12-20 21:35: 0090 on production. ?play=jump at 390x844 touch: AudioContext warnings before any gesture, audio state after a tap.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const URL = process.argv[2];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--autoplay-policy=user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const q of ['?play=jump', '?play=reveal']) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p = await c.newPage();
+  const warn = []; p.on('console', (m) => { if (/AudioContext/i.test(m.text())) warn.push(m.type() + ': ' + m.text().slice(0, 120)); });
+  await p.route('**/coldgas/api/**', (r) => r.abort());
+  await p.goto(URL + q, { timeout: 180000 });
+  await p.waitForFunction(() => window.__coldgas?.S?.mode === 'live' || window.__coldgas?.S?.mode === 'countdown', null, { timeout: 180000 }).catch(() => {});
+  await p.waitForTimeout(3000);
+  const before = await p.evaluate(() => ({ mode: window.__coldgas.S.mode, audio: window.__coldgas.life?.audio?.() ?? null }));
+  const nb = warn.length;
+  await p.touchscreen.tap(195, 700); await p.waitForTimeout(800);
+  const after = await p.evaluate(() => ({ mode: window.__coldgas.S.mode, audio: window.__coldgas.life?.audio?.() ?? null }));
+  console.log(q, JSON.stringify({ warningsBeforeGesture: nb, before, after, warningsTotal: warn.length, sample: warn.slice(0, 2) }));
+  await c.close();
+}
+await b.close();

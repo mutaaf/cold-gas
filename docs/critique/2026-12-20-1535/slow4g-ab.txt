@@ -1,0 +1,6 @@
+{"mode":"bo","i":0,"jumpEnabled_s":4.1,"tapToCountdown_s":7.26,"navToCountdown_s":11.48,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}
+{"mode":"blocked","i":0,"jumpEnabled_s":3.79,"tapToCountdown_s":7.13,"navToCountdown_s":11.06,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}
+{"mode":"bo","i":0,"jumpEnabled_s":4.15,"tapToCountdown_s":7.08,"navToCountdown_s":11.35,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}
+{"mode":"blocked","i":0,"jumpEnabled_s":4.07,"tapToCountdown_s":7.12,"navToCountdown_s":11.33,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}
+{"mode":"bo","i":0,"jumpEnabled_s":3.82,"tapToCountdown_s":7.15,"navToCountdown_s":11.1,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}
+{"mode":"blocked","i":0,"jumpEnabled_s":3.85,"tapToCountdown_s":7.09,"navToCountdown_s":11.04,"boKB_beforeCountdown":0,"boKB_afterTap":0,"loaderBeforeCountdown":false}

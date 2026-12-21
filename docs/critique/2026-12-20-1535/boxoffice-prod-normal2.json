@@ -1,0 +1,182 @@
+{
+ "tag": "prod-normal2",
+ "tapT": 12.32,
+ "modes": [
+  [
+   1.34,
+   "title"
+  ],
+  [
+   16.72,
+   "countdown"
+  ],
+  [
+   17.66,
+   "live"
+  ],
+  [
+   78.47,
+   "results"
+  ]
+ ],
+ "url": "https://mutaafaziz.com/coldgas/",
+ "scriptAtTitle": {
+  "physics": false,
+  "loader": false
+ },
+ "atStart": {
+  "loader": false,
+  "ph": false
+ },
+ "loaderInRun": true,
+ "card": {
+  "verdict": "Stalled on the wall",
+  "total": 22,
+  "loader": true,
+  "rec": false
+ },
+ "errs": [],
+ "byMode": {
+  "title": {
+   "n": 7,
+   "bytes": 995,
+   "events": [
+    "$pageview"
+   ]
+  },
+  "live": {
+   "n": 2,
+   "bytes": 2603,
+   "events": [
+    "session_start",
+    "$$heatmap",
+    "$web_vitals"
+   ]
+  },
+  "results": {
+   "n": 2,
+   "bytes": 2188,
+   "events": [
+    "$$heatmap",
+    "$pageleave"
+   ]
+  }
+ },
+ "reqs": [
+  {
+   "t": 14.7,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/v1/insights.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 15.13,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/array.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 15.54,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/web-vitals-with-attribution.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 15.54,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/dead-clicks-autocapture.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 15.54,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/array/phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m/config",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 15.77,
+   "mode": "title",
+   "method": "POST",
+   "path": "/boxoffice/e/e/",
+   "bytes": 995,
+   "events": [
+    "$pageview"
+   ],
+   "head": "{\"api_key\":\"phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m\",\"batch\":[{\"uuid\":\"01a29422-0620-7c62-abb4-98e81ba66ff2\",\"event\":\"$pageview\",\"properties\":{\"$os\":\"A",
+   "ct": "text/plain"
+  },
+  {
+   "t": 16.71,
+   "mode": "title",
+   "method": "GET",
+   "path": "/boxoffice/e/static/1.467.2/surveys.js",
+   "bytes": 0,
+   "events": [],
+   "head": ""
+  },
+  {
+   "t": 19.34,
+   "mode": "live",
+   "method": "POST",
+   "path": "/boxoffice/e/e/",
+   "bytes": 1173,
+   "events": [
+    "session_start"
+   ],
+   "head": "{\"api_key\":\"phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m\",\"batch\":[{\"uuid\":\"01a29422-0540-712b-8084-a162575c83bb\",\"event\":\"session_start\",\"properties\":{\"$os",
+   "ct": "text/plain"
+  },
+  {
+   "t": 26.18,
+   "mode": "live",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1430,
+   "events": [
+    "$$heatmap",
+    "$web_vitals"
+   ],
+   "head": "{\"api_key\":\"phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m\",\"batch\":[{\"uuid\":\"01a29422-1a1a-7d13-a65f-4f8e6e1ac5f5\",\"event\":\"$$heatmap\",\"properties\":{\"$os\":\"A",
+   "ct": "text/plain"
+  },
+  {
+   "t": 86.25,
+   "mode": "results",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1069,
+   "events": [
+    "$$heatmap"
+   ],
+   "head": "{\"api_key\":\"phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m\",\"batch\":[{\"uuid\":\"01a29423-04d3-7b79-ba1d-31985aa9d303\",\"event\":\"$$heatmap\",\"properties\":{\"$os\":\"A",
+   "ct": "text/plain"
+  },
+  {
+   "t": 94.73,
+   "mode": "results",
+   "method": "POST",
+   "path": "/boxoffice/e/i/v0/e/",
+   "bytes": 1119,
+   "events": [
+    "$pageleave"
+   ],
+   "head": "{\"api_key\":\"phc_pj2w4pWnPNUNK5hZK5TX35tNRFa9skJQrGmZNbHVHr9m\",\"batch\":[{\"uuid\":\"01a29423-3a97-70b3-919e-6a04255dc3e7\",\"event\":\"$pageleave\",\"properties\":{\"$os\":\"",
+   "ct": "text/plain"
+  }
+ ]
+}
