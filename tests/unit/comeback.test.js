@@ -711,3 +711,60 @@ describe('a device’s first Daily is the starter', () => {
     expect(device().sheet(SHOW_DAY, offMark(), { starter: false })).toMatch(/Daily: 86\.0, need 90/);
   });
 });
+
+// 0490: a Daily already met today is never called missed by a later run the same day. With the day met before the run, a miss
+// on its course (an idle No climb, a landing off the mark, an Assist run on a Pro day) draws the quiet "Daily ✓ complete ·
+// streak N" and counts no daily-miss, daily-run or daily-miss-<id>; with the day not met, the same runs read as before.
+describe('a Daily met today is never called missed', () => {
+  const MARK_DAY = 20770 * 86_400_000 + 3_600_000;   // mark-show (asserted in 'the daily in the funnel')
+  const PRO_DAY = Date.parse('2026-12-12T15:00:00Z');   // pro-wall
+  const idle = () => ({ ...ref.card, total: 0, verdict: 'No climb', facts: { ...ref.card.facts, jumped: false, crashed: false, padMiss: 40 } });
+  const offMark = () => ({ ...ref.card, facts: { ...ref.card.facts, padMiss: 10 } });
+  const assistWall = () => ({ ...ref.card, course: 'wall', tier: 'assist', total: 94.7, facts: { ...ref.card.facts, jumped: true, crashed: false } });
+  const CASES = [['an idle No climb', MARK_DAY, 'show', idle], ['a landing 10 m off the mark', MARK_DAY, 'show', offMark], ['Assist on the Pro day', PRO_DAY, 'wall', assistWall]];
+  const sheet = async (ms, course, card, met) => {
+    const { dayKey } = await import('../../src/daily.js');
+    const { obs } = await import('../../src/obs/index.js');
+    obs.sendEnabled = false;
+    obs.flush('test', { force: true });
+    let html = '';
+    const resultMount = { get innerHTML() { return html; }, set innerHTML(v) { html = v; }, replaceChildren() { html = ''; }, querySelector: () => null };
+    const store = new Map(met ? [['coldgas_daily', JSON.stringify({ last: dayKey(ms), streak: 3, best: 3 })]] : []);
+    const ls = globalThis.localStorage;
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    try {
+      createComeback({ mount: null, resultMount, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, daily() {}, now: () => ms })
+        .results({ inputLog: ref.log, course }, card);
+    } finally { globalThis.localStorage = ls; }
+    const play = { ...obs.payload().play };
+    obs.flush('test', { force: true });
+    return { text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html, play, streak: store.get('coldgas_daily') ?? null };
+  };
+  for (const [name, ms, course, card] of CASES) {
+    it(`met today, ${name}: the quiet complete line, no miss counted, the streak untouched`, async () => {
+      const s = await sheet(ms, course, card(), true);
+      expect(s.text).toBe('Daily ✓ complete · streak 3');
+      expect(s.text).not.toMatch(/try again|no clean landing|off the mark/i);
+      expect(s.html).not.toMatch(/<button/);
+      expect(Object.keys(s.play).filter((k) => k.startsWith('daily-miss') || k === 'daily-run')).toEqual([]);
+      expect(s.play['daily-done']).toBeUndefined();
+      expect(JSON.parse(s.streak)).toMatchObject({ streak: 3 });
+    });
+  }
+  it('not met today: the same runs read and count exactly as before', async () => {
+    const a = await sheet(MARK_DAY, 'show', idle(), false);
+    expect(a.text).toMatch(/^Daily: no clean landing yet — try again/);
+    expect(a.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
+    const b = await sheet(MARK_DAY, 'show', offMark(), false);
+    expect(b.text).toMatch(/^Daily: [\d.]+ (ft|m) off the mark/);
+    expect(b.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
+    const c = await sheet(PRO_DAY, 'wall', assistWall(), false);
+    expect(c.text).toBe('Daily · Score 72+ on Pro or Advanced Try it on Pro');
+    expect(c.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-pro-wall': 1 });
+  });
+  it('met today, a met repeat still says complete and names no tomorrow', async () => {
+    const s = await sheet(MARK_DAY, 'show', ref.card, true);
+    expect(s.text).toBe('Daily ✓ complete · streak 3');
+    expect(s.html).not.toContain('data-daily-next');
+  });
+});

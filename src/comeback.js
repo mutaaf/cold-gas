@@ -304,7 +304,11 @@ export function createComeback(o) {
     const wreck = obj.course === run.course && isCrash(card);
     if (wreck) obs.play('daily-wreck');
     const r = wreck ? null : evaluate(obj, card, run.course, how);   // 0218: judged in the form that way of flying was shown
-    if (r) {
+    // 0490: today met before this run. A later miss the same day is no miss: no "try again" (nor 0467's tier line) over a Daily
+    // the title already shows done, and no daily-miss counted, so the per-goal miss rate reads only real misses.
+    const held = r && !r.ok ? streakNow(loadStreak(), now()) : null;
+    if (held?.doneToday) lines.push(`<p class="xr xr-daily ok" data-daily-line>Daily ✓ complete · streak ${held.streak}</p>`);
+    else if (r) {
       // 0136: a finished Daily on its course is met (daily-done) or missed (daily-miss). daily-run meant a miss
       // before daily-miss existed; it is still counted on a miss for one release so the digest's history reads on.
       if (r.ok) obs.play('daily-done');
