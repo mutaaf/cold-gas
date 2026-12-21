@@ -9,7 +9,8 @@ import { scoreRun } from '../../src/sim/judge.js';
 import { createOneThumb, thumbStage } from '../../src/onethumb.js';
 import { OBJECTIVES, evaluate, HANG } from '../../src/daily.js';
 import { hangCount } from '../../src/hang.js';
-import { hangDay, dailyWaitLeft, dailyWaitCue, AFTER_THUMB, AFTER_HAND, HANG_DAYS } from '../../src/hang-daily.js';
+import { hangDay, dailyWaitLeft, dailyWaitCue, dailyWaiting, AFTER_THUMB, AFTER_HAND, HANG_DAYS, ON_LEDGE } from '../../src/hang-daily.js';
+import { padState, padWords } from '../../src/thumb-words.js';
 import { flyThumb, stream } from '../../scripts/lib/daily-reach.mjs';
 
 const obj = (id) => OBJECTIVES.find((o) => o.id === id);
@@ -48,30 +49,37 @@ describe('which runs count the wait (0491)', () => {
     expect(hangDay(null, 'show', false)).toBe(null);
   });
 
-  it('nothing off the ledge, moving, or in the air', () => {
-    expect(dailyWaitCue({ phase: 'ramp', hang: false, offTicks: 0, t: { invertedTime: 2 } }, true)).toBe(null);
-    expect(dailyWaitCue({ phase: 'air', hang: true, offTicks: 5, t: { invertedTime: 2 } }, true)).toBe(null);
+  it('nothing before the ledge or in the air; on the ledge from its first frame, still rolling or stopped (review)', () => {
+    expect(dailyWaitCue({ phase: 'ramp', hang: false, offTicks: 0, t: { invertedTime: 2, progress: 0.9 } }, true)).toBe(null);
+    expect(dailyWaitCue({ phase: 'ramp', hang: false, offTicks: 0, t: { invertedTime: 4, progress: ON_LEDGE } }, true)).toBe('Daily: wait · 3');
+    expect(dailyWaitCue({ phase: 'air', hang: true, offTicks: 5, t: { invertedTime: 2, progress: 1 } }, true)).toBe(null);
     expect(dailyWaitCue(null, true)).toBe(null);
   });
 });
 
 describe('the ledge\'s count on one thumb (0491)', () => {
   for (const course of ['show', 'wall']) {
-    it(`${course}: "Daily: wait · 2", then "· 1", then the usual words; one string per number; a tap at its end meets ${HANG} s`, () => {
+    it(`${course}: from the ledge's first frame "Daily: wait · n" down to "· 1", then the usual words; one string per number; a tap at its end meets ${HANG} s`, () => {
       const said = [];
-      let afterTap = null;
+      let afterTap = null, gap = 0;
       const run = flyLedge(course, (r) => dailyWaitLeft(r, true) === null, (r, released) => {
         if (released) return;
         const w = dailyWaitCue(r, true);
+        // Never a frame on the ledge that says "tap" before the count is done (the car still rolling to its stop included).
+        if (r.phase === 'ramp' && r.t.progress >= ON_LEDGE && afterTap === null && w === null && !said.length) gap++;
+        expect(dailyWaiting(r, true)).toBe(w !== null);
         if (w !== null && said.at(-1)?.[0] !== w) said.push([w, r.tick]);
         if (w !== null) expect(w).toBe(said.at(-1)[0]);   // the same string object, frame after frame (§3.6)
         if (w === null && said.length && afterTap === null) afterTap = r.t.invertedTime;
       });
-      expect(said.map(([w]) => w)).toEqual(['Daily: wait · 2', 'Daily: wait · 1']);
-      // The count is the wait the ticket measured (≈ 1.6 s from the stop on the Show), from the run, not a constant.
+      expect(gap).toBe(0);
+      expect(said.map(([w]) => w).slice(-2)).toEqual(['Daily: wait · 2', 'Daily: wait · 1']);
+      expect(['Daily: wait · 2', 'Daily: wait · 3']).toContain(said[0][0]);
+      // The count is the wait the ticket measured (≈ 1.6 s from the stop on the Show, ≈ 0.8 s more from the ledge's first
+      // frame), from the run, not a constant.
       const waitS = (run.t.airStartTick - said[0][1]) / 240;
-      expect(waitS).toBeGreaterThan(1.3);
-      expect(waitS).toBeLessThan(2.8);
+      expect(waitS).toBeGreaterThan(1.8);
+      expect(waitS).toBeLessThan(3.5);
       const s = scoreRun(run.t);
       expect(s.facts.crashed).toBe(false);
       expect(s.facts.invertedS).toBeGreaterThanOrEqual(HANG);
@@ -106,7 +114,7 @@ describe('the ledge\'s count on one thumb (0491)', () => {
   }, 60_000);
 
   it('by hand the count asks for the whole hang on the ledge', () => {
-    const run = { phase: 'ramp', hang: true, offTicks: 10, t: { invertedTime: HANG - AFTER_THUMB - 0.01 } };
+    const run = { phase: 'ramp', hang: true, offTicks: 10, t: { progress: 1, invertedTime: HANG - AFTER_THUMB - 0.01 } };
     expect(dailyWaitLeft(run, true)).toBeCloseTo(0.01, 6);
     expect(dailyWaitCue(run, false)).toBe('Daily: wait · 1');
     run.t.invertedTime = HANG + 0.01;
@@ -114,9 +122,23 @@ describe('the ledge\'s count on one thumb (0491)', () => {
   });
 
   it('the stall count (0472) wins when both apply', () => {
-    const run = { phase: 'ramp', hang: true, offTicks: 240 * 15, t: { invertedTime: 1 } };   // 5 s of the limit left
+    const run = { phase: 'ramp', hang: true, offTicks: 240 * 15, t: { progress: 1, invertedTime: 1 } };   // 5 s of the limit left
     expect(hangCount(run)).toBe(5);
     expect(dailyWaitCue(run, true)).toBe(null);
+    expect(dailyWaiting(run, true)).toBe(false);   // nor does the pad say Wait
+  });
+});
+
+describe('the pad during the wait (0491)', () => {
+  it('says Wait · Daily on the ledge while the count runs, Tap · Let go otherwise; a taken tap still says Letting go', () => {
+    const out = { word: '', stage: '', warn: false };
+    expect(padState({ stage: 'ledge', wait: true }, out).word).toBe('wait');
+    expect(out.stage).toBe('ledge');
+    expect(padWords('wait')).toEqual(['Wait', 'Daily']);
+    expect(padState({ stage: 'ledge' }, out).word).toBe('ledge');
+    expect(padState({ stage: 'ledge', wait: true, going: true }, out).word).toBe('going');
+    expect(padState({ stage: 'climb', wait: true }, out).word).toBe('climb');
+    expect(padState({ stage: 'ledge', wait: true, wrecked: true }, out).word).toBe('wrecked');
   });
 });
 
@@ -124,12 +146,15 @@ describe('the careful thumbs who tap when the count ends meet the Daily (0491)',
   for (const course of ['show', 'wall']) {
     it(`hang-${course}: at least 95 % of n 150 (seed 12345)`, () => {
       const r = stream(12345), o = obj(`hang-${course}`);
-      let met = 0;
+      let met = 0, minAfter = Infinity;
       for (let i = 0; i < 150; i++) {
-        const s = scoreRun(flyThumb(course, r, { ledge: (x) => dailyWaitLeft(x, true) !== null }).t);
-        if (evaluate(o, s, course).ok) met++;
+        let atTap = 0;
+        const run = flyThumb(course, r, { ledge: (x) => dailyWaitLeft(x, true) !== null, onTap: (x) => { atTap = x.t.invertedTime; } });
+        minAfter = Math.min(minAfter, run.t.invertedTime - atTap);
+        if (evaluate(o, scoreRun(run.t), course).ok) met++;
       }
       expect(met / 150).toBeGreaterThanOrEqual(0.95);
+      expect(minAfter).toBeGreaterThanOrEqual(AFTER_THUMB);   // the model's post-tap hang, pinned over the whole population
     }, 300_000);
   }
 });

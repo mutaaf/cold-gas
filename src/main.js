@@ -38,7 +38,7 @@ import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
 import { thumbStage, THUMB, ON_DOT_TICKS } from './onethumb.js';
 import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
-import { hangDay, dailyWaitCue } from './hang-daily.js';
+import { hangDay, dailyWaitCue, dailyWaiting } from './hang-daily.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
@@ -1428,7 +1428,7 @@ function syncScheme() {
 }
 const LINEUP_LINE = COURSES.lineup.lineupZ0 - 6.5;   // where it lifts (src/onethumb.js LIFT_EARLY)
 const thumbLast = { word: '', warn: null, arc: -1, hang: false };
-const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false, first: false };
+const padIn = { stage: '', held: false, going: false, landing: false, autoLand: 0, lineup: false, lifting: false, rolled: false, airborne: false, rolling: false, green: true, twice: false, offer: false, wrecked: false, first: false, wait: false };
 const padOut = { word: '', stage: '', warn: false };
 function syncThumb(run, c) {
   const stage_ = thumbStage(run, S.released);
@@ -1442,6 +1442,7 @@ function syncThumb(run, c) {
   pi.airborne = run.phase === 'air' || run.phase === 'drive'; pi.rolling = Math.abs(run.t.rollAccum) > 0.3; pi.green = landing.status() === 'green';
   pi.wrecked = c.valvesShut;   // 0378: the pad names the wreck and stops asking
   pi.first = S.guide?.shown === 'go';   // 0366: a newcomer's idle run-up: "Hold to · Accelerate"
+  pi.wait = !!S.hangDay && stage_ === 'ledge' && !S.released && dailyWaiting(run, true);   // 0491: Wait · Daily, the tap still live
   const pad = padState(pi, padOut);
   const word = pad.word, warn = pad.warn;
   if (word !== thumbLast.word) {
@@ -1651,7 +1652,7 @@ function guideCue(run, c) {
   // on the line while the new one waits out the cue's hold, so both go.)
   if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.dropCue(S.guideHtml); if (S.guideHtmlWas) ui.dropCue(S.guideHtmlWas); S.guideSaid = ''; S.guideHtmlWas = ''; }
   // 0472: a resumed attempt has the tap done already; on the ledge the hang's count still has to reach the line.
-  if (!step) return hangCount(run) === null;
+  if (!step) return hangCount(run) === null && !(S.hangDay && dailyWaitCue(run, thumbOn));   // 0491: the Daily's wait reaches the line too
   let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
   if (!words) return true;
   // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.

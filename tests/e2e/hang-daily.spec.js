@@ -6,7 +6,8 @@ import { metDaily } from './met-daily.js';
 // One thumb at 390×844: stopped on the ledge, the cue line reads "Daily: wait · 2", then "· 1", then "On the ledge · tap to
 // let go"; a tap then meets the Daily. A Retry the same day (met) shows the ledge as it always was. The keys at 1280×720 get
 // the same count on their own line. The sim is stepped from the test on the live clock (as first-jump.spec.js does); the cue
-// line holds a message 600 ms of wall clock (src/ui.js), so each read lets that hold pass first.
+// line holds a message 400 ms of wall clock (src/ui.js CUE_HOLD), so each read lets that hold pass
+// and waits for the line to stay put for 0.5 s.
 test.slow();
 
 const DAY = new Date('2026-12-26T15:00:00Z');
@@ -30,17 +31,23 @@ async function boot(browser, use) {
 // its sheet. Returns the lines read and the card's facts.
 const thumbJump = (page) => page.evaluate(() => {
   const g = window.__coldgas, S = g.S, th = g.thumb, cue = document.querySelector('[data-cue]');
-  const readCue = () => { const t0 = performance.now(); let txt = ''; do { const t = performance.now() + 100; while (performance.now() < t) { /* the cue's hold */ } g.liveStep(0); txt = cue.classList.contains('on') ? cue.textContent : ''; } while ((performance.now() - t0 < 650 || /^Tip:/.test(txt)) && performance.now() - t0 < 5000); return txt; };
+  const readCue = () => { const t0 = performance.now(); let txt = '', since = t0; do { const t = performance.now() + 100; while (performance.now() < t) { /* the cue's hold */ } g.liveStep(0); const now = cue.classList.contains('on') ? cue.textContent : ''; if (now !== txt) { txt = now; since = performance.now(); } } while ((performance.now() - t0 < 650 || performance.now() - since < 500 || /^Tip:/.test(txt)) && performance.now() - t0 < 5000); return txt; };
   S.holdLive = true;
   g.startRun('jump');
   g.skipCountdown();
   const step = () => g.liveStep(1 / 240);
+  const pad = () => [document.querySelector('[data-thumb-verb]').textContent, document.querySelector('[data-thumb-act]').textContent].join(' · ');
   th.down();
-  for (let i = 0; i < 240 * 60 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.hang && S.run.offTicks > 0); i++) step();
+  // On the ledge (the line's "on the ledge" from 92 % up the curl) and still rolling: the count is already up (review).
+  for (let i = 0; i < 240 * 60 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.t.progress >= 0.93); i++) step();
   th.up();
-  const lines = { hangDay: S.hangDay, stop: readCue() };
+  const v = S.run.car.vel, rollingV = Math.hypot(v.x, v.y, v.z);
+  const lines = { hangDay: S.hangDay, rolling: readCue(), rollingV, rollingPad: pad() };
+  for (let i = 0; i < 240 * 60 && S.mode === 'live' && !(S.run.phase === 'ramp' && S.run.hang && S.run.offTicks > 0); i++) step();
+  lines.stop = readCue();
+  lines.stopPad = pad();
   const stopTick = S.run.tick;
-  while (S.run.tick < stopTick + 240) step();
+  while (S.run.t.invertedTime < 7 - 0.69 - 0.5) step();   // half a second before the count ends
   lines.oneS = readCue();
   // The count ends where a tap meets 7 s: 7 − 0.69 s upside down so far (src/hang-daily.js AFTER_THUMB). One tick before,
   // the line still counts; at it, the ledge's usual words.
@@ -49,6 +56,7 @@ const thumbJump = (page) => page.evaluate(() => {
   step();
   lines.waitS = (S.run.tick - stopTick) / 240;
   lines.after = readCue();
+  lines.afterPad = pad();
   th.down();   // the tap, then held: Assist lands it (held from the tap)
   for (let i = 0; i < 240 * 60 && S.mode === 'live' && !S.card; i++) step();
   th.up();
@@ -62,12 +70,17 @@ test('one thumb on a hang day: the ledge counts the Daily\'s wait, a tap at its 
   expect(await page.evaluate(() => document.querySelector('[data-title-extra] .xc-goal')?.textContent)).toMatch(/Hang upside down 7 s/);
   const first = await thumbJump(page);
   expect(first.lines.hangDay).toBe('hang-show');
-  expect(first.lines.stop).toBe('Daily: wait · 2');
+  expect(first.lines.rollingV).toBeGreaterThan(0.3);   // read while the car still rolls to its stop
+  expect(first.lines.rolling).toMatch(/^Daily: wait · [23]$/);
+  expect(first.lines.rollingPad).toBe('Wait · Daily');
+  expect(first.lines.stop).toMatch(/^Daily: wait · [23]$/);   // (lifted at 93 %, the car stops sooner)
+  expect(first.lines.stopPad).toBe('Wait · Daily');
   expect(first.lines.oneS).toBe('Daily: wait · 1');
   expect(first.lines.last).toBe('Daily: wait · 1');
   expect(first.lines.after).toBe('On the ledge · tap to let go');
+  expect(first.lines.afterPad).toBe('Tap · Let go');
   expect(first.lines.waitS).toBeGreaterThan(1.3);
-  expect(first.lines.waitS).toBeLessThan(2);
+  expect(first.lines.waitS).toBeLessThan(2.5);   // from the stop (≈ 1.6 s with the thumb lifted at the stop)
   expect(first.mode).toBe('results');
   expect(first.crashed).toBe(false);
   expect(first.invertedS).toBeGreaterThanOrEqual(7);
@@ -78,6 +91,7 @@ test('one thumb on a hang day: the ledge counts the Daily\'s wait, a tap at its 
   const again = await thumbJump(page);
   expect(again.lines.hangDay).toBe(null);
   expect(again.lines.stop).toBe('On the ledge · tap to let go');
+  expect(again.lines.stopPad).toBe('Tap · Let go');
   expect(errors).toEqual([]);
   await ctx.close();
 });
@@ -90,7 +104,7 @@ test('keys on a hang day: the same count on the keyboard\'s line at 1280×720, t
   const r = await page.evaluate(() => {
     const g = window.__coldgas, S = g.S, cue = document.querySelector('[data-cue]');
     const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
-    const readCue = () => { const t0 = performance.now(); let txt = ''; do { const t = performance.now() + 100; while (performance.now() < t) { /* the cue's hold */ } g.liveStep(0); txt = cue.classList.contains('on') ? cue.textContent : ''; } while ((performance.now() - t0 < 650 || /^Tip:/.test(txt)) && performance.now() - t0 < 5000); return txt; };
+    const readCue = () => { const t0 = performance.now(); let txt = '', since = t0; do { const t = performance.now() + 100; while (performance.now() < t) { /* the cue's hold */ } g.liveStep(0); const now = cue.classList.contains('on') ? cue.textContent : ''; if (now !== txt) { txt = now; since = performance.now(); } } while ((performance.now() - t0 < 650 || performance.now() - since < 500 || /^Tip:/.test(txt)) && performance.now() - t0 < 5000); return txt; };
     const step = () => g.liveStep(1 / 240);
     // A keys player's climb (scripts/human-show.mjs): ↑ held on the flat, then feathered to a crawl up the curl (≈ 4 m/s);
     // on the ledge ↑ off and ↓ held: the car stops and stays (let go of ↓, it rolls on).

@@ -10,7 +10,7 @@
 //              the model by tests/unit/hang-daily.test.js). AFTER_THUMB is the smallest, so a tap the tick the count ends meets.
 //   by hand    RELEASE lets go at once and the roll-out is the player's own (a hand can roll upright quickly), so nothing is
 //              counted after it: the count asks for the whole HANG on the ledge (≈ 0.7 s longer than a thumb's).
-import { hangLeft, hangCount, withCount } from './hang.js';
+import { hangCount, withCount } from './hang.js';
 import { HANG } from './daily.js';
 
 export const HANG_DAYS = ['hang-show', 'hang-wall'];
@@ -20,12 +20,19 @@ export const AFTER_HAND = 0;
 // Today's hang Daily for this run, or null: `obj` is the device's objective (deviceObjective), `done` whether it is met today.
 export const hangDay = (obj, course, done) => (!done && obj && HANG_DAYS.includes(obj.id) && obj.course === course ? obj.id : null);
 
-// Seconds of the Daily's wait left for a car stopped on the ledge, or null (not stopped and hanging, or the wait is over).
+// The ledge, as the cue line names it (main.js: thumbCues and cues() say "on the ledge" from this far up the curl, 0.92 =
+// THUMB.tapAt), moving or stopped; the callers only ask before the release.
+export const ON_LEDGE = 0.92;
+// Seconds of the Daily's wait left for a car on the ledge (rolling to its stop or hanging), or null (not on the ledge, or the
+// wait is over). From the ledge's first frame: the line never says "tap" while the car rolls to its stop (review).
 export function dailyWaitLeft(run, thumb) {
-  if (hangLeft(run) === null) return null;
+  if (!run || run.phase !== 'ramp' || !(run.t.progress >= ON_LEDGE)) return null;
   const left = HANG - (thumb ? AFTER_THUMB : AFTER_HAND) - run.t.invertedTime;
   return left > 1e-9 ? left : null;   // (the sum of DT ticks lands a hair under a whole second)
 }
+
+// The pad, during the wait (main.js syncThumb): it stops asking for the tap ("Wait · Daily") but the tap stays live.
+export const dailyWaiting = (run, thumb) => hangCount(run) === null && dailyWaitLeft(run, thumb) !== null;
 
 // The cue line's words while the wait runs ("Daily: wait · 2", then "· 1"; made once per n, §3.6), or null: then the
 // ledge's usual words. The hang's stall count (0472) wins when both apply.

@@ -1,12 +1,12 @@
 ---
 id: 0491
 title: On a hang Daily, the ledge tells a thumb to wait for the Daily, not to tap at once
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-19
-pr:
+pr: 774
 by: critic
 ---
 
