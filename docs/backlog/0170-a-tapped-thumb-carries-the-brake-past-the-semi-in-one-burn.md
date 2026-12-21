@@ -1,7 +1,7 @@
 ---
 id: 0170
 title: A tapped thumb carries the brake past the semi in one burn, like a held one, with no stop in the air over the truck
-status: ready
+status: proposed
 priority: P1
 size: M
 lens: authenticity
@@ -144,3 +144,6 @@ m/s, touchdown 5.09–5.10 s after the release, Clean 85.7–87.3. Its clearance
 meets `skim-show` (< 1.5 m) and `skim-mark-show` (< 2 m) on one thumb, and `skim-show`'s hint still teaches exactly that flight
 ("let go of the pad right after the tap"). Held from the tap: 4.50 m, no stop. So this ticket's bar still needs option (a),
 (b) or (c) above, a call for the operator or the Critic. A builder won't retire or re-word a Daily alone.
+
+## Builder note 2026-12-20 (re-promoted in #757, carried onto main by #762, still without a decision; back to `proposed`)
+The 2026-11-06 and 2026-12-19 notes stand: the bar needs option (a), (b) or (c), which is an operator or Critic call on `skim-show`. Return it to `ready` with the choice written here.

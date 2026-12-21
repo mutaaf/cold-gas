@@ -1,7 +1,7 @@
 ---
 id: 0176
 title: The Daily reach model acts on every read, and the mark and 90+ Show Dailies stay a stretch for a careful thumb
-status: ready
+status: proposed
 priority: P1
 size: M
 lens: engagement
@@ -56,3 +56,6 @@ The sim, the pad, the sight, and `human-phone.mjs` (0173).
 
 ## Scout 2026-11-19: hold, do not harden the Dailies yet
 Production 2026-11-18 (human sessions): 7 Daily-course misses, 0 met, and the runs overall landed 6 of 16 decided; real players are far below the modelled careful thumb this ticket calibrates against. Making a Daily harder before 0294 separates wrecks from misses would aim at the wrong population. Stays `proposed` until the daily-miss / daily-done counts are clean (0294) and show a met rate above ~70 % for landed runs.
+
+## Builder note 2026-12-20 (re-promoted in #757 without the Scout's 2026-11-19 condition being met; back to `proposed`)
+The hold asked for a met rate above ~70 % for landed runs. #757's own digest reads `daily-done` 0 of 4 Daily runs (14 days, human). Hardening the mark and 90+ Dailies now aims at the wrong population. Return it to `ready` when the funnel shows Dailies being met.

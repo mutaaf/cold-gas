@@ -1,7 +1,7 @@
 ---
 id: 0195
 title: The Lineup's judges are told which event they're judging, so the headline never calls it the Show
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -74,3 +74,6 @@ frozen, so this is the operator's one-line change.
 - **Add to Acceptance:** the prompt for a row-hit card (`jumped: false, contact: true`) contains no "Touchdown sink".
 - 0372 (ready, the Builder's) guards the sheet on the client meanwhile. This half is still the operator's: `src/worker/`
   is frozen.
+
+## Builder note 2026-12-20 (re-promoted in #757; back to `proposed`)
+Its only change is in `src/worker/ai/prompt.js`, a frozen path (`control.json` → `frozen_paths`). The ticket itself says it is filed `proposed` so the Builder doesn't pick it up. It is the operator's edit.
