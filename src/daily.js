@@ -63,7 +63,7 @@ const TIER_MISS = 'fly it on Pro or Advanced';
 const STICK = 94;
 // 0452: the Wall's hang day (0454: and the Show's), upside down at least this long (s); the Show's skim-and-mark day, under this over the roofs and
 // within it of the mark (m: the 2 m bullseye, SHOW_MARK_RING).
-const HANG = 7;
+export const HANG = 7;
 const SKIM_MARK = SHOW_MARK_RING;
 // The Lineup's mark day (0198): two turns within this of the mark (m).
 const LINEUP_MARK = 4;

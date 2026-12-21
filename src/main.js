@@ -38,6 +38,7 @@ import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
 import { thumbStage, THUMB, ON_DOT_TICKS } from './onethumb.js';
 import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
+import { hangDay, dailyWaitCue } from './hang-daily.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
@@ -589,6 +590,8 @@ function startRunNow(kind = 'jump', quick = false) {
   S.guideWreck = '';
   S.guideSaid = ''; S.guideHtml = '';
   S.released = false; S.drill = null; S.freezeT = 0; S.coach = null;
+  // 0491: today's hang Daily, not met yet, on this course: the ledge counts its wait before it calls for the tap.
+  S.hangDay = kind === 'jump' ? hangDay(deviceObjective(Date.now()), stage.course, streakNow(loadDaily(), Date.now()).doneToday) : null;
   ghostLoaded(stage.course);   // the reference ghost is flown on the title (precomputeRefGhosts)
   // 0247: a newcomer's Jump (no landed Jump on this device yet) counts down one short beat, GO, not READY · 3 · 2 · 1.
   const fresh = kind === 'jump' && firstRun();
@@ -1572,6 +1575,8 @@ function cues(run, c) {
     if (run.phase === 'ramp' && !S.released && run.t.progress < 0.92) return ui.cue_('Onto the ledge, then stop', 500);
     if (run.phase === 'ramp' && !S.released) {
       const n = hangCount(run);   // 0472: the hang's last seconds, counted on the line
+      const wait = S.hangDay && dailyWaitCue(run, false);   // 0491: a hang Daily's wait first
+      if (wait) return ui.cue_(wait, 500);
       if (S.coachLive && livePtr('release', true)) return ui.cue_(withCount(livePointer('release', S.ptrCtx, kbdWrap), n), 500);
       return ui.cue_(withCount(`Upside down on the ledge · ${kbd('RELEASE', 'Space')} to let go`, n), 500);
     }
@@ -1650,7 +1655,7 @@ function guideCue(run, c) {
   let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
   if (!words) return true;
   // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.
-  if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); }
+  if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); else words = (S.hangDay && dailyWaitCue(run, thumbOn)) || words; }
   const html = step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words;
   ui.cue_(html, 600);
   if (S.guideSaid === step && S.guideHtml !== html) S.guideHtmlWas = S.guideHtml;
@@ -1678,6 +1683,8 @@ function thumbCues(run, c, v) {
   if (run.phase === 'ramp' && !S.released) {
     if (run.t.progress < 0.92) return ui.cue_('Up the curl on suction', 600);
     const n = hangCount(run);   // 0472: a held thumb must lift, then tap (a lift alone doesn't let go)
+    const wait = S.hangDay && dailyWaitCue(run, true);   // 0491: a hang Daily's wait first; the pad's tap stays live
+    if (wait) return ui.cue_(wait, 600);
     return ui.cue_(n === null ? 'On the ledge · tap to let go' : withCount(held ? 'Lift, then tap' : 'Tap to let go', n), 600);
   }
   if (run.phase === 'air' || S.released) {
@@ -2398,7 +2405,7 @@ function startDrillNow(id) {
   disposeRun();
   const { run, released } = late.buildDrill(drill, stage.course);
   S.run = armAftermath(run); S.after = false; S.drillSnap = null;
-  S.autopilot = null; S.released = released; S.drill = drill; S.coach = null; S.runKind = 'drill';
+  S.autopilot = null; S.released = released; S.drill = drill; S.coach = null; S.runKind = 'drill'; S.hangDay = null;
   latchTier();
   S.adaptNow = null; S.coachLive = false;
   S.guide = null; S.guideWreck = '';   // 0248: a drill is never the first jump's lesson
