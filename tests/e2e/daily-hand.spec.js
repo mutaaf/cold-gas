@@ -199,8 +199,16 @@ test('on a phone, "Try it on Pro" names the full pad and lends Pro for the Daily
   expect((await state()).saved).not.toBe('pro');
   await expect(page.locator('.title [data-assist-state]')).toHaveText('On');
   await expect(page.locator('.title [data-controls-label]')).toHaveText('One-thumb');
-  // Again from the title: the Wall on Assist, Pro from the sheet, wrecked, Back to Assist flies one thumb on the Wall.
+  // 0490: the Retry's landed Pro met the day, so the Wall on Assist now reads complete: no "Try it on Pro", no "try again".
   await page.evaluate(() => window.__coldgas.startRun('jump'));
+  await started('wall');
+  expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist' });
+  await expect(page.locator('[data-daily-line]')).toHaveText(/^Daily ✓ complete · streak \d+$/);
+  await expect(page.locator('[data-daily-tier]')).toHaveCount(0);
+  // Again on a day not yet met (the device as metDaily set it): the Wall on Assist, Pro from the sheet, wrecked, Back to Assist
+  // flies one thumb on the Wall.
+  await page.evaluate(() => localStorage.setItem('coldgas_daily', JSON.stringify({ last: '2026-01-01', streak: 1, best: 1 })));
+  await page.locator('.results .top-actions-row [data-again]').tap();
   await started('wall');
   expect(await toSheet()).toMatchObject({ course: 'wall', tier: 'assist' });
   await page.locator('[data-daily-tier]').tap();
