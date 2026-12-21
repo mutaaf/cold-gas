@@ -1,12 +1,12 @@
 ---
 id: 0490
 title: A Daily already met today is never called missed by a later run the same day
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-18
-pr:
+pr: 772
 by: critic
 ---
 
