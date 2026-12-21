@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-21 · #0490 · (#772) Once you've met today's Daily, a later run on its course no longer tells you to "try again": the results sheet says "Daily ✓ complete" with your streak, as the title already does.
 2026-12-20 · #0090 · (#765) Opening the game from a link that starts a jump straight away (the site launcher, a shared link) no longer fills the browser console with sound warnings: the sound now switches on at your first tap or key.
 2026-12-20 · #0222 · (#762) On a phone, the game's usage analytics no longer load or upload anything while you fly: the analytics script now arrives after the title is ready (never ahead of the physics on a first visit), session recording pauses from the countdown to the results, and the game's own events wait for the results sheet.
 2026-12-19 · #0454 · (#749) The Show's gas Daily ("more than 28 % gas left") is replaced by a hang day: hang upside down 7 s on the ledge, then clear the row clean. Waiting two seconds before the tap meets it; the gas day was decided by a rounding of half a percent that no player could choose. The days fall on the same dates as before, and scores are unchanged.
