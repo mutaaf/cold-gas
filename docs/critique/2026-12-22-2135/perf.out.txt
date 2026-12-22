@@ -1,0 +1,41 @@
+desktop runs [fcp, usable, firstFrame]: [[1224,2936,10737],[664,1603,11177],[312,1818,11605]]
+tapToRun run failed: page.waitForFunction: Timeout 240000ms exceeded.
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[10977,19477,18850],[null,null,null],[14792,18194,17192]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[1112,9309,19501],[1080,8616,19671],[1068,9897,21537]]
+run {
+ "desktop": {
+  "fcp": 664,
+  "lcp": 1036,
+  "titleVisible": 211,
+  "usable": 1818,
+  "firstFrame": 11177,
+  "longN": 21,
+  "longMax": 3723,
+  "longAfterUsable": 3723,
+  "longSum": 10566,
+  "jsKB": 587,
+  "totalKB": 1801,
+  "nReq": 33,
+  "warmReq": 2,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1080,
+  "lcp": 1500,
+  "titleVisible": 992,
+  "usable": 9309,
+  "firstFrame": 19671,
+  "longN": 69,
+  "longMax": 3934,
+  "longAfterUsable": 3934,
+  "longSum": 34544,
+  "jsKB": 551,
+  "totalKB": 1766,
+  "nReq": 31,
+  "warmReq": 1,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": null,
+  "engineAt": null,
+  "wasmEnd": null
+ }
+}

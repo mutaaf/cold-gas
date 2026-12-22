@@ -1,0 +1,47 @@
+// SUPERSEDED for leaning by keys-rt.mjs.txt: this harness polls ~every 80 ms plus a screenshot per cue change (under SwiftShader one
+// poll spanned 0.8 s of sim), so it cannot fly a lean, and its `along` used the Wall's pad (z −9), not the Show's (z −30). Kept as the base of
+// keys-window.mjs.txt (ignore mode: no lean, a per-frame rAF record of the cue line), whose numbers stand.
+// Critic 2026-12-22 15:35, 0493 re-review. DESKTOP 1440×900 keyboard, first visit (coldgas_howto='new'), production, the Show, Assist.
+// Each run follows the cue line ([data-cue]) literally: "Hold ↑" → hold ArrowUp; "Space" → press Space; "Let go of ↑" → release.
+// MODE (argv[4]): 'cue'   = on "lean to the pad", lean toward the pad only while that line is up (the literal reading: one press),
+//                 'marker'= from the line's first frame to 2.5 m, the steer:marker rule (scripts/human-show.mjs:130): along = pad
+//                           minus the HUD's predicted touchdown along the car's heading; |along| > 2.5 m → tap ↑ (nose down, farther)
+//                           or ↓ (nose up, shorter), tap/look at ~0.25 s,
+//                 'ignore'= never leans (the 70.3 baseline).
+// argv: OUT URL MODE
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, MODE] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1000);
+const st = () => p.evaluate(() => { const G = window.__coldgas, S = G.S, r = S.run, c = r?.car, q = c?.quat, pr = G.landing?.prediction;
+  let along = null; if (c && pr && Number.isFinite(pr.landZ)) { const h = Math.hypot(c.vel.x, c.vel.z) || 1; along = +(((0 - pr.landX) * c.vel.x + (-9 - pr.landZ) * c.vel.z) / h).toFixed(1); }
+  const el = document.querySelector('[data-cue]'); const vis = el ? getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0' && el.getBoundingClientRect().height > 0 : false;
+  return { upY: q ? +(1 - 2 * (q.x * q.x + q.z * q.z)).toFixed(2) : null, mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, y: c ? +c.pos.y.toFixed(1) : null, vy: c ? +c.vel.y.toFixed(1) : null, along, cue: vis ? (el.innerText || '').replace(/\s+/g, ' ').trim() : '' }; });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+L('title ready'); await p.locator('[data-start]').first().click({ timeout: 30000 }); L('started');
+const gotIt = p.locator('button:has-text("Got it")'); if (await gotIt.count()) await gotIt.first().click().catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 }); L('live');
+let s = await st(), last = '', up = false, leanOn = false, leanSeen = false, shots = 0, tapK = null, i = 0;
+for (; i < 1500 && s.mode === 'live'; i++) {
+  if (s.cue !== last) { L('cue', s); last = s.cue; if (shots < 10) await p.screenshot({ path: `${OUT}/${String(++shots).padStart(2, '0')}.jpg`, quality: 70 }); }
+  const lean = /lean to the pad/i.test(s.cue);
+  if (lean && !leanSeen) { leanSeen = true; leanOn = MODE !== 'ignore'; L('LEAN CUE', s); }
+  if (tapK) { await p.keyboard.up(tapK); tapK = null; }
+  else if (leanOn && s.phase === 'air') {
+    if (MODE === 'cue' && !lean) leanOn = false;
+    else if (s.upY > 0.7 && s.y > 2.5 + 0.5 && Math.abs(s.along) > 2.5) { if (up) { await p.keyboard.up('ArrowUp'); up = false; } tapK = s.along > 0 ? 'ArrowUp' : 'ArrowDown'; await p.keyboard.down(tapK); L('tap', tapK, s); }
+  } else if (/hold ↑|keep holding ↑/i.test(s.cue) && !up) { await p.keyboard.down('ArrowUp'); up = true; }
+  else if (/let go of ↑/i.test(s.cue) && up) { await p.keyboard.up('ArrowUp'); up = false; }
+  else if (/space/i.test(s.cue)) { if (up) { await p.keyboard.up('ArrowUp'); up = false; } await p.keyboard.press('Space'); }
+  await p.waitForTimeout(80); s = await st();
+}
+if (up) await p.keyboard.up('ArrowUp'); if (tapK) await p.keyboard.up(tapK);
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 200000 }).catch(() => {});
+await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/sheet.jpg`, quality: 75 });
+L('sheet', await p.evaluate(() => { const k = window.__coldgas.S.card; return { verdict: k?.verdict, total: k?.total, padMiss: k?.facts?.padMiss, sink: k?.facts?.sink ?? k?.facts?.touchSink, crashed: !!k?.facts?.crashed, text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 400) }; }));
+L('leanSeen', leanSeen, 'errs', errs); await b.close();
