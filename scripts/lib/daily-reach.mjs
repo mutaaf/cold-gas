@@ -62,7 +62,9 @@ export const populationOf = (o) => (o.tier === 'pro' ? 'pro' : 'thumb');
 const pr = newPrediction(), off = { x: 0, y: 0, m: 0 }, u = { x: 0, y: 0, z: 0 }, fw = { x: 0, y: 0, z: 0 };
 
 // One one-thumb player on the Show or the Wall (the Lineup: flyThumbLineup).
-export function flyThumb(course, r) {
+// `opts.ledge(run)` (0491): a thumb that waits on the ledge for the Daily's count (src/hang-daily.js) instead of its own
+// wait: it taps a reaction + a press after the count ends; true while the count runs. `opts.onTap(run)` sees the tap's tick.
+export function flyThumb(course, r, opts = {}) {
   if (course === 'lineup') return flyThumbLineup(r);
   const P = { lag: 0.18 + r() * 0.25, hangWait: r.pick([0.2, 0.8, 2]), landAt: r.pick(['with-boost', 'with-boost', 'hud', 'hud', 'hud', 8, 4]),
     lapse: r() < 0.2, every: Math.round((0.25 + r() * 0.25) * 240) };
@@ -78,8 +80,9 @@ export function flyThumb(course, r) {
       if (lapseAt > 0 && t - lapseAt === 240) th.down();
       if (run.phase === 'ramp' && run.t.progress >= 0.92 && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) {
         if (ledgeT < 0) { ledgeT = t; th.up(); }
-        if (tapAt < 0) tapAt = ledgeT + Math.round(P.hangWait * 240) + press;
-        if (t === tapAt) { th.down(); tapped = true; holding = P.landAt === 'with-boost'; }
+        if (tapAt < 0 && !opts.ledge) tapAt = ledgeT + Math.round(P.hangWait * 240) + press;
+        if (tapAt < 0 && opts.ledge && !opts.ledge(run)) tapAt = t + press;
+        if (t === tapAt) { th.down(); tapped = true; holding = P.landAt === 'with-boost'; opts.onTap?.(run); }
       }
     } else {
       const h = Math.max(0, c.pos.y - SPEC.comHeight);
