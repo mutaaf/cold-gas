@@ -1,0 +1,15 @@
+show    {}              97.3 Perfect 10             step=(TOUCHDOWN) end=settled contact=false dmg=0 
+show    {"carry":5}     21.3 Contact                step=Contact    end=contact contact=true dmg=6 
+show    {"carry":3}     15.3 Contact                step=Contact    end=contact contact=true dmg=57 
+show    {"carry":13}    64.3 Rough landing          step=(TOUCHDOWN) end=settled contact=false dmg=0 
+lineup  {"apex":2.5}    30.7 Wrecked                step=Contact    end=settled contact=true dmg=73   <-- DISAGREE
+lineup  {"apex":2}        30 Wrecked                step=Contact    end=settled contact=true dmg=68   <-- DISAGREE
+lineup  {"apex":3}        35 Contact                step=Contact    end=contact contact=true dmg=2 
+lineup  {"rolls":0.5}     23 Splash                 step=Wrecked    end=splash contact=false dmg=66   <-- DISAGREE
+lineup  {"rolls":1.25}    35 Wrecked                step=Wrecked    end=settled contact=false dmg=66 
+lineup  {"rolls":1.75}    35 Wrecked                step=Wrecked    end=settled contact=false dmg=66 
+wall    {"early":true}  94.3 Perfect 10             step=(TOUCHDOWN) end=settled contact=false dmg=0 
+show    "full"          70.3 Rough landing          step=(TOUCHDOWN) end=runout contact=false dmg=0 
+lineup  "full"             4 Wrecked                step=Contact    end=settled contact=true dmg=66   <-- DISAGREE
+show    "none"          12.7 No climb               step=(TOUCHDOWN) end=timeout contact=false dmg=0 
+lineup  "none"          12.7 No jump                step=(TOUCHDOWN) end=timeout contact=false dmg=0 
