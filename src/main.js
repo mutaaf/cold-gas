@@ -43,7 +43,7 @@ import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
-import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale } from './guide.js';
+import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from './guide.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -1620,7 +1620,7 @@ function cues(run, c) {
 const GUIDE_KEY = 'coldgas_guide';
 const goSkip = {};   // "Hold to go" with its Skip chip, made once per device's words (no string per frame)
 function guideSkipped() { try { return localStorage.getItem(GUIDE_KEY) === 'skip'; } catch { return false; } }
-const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false };
+const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false, leanable: false, leanRoom: false, offRing: false, leaned: false };
 function guideCue(run, c) {
   const mode = guideMode(S.ptrCtx || pointerCtx());
   if (!mode) return false;
@@ -1643,6 +1643,15 @@ function guideCue(run, c) {
   gs.aimRoom = c.pos.y - SPEC.comHeight > THUMB.aimFloor + THUMB.aimFade;
   // Only a slide the sight is up for counts: a held thumb's drift on the run-up or in the roll is not the lesson (review).
   gs.slid = gs.sight && thumb.held && (thumb.aim.x !== 0 || thumb.aim.y !== 0);
+  // 0493: keys and a pad lean (the nose) toward the pad while the HUD's touchdown marker (landing.prediction) is off the 7 m ring.
+  // Not on Advanced: its keys and stick fly the valves, never `pitch`/`roll`, so no lean could ever be taken (review).
+  gs.leanable = !thumbOn && (mode === 'key' || mode === 'pad') && S.flyTier !== 'advanced';
+  gs.leanRoom = c.pos.y - SPEC.comHeight > LEAN_FLOOR;
+  if (gs.leanable && run.course === 'show' && run.phase === 'air') {
+    const pr = landing.prediction, pad = COURSES.show.pad, dx = pr.landX - pad.x, dz = pr.landZ - pad.z;
+    gs.offRing = dx * dx + dz * dz > LEAN_RING * LEAN_RING;
+    gs.leaned = leanPress(S.guide, !gs.tilted, liveInput.pitch !== 0);   // the nose only (src/guide.js 0493)
+  } else { gs.offRing = false; gs.leaned = false; }
   const step = guideStep(S.guide, gs);
   const breathe = thumbOn && step === 'go';
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);
@@ -1650,7 +1659,9 @@ function guideCue(run, c) {
   // and the next one (if any) takes the line at once. A done step never comes back, so this can't flap.
   // (0472: the tap's line changes within its step, the count and a held thumb's "Lift, then tap": the one before may still be
   // on the line while the new one waits out the cue's hold, so both go.)
-  if (S.guideSaid && step !== S.guideSaid && cueStale(S.guide, S.guideSaid)) { ui.dropCue(S.guideHtml); if (S.guideHtmlWas) ui.dropCue(S.guideHtmlWas); S.guideSaid = ''; S.guideHtmlWas = ''; }
+  // 0493: the lean's line also goes the frame its window shuts (below 5 m, inside the ring): a lean in the last metres
+  // switches off LAND's line hold, which is what the floor keeps the hint out of (review).
+  if (S.guideSaid && step !== S.guideSaid && (cueStale(S.guide, S.guideSaid) || S.guideSaid === 'aim')) { ui.dropCue(S.guideHtml); if (S.guideHtmlWas) ui.dropCue(S.guideHtmlWas); S.guideSaid = ''; S.guideHtmlWas = ''; }
   // 0472: a resumed attempt has the tap done already; on the ledge the hang's count still has to reach the line.
   if (!step) return hangCount(run) === null && !(S.hangDay && dailyWaitCue(run, thumbOn));   // 0491: the Daily's wait reaches the line too
   let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
