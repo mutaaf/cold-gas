@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test';
 // 0493: on keys the guided first jump teaches the lean onto the pad. A desktop newcomer who did what every line said ("Hold ↑
 // to go", "Keep holding ↑", "Space to let go", "Let go of ↑") was told nothing more, auto-land set the car down 15 m off the
 // mark, and the first sheet read "Off the mark" 70.3. Now, upright in the air above 5 m with the HUD's touchdown marker off
-// the 7 m ring, the line says "Arrows: lean to the pad" and goes at the first arrow. A newcomer who leans toward the marker
-// as it says (human-show.mjs's `steer: marker`: tap toward it, look, tap again) lands nearer; one who ignores it lands as
-// before. The keys are real key events on the page (src/input.js reads window's keydown/keyup); the live clock is the test's.
+// the 7 m ring, the line says "↑↓: lean to the pad" and goes at the first ↑ or ↓. A newcomer who leans the nose toward the
+// marker as it says (human-show.mjs's `steer: marker` along the run: tap toward it, look, tap again) lands nearer; one who
+// ignores it lands as before. (The nose only: a held roll key over the row wrecks, src/guide.js.) The keys are real key events on the page (src/input.js reads window's keydown/keyup); the live clock is the test's.
 test.slow();
 
 const DESK = { viewport: { width: 1280, height: 720 } };
@@ -50,31 +50,30 @@ const flyKeys = (page, { lean }) => page.evaluate(({ lean }) => {
   // In the air. The lean, when the line asks for it: a reaction later, tap toward the HUD's touchdown marker (0.3 s on, 0.3 s
   // off: tap, look, tap), nose down to carry further, roll to slide sideways, until 2.5 m up; the car upright.
   let dueAt = -1;
-  const held = { pitch: '', roll: '' };
+  const held = { pitch: '' };
   const hold = (axis, code) => { if (held[axis] === code) return; if (held[axis]) key(held[axis], false); held[axis] = code; if (code) key(code, true); };
   for (let i = 0; i < 4000 && S.mode === 'live' && !S.card; i++) {
     step();
     if (dueAt < 0 && lean && S.run.phase === 'air' && S.guide?.shown === 'aim') dueAt = S.run.tick;
     const c = S.run.car, h = c.pos.y - 0.4, upY = 1 - 2 * (c.quat.x * c.quat.x + c.quat.z * c.quat.z);   // SPEC.comHeight
     const since = S.run.tick - dueAt;
-    if (dueAt < 0 || S.run.phase !== 'air' || since < 72 || h < 2.5 || upY < 0.7) { hold('pitch', ''); hold('roll', ''); continue; }
+    if (dueAt < 0 || S.run.phase !== 'air' || since < 72 || h < 2.5 || upY < 0.7) { hold('pitch', ''); continue; }
     const pr = g.landing.prediction, q = c.quat;
     const fx = 2 * (q.x * q.z + q.w * q.y), fz = 1 - 2 * (q.x * q.x + q.y * q.y);   // the nose, on the ground plane
     const ez = pad.z - pr.landZ, ex = pad.x - pr.landX;
-    const along = ez * fz + ex * fx, side = ez * fx - ex * fz;
+    const along = ez * fz + ex * fx;
     const on = Math.floor((since - 72) / 72) % 2 === 0;   // tap, look, tap
     hold('pitch', on && Math.abs(along) > 2.5 ? (along > 0 ? 'ArrowUp' : 'ArrowDown') : '');
-    hold('roll', on && Math.abs(side) > 2.5 ? (side > 0 ? 'ArrowRight' : 'ArrowLeft') : '');
-    if (held.pitch || held.roll) leaned++;
+    if (held.pitch) leaned++;
   }
-  hold('pitch', ''); hold('roll', '');
+  hold('pitch', '');
   for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   S.holdLive = false;
   const card = S.card;
   return { seen, aimCue, aimAt, leaned, landed: !!card?.facts.jumped && !card.facts.crashed, miss: card?.facts.padMiss, total: card?.total, verdict: card?.verdict, guideAimDone: !!(S.guide && S.guide.done & (1 << S.guide.steps.indexOf('aim'))) };
 }, { lean });
 
-test('keys, a first visit on the Show: "Arrows: lean to the pad" in the air, and a newcomer who leans as it says lands nearer the mark for more', async ({ browser }) => {
+test('keys, a first visit on the Show: "↑↓: lean to the pad" in the air, and a newcomer who leans as it says lands nearer the mark for more', async ({ browser }) => {
   test.setTimeout(600_000);   // two SwiftShader boots and two whole flights (LESSONS 2026-11-03: a boot can take 67 s)
   const runs = {};
   for (const lean of [false, true]) {
@@ -83,15 +82,19 @@ test('keys, a first visit on the Show: "Arrows: lean to the pad" in the air, and
     runs[lean] = await flyKeys(page, { lean });
     console.log(JSON.stringify({ lean, ...runs[lean] }));
     expect(runs[lean].seen).toContain('aim');
-    expect(runs[lean].aimCue).toBe('Arrows: lean to the pad');
+    expect(runs[lean].aimCue).toBe('↑↓: lean to the pad');
     expect(runs[lean].aimAt.h).toBeGreaterThan(5);
     expect(runs[lean].aimAt.upY).toBeGreaterThanOrEqual(0.85);
     expect(runs[lean].landed).toBe(true);
-    expect(runs[lean].guideAimDone).toBe(lean);   // done by an arrow, and only by one
+    expect(runs[lean].guideAimDone).toBe(lean);   // done by ↑/↓, and only by one
     expect(errors).toEqual([]);
     await page.close();
   }
+  // Ignoring it is still a choice: the run lands as before 0493 (13.5 m, 71.3 here; production 15 m, 70.3).
+  expect(runs.false.miss).toBeGreaterThan(10);
+  expect(runs.false.total).toBeLessThan(80);
   expect(runs.true.miss).toBeLessThanOrEqual(7);              // inside the outer ring (before: 15 m)
+  expect(runs.true.total).toBeGreaterThanOrEqual(80);         // Bronze
   expect(runs.true.miss).toBeLessThan(runs.false.miss - 5);
   expect(runs.true.total).toBeGreaterThan(runs.false.total);
 });
