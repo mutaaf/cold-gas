@@ -157,7 +157,8 @@ export function pointerText(id, ctx, flight = null, card = null) {
     case 'tilt': return assist ? `Level it for the last 2 m: ${ctl(ctx, 'land')} and stop steering` : 'Level it by the dial before the last 2 m';
     case 'mark': if (thumbOn(ctx) && oneTurnLineup(ctx, flight)) return `For Gold: ${LINEUP_CALL}, then hold in the air and slide onto the amber dot`;
       if (thumbOn(ctx) && ctx.heldDot) return HELD_DOT_MARK;   // 0478: it did slide onto the dot: the step is being on it sooner
-      return thumbOn(ctx) ? 'Aim for the rings: holding the pad in the air, slide onto the amber dot' : 'Aim for the rings: lean toward the pad above 5 m, then level';
+      if (thumbOn(ctx)) return 'Aim for the rings: holding the pad in the air, slide onto the amber dot';
+      return leanMark(ctx, flight) || 'Aim for the rings: lean toward the pad above 5 m, then level';
     case 'gas': return 'Save gas: shorter boosts, one hard late brake';
     case 'flipped': return assist ? `Touch down level and slow: ${ctl(ctx, 'land')} all the way down` : 'Touch down level and slow: keep the sink in the green band';
     // 0367: the Lineup's two wrecks, as the coach's fix says them. The hold decides it; a keyboard, a pad or two thumbs
@@ -185,6 +186,19 @@ export function pointerText(id, ctx, flight = null, card = null) {
       return cleanLine(ctx, card);
     default: return '';
   }
+}
+
+// 0496: on keys and a pad, the Show's mark line names the key that moves the touchdown back onto the pad, from the run's own
+// touchdown (the coach's `flight.touch.along` = landZ − pad.z; the Show heads down −z, so < 0 is past the pad). ↓ (a stick
+// pulled back) is nose up, which carries the touchdown back: the fix for a long one; ↑ for a short one (src/input.js). A miss
+// mostly to the side, or one the facts can't place (no touchdown, another course, two thumbs' stick), keeps the plain line.
+const LEAN_KEY = { key: { up: '↓', down: '↑' }, pad: { up: 'stick ↓', down: 'stick ↑' } };
+function leanMark(ctx, flight) {
+  const keys = LEAN_KEY[ctx.device], touch = flight?.touch;
+  if (!keys || ctx.course !== 'show' || ctx.tier === 'advanced' || !touch || !Number.isFinite(touch.along) || !Number.isFinite(touch.x)) return '';
+  // Wide of the mark, as the sheet's title calls it (coach.js markMiss compares the printed figures): the nose isn't the lever.
+  if (Math.round(Math.abs(touch.x) * 10) >= Math.round(Math.abs(touch.along) * 10)) return '';
+  return touch.along < 0 ? `Aim for the rings: nose up (${keys.up}) above 5 m, then level` : `Aim for the rings: nose down (${keys.down}) above 5 m, then level`;
 }
 
 // 0156: one thumb's clean line names the step after this flight. A touchdown inside the mark ring the slide is for
