@@ -1,0 +1,55 @@
+// Critic 2026-12-22 03:35: re-review 0491 (#774) on production, PHONE 390×844 touch, today's real Daily (2026-12-22 = hang-wall).
+// The device met yesterday's Daily (coldgas_daily last 2026-12-21), so it gets the real goal, not the starter (0477).
+// Started from the title's Wall chip then Jump. Flights: 'obey' taps when the pad first says TAP after the count;
+// 'early' taps the instant the car is on the ledge (the cue's first words). Every 100 ms on the ledge the cue line and pad are logged.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv; const PLAN = (process.argv[4] || 'obey,early,obey').split(',');
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_daily', JSON.stringify({ last: '2026-12-21', streak: 3, best: 3 })); localStorage.setItem('coldgas_medals', JSON.stringify({ 'wall:assist': 86 })); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+const txt = () => p.evaluate(() => (document.querySelector('[data-screen="title"]')?.innerText || document.body.innerText).replace(/\s+/g, ' ').slice(0, 700));
+L('title', await txt());
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const cue = document.querySelector('[data-cue]');
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, prog: r ? +r.t.progress.toFixed(3) : null, inv: r ? +r.t.invertedTime.toFixed(2) : null,
+    hangDay: S.hangDay, cue: cue?.classList.contains('on') ? cue.innerText.replace(/\s+/g, ' ').trim() : '', pad: (document.querySelector('[data-thumb-verb]')?.innerText || '') + ' ' + (document.querySelector('[data-thumb-act]')?.innerText || '') }; });
+async function fly(tag, how) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  const pad = await p.evaluate(() => { const r = document.querySelector('[data-onethumb]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await touch('touchStart', pad.x, pad.y); let s;
+  for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (/let go/i.test(s.pad) || /wait/i.test(s.pad) || s.prog >= 0.92 || s.mode !== 'live') break; }
+  L(tag, 'lift at', s); await touch('touchEnd');
+  let shot = 0, seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    s = await st(); const k = s.cue + '|' + s.pad; if (!seen.has(k)) { seen.add(k); L(tag, 'ledge', s); if (shot < 3) await p.screenshot({ path: `${OUT}/${tag}-ledge-${shot++}.jpg`, quality: 70 }); }
+    if (s.mode !== 'live' || s.phase !== 'ramp') break;
+    if (how === 'early' && s.prog >= 0.92) break;
+    if (how === 'obey' && s.prog >= 0.92 && /^\s*tap/i.test(s.pad) && !/wait/i.test(s.cue)) break;
+    await p.waitForTimeout(100);
+  }
+  L(tag, 'tap at', await st()); await touch('touchStart', pad.x, pad.y); await p.waitForTimeout(90); await touch('touchEnd');
+  for (let i = 0; i < 200; i++) { await p.waitForTimeout(100); s = await st(); if ((/hold/i.test(s.pad) && s.phase !== 'ramp') || s.mode !== 'live') break; }
+  L(tag, 'hold cue at', s); await touch('touchStart', pad.x, pad.y);
+  for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (s.phase === 'landed' || s.phase === 'done' || s.mode !== 'live') break; }
+  await touch('touchEnd');
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 }).catch(() => {});
+  await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${tag}-sheet.jpg`, quality: 75 });
+  L(tag, 'sheet', await p.evaluate(() => { const k = window.__coldgas.S.card; return { verdict: k?.verdict, total: k?.total, invertedS: k?.facts?.invertedS, contact: k?.facts?.contact,
+    daily: document.querySelector('[data-daily-line]')?.innerText, text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 500) }; }));
+}
+await p.locator('[data-screen="title"] button:has-text("The Wall")').first().tap().catch((e) => L('no wall chip', e.message));
+await p.waitForTimeout(800);
+await p.locator('[data-start]').first().tap();
+for (let i = 0; i < PLAN.length; i++) {
+  await fly(`r${i + 1}-${PLAN[i]}`, PLAN[i]);
+  if (i < PLAN.length - 1) await p.locator('[data-again]:visible').first().tap();
+}
+L('storage', await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /daily|medal/i.test(k)).map((k) => [k, localStorage.getItem(k).slice(0, 200)]))));
+L('errs', errs); await b.close();

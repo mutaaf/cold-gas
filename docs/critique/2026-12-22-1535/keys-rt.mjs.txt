@@ -1,0 +1,59 @@
+// Critic 2026-12-22 15:35, 0493 re-review, real-time keys newcomer. DESKTOP 1280×720 keyboard, first visit (coldgas_howto='new'),
+// production (?gfx=low, render off as tests/e2e/first-jump-keys.spec.js does, so the live clock keeps wall time; the cue line's
+// own 400 ms hold, ui.tickCue, runs as in play). The page is NOT stepped by the script (no S.holdLive): the game runs itself.
+// An in-page rAF driver reads the visible cue line ([data-cue].on) and acts R s after a line appears (R = argv REACT, default 0.3,
+// the e2e's 72 ticks): "Hold ↑" → ↑ down; "Space" → Space; "Let go of ↑" → ↑ up; "↑↓: lean to the pad" → MODE:
+//   ignore  never leans;
+//   once    one 0.3 s press of ↑ or ↓ toward the HUD's touchdown marker (the line goes at the press, as it says);
+//   up      one 0.3 s press of ↑ whatever the marker says (a newcomer's guess: ↑ is the key they drove with);
+//   marker  the e2e's lean: tap 0.3 s toward the marker, 0.3 s off, until 2.5 m up or tilted (|along| > 2.5 m), from cue + R.
+// along = (pad − landing.prediction) on the nose's ground heading; Show pad (0, −30) (src/sim/courses.js SHOW.pad).
+// argv: OUT URL MODE [REACT]
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL, MODE, REACT = '0.3'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { if (!localStorage.getItem('coldgas_howto')) localStorage.setItem('coldgas_howto', 'new'); });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL + '?gfx=low', { timeout: 240000, waitUntil: 'domcontentloaded' });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.keyboard.press('KeyG'); await p.keyboard.press('KeyG');   // the device is the keyboard (as the e2e)
+await p.locator('[data-start]').first().click({ timeout: 30000 });
+const gotIt = p.locator('button:has-text("Got it")'); if (await gotIt.count()) await gotIt.first().click().catch(() => {});
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+const out = await p.evaluate(({ MODE, R }) => new Promise((done) => {
+  const g = window.__coldgas, S = g.S; g.stage.render = () => {};
+  const el = document.querySelector('[data-cue]'), pad = { x: 0, z: -30 };
+  const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));
+  const log = []; let lastCue = '', cueAt = 0, up = false, acted = '', leanFrom = -1, leanKey = '', presses = 0, wall0 = performance.now(), tick0 = S.run.tick;
+  const f = () => {
+    const r = S.run; if (!r) return requestAnimationFrame(f);
+    const now = performance.now(), c = r.car, q = c.quat, upY = 1 - 2 * (q.x * q.x + q.z * q.z), h = c.pos.y - 0.4;
+    const cue = el.classList.contains('on') ? el.textContent.trim() : '';
+    if (cue !== lastCue) { log.push({ simT: +(r.tick / 240).toFixed(2), wallT: +((now - wall0) / 1000 + tick0 / 240).toFixed(2), h: +h.toFixed(1), vy: +c.vel.y.toFixed(1), upY: +upY.toFixed(2), cue }); lastCue = cue; cueAt = now; acted = ''; }
+    const ready = now - cueAt >= R * 1000;
+    if (S.mode === 'live' && ready && acted !== cue) {
+      if (/hold ↑|keep holding ↑/i.test(cue)) { if (!up) { key('ArrowUp', true); up = true; } acted = cue; }
+      else if (/space/i.test(cue)) { if (up) { key('ArrowUp', false); up = false; } key('Space', true); setTimeout(() => key('Space', false), 60); acted = cue; }
+      else if (/let go of ↑/i.test(cue)) { if (up) { key('ArrowUp', false); up = false; } acted = cue; }
+      else if (/lean to the pad/i.test(cue)) { acted = cue; if (MODE !== 'ignore' && leanFrom < 0) leanFrom = now; log.push({ leanCueActed: +(r.tick / 240).toFixed(2), h: +h.toFixed(1) }); }
+    }
+    if (leanFrom >= 0 && r.phase === 'air') {
+      const since = now - leanFrom, on = Math.floor(since / 300) % 2 === 0;
+      const fx = 2 * (q.x * q.z + q.w * q.y), fz = 1 - 2 * (q.x * q.x + q.y * q.y), pr = g.landing.prediction;
+      const along = (pad.z - pr.landZ) * fz + (pad.x - pr.landX) * fx;
+      let want = '';
+      if (h >= 2.5 && upY >= 0.7 && Math.abs(along) > 2.5 && (MODE === 'marker' ? on : since < 300)) want = MODE === 'up' ? 'ArrowUp' : along > 0 ? 'ArrowUp' : 'ArrowDown';
+      if (want !== leanKey) { if (leanKey) key(leanKey, false); if (want) { key(want, true); presses++; log.push({ press: want, simT: +(r.tick / 240).toFixed(2), h: +h.toFixed(1), along: +along.toFixed(1), padMissNow: +Math.hypot(pad.z - pr.landZ, pad.x - pr.landX).toFixed(1) }); } leanKey = want; }
+    }
+    if (S.mode === 'live') return requestAnimationFrame(f);
+    if (leanKey) key(leanKey, false); if (up) key('ArrowUp', false);
+    const k = S.card; done({ log, presses, card: k && { verdict: k.verdict, total: k.total, padMiss: k.facts?.padMiss, crashed: !!k.facts?.crashed }, simT: +(r.tick / 240).toFixed(2), wallS: +((now - wall0) / 1000).toFixed(2) });
+  };
+  requestAnimationFrame(f);
+}), { MODE, R: +REACT });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results' && window.__coldgas.S.card, null, { timeout: 120000 }).catch(() => {});
+const card = await p.evaluate(() => { const k = window.__coldgas.S.card; return k && { verdict: k.verdict, total: k.total, padMiss: k.facts?.padMiss, sink: k.facts?.sink, crashed: !!k.facts?.crashed }; });
+for (const l of out.log) console.log(JSON.stringify(l));
+console.log(JSON.stringify({ MODE, REACT, presses: out.presses, card, simT: out.simT, wallS: out.wallS, errs }));
+await b.close();

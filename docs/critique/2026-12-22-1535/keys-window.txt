@@ -1,0 +1,14 @@
+title ready
+started
+live
+cue {"upY":1,"mode":"live","phase":"drive","simT":3.3,"y":0.4,"vy":0,"along":-3,"cue":"HOLD ↑ TO GOSKIP"}
+cue {"upY":1,"mode":"live","phase":"drive","simT":4.1,"y":0.4,"vy":0,"along":-3,"cue":"KEEP HOLDING ↑"}
+cue {"upY":-0.99,"mode":"live","phase":"ramp","simT":9.7,"y":26.8,"vy":1.4,"along":-16.1,"cue":"SPACE TO LET GO"}
+cue {"upY":-0.96,"mode":"live","phase":"air","simT":10.7,"y":26.4,"vy":-7.3,"along":-20.3,"cue":"LET GO OF ↑"}
+cue {"upY":0.9,"mode":"live","phase":"air","simT":11.4,"y":18.4,"vy":-14.6,"along":-36.7,"cue":""}
+cue {"upY":1,"mode":"live","phase":"air","simT":12.1,"y":8.2,"vy":-12.7,"along":-38.2,"cue":"↑↓: LEAN TO THE PAD"}
+LEAN CUE {"upY":1,"mode":"live","phase":"air","simT":12.1,"y":8.2,"vy":-12.7,"along":-38.2,"cue":"↑↓: LEAN TO THE PAD"}
+cue {"upY":0.99,"mode":"live","phase":"air","simT":12.8,"y":2.9,"vy":-2.1,"along":-35.9,"cue":""}
+sheet {"verdict":"Off the mark","total":70.3,"padMiss":15,"sink":0.9,"crashed":false,"text":"THE SHOW FALLS SHORT Off the mark 70.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 9.7 to go NEXT RUN Aim for the rings: lean toward the pad above 16 ft 5 m, then level Next jump The Wall N Beat 70.3 R Share Replay Home H MORE What happened · the judges · post"}
+rec [[10.4,27.59,-1.2,-0.97,"LET GO OF ↑"],[10.5,27.42,-2.2,-0.97,"LET GO OF ↑"],[10.6,27.06,-5.4,-0.97,"LET GO OF ↑"],[10.7,26.41,-7.3,-0.96,"LET GO OF ↑"],[10.8,25.61,-8.7,-0.93,""],[10.9,24.67,-10,-0.81,""],[11,23.61,-11.3,-0.53,""],[11.1,22.42,-12.3,-0.11,""],[11.2,21.14,-13.2,0.33,""],[11.3,19.78,-13.9,0.7,""],[11.4,18.36,-14.6,0.9,""],[11.5,16.87,-14.9,0.97,""],[11.6,15.39,-14.8,0.98,"↑↓: LEAN TO THE PAD"],[11.7,13.88,-15.5,0.99,"↑↓: LEAN TO THE PAD"],[11.8,12.34,-14.9,1,"↑↓: LEAN TO THE PAD"],[11.9,10.93,-13.6,1,"↑↓: LEAN TO THE PAD"],[12,9.56,-13.8,1,"↑↓: LEAN TO THE PAD"],[12.1,8.22,-12.7,1,"↑↓: LEAN TO THE PAD"],[12.2,7.01,-11.5,0.99,"↑↓: LEAN TO THE PAD"],[12.3,5.94,-9.9,0.99,"↑↓: LEAN TO THE PAD"],[12.4,5.02,-8.7,0.99,"↑↓: LEAN TO THE PAD"],[12.5,4.23,-7,0.99,"↑↓: LEAN TO THE PAD"],[12.6,3.63,-5.3,0.99,""],[12.7,3.19,-3.6,0.99,""],[12.8,2.91,-2.1,0.99,""],[12.9,2.72,-1.9,0.99,""],[13,2.53,-1.8,0.99,""],[13.1,2.35,-1.8,0.99,""],[13.2,2.18,-1.7,0.99,""],[13.3,2.02,-1.6,0.99,""],[13.4,1.86,-1.5,0.99,""],[13.5,1.72,-1.4,1,""],[13.6,1.58,-1.4,1,""],[13.7,1.44,-1.3,1,""],[13.8,1.32,-1.2,1,""],[13.9,1.2,-1.2,1,""],[14,1.08,-1.1,1,""],[14.1,0.97,-1.1,1,""],[14.2,0.87,-1,1,""],[14.3,0.77,-1,1,""],[14.4,0.68,-0.9,1,""],[14.5,0.58,-0.9,1,""],[14.6,0.49,-0.9,1,""]]
+leanSeen true errs []

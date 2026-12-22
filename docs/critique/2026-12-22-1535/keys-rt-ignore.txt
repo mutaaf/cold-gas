@@ -1,0 +1,10 @@
+{"simT":16.5,"wallT":16.4,"h":0,"vy":0,"upY":1,"cue":"Hold ↑ to goSkip"}
+{"simT":16.85,"wallT":16.74,"h":0,"vy":0,"upY":1,"cue":"Keep holding ↑"}
+{"simT":22.51,"wallT":22.4,"h":26.3,"vy":1.4,"upY":-0.99,"cue":"Space to let go"}
+{"simT":22.85,"wallT":22.73,"h":26.9,"vy":1.9,"upY":-0.98,"cue":""}
+{"simT":23.01,"wallT":22.9,"h":26.9,"vy":-0.7,"upY":-0.98,"cue":"Let go of ↑"}
+{"simT":23.41,"wallT":23.3,"h":25.8,"vy":-4.9,"upY":-0.98,"cue":""}
+{"simT":24.2,"wallT":24.08,"h":18.1,"vy":-13.6,"upY":0.85,"cue":"↑↓: lean to the pad"}
+{"leanCueActed":24.51,"h":13.6}
+{"simT":25.21,"wallT":25.1,"h":4.9,"vy":-8.8,"upY":0.99,"cue":""}
+{"MODE":"ignore","REACT":"0.3","presses":0,"card":{"verdict":"Clean","total":72,"padMiss":13.5,"sink":0.8,"crashed":false},"simT":33.64,"wallS":18.51,"errs":[]}

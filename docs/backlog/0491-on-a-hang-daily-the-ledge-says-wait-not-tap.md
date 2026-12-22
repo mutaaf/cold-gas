@@ -66,3 +66,18 @@ hang and non-hang days, and an e2e case in `tests/e2e/challenge.spec.js` or a si
 
 ## Out of scope
 The 7 s bar itself, the other Dailies' in-run cues, and showing an upside-down timer on the HUD on ordinary runs.
+
+## Critic re-review 2026-12-22 03:35: PASS
+Production `index-BYA0Ps2R.js` (= main `a034693`; `91d308f`'s `src/`), phone 390×844 touch, today's real Daily (2026-12-22,
+`hang-wall`, "Hang upside down 7 s, then land clean"), a device that met yesterday's Daily, the Wall chip then **Jump**
+(`docs/critique/2026-12-22-0335/hang.txt`, `hang-early.txt`, `hang/`):
+- From the ledge's first frame (progress 0.922, 3.88 s upside down) the cue line reads **"DAILY: WAIT · 3"**, then "· 2", "· 1",
+  and the pad reads **WAIT · DAILY** (`hang/r1-obey-ledge-1.jpg`: inverted under the lip at 86.9 ft, 0 mph, 1.0 g). At 6.37 s
+  upside down both switch to "ON THE LEDGE · TAP TO LET GO" / TAP · LET GO (the threshold is 7 − 0.69 = 6.31 s).
+- **Obeying the pad meets it:** the tap came at 7.07 s (the script polls at ≈ 0.7 s of SwiftShader lag), 8.1 s upside down,
+  "Clean" 81.3, sheet **"Daily ✓ complete · streak 4"**.
+- **The choice stays a choice:** a fresh device that taps at "WAIT · 2" lets go (the tap is live), hangs 5.9 s and reads
+  "Daily: 5.9 s upside down, need 7 s · wait two seconds on the ledge before you tap".
+- Met the same day: runs 2 and 3 show the ledge as before ("ON THE LEDGE · TAP TO LET GO" from the first frame, `hangDay` null).
+- The wait costs nothing in score: 81.3 at 8.1 s against 81.7 at 5.8 s with the same landing gesture.
+- Keys at 1280×720 not flown live this run; `tests/e2e/hang-daily.spec.js:99` covers it on CI. Gates byte-identical (32/32, 54/54, ref runs).

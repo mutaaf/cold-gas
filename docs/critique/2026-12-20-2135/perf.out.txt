@@ -1,0 +1,40 @@
+desktop runs [fcp, usable, firstFrame]: [[1268,2641,10395],[1280,1856,10342],[680,1602,10040]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[7219,11520,11453],[6929,11448,11385],[6994,11870,11779]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[1024,6762,14984],[920,6998,15513],[924,7231,15259]]
+run {
+ "desktop": {
+  "fcp": 1268,
+  "lcp": 1428,
+  "titleVisible": 544,
+  "usable": 1856,
+  "firstFrame": 10342,
+  "longN": 15,
+  "longMax": 2072,
+  "longAfterUsable": 2072,
+  "longSum": 8140,
+  "jsKB": 586,
+  "totalKB": 1801,
+  "nReq": 33,
+  "warmReq": 2,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 924,
+  "lcp": 1420,
+  "titleVisible": 861,
+  "usable": 6998,
+  "firstFrame": 15259,
+  "longN": 41,
+  "longMax": 1357,
+  "longAfterUsable": 1357,
+  "longSum": 22533,
+  "jsKB": 550,
+  "totalKB": 1765,
+  "nReq": 31,
+  "warmReq": 1,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 6994,
+  "engineAt": 11520,
+  "wasmEnd": 11453
+ }
+}

@@ -1,0 +1,16 @@
+k1 cue {"mode":"live","phase":"drive","simT":3.7,"y":0.4,"cue":"HOLD ↑ TO GOSKIP"}
+k1 cue {"mode":"live","phase":"drive","simT":4.5,"y":0.4,"cue":"KEEP HOLDING ↑"}
+k1 cue {"mode":"live","phase":"ramp","simT":10.1,"y":26.8,"cue":"SPACE TO LET GO"}
+k1 cue {"mode":"live","phase":"air","simT":11.1,"y":26.4,"cue":"LET GO OF ↑"}
+k1 end state {"mode":"results","phase":"done","simT":21.21,"y":0.4,"cue":"LET GO OF ↑"} wall s 156.4
+k1 sheet {"card":{"verdict":"Off the mark","total":70.3,"crashed":false},"text":"THE PANEL Off the mark 70.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 9.7 to go NEXT RUN Aim for the rings: lean toward the pad above 16 ft 5 m, then level Next jump The Wall N Beat 70.3 R Share Replay Home H MORE What happened · the judges · post"}
+k2 cue {"mode":"live","phase":"drive","simT":0,"y":0.4,"cue":"GO"}
+k2 cue {"mode":"live","phase":"drive","simT":0.8,"y":0.4,"cue":"HOLD ↑ TO DRIVE"}
+k2 cue {"mode":"live","phase":"drive","simT":1.5,"y":0.4,"cue":"FAN SPOOLING · CRAWL IN, ABOUT 12 MPH 20 KM/H"}
+k2 cue {"mode":"live","phase":"ramp","simT":2.4,"y":1.6,"cue":"HOLD ↑: ASSIST HOLDS A CRAWL ON SUCTION"}
+k2 cue {"mode":"live","phase":"ramp","simT":6.2,"y":26.4,"cue":"ONTO THE LEDGE, THEN STOP"}
+k2 cue {"mode":"live","phase":"ramp","simT":6.9,"y":27.6,"cue":"LET GO NOW: PRESS SPACE"}
+k2 cue {"mode":"live","phase":"air","simT":7.6,"y":25.8,"cue":"AUTO-LAND · BRAKING FOR YOU · SHIFT NEXT TIME"}
+k2 end state {"mode":"results","phase":"done","simT":17.66,"y":0.4,"cue":"AUTO-LAND · BRAKING FOR YOU · SHIFT NEXT TIME"} wall s 165.4
+k2 sheet {"card":{"verdict":"Off the mark","total":71.7,"crashed":false},"text":"THE PANEL Off the mark 71.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 8.3 to go NEXT RUN Aim for the rings: lean toward the pad above 16 ft 5 m, then level Next jump The Wall N Beat 71.7 R Share Replay Home H MORE What happened · the judges · post"}
+errs [] total s 385

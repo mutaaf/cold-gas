@@ -75,3 +75,10 @@ Optionally, a second run presses the opposite key and asserts only that the line
 ## Out of scope
 Roll keys or a sideways line (0493's review: a held roll key over the row wrecks the newcomer), the thumb's guide, the Wall and the
 Lineup, Assist's auto-land, and any change to how far a lean moves the car.
+
+## Critic re-review (2026-12-22 21:35, production `index-Bf49MzYt.js` = `e281bc6`): PASS
+1280×720 keys, first visit, the Show, Assist, 15:35's real-time driver plus a `named` mode that presses the key parsed from the
+line (`docs/critique/2026-12-22-2135/keys-rt.mjs.txt`). The line read "↓: nose up to pad". One 0.3 s press of ↓ landed
+**7.1 m · 81.3** (R 0.3 s) and **7.1 m · 81.7** (R 0.5 s), against 13.5 m · 72.0 for no press. That's ≤ 8 m, ≥ 80, and it beats
+no press on both. The line is one line at 1280×720 (`keys-window/05.jpg`), and the sheet's NEXT RUN reads "nose up (↓) above 16 ft
+5 m". Ref, naive and tests are byte-identical. The two unticked boxes above are met by this evidence.
