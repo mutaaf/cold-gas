@@ -1650,9 +1650,9 @@ function guideCue(run, c) {
   if (gs.leanable && run.course === 'show' && run.phase === 'air') {
     const pr = landing.prediction, pad = COURSES.show.pad, dx = pr.landX - pad.x, dz = pr.landZ - pad.z;
     gs.offRing = dx * dx + dz * dz > LEAN_RING * LEAN_RING;
-    // 0496: past the pad or short of it, along the way the car is flying (the run's heading; the Show's is −z): the key to name.
-    const along = dx * c.vel.x + dz * c.vel.z;
-    gs.leanLong = c.vel.x * c.vel.x + c.vel.z * c.vel.z > 0.25 && along !== 0 ? along > 0 : null;
+    // 0496: past the pad or short of it along the run (the Show heads −z, as the coach's markMiss reads it): the key to name.
+    // A miss mostly to the side has no pitch key (review: drift mixed into a velocity projection could name the wrong one).
+    gs.leanLong = Math.abs(dx) < Math.abs(dz) ? dz < 0 : null;
     gs.leaned = leanPress(S.guide, !gs.tilted, liveInput.pitch !== 0);   // the nose only (src/guide.js 0493)
   } else { gs.offRing = false; gs.leanLong = null; gs.leaned = false; }
   const step = guideStep(S.guide, gs);

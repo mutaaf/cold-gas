@@ -196,7 +196,8 @@ const LEAN_KEY = { key: { up: '↓', down: '↑' }, pad: { up: 'stick ↓', down
 function leanMark(ctx, flight) {
   const keys = LEAN_KEY[ctx.device], touch = flight?.touch;
   if (!keys || ctx.course !== 'show' || ctx.tier === 'advanced' || !touch || !Number.isFinite(touch.along) || !Number.isFinite(touch.x)) return '';
-  if (Math.abs(touch.x) >= Math.abs(touch.along)) return '';   // wide of the mark: the nose isn't the lever
+  // Wide of the mark, as the sheet's title calls it (coach.js markMiss compares the printed figures): the nose isn't the lever.
+  if (Math.round(Math.abs(touch.x) * 10) >= Math.round(Math.abs(touch.along) * 10)) return '';
   return touch.along < 0 ? `Aim for the rings: nose up (${keys.up}) above 5 m, then level` : `Aim for the rings: nose down (${keys.down}) above 5 m, then level`;
 }
 

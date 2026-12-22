@@ -108,3 +108,25 @@ describe('a reset waits for a fresh press', () => {
     }
   });
 });
+
+// 0496: the lean's words name the pad's stick by this mapping: pulled back (axes[1] > 0) is nose up, as ↓ (pitch < 0);
+// pushed up is nose down, as ↑ (src/guide.js LEAN_WORDS).
+describe('the pad stick\'s pitch in the air (0496)', () => {
+  it('pulled back is nose up (pitch < 0), pushed up is nose down (pitch > 0)', () => {
+    const nav = globalThis.navigator;
+    const had = Object.getOwnPropertyDescriptor(nav, 'getGamepads');
+    const p = pad();
+    Object.defineProperty(nav, 'getGamepads', { configurable: true, value: () => [p, null, null, null] });
+    try {
+      freshRun();
+      const air = () => { pollPads(); return sample('air', 'assist').pitch; };
+      expect(air() === 0).toBe(true);   // at rest (−0 counts)
+      p.axes[1] = 0.9; expect(air()).toBeLessThan(0);
+      p.axes[1] = 0; air();
+      p.axes[1] = -0.9; expect(air()).toBeGreaterThan(0);
+    } finally {
+      if (had) Object.defineProperty(nav, 'getGamepads', had); else delete nav.getGamepads;
+      freshRun();
+    }
+  });
+});

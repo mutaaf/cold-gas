@@ -101,7 +101,7 @@ export function leanPress(g, upright, moving) {
 //   leanRoom   0493: above LEAN_FLOOR (5 m, the NEXT RUN line's own height, src/pointer.js 'mark')
 //   offRing    0493: the projected touchdown (landing.prediction, the HUD's marker) is off the 7 m ring
 //   leanLong   0496: which side of the pad that touchdown is along the run: true past it (long), false short of it, null
-//              unknown. Read when the lean's step first shows and latched in `g.lean` for the step's life (src/main.js)
+//              unknown or mostly to the side. Read when the lean's step shows and latched in `g.lean` while it's up (src/main.js)
 //   leaned     0493: a fresh pitch input in the air, the car upright (leanPress: one that began after the hands were off
 //              while upright, so a ↑ still held from the climb on Pro or a stick resting off-centre never does it)
 // 0263: where the aim step is taught: where a slide onto the dot pays. On the Show the slide is a place both ways (0164,
@@ -153,8 +153,10 @@ export function guideStep(g, s) {
     if (!show && DUE[id](s, course)) show = id;
   }
   // 0496: the lean's key is picked once, the first frame its step shows, and kept while it's up (a sign that flips near the
-  // pad's line never swaps the key under a press). Keys and a pad only: the thumb's aim is the slide (aimable).
-  if (show === 'aim' && !g.lean && !s.aimable && s.leanLong != null) g.lean = s.leanLong ? 'long' : 'short';
+  // pad's line never swaps the key under a press; read afresh if the step goes and comes back). Keys and a pad only: the thumb's aim is the slide (aimable).
+  // A step that goes (inside the ring, tilted) and comes back reads its side again: the touchdown may have crossed the pad (review).
+  if (show !== 'aim') g.lean = '';
+  else if (!g.lean && !s.aimable && s.leanLong != null) g.lean = s.leanLong ? 'long' : 'short';
   g.shown = show;
   return show;
 }

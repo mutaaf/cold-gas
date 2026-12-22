@@ -185,6 +185,7 @@ describe('the mark line names the lean\'s key (0496)', () => {
   it('a wide miss, no touchdown, two thumbs, one thumb, Advanced and the other courses keep their lines', () => {
     const plain = 'Aim for the rings: lean toward the pad above 5 m, then level';
     expect(pointerText('mark', KEY, touch(-3, 6))).toBe(plain);
+    expect(pointerText('mark', KEY, touch(-6.01, 6.04))).toBe(plain);   // both print 6.0: the sheet's title says Wide, as here
     expect(pointerText('mark', KEY, null)).toBe(plain);
     expect(pointerText('mark', KEY, { touch: null })).toBe(plain);
     expect(pointerText('mark', TOUCH, touch(-8))).toBe(plain);

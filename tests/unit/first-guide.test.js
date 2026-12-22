@@ -403,7 +403,7 @@ describe('the lean names its key (0496)', () => {
     expect(guideWords('aim', 'pad', 'show')).toBe('Stick ↕: lean to pad');
   });
 
-  it('the side is read the frame the step first shows and kept while it is up, even if the sign flips', () => {
+  it('the side is read the frame the step shows and kept while it is up, even if the sign flips; read again if it goes and comes back', () => {
     for (const first of [true, false]) {
       const g = newGuide('show', AIM);
       expect(guideStep(g, air({ leanLong: first }))).toBe('aim');
@@ -412,8 +412,9 @@ describe('the lean names its key (0496)', () => {
       expect(guideStep(g, air({ leanLong: !first }))).toBe('aim');
       expect(g.lean).toBe(want);
       expect(guideStep(g, air({ offRing: false, leanLong: !first }))).toBe('');   // inside the ring: gone
-      expect(guideStep(g, air({ leanLong: !first }))).toBe('aim');                // back: the same key
-      expect(g.lean).toBe(want);
+      expect(g.lean).toBe('');
+      expect(guideStep(g, air({ leanLong: !first }))).toBe('aim');                // back, past the pad's other side: read again
+      expect(g.lean).toBe(first ? 'short' : 'long');
     }
     // Not read before the step shows (tilted, the roll-out), and an unknown side waits for a known one.
     const g = newGuide('show', AIM);

@@ -44,16 +44,16 @@ export function flyNewcomer(press, { releaseAt = 0.95 } = {}) {
     s.leanable = true; s.leanRoom = c.pos.y - SPEC.comHeight > LEAN_FLOOR;
     predict(c, c.pos.y - SPEC.comHeight, pr, s.landOn);
     if (run.phase === 'air') {
-      const dx = pr.landX - pad.x, dz = pr.landZ - pad.z, along = dx * c.vel.x + dz * c.vel.z;
+      const dx = pr.landX - pad.x, dz = pr.landZ - pad.z;
       s.offRing = dx * dx + dz * dz > LEAN_RING * LEAN_RING;
-      s.leanLong = c.vel.x * c.vel.x + c.vel.z * c.vel.z > 0.25 && along !== 0 ? along > 0 : null;
+      s.leanLong = Math.abs(dx) < Math.abs(dz) ? dz < 0 : null;   // as main.js guideCue
       s.leaned = leanPress(g, !s.tilted, o.pitch !== 0);
     } else { s.offRing = false; s.leanLong = null; s.leaned = false; }
     const step = guideStep(g, s);
     if (step === 'aim') {
       sides.add(s.leanLong);
       if (aimAt < 0) { aimAt = run.tick; words = guideWords('aim', 'key', 'show', g.lean); }
-      else expect(guideWords('aim', 'key', 'show', g.lean)).toBe(words);   // never swapped while it's up
+      else if (g.lean) expect(guideWords('aim', 'key', 'show', g.lean)).toBe(words);   // the newcomer's flight stays long
     }
   }
   for (const k of ['ArrowUp', 'ArrowDown', 'Space']) keyUp(k);
