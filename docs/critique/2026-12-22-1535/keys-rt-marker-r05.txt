@@ -1,0 +1,12 @@
+{"simT":14.3,"wallT":14.2,"h":0,"vy":0,"upY":1,"cue":"Hold ↑ to goSkip"}
+{"simT":14.85,"wallT":14.74,"h":0,"vy":0,"upY":1,"cue":"Keep holding ↑"}
+{"simT":20.51,"wallT":20.4,"h":26.3,"vy":1.4,"upY":-0.99,"cue":"Space to let go"}
+{"simT":21.03,"wallT":20.92,"h":27.2,"vy":1.1,"upY":-0.97,"cue":""}
+{"simT":21.15,"wallT":21.04,"h":27.2,"vy":-1.3,"upY":-0.97,"cue":"Let go of ↑"}
+{"simT":21.48,"wallT":21.37,"h":26.1,"vy":-4.8,"upY":-0.97,"cue":""}
+{"simT":22.28,"wallT":22.17,"h":18.3,"vy":-13.5,"upY":0.86,"cue":"↑↓: lean to the pad"}
+{"leanCueActed":22.8,"h":10.9}
+{"press":"ArrowDown","simT":22.8,"h":10.9,"along":-12.2,"padMissNow":16.5}
+{"simT":22.81,"wallT":22.7,"h":10.7,"vy":-14.3,"upY":1,"cue":""}
+{"press":"ArrowDown","simT":23.4,"h":3.7,"along":-7.6,"padMissNow":12.1}
+{"MODE":"marker","REACT":"0.5","presses":2,"card":{"verdict":"Stuck it","total":85.7,"padMiss":6.2,"sink":0.8,"crashed":false},"simT":31.13,"wallS":18.41,"errs":[]}
