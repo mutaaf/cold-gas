@@ -10,7 +10,8 @@ import { scoreRun } from '../../src/sim/judge.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
 import { SPEC } from '../../src/sim/spec.js';
 import { createOneThumb, thumbStage, markOffset, THUMB } from '../../src/onethumb.js';
-import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, stepsFor, cueStale } from '../../src/guide.js';
+import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, stepsFor, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from '../../src/guide.js';
+import { SHOW } from '../../src/sim/courses.js';
 import { padState, padWords } from '../../src/thumb-words.js';
 
 // The situation main.js builds for keys and a pad (the one thumb reads the same moments off the pad).
@@ -87,7 +88,8 @@ describe('the first-jump guide', () => {
       expect(w.split(/\s+/).filter(Boolean).length, `${mode} ${step}`).toBeLessThanOrEqual(5);
     }
     expect(guideWords('aim', 'thumb', 'show')).toBe('Hold, slide to the dot');
-    expect(guideWords('aim', 'key', 'show')).toBe('');
+    expect(guideWords('aim', 'key', 'show')).toBe('↑↓: lean to the pad');   // 0493: the nose only
+    expect(guideWords('aim', 'pad', 'show')).toBe('Stick ↕: lean to pad');
     expect(guideWords('', 'thumb', 'show')).toBe('');
     expect(guideWords('go', '', 'show')).toBe('');
   });
@@ -194,10 +196,10 @@ describe('the first-jump guide teaches the slide (0263)', () => {
     }
   }, 60000);
 
-  it('keys have no aim step, and auto-land doesn\'t count as the landing taught', () => {
+  it('a situation that isn\'t keys\' or a pad\'s (no `leanable`) has no aim step, and auto-land doesn\'t count as the landing taught', () => {
     const { seq, g } = fly('show');
     expect(seq).not.toContain('aim');
-    expect(g.done & (1 << g.steps.indexOf('aim'))).not.toBe(0);   // not theirs: done, never due
+    expect(g.done & (1 << g.steps.indexOf('aim'))).not.toBe(0);   // not theirs: done, never due (keys and a pad: 0493 below)
     // The reference holds LAND (the player's) from the release: taught.
     expect(landBit(g)).not.toBe(0);
     // Auto-land alone, hands off in the air: not.
@@ -294,5 +296,88 @@ describe('one voice for the roll on one thumb (0470)', () => {
     s.held = true;   // the press
     expect(guideStep(go, s)).toBe('keep');
     expect(cueStale(go, 'go')).toBe(true);
+  });
+});
+
+// 0493: keys and a pad get their own aim on the Show: a lean toward the pad, after the roll-out, above 5 m, while the HUD's
+// touchdown marker is off the 7 m ring. Auto-land holds `landOn` (so `land` is never due); the lean doesn't wait on it.
+describe('the lean onto the pad on keys and a pad (0493)', () => {
+  const AIM = stepsFor('show').indexOf('aim');
+  const air = (o = {}) => ({ phase: 'air', released: true, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false,
+    landOn: true, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: true, slid: false,
+    leanable: true, leanRoom: true, offRing: true, leaned: false, ...o });
+  const aimDone = (g) => (g.done & (1 << AIM)) !== 0;
+  const AIM_OF = (course) => stepsFor(course).indexOf('aim');
+
+  it('its floor and ring are the NEXT RUN line\'s 5 m and the pad\'s outer ring', () => {
+    expect(LEAN_FLOOR).toBe(5);
+    expect(LEAN_RING).toBe(SHOW.pad.rings.at(-1));
+  });
+
+  it('due upright in the air above 5 m with the marker off the 7 m ring, under auto-land; not tilted, low, inside the ring or on the ground', () => {
+    for (const autoOnly of [true, false]) {
+      const g = newGuide('show');
+      g.done = (1 << AIM) - 1;   // go … land behind it
+      expect(guideStep(g, air({ landHeld: !autoOnly })), `auto-land only: ${autoOnly}`).toBe('aim');
+    }
+    // From the start of the guide too: with auto-land flying, `land` is not due and the lean is the step on screen.
+    expect(guideStep(newGuide('show', stepsFor('show').indexOf('roll')), air())).toBe('aim');
+    for (const [label, o] of [['tilted', { tilted: true }], ['below 5 m', { leanRoom: false }], ['inside 7 m', { offRing: false }],
+      ['on the ramp', { phase: 'ramp' }], ['landed', { phase: 'landed' }]]) {
+      const g = newGuide('show', AIM);
+      expect(guideStep(g, air(o)), label).toBe('');
+      expect(aimDone(g), label).toBe(false);   // not due, and not done either: it can still come up
+    }
+  });
+
+  it('done by a fresh ↑/↓ or stick input, and stays done; without one it never is', () => {
+    const g = newGuide('show', AIM);
+    expect(guideStep(g, air())).toBe('aim');
+    expect(guideStep(g, air({ offRing: false }))).toBe('');
+    expect(aimDone(g)).toBe(false);
+    expect(guideStep(g, air())).toBe('aim');   // back off the ring: asked again
+    expect(guideStep(g, air({ leaned: true }))).toBe('');
+    expect(aimDone(g)).toBe(true);
+    expect(cueStale(g, 'aim')).toBe(true);    // main.js drops the line this frame
+    for (const o of [{}, { leaned: false }, { offRing: true, leanRoom: true }]) expect(guideStep(g, air(o))).toBe('');
+    // A carried ↑ never reaches `leaned` (src/input.js drops it until pressed again, 0275; main.js reads liveInput): the
+    // situation with the key held and no fresh input is the undone one above. A wreck resumes at the landing, not the lean.
+    const w = newGuide('show'); w.done = (1 << AIM) - 1;
+    expect(stepsFor('show')[resumeFrom(w)]).toBe('land');
+  });
+
+  it('a lean counts only as a fresh press: at rest upright first, then moved; a key or stick held into the upright never does', () => {
+    const g = newGuide('show');
+    expect(leanPress(g, false, true)).toBe(false);   // pressed in the roll-out
+    expect(leanPress(g, true, true)).toBe(false);    // still held as it comes upright (an arrow, a Pro ↑ from the climb, a worn stick)
+    expect(leanPress(g, true, true)).toBe(false);
+    expect(leanPress(g, true, false)).toBe(false);   // let go
+    expect(leanPress(g, true, true)).toBe(true);     // the fresh press
+    expect(leanPress(g, false, false)).toBe(false);  // tilted again: re-armed only by rest upright
+    expect(leanPress(g, true, true)).toBe(false);
+  });
+
+  it('the thumb, the Wall and the Lineup are byte-identical: the lean\'s readings change no step and no done bit there', () => {
+    const B = [false, true];
+    for (const course of ['show', 'wall', 'lineup']) for (const aimable of B) for (const tilted of B) for (const landOn of B) for (const landHeld of B)
+      for (const rising of B) for (const sight of B) for (const aimRoom of B) for (const slid of B) for (const from of stepsFor(course).keys()) {
+        if (course === 'show' && !aimable) continue;   // keys and a pad on the Show: the new step
+        const base = { phase: 'air', released: true, ledge: false, nearLine: false, rolled: tilted, rolledOut: !tilted, computerRolls: false,
+          aimable, tilted, landOn: landOn || landHeld, landHeld, rising, sight, aimRoom, slid };
+        const off = newGuide(course, from), on = newGuide(course, from);
+        const a = guideStep(off, { ...base, leanable: false, leanRoom: false, offRing: false, leaned: false });
+        const b = guideStep(on, { ...base, leanable: !aimable, leanRoom: true, offRing: true, leaned: false });
+        const label = `${course} from ${from} aimable=${aimable} tilted=${tilted} land=${landOn}/${landHeld} sight=${sight} room=${aimRoom} slid=${slid}`;
+        expect(b, label).toBe(a);
+        expect(on.done, label).toBe(off.done);
+        // and the aim's own due and done as they read before 0493 (review: not just new code against itself)
+        const oldDone = course !== 'show' || !aimable || (sight && slid);
+        const oldDue = course === 'show' && aimable && sight && aimRoom && !slid;
+        const g1 = newGuide(course, AIM_OF(course)), r = guideStep(g1, { ...base, leanable: !aimable, leanRoom: true, offRing: true, leaned: false });
+        if (AIM_OF(course) >= 0) {
+          expect((g1.done & (1 << AIM_OF(course))) !== 0, label).toBe(oldDone);
+          expect(r === 'aim', label).toBe(!oldDone && oldDue);
+        }
+      }
   });
 });
