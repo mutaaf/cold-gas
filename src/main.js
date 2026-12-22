@@ -43,7 +43,7 @@ import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
-import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale } from './guide.js';
+import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, LEAN_FLOOR, LEAN_RING } from './guide.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -1620,7 +1620,7 @@ function cues(run, c) {
 const GUIDE_KEY = 'coldgas_guide';
 const goSkip = {};   // "Hold to go" with its Skip chip, made once per device's words (no string per frame)
 function guideSkipped() { try { return localStorage.getItem(GUIDE_KEY) === 'skip'; } catch { return false; } }
-const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false };
+const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false, leanable: false, leanRoom: false, offRing: false, leaned: false };
 function guideCue(run, c) {
   const mode = guideMode(S.ptrCtx || pointerCtx());
   if (!mode) return false;
@@ -1643,6 +1643,15 @@ function guideCue(run, c) {
   gs.aimRoom = c.pos.y - SPEC.comHeight > THUMB.aimFloor + THUMB.aimFade;
   // Only a slide the sight is up for counts: a held thumb's drift on the run-up or in the roll is not the lesson (review).
   gs.slid = gs.sight && thumb.held && (thumb.aim.x !== 0 || thumb.aim.y !== 0);
+  // 0493: keys and a pad lean toward the pad while the HUD's touchdown marker (landing.prediction) is off the 7 m ring.
+  // liveInput's pitch and roll are the player's own: a ↑ carried from the climb is dropped until pressed again (0275).
+  gs.leanable = !thumbOn && (mode === 'key' || mode === 'pad');
+  gs.leanRoom = c.pos.y - SPEC.comHeight > LEAN_FLOOR;
+  if (gs.leanable && run.course === 'show' && run.phase === 'air') {
+    const pr = landing.prediction, pad = COURSES.show.pad;
+    gs.offRing = Math.hypot(pr.landX - pad.x, pr.landZ - pad.z) > LEAN_RING;
+    gs.leaned = !gs.tilted && (liveInput.pitch !== 0 || liveInput.roll !== 0);
+  } else { gs.offRing = false; gs.leaned = false; }
   const step = guideStep(S.guide, gs);
   const breathe = thumbOn && step === 'go';
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);

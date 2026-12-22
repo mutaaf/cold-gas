@@ -27,8 +27,8 @@ export const stepsFor = (course) => (course === 'lineup' ? STEPS.lineup : STEPS.
 // before the guide's roll step is done (|rollAccum| > 5.6): a "Let it roll" there would clash too (review).
 const WORDS = {
   thumb: { go: 'Hold to go', keep: 'Keep holding', tap: 'Tap to let go', roll: '', land: 'Hold to land', line: '', aim: 'Hold, slide to the dot' },
-  key: { go: 'Hold ↑ to go', keep: 'Keep holding ↑', tap: 'Space to let go', roll: 'Let go of ↑', land: 'Hold Shift to land', line: 'Space at the line', aim: '' },
-  pad: { go: 'Hold RT to go', keep: 'Keep holding RT', tap: 'A to let go', roll: 'Let it roll', land: 'Hold B to land', line: 'A at the line', aim: '' },
+  key: { go: 'Hold ↑ to go', keep: 'Keep holding ↑', tap: 'Space to let go', roll: 'Let go of ↑', land: 'Hold Shift to land', line: 'Space at the line', aim: 'Arrows: lean to the pad' },
+  pad: { go: 'Hold RT to go', keep: 'Keep holding RT', tap: 'A to let go', roll: 'Let it roll', land: 'Hold B to land', line: 'A at the line', aim: 'Stick: lean to the pad' },
 };
 // The Lineup's roll is the player's on keys and a pad.
 const LINEUP_ROLL = { key: '← → to roll', pad: 'Stick to roll' };
@@ -78,11 +78,22 @@ export function newGuide(course, from = 0) {
 //   sight      the pad's AIM sight is up (src/thumb-aim.js: the fly stage, in the air, roof up past thumb.aimUy)
 //   aimRoom    the slide can still move the touchdown: above THUMB.aimFloor + THUMB.aimFade (src/onethumb.js)
 //   slid       the thumb is down and slid out of the dead zone (thumb.aim)
+//   leanable   0493: keys or a pad (no sight): their aim is a lean toward the pad, the HUD's touchdown marker onto the rings
+//   leanRoom   0493: above LEAN_FLOOR (5 m, the NEXT RUN line's own height, src/pointer.js 'mark')
+//   offRing    0493: the projected touchdown (landing.prediction, the HUD's marker) is off the 7 m ring
+//   leaned     0493: a fresh pitch or roll input in the air, the car upright (a ↑ carried from the climb isn't one:
+//              src/input.js drops it until it's pressed again, 0275)
 // 0263: where the aim step is taught: where a slide onto the dot pays. On the Show the slide is a place both ways (0164,
 // 0165) and a guided thumb that follows the dot lands 0.7–1.7 m from the mark against 5.6–5.9 m hands off. On the Wall
 // the slide up or down is a raw pitch over the computer's own approach (0190), and the same thumb landed no nearer
 // (6.5–12.6 m against 6.5–10.5 m): no hint there until that law is a place too. Keys and a pad have no sight.
+// 0493: keys and a pad get their own aim on the Show: a lean toward the pad, after the roll-out, above 5 m, while the HUD's
+// touchdown marker is off the 7 m ring. A keys newcomer who obeyed every other line landed 15 m off; leaning toward the
+// marker is the input that moves it (human-show: 7.1 m median against 15.4 m). Auto-land holds `landOn` all the way down,
+// so unlike `land` this step never waits on it. The Wall and the Lineup stay without one.
 const AIM_COURSES = { show: true };
+export const LEAN_FLOOR = 5;   // m above the ground (the car's CoM less its ride height, as the thumb's aimRoom reads it)
+export const LEAN_RING = 7;    // m: the pad's outer ring (courses.js SHOW.pad.rings)
 const DUE = {
   go: (s) => s.phase === 'drive' && !s.held && !s.released,
   keep: (s) => (s.phase === 'drive' || s.phase === 'ramp') && s.held && !s.ledge && !s.released,
@@ -90,7 +101,8 @@ const DUE = {
   line: (s) => !s.computerRolls && s.phase === 'drive' && s.nearLine && !s.released,
   roll: (s, course) => s.phase === 'air' && (course === 'lineup' ? !s.rolled || s.computerRolls : s.tilted) && !s.landOn,
   land: (s, course) => s.phase === 'air' && !s.rising && !s.landOn && (course === 'lineup' ? s.rolledOut || s.computerRolls : !s.tilted),
-  aim: (s, course) => AIM_COURSES[course] && s.aimable && s.phase === 'air' && s.sight && s.aimRoom && !s.slid,
+  aim: (s, course) => AIM_COURSES[course] && s.phase === 'air'
+    && (s.aimable ? s.sight && s.aimRoom && !s.slid : !!s.leanable && !s.tilted && s.leanRoom && s.offRing && !s.leaned),
 };
 const DONE = {
   go: (s) => s.held || s.released || s.phase !== 'drive',
@@ -99,7 +111,7 @@ const DONE = {
   line: (s) => s.released || s.phase === 'air' || !!s.computerRolls,
   roll: (s, course) => s.landOn || (course === 'lineup' ? s.rolledOut || (!s.computerRolls && s.rolled) : s.phase === 'air' && !s.tilted),
   land: (s) => !!s.landHeld,
-  aim: (s, course) => !AIM_COURSES[course] || !s.aimable || (s.sight && !!s.slid),
+  aim: (s, course) => !AIM_COURSES[course] || (s.aimable ? s.sight && !!s.slid : !s.leanable || !!s.leaned),
 };
 
 /**
