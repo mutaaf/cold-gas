@@ -1,0 +1,4 @@
+Assist · cues new: 140/150 landed clean (93%), 37 inside the 7 m ring; median clean score 73.7
+  by when they braked: LAND 4 11/13 · LAND with-boost +steer 20/21 · LAND hud +steer 28/32 · LAND hud 33/35 · LAND 8 +steer 13/13 · LAND 8 8/8 · LAND 4 +steer 10/10 · LAND with-boost 17/18
+  failures: {"contact with the row":7,"hard touchdown (3–6 m/s)":3}
+  one burn (0169), clean landings: 0/140 with the down-jets out ≥ 0.08 s mid-brake (< 0.5 g sinking > 1 m/s, from the peak sink) · 30/140 with the sink rising > 0.5 m/s above 1.2 m

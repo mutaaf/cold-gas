@@ -1,0 +1,40 @@
+// Critic 2026-12-22 09:35. DESKTOP 1440×900 keyboard, first visit (coldgas_howto='new'), production.
+// Run 1 follows the cue line ([data-cue]) literally: "Hold ↑" → hold ArrowUp; "Space" → press Space; "Let go of ↑" → release;
+// "Hold Shift to land" → hold Shift to the touchdown. Run 2 (Again): a deliberate wreck — ↑ held the whole run, no Space, no Shift.
+// argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, y: r ? +r.car.pos.y.toFixed(1) : null, cue: (document.querySelector('[data-cue]')?.innerText || '').replace(/\s+/g, ' ').trim() }; });
+const sheet = () => p.evaluate(() => { const S = window.__coldgas.S, k = S.card; return { card: k && { verdict: k.verdict, total: k.total, crashed: !!k.facts?.crashed }, text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 700) }; });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+const t0w = Date.now();
+await p.locator('[data-start]').first().click();
+const gotIt = p.locator('button:has-text("Got it")'); if (await gotIt.count()) { await gotIt.first().click().catch(() => {}); }
+async function run(tag, wreck) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  const w0 = Date.now(); let s = await st(), last = '', up = false, shift = false, shots = 0;
+  for (let i = 0; i < 1500 && s.mode === 'live'; i++) {
+    if (s.cue !== last) { L(tag, 'cue', s); last = s.cue; if (shots < 8) await p.screenshot({ path: `${OUT}/${tag}-${String(++shots).padStart(2, '0')}.jpg`, quality: 70 }); }
+    if (wreck) { if (!up) { await p.keyboard.down('ArrowUp'); up = true; } }
+    else if (/hold ↑|keep holding ↑/i.test(s.cue) && !up) { await p.keyboard.down('ArrowUp'); up = true; }
+    else if (/let go of ↑/i.test(s.cue) && up) { await p.keyboard.up('ArrowUp'); up = false; }
+    else if (/space/i.test(s.cue)) { if (up) { await p.keyboard.up('ArrowUp'); up = false; } await p.keyboard.press('Space'); }
+    else if (/shift/i.test(s.cue) && !shift) { await p.keyboard.down('Shift'); shift = true; }
+    if (shift && (s.phase === 'landed' || s.phase === 'done')) { await p.keyboard.up('Shift'); shift = false; await p.screenshot({ path: `${OUT}/${tag}-touchdown.jpg`, quality: 70 }); }
+    await p.waitForTimeout(80); s = await st();
+  }
+  if (up) await p.keyboard.up('ArrowUp'); if (shift) await p.keyboard.up('Shift');
+  L(tag, 'end state', s, 'wall s', ((Date.now() - w0) / 1000).toFixed(1));
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 200000 }).catch(() => {});
+  await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/${tag}-sheet.jpg`, quality: 75 }); L(tag, 'sheet', await sheet());
+}
+await run('k1', false);
+await p.locator('[data-again]:visible').first().click(); await run('k2', true);
+L('errs', errs, 'total s', ((Date.now() - t0w) / 1000).toFixed(0)); await b.close();

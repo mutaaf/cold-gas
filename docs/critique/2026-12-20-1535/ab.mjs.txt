@@ -1,0 +1,29 @@
+// Critic 2026-12-20 15:35 — 0222 AC4 on production: slow-4G (1.6 Mbit/s, 150 ms RTT, cache off), 390×844 touch, Android UA.
+// Measures nav → enabled Jump, then taps Jump at once and measures tap → countdown, and Box Office bytes before countdown. argv: URL mode(bo|blocked) n
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, URL, MODE, N, WAIT = '0'] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (let i = 0; i < +N; i++) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
+  await c.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
+  const p = await c.newPage();
+  await p.route('**/coldgas/api/**', (r) => r.abort());
+  if (MODE === 'blocked') await p.route('**/boxoffice/**', (r) => r.abort());
+  else await p.route('**/boxoffice/e/**', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 200, body: '{"status":1}' }) : r.continue());
+  const cdp = await c.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: +(process.env.RTT || 150), downloadThroughput: +(process.env.MBPS || 1.6) * 1e6 / 8, uploadThroughput: 0.75e6 / 8 });
+  const sizes = new Map(); let boBefore = 0, boAfterTap = 0, tapped = false, cd = false;
+  cdp.on('Network.loadingFinished', (e) => { const u = sizes.get(e.requestId); if (u && u.includes('/boxoffice/')) { if (!cd) boBefore += e.encodedDataLength; if (tapped && !cd) boAfterTap += e.encodedDataLength; } });
+  cdp.on('Network.requestWillBeSent', (e) => sizes.set(e.requestId, e.request.url));
+  const t0 = Date.now(); await p.goto(URL, { timeout: 240000 });
+  await p.waitForFunction(() => window.__coldgas?.S?.mode === 'title' && (() => { const e = document.querySelector('[data-start]'); return e && e.offsetParent && !e.disabled; })(), null, { timeout: 240000, polling: 50 });
+  const tJump = (Date.now() - t0) / 1000; if (+WAIT) await p.waitForFunction(() => window.__coldgas.physicsReady?.(), null, { timeout: 240000 }); if (+WAIT) await p.waitForTimeout(+WAIT); const loaderAtTap = await p.evaluate(() => !!document.querySelector('script[src*="boxoffice"]')); tapped = true; const tt = Date.now();
+  await p.locator('[data-start]').first().tap();
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 240000, polling: 50 });
+  cd = true; const tRun = (Date.now() - tt) / 1000;
+  const loaderBeforeCountdown = await p.evaluate(() => !!document.querySelector('script[src*="boxoffice"]'));
+  console.log(JSON.stringify({ mode: MODE, i, waitMs: +WAIT, loaderAtTap, jumpEnabled_s: +tJump.toFixed(2), tapToCountdown_s: +tRun.toFixed(2), navToCountdown_s: +((Date.now() - t0) / 1000).toFixed(2), boKB_beforeCountdown: +(boBefore / 1024).toFixed(1), boKB_afterTap: +(boAfterTap / 1024).toFixed(1), loaderBeforeCountdown }));
+  await c.close();
+}
+await b.close();

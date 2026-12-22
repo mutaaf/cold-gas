@@ -1,0 +1,54 @@
+// Critic 2026-12-20 03:35 (re-run on 575902b) (re-run of 12-18 21:35 loop.mjs on 840f98e). From 2026-12-15 21:35: focus (1)'s loop on a phone. PHONE 390×844 touch, first visit (coldgas_howto='new').
+// Run 1: hands-off 12 s, then the one-thumb gesture following the pad's own label (starter.mjs rev 2).
+// Sheet → Again (data-again) → run 2: the same gesture, but held to land 0.6 s later (a player trying "better").
+// Sheet → Again → run 3: a deliberate wreck, the thumb never touches the pad. Sheet → Replay. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/0-title.jpg`, quality: 70 });
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const st = () => p.evaluate(() => { const S = window.__coldgas.S, r = S.run; const vis = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05;
+  return { mode: S.mode, phase: r?.phase, simT: r ? +(r.tick / 240).toFixed(2) : null, y: r ? +r.car.pos.y.toFixed(1) : null,
+    btns: [...document.querySelectorAll('.touch button')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).join(' | ') }; });
+const sheet = () => p.evaluate(() => { const S = window.__coldgas.S, k = S.card; const vis = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden';
+  return { card: k && { verdict: k.verdict, total: k.total, crashed: !!k.facts?.crashed }, buttons: [...document.querySelectorAll('[data-screen="results"] button, [data-screen="results"] a')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\s+/g, ' ').trim()}@${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`; }),
+    better: document.querySelector('[data-pointer-better]')?.textContent || '', betterColor: (() => { const e = document.querySelector('[data-pointer-better]'); return e ? getComputedStyle(e).color : ''; })(), text: (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 900) }; });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+async function fly(tag, { handsOff = 0, lateLand = 0, never = false }) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  const t0 = Date.now(); if (handsOff) await p.waitForTimeout(handsOff);
+  const pad = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  if (never) { await p.waitForTimeout(6000); await p.screenshot({ path: `${OUT}/${tag}-a.jpg`, quality: 70 }); }
+  else {
+    await touch('touchStart', pad.x, pad.y); let s;
+    for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (s.phase === 'ramp' && i % 10 === 0) {} if (/let go/i.test(s.btns) || s.mode !== 'live') break; }
+    L(tag, 'let go at', s); await p.screenshot({ path: `${OUT}/${tag}-a-letgo.jpg`, quality: 70 }); await touch('touchEnd');
+    for (let i = 0; i < 100; i++) { await p.waitForTimeout(100); s = await st(); if (/^tap/i.test(s.btns) || s.mode !== 'live') break; }
+    L(tag, 'tap at', s); await touch('touchStart', pad.x, pad.y); await p.waitForTimeout(90); await touch('touchEnd');
+    for (let i = 0; i < 200; i++) { await p.waitForTimeout(100); s = await st(); if (i === 8) await p.screenshot({ path: `${OUT}/${tag}-b-carry.jpg`, quality: 70 }); if ((/hold/i.test(s.btns) && s.phase !== 'ramp') || s.mode !== 'live') break; }
+    L(tag, 'hold cue at', s); if (lateLand) await p.waitForTimeout(lateLand); L(tag, 'land press at', await st());
+    await touch('touchStart', pad.x, pad.y);
+    for (let i = 0; i < 300; i++) { await p.waitForTimeout(100); s = await st(); if (s.phase === 'landed' || s.phase === 'done' || s.mode !== 'live') break; }
+    await p.screenshot({ path: `${OUT}/${tag}-c-touchdown.jpg`, quality: 70 }); await touch('touchEnd');
+  }
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 }).catch(() => {});
+  L(tag, 'results s after live', ((Date.now() - t0) / 1000).toFixed(1));
+  await p.waitForTimeout(1500); await p.screenshot({ path: `${OUT}/${tag}-d-sheet-1.5s.jpg`, quality: 75 });
+  await p.waitForTimeout(5000); await p.screenshot({ path: `${OUT}/${tag}-e-sheet-6.5s.jpg`, quality: 75 });
+  L(tag, 'sheet', await sheet());
+}
+await p.locator('[data-start]').first().tap();
+await fly('r1', { handsOff: 12000 });
+const again = async () => { const t = Date.now(); await p.locator('[data-again]:visible').first().tap(); await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 60000 }); L('again → countdown/live ms', Date.now() - t); };
+await again(); await fly('r2', { lateLand: 600 });
+await again(); await fly('r3', { never: true });
+const rp = p.locator('[data-replay]:visible').first();
+if (await rp.count()) { await rp.tap(); for (const s of [1, 3, 6, 10]) { await p.waitForTimeout(s === 1 ? 1000 : (s === 3 ? 2000 : (s === 6 ? 3000 : 4000))); await p.screenshot({ path: `${OUT}/r4-replay-${s}s.jpg`, quality: 70 }); } L('replay mode', await p.evaluate(() => window.__coldgas.S.mode)); } else L('no visible replay button');
+const ls = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /best|daily|streak|medal|pb/i.test(k)).map((k) => [k, localStorage.getItem(k).slice(0, 200)])));
+L('storage', ls); L('errs', errs); await b.close();

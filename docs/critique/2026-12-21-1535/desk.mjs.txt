@@ -1,0 +1,19 @@
+// Critic 2026-12-21 15:35: 0490's 1280×720 keyboard check. Today met before load (coldgas_daily last = today, the starter day),
+// then a Wall run started with the keyboard (Enter on Jump) and never flown: the idle No climb must not say "try again". argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv; const day = new Date().toISOString().slice(0, 10);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 1280, height: 720 } }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript((d) => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_daily', JSON.stringify({ last: d, streak: 1, best: 1 })); localStorage.setItem('coldgas_daily_starter', d); sessionStorage.setItem('x', '1'); } } catch {} }, day);
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1200); await p.getByText('The Wall', { exact: true }).first().click(); await p.waitForTimeout(600);
+console.log('daily card', await p.evaluate(() => document.querySelector('[data-daily-play]')?.closest('section,div')?.innerText.replace(/\s+/g, ' ').slice(0, 200)));
+await p.locator('[data-start]').first().focus(); await p.keyboard.press('Enter');
+for (let i = 0; i < 60; i++) { await p.waitForTimeout(10000); const m = await p.evaluate(() => ({ mode: window.__coldgas.S.mode, phase: window.__coldgas.S.run?.phase, simT: window.__coldgas.S.run ? +(window.__coldgas.S.run.tick / 240).toFixed(1) : null })); console.log('t', (i + 1) * 10, JSON.stringify(m)); if (m.mode === 'results') break; if (i === 1) await p.screenshot({ path: `${OUT}/desk-20s.jpg`, quality: 60 }); }
+await p.waitForTimeout(2000); await p.screenshot({ path: `${OUT}/desk-idle-sheet.jpg`, quality: 75 });
+console.log('card', await p.evaluate(() => ({ v: window.__coldgas.S.card?.verdict, t: window.__coldgas.S.card?.total })));
+console.log('daily-line', await p.evaluate(() => [...document.querySelectorAll('[data-daily-line],[data-daily-next],[data-daily-tier]')].map((e) => e.outerHTML.replace(/\s+/g, ' ').slice(0, 200))));
+console.log('try-again anywhere', await p.evaluate(() => /try again|no clean landing/i.test(document.querySelector('[data-screen="results"]')?.innerText || '')));
+console.log('errs', errs); await b.close();
