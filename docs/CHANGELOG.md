@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-22 · #0493 · (#778) On a keyboard or a gamepad, your first Show jump now teaches the lean onto the pad: once the car is upright in the air and heading off the pad, the hint line says "Arrows: lean to the pad" ("Stick: lean to the pad") and goes at your first arrow. Doing what every hint says now lands near the mark instead of 15 m off it. Scores are unchanged.
 2026-12-21 · #0491 · (#774) On a hang Daily, the ledge no longer tells you to tap the moment the car stops: the line counts the Daily's wait ("Daily: wait · 2", "· 1") and only then says to let go, so doing what it says meets the 7 s. The pad still lets go whenever you tap. Scores are unchanged.
 2026-12-21 · #0490 · (#772) Once you've met today's Daily, a later run on its course no longer tells you to "try again": the results sheet says "Daily ✓ complete" with your streak, as the title already does.
 2026-12-20 · #0090 · (#765) Opening the game from a link that starts a jump straight away (the site launcher, a shared link) no longer fills the browser console with sound warnings: the sound now switches on at your first tap or key.

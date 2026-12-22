@@ -1,12 +1,12 @@
 ---
 id: 0493
 title: On keys and a pad, the guided first jump teaches the lean onto the pad, so doing what it says lands near the mark
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-22
-pr:
+pr: 778
 by: critic
 ---
 
