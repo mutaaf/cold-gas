@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRun, stepRun, simulate, INPUT_KEYS, LEGACY_INPUT_KEYS, quantise, SIM_VERSION } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
-import { scoreRun, TIERS } from '../../src/sim/judge.js';
+import { scoreRun, TIERS, SHOW_MARK_FULL } from '../../src/sim/judge.js';
 import { createVehicle, step, newInput, up, NOZZLES, VALVE_KEYS, ASSIST_CARRY, ASSIST_CRAWL, TRIM } from '../../src/sim/vehicle.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from '../../src/sim/predict.js';
 import { coach, markCost, namesMark, MARK_POINTS, KEY_WORDS, AIM_THUMB, sinkCost, namesBraking, SINK_PERFECT, RANOUT_THUMB } from '../../src/sim/coach.js';
@@ -255,8 +255,8 @@ describe('the coach', () => {
     expect(markCost({ ...t0, lateral: 3.0 })).toBeGreaterThan(MARK_POINTS);
     expect(markCost({ ...t0, lateral: 5 })).toBeGreaterThan(MARK_POINTS);
     expect(markCost({ ...t0, lateral: 6.8 })).toBeGreaterThan(14);
-    // The reference touches down 1.5 m off: Clean, with Pro as the next step.
-    expect(scoreRun(ref.t).facts.padMiss).toBeLessThan(3.5);
+    // The reference touches down on its mark (0483; 1.5 m off before): Clean, with Pro as the next step.
+    expect(scoreRun(ref.t).facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
     const { items } = coach(ref.inputLog, 'show', scoreRun(ref.t), 0, KEY_WORDS);
     expect(items.map((i) => i.id)).toEqual(['clean']);
     expect(AIM_THUMB).toMatch(/amber dot/);
@@ -295,7 +295,7 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     expect(card.facts.padMiss).toBeGreaterThan(3);
     // 0483: the reference carries more speed onto the mark in its last metres, so with the brake eased off it lands
     // further off than it did (3–4.5 m before): still a few metres, and the mark still leads.
-    expect(card.facts.padMiss).toBeLessThan(6);
+    expect(card.facts.padMiss).toBeLessThan(5.5);   // 5.4
     // The judges' own cost: the run re-scored at 0.9 m/s.
     const cost = sinkCost(run.t);
     expect(cost).toBeCloseTo(Math.max(0, scoreRun({ ...run.t, sink: SINK_PERFECT }).total - card.total), 1);
@@ -303,7 +303,7 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     for (const say of [coachWords(THUMB_SHOW), KEY_WORDS]) {
       const { items } = coach(run.inputLog, 'show', card, 0, say);
       expect(items.some((i) => ['ran-out', 'late-brake', 'no-brake', 'late-land'].includes(i.id))).toBe(false);
-      // 0360: 3–6 m off the mark now costs more than the touchdown did (≈ 3 points against ≈ 1), so the mark leads;
+      // 0360: 3–5.5 m off the mark now costs more than the touchdown did (≈ 3 points against ≈ 1), so the mark leads;
       // before, inside 3.5 m was full marks and this read Clean.
       expect(items[0].id).toBe('mark');
     }

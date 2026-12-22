@@ -11,20 +11,20 @@ beforeAll(async () => { await initPhysics(); });
 
 function fly(course) {
   const run = createRun(course), ap = createAutopilot(course);
-  let release = -1, touch = -1;
+  let release = -1, touch = -1, vh = 0;
   while (run.phase !== 'done' && run.tick < 240 * 120) {
     const was = run.phase;
     stepRun(run, ap(run));
     if (release < 0 && run.phase === 'air') release = run.tick;
-    if (touch < 0 && was === 'air' && run.phase !== 'air') touch = run.tick;
+    if (touch < 0 && was === 'air' && run.phase !== 'air') { touch = run.tick; vh = Math.hypot(run.car.vel.x, run.car.vel.z); }
   }
-  return { run, card: scoreRun(run.t, { assist: true }), airborne: (touch - release) / 240 };
+  return { run, card: scoreRun(run.t, { assist: true }), airborne: (touch - release) / 240, vh };
 }
 
 describe('the reference flight lands on its own mark (0483)', () => {
   for (const course of ['show', 'wall']) {
     it(`${course}: inside the full-marks radius, full Precision, the reveal's shape`, () => {
-      const { run, card, airborne } = fly(course);
+      const { run, card, airborne, vh } = fly(course);
       expect(run.phase).toBe('done');
       expect(card.facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
       expect(card.categories.precision).toBe(10);
@@ -33,6 +33,10 @@ describe('the reference flight lands on its own mark (0483)', () => {
       expect(airborne).toBeLessThanOrEqual(4.95);
       expect(run.t.brakePeakG).toBeGreaterThanOrEqual(3.0);
       expect(run.t.sink).toBeLessThanOrEqual(1.3);
+      // Reaching the mark costs some slide at touchdown: the Show carries 4.9 m/s onto the pad (4.35 before), the Wall 2.7
+      // (1.0 before, when it stopped steering at 3.5 m and LAND's line hold stopped the drift short of the mark). Bound it.
+      expect(vh).toBeLessThanOrEqual(course === 'show' ? 5.5 : 3.2);
+      expect(run.t.tiltDeg).toBeLessThanOrEqual(2);
     });
   }
 

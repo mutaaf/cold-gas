@@ -389,7 +389,7 @@ describe('0479 show: a car flown to rest right of the mark is never shot past th
   const DXS = [5, 5.5, 6, 7, 8], CRITIC = 6;
   const flights = {};
   beforeAll(() => { for (const dx of DXS) flights[dx] = offsetFlight(dx); });
-  it('the critic\'s flight comes to rest where production shot it past the corner (x 5.2, a metre past −31.7)', () => {
+  it('the critic\'s flight comes to rest at the critic\'s x past the corner (x 5.2; production rested at −31.7 z, this pilot at −32.8)', () => {
     const r = flights[CRITIC][flights[CRITIC].length - 1];
     expect(r.x).toBeCloseTo(5.2, 1);
     expect(r.z).toBeCloseTo(-32.8, 1);

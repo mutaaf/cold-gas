@@ -72,7 +72,7 @@ describe('the clean line (0261)', () => {
   });
 
   // A table of synthetic clean cards on the Show: one category short at a time.
-  // (On a reference with the mark at full marks: 0482 grades its 1.5 m, so the table sets it within 1 m.)
+  // (The table pins the mark at full marks, within 1 m, as the reference itself lands since 0483.)
   const base = () => { const c = JSON.parse(JSON.stringify(refs.show.card)); c.categories.precision = 10; c.facts.padMiss = 0.9; return c; };
   const withCats = (cats, facts = {}) => { const c = base(); Object.assign(c.categories, cats); Object.assign(c.facts, facts); return c; };
   it('never names the mark at precision 10, nor a softer touchdown at a sink ≤ 0.9 m/s', () => {
