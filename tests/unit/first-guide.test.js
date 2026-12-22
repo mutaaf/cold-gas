@@ -381,3 +381,60 @@ describe('the lean onto the pad on keys and a pad (0493)', () => {
       }
   });
 });
+
+// 0496: the lean's line names its one key, picked from the side of the pad the HUD's touchdown is on along the run, once.
+describe('the lean names its key (0496)', () => {
+  const AIM = stepsFor('show').indexOf('aim');
+  const air = (o = {}) => ({ phase: 'air', released: true, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false,
+    landOn: true, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: true, slid: false,
+    leanable: true, leanRoom: true, offRing: true, leanLong: null, leaned: false, ...o });
+
+  it('long (past the pad) names ↓, nose up; short names ↑, nose down; keys and a pad, in five words or fewer', () => {
+    expect(guideWords('aim', 'key', 'show', 'long')).toBe('↓: nose up to pad');
+    expect(guideWords('aim', 'key', 'show', 'short')).toBe('↑: nose down to pad');
+    // src/input.js: a stick's axes[1] adds to `ay` as ↓ does (pitch = −ay), so a stick pulled back is nose up.
+    expect(guideWords('aim', 'pad', 'show', 'long')).toBe('Stick ↓: nose up');
+    expect(guideWords('aim', 'pad', 'show', 'short')).toBe('Stick ↑: nose down');
+    for (const mode of ['key', 'pad']) for (const lean of ['long', 'short']) {
+      expect(guideWords('aim', mode, 'show', lean).split(/\s+/).filter(Boolean).length, `${mode} ${lean}`).toBeLessThanOrEqual(5);
+    }
+    // No side read: 0493's line stands.
+    expect(guideWords('aim', 'key', 'show', '')).toBe('↑↓: lean to the pad');
+    expect(guideWords('aim', 'pad', 'show')).toBe('Stick ↕: lean to pad');
+  });
+
+  it('the side is read the frame the step first shows and kept while it is up, even if the sign flips', () => {
+    for (const first of [true, false]) {
+      const g = newGuide('show', AIM);
+      expect(guideStep(g, air({ leanLong: first }))).toBe('aim');
+      const want = first ? 'long' : 'short';
+      expect(g.lean).toBe(want);
+      expect(guideStep(g, air({ leanLong: !first }))).toBe('aim');
+      expect(g.lean).toBe(want);
+      expect(guideStep(g, air({ offRing: false, leanLong: !first }))).toBe('');   // inside the ring: gone
+      expect(guideStep(g, air({ leanLong: !first }))).toBe('aim');                // back: the same key
+      expect(g.lean).toBe(want);
+    }
+    // Not read before the step shows (tilted, the roll-out), and an unknown side waits for a known one.
+    const g = newGuide('show', AIM);
+    expect(guideStep(g, air({ tilted: true, leanLong: false }))).toBe('');
+    expect(g.lean).toBe('');
+    expect(guideStep(g, air({ leanLong: null }))).toBe('aim');
+    expect(g.lean).toBe('');
+    expect(guideStep(g, air({ leanLong: true }))).toBe('aim');
+    expect(g.lean).toBe('long');
+  });
+
+  it('the thumb, the Wall and the Lineup are byte-identical: no side is latched and their words don\'t move', () => {
+    const B = [false, true];
+    for (const course of ['show', 'wall', 'lineup']) for (const aimable of B) for (const sight of B) for (const slid of B) for (const leanLong of [null, true, false])
+      for (const from of stepsFor(course).keys()) {
+        if (course === 'show' && !aimable) continue;
+        const g = newGuide(course, from);
+        const step = guideStep(g, air({ aimable, sight, slid, leanable: !aimable, leanLong }));
+        expect(g.lean, `${course} ${from} ${aimable} ${leanLong}`).toBe('');
+        for (const mode of ['thumb', 'key', 'pad']) expect(guideWords(step, mode, course, g.lean)).toBe(guideWords(step, mode, course));
+      }
+    expect(guideWords('aim', 'thumb', 'show', 'long')).toBe('Hold, slide to the dot');
+  });
+});

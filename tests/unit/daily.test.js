@@ -341,7 +341,9 @@ describe('the skim, mark and ninety days name the choice that meets them (0150)'
       const kc = coach(heldRun.inputLog, 'show', held, 0, coachWords(keys));
       const kp = pickPointer(kc.items, keys, { card: held, flight: kc.flight });
       expect(kp.id).toBe('mark');
-      expect(kp.text).toMatch(/lean toward the pad/);
+      // 0496: the lean names its key from the touchdown's side; a miss mostly to the side keeps the plain lean.
+      const tk = kc.flight.touch;
+      expect(kp.text).toMatch(Math.abs(tk.x) >= Math.abs(tk.along) ? /lean toward the pad/ : tk.along < 0 ? /nose up \(↓\) above 5 m/ : /nose down \(↑\) above 5 m/);
       expect(missLine(o, r, keys, pointerAims(kp))).toBe(`Daily: ${r.miss}`);
     }
     // The ticket's sheet: 87.3 on ninety-show, missed on the aim.

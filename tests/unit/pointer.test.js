@@ -170,3 +170,26 @@ describe('one brake instruction per device and tier (audit 2026-10-30)', () => {
     expect(coachWords(THUMB).land).toBe('the pad');
   });
 });
+
+// 0496: on keys and a pad the Show's mark line names the key from the run's own touchdown (the coach's flight.touch: along =
+// landZ − pad.z, the Show heads down −z, so < 0 is past the pad). ↓ / a stick pulled back is nose up: the fix for a long one.
+describe('the mark line names the lean\'s key (0496)', () => {
+  const touch = (along, x = 0) => ({ touch: { along, x, padMiss: Math.hypot(along, x), z: -30 + along, sink: 1, tilt: 0 } });
+  it('long names ↓ (nose up), short names ↑ (nose down); a pad names its stick', () => {
+    expect(pointerText('mark', KEY, touch(-12.8))).toBe('Aim for the rings: nose up (↓) above 5 m, then level');
+    expect(pointerText('mark', KEY, touch(9, 2))).toBe('Aim for the rings: nose down (↑) above 5 m, then level');
+    expect(pointerText('mark', PRO, touch(-8))).toBe('Aim for the rings: nose up (↓) above 5 m, then level');
+    expect(pointerText('mark', PAD, touch(-8))).toBe('Aim for the rings: nose up (stick ↓) above 5 m, then level');
+    expect(pointerText('mark', PAD, touch(8))).toBe('Aim for the rings: nose down (stick ↑) above 5 m, then level');
+  });
+  it('a wide miss, no touchdown, two thumbs, one thumb, Advanced and the other courses keep their lines', () => {
+    const plain = 'Aim for the rings: lean toward the pad above 5 m, then level';
+    expect(pointerText('mark', KEY, touch(-3, 6))).toBe(plain);
+    expect(pointerText('mark', KEY, null)).toBe(plain);
+    expect(pointerText('mark', KEY, { touch: null })).toBe(plain);
+    expect(pointerText('mark', TOUCH, touch(-8))).toBe(plain);
+    expect(pointerText('mark', { ...KEY, tier: 'advanced' }, touch(-8))).toBe(plain);
+    expect(pointerText('mark', { ...KEY, course: 'wall' }, touch(-8))).toBe(plain);
+    expect(pointerText('mark', THUMB, touch(-8))).toBe('Aim for the rings: holding the pad in the air, slide onto the amber dot');
+  });
+});

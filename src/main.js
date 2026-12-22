@@ -1620,7 +1620,7 @@ function cues(run, c) {
 const GUIDE_KEY = 'coldgas_guide';
 const goSkip = {};   // "Hold to go" with its Skip chip, made once per device's words (no string per frame)
 function guideSkipped() { try { return localStorage.getItem(GUIDE_KEY) === 'skip'; } catch { return false; } }
-const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false, leanable: false, leanRoom: false, offRing: false, leaned: false };
+const gs = { phase: '', held: false, released: false, ledge: false, nearLine: false, rising: false, tilted: false, rolled: false, rolledOut: false, landOn: false, landHeld: false, computerRolls: false, aimable: false, sight: false, aimRoom: false, slid: false, leanable: false, leanRoom: false, offRing: false, leanLong: null, leaned: false };
 function guideCue(run, c) {
   const mode = guideMode(S.ptrCtx || pointerCtx());
   if (!mode) return false;
@@ -1650,8 +1650,11 @@ function guideCue(run, c) {
   if (gs.leanable && run.course === 'show' && run.phase === 'air') {
     const pr = landing.prediction, pad = COURSES.show.pad, dx = pr.landX - pad.x, dz = pr.landZ - pad.z;
     gs.offRing = dx * dx + dz * dz > LEAN_RING * LEAN_RING;
+    // 0496: past the pad or short of it, along the way the car is flying (the run's heading; the Show's is −z): the key to name.
+    const along = dx * c.vel.x + dz * c.vel.z;
+    gs.leanLong = c.vel.x * c.vel.x + c.vel.z * c.vel.z > 0.25 && along !== 0 ? along > 0 : null;
     gs.leaned = leanPress(S.guide, !gs.tilted, liveInput.pitch !== 0);   // the nose only (src/guide.js 0493)
-  } else { gs.offRing = false; gs.leaned = false; }
+  } else { gs.offRing = false; gs.leanLong = null; gs.leaned = false; }
   const step = guideStep(S.guide, gs);
   const breathe = thumbOn && step === 'go';
   if (thumbPad.hasAttribute('data-guide') !== breathe) thumbPad.toggleAttribute('data-guide', breathe);
@@ -1664,7 +1667,7 @@ function guideCue(run, c) {
   if (S.guideSaid && step !== S.guideSaid && (cueStale(S.guide, S.guideSaid) || S.guideSaid === 'aim')) { ui.dropCue(S.guideHtml); if (S.guideHtmlWas) ui.dropCue(S.guideHtmlWas); S.guideSaid = ''; S.guideHtmlWas = ''; }
   // 0472: a resumed attempt has the tap done already; on the ledge the hang's count still has to reach the line.
   if (!step) return hangCount(run) === null && !(S.hangDay && dailyWaitCue(run, thumbOn));   // 0491: the Daily's wait reaches the line too
-  let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course);
+  let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course, S.guide.lean);
   if (!words) return true;
   // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.
   if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); else words = (S.hangDay && dailyWaitCue(run, thumbOn)) || words; }

@@ -30,6 +30,14 @@ const WORDS = {
   key: { go: 'Hold ↑ to go', keep: 'Keep holding ↑', tap: 'Space to let go', roll: 'Let go of ↑', land: 'Hold Shift to land', line: 'Space at the line', aim: '↑↓: lean to the pad' },
   pad: { go: 'Hold RT to go', keep: 'Keep holding RT', tap: 'A to let go', roll: 'Let it roll', land: 'Hold B to land', line: 'A at the line', aim: 'Stick ↕: lean to pad' },
 };
+// 0496: the lean names its one key, chosen once from which side of the pad the HUD's touchdown marker is on along the run.
+// + pitch is nose down: ↑ (src/input.js `out.pitch = -ay`, ArrowUp ay −1) and a stick pushed up (axes[1] < 0) are nose down,
+// ↓ and a stick pulled back are nose up. Nose up carries the touchdown back toward the take-off: the fix for a long one.
+// "↑↓: lean" left the key to a guess, and the guess the guide had primed ("Hold ↑ to go") flew a long newcomer 21.8 m off.
+const LEAN_WORDS = {
+  key: { long: '↓: nose up to pad', short: '↑: nose down to pad' },
+  pad: { long: 'Stick ↓: nose up', short: 'Stick ↑: nose down' },
+};
 // The Lineup's roll is the player's on keys and a pad.
 const LINEUP_ROLL = { key: '← → to roll', pad: 'Stick to roll' };
 
@@ -40,9 +48,11 @@ export function guideMode({ device, scheme }) {
   return device === 'pad' ? 'pad' : device === 'key' ? 'key' : '';
 }
 
-export function guideWords(step, mode, course) {
+// `lean` (0496): the aim's side on keys and a pad, 'long' | 'short' (the guide's `g.lean`, latched once); '' keeps 0493's line.
+export function guideWords(step, mode, course, lean = '') {
   if (!step || !WORDS[mode]) return '';
   if (step === 'roll' && course === 'lineup' && LINEUP_ROLL[mode]) return LINEUP_ROLL[mode];
+  if (step === 'aim' && lean && LEAN_WORDS[mode]) return LEAN_WORDS[mode][lean] || WORDS[mode].aim;
   return WORDS[mode][step] || '';
 }
 
@@ -58,7 +68,7 @@ export function newGuide(course, from = 0) {
   const steps = stepsFor(course);
   let done = 0;
   for (let i = 0; i < Math.min(from, steps.length); i++) done |= 1 << i;
-  return { course, steps, done, shown: '', reached: Math.min(from, steps.length), leanIdle: false };
+  return { course, steps, done, shown: '', reached: Math.min(from, steps.length), leanIdle: false, lean: '' };
 }
 
 // 0493: a lean counts only as a fresh press: the pitch and roll inputs were at rest at some frame with the car upright in
@@ -90,6 +100,8 @@ export function leanPress(g, upright, moving) {
 //              touchdown marker onto the rings
 //   leanRoom   0493: above LEAN_FLOOR (5 m, the NEXT RUN line's own height, src/pointer.js 'mark')
 //   offRing    0493: the projected touchdown (landing.prediction, the HUD's marker) is off the 7 m ring
+//   leanLong   0496: which side of the pad that touchdown is along the run: true past it (long), false short of it, null
+//              unknown. Read when the lean's step first shows and latched in `g.lean` for the step's life (src/main.js)
 //   leaned     0493: a fresh pitch input in the air, the car upright (leanPress: one that began after the hands were off
 //              while upright, so a ↑ still held from the climb on Pro or a stick resting off-centre never does it)
 // 0263: where the aim step is taught: where a slide onto the dot pays. On the Show the slide is a place both ways (0164,
@@ -140,6 +152,9 @@ export function guideStep(g, s) {
     if (DONE[id](s, course)) { g.done |= bit; if (i + 1 > g.reached) g.reached = i + 1; continue; }
     if (!show && DUE[id](s, course)) show = id;
   }
+  // 0496: the lean's key is picked once, the first frame its step shows, and kept while it's up (a sign that flips near the
+  // pad's line never swaps the key under a press). Keys and a pad only: the thumb's aim is the slide (aimable).
+  if (show === 'aim' && !g.lean && !s.aimable && s.leanLong != null) g.lean = s.leanLong ? 'long' : 'short';
   g.shown = show;
   return show;
 }
