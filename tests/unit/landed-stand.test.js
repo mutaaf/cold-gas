@@ -383,18 +383,21 @@ function rayNear(course, cam) {
   return near;
 }
 describe('0479 show: a car flown to rest right of the mark is never shot past the tank\'s corner', () => {
-  // dx 5 → rest ≈ +2.8, 6 → ≈ +4, 7 → ≈ +5.2 (the critic's), 8 → ≈ +6
+  // 0483: the reference now steers for the mark down to the last metre, so it takes back more of a fed offset: dx 5 → rest
+  // ≈ (+3.1, −30.8), 5.5 → (+4.2, −32.3), 6 → (+5.2, −32.8) (the critic's x; it rested at (5.23, −31.7) when the pilot
+  // steered less), 7 → (+6.7, −32.8), 8 → (+7.6, −36.7).
+  const DXS = [5, 5.5, 6, 7, 8], CRITIC = 6;
   const flights = {};
-  beforeAll(() => { for (const dx of [5, 6, 7, 8]) flights[dx] = offsetFlight(dx); });
-  it('the critic\'s flight comes to rest where production shot it past the corner (x 5.23, z −31.7)', () => {
-    const r = flights[7][flights[7].length - 1];
-    expect(r.x).toBeCloseTo(5.23, 1);
-    expect(r.z).toBeCloseTo(-31.7, 1);
+  beforeAll(() => { for (const dx of DXS) flights[dx] = offsetFlight(dx); });
+  it('the critic\'s flight comes to rest where production shot it past the corner (x 5.2, a metre past −31.7)', () => {
+    const r = flights[CRITIC][flights[CRITIC].length - 1];
+    expect(r.x).toBeCloseTo(5.2, 1);
+    expect(r.z).toBeCloseTo(-32.8, 1);
   });
   for (const view of VIEWS) {
     it(`${view.join('×')}: every frame from the touchdown, no tank nearer than 6 m in view (upright) and its box ≤ 0.10`, () => {
       const cam = new THREE.PerspectiveCamera(52, view[0] / view[1], 0.1, 2000), bad = [];
-      for (const dx of [5, 6, 7, 8]) {
+      for (const dx of DXS) {
         const seen = landedFrames('show', flights[dx], view, 0);
         expect(seen.length).toBeGreaterThan(60);
         for (const [i, s] of seen.entries()) {

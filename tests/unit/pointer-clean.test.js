@@ -27,19 +27,20 @@ beforeAll(() => { for (const c of ['show', 'wall', 'lineup']) refs[c] = fly(c); 
 const NAMES = { precision: /mark/, landing: /touchdown|touch down|wheels down/, clearance: /roofs/, efficiency: /gas/, height: /apex/, rotation: /turn/ };
 
 describe('the clean line (0261)', () => {
-  // 0482: the reference lands 1.5 m off, inside the 2 m ring but not within 1 m, which is graded now (97.3 → 96.0): the mark
-  // has the most left on its card (it named the row's clearance at 2 m before), so NEXT RUN names the centre.
-  it('the Show reference on Assist keys names the centre of the mark (within 1 m), never a softer touchdown', () => {
+  // 0482: the reference landed 1.5 m off and NEXT RUN named the centre. 0483: it lands on its own mark (0.4 m, full
+  // Precision, 96.0 → 97.7), so the mark has nothing left and NEXT RUN names the row's clearance at 2 m, as before 0482.
+  it('the Show reference on Assist keys lands on the mark and names the roofs, never the mark or a softer touchdown', () => {
     const { card } = refs.show;
-    expect(card.total).toBe(96.0);
+    expect(card.total).toBe(97.7);
     expect(card.facts.sink).toBeLessThanOrEqual(LANDING.sink[1]);
-    expect(card.categories.precision).toBeLessThan(10);
+    expect(card.categories.precision).toBe(10);
+    expect(card.facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
     expect(card.facts.padMiss).toBeLessThan(SHOW_MARK_RING);
     for (const ctx of [KEY, TOUCH, PAD]) {
       const line = pointerText('clean', ctx, null, card);
-      expect(line).not.toMatch(/softer|ring/);
-      expect(line).toBe(`Clean. Next: land within ${SHOW_MARK_FULL} m of the mark (this one ${card.facts.padMiss.toFixed(1)} m)`);
-      expect(toUS(line)).toMatch(/within 3\.3 ft of the mark/);
+      expect(line).not.toMatch(/softer|ring|mark/);
+      expect(line).toBe(`Clean. Next: cross the roofs within 2 m (this one ${card.facts.clearance.toFixed(1)} m)`);
+      expect(toUS(line)).toMatch(/cross the roofs within 6\.6 ft/);
     }
     // The threshold is the scorer's: the clearance curve's last full mark.
     expect(CLEARANCE.filter(([, v]) => v === 1).map(([x]) => x).pop()).toBe(2);
@@ -67,7 +68,7 @@ describe('the clean line (0261)', () => {
     const p = pickPointer(items, KEY, { card, flight });
     expect(p.id).toBe('clean');
     expect(p.text).toBe(pointerText('clean', KEY, flight, card));
-    expect(p.text).toMatch(/within 1 m of the mark/);   // 0482 (the row's clearance before)
+    expect(p.text).toMatch(/cross the roofs within 2 m/);   // 0483: the reference lands on the mark (0482 named the centre)
   });
 
   // A table of synthetic clean cards on the Show: one category short at a time.

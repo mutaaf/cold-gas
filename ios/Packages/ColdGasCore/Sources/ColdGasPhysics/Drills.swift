@@ -32,6 +32,8 @@ struct DrillPlan {
 }
 
 let drillRates = V3(), drillUp = V3(), drillFw = V3()
+/// autopilot.js SETTLE_LEDGE (0483).
+let DRILL_SETTLE_LEDGE = 0.8
 /// autopilot.js wallPilot: the Show and the Wall, Assist. (The Lineup's pilot and Advanced's byHand aren't ported: no drill flies them.)
 final class DrillPilot {
     let plan: DrillPlan, pad: Pad
@@ -43,9 +45,10 @@ final class DrillPilot {
         carried = plan.carry == 0
     }
     /// autopilot.js steerToPad: fly the lift vector toward the pad like a drone. Off in the last `level` metres.
-    func steerToPad(_ c: Vehicle, _ h: Double, _ level: Double) {
+    /// `settle`: the time-to-go's set-down allowance (s); the ledge pilots fly SETTLE_LEDGE (0483).
+    func steerToPad(_ c: Vehicle, _ h: Double, _ level: Double, _ settle: Double) {
         M3.rotate(drillFw, c.quat, M3.set(drillFw, 0, 0, 1))
-        let tGo = jsMax(1.5, h / 2.5 + 1.5)
+        let tGo = jsMax(settle, h / 2.5 + settle)
         let dvz = (pad.z - c.pos.z) / tGo - c.vel.z, dvx = (pad.x - c.pos.x) / tGo - c.vel.x
         let along = dvz * drillFw.z + dvx * drillFw.x
         let side = dvz * drillFw.x - dvx * drillFw.z
@@ -104,7 +107,7 @@ final class DrillPilot {
         }
         out.level = c.grounded == 0 ? 1 : 0
         if drillUp.y > 0.94 { rolledOut = true }
-        if rolledOut && (c.vel.y < landWant(c, massOf(c)) + 0.5 || c.vel.y > -3) { steerToPad(c, jsMax(0, c.pos.y - SPEC.comHeight), plan.carry != 0 ? 1 : 3.5) }   // 0190: 3.5 m (was 4)
+        if rolledOut && (c.vel.y < landWant(c, massOf(c)) + 0.5 || c.vel.y > -3) { steerToPad(c, jsMax(0, c.pos.y - SPEC.comHeight), 1, DRILL_SETTLE_LEDGE) }   // 0483: both steer to 1 m
         return out
     }
 }

@@ -865,7 +865,8 @@ const DRILL_TAILS = [
 // Flights the four above don't reach, found by search: each makes the coach say something nothing else makes it say.
 const DRILL_PROBES = [
   ['ledge', 'show', { ...TAIL, name: 'late-roll', assist: 0, level: 150, liftBelow: 3, rollAt: 200, rollLen: 120, roll: 1, pitchAt: 200, pitchLen: 300, pitch: 1 }],
-  ['land', 'wall', { ...TAIL, name: 'over-roll', level: 200, thrust: 400, liftBelow: 8, rollAt: 120, rollLen: 500, roll: -1 }],
+  // (0483: the Wall's reference now steers down to 1 m, so the drill's hand-over moved and rolling from 120 ended on its roof.)
+  ['land', 'wall', { ...TAIL, name: 'over-roll', level: 200, thrust: 400, liftBelow: 8, rollAt: 140, rollLen: 500, roll: -1 }],
   ['release', 'wall', { ...TAIL, name: 'late-land', level: 60, thrust: 400, liftBelow: 3, pitchAt: 200, pitchLen: 30, pitch: -1 }],
   ['land', 'show', { ...TAIL, name: 'ran-out', assist: 0, liftHold: 200 }],
   ['land', 'wall', { ...TAIL, name: 'gas', assist: 0, liftHold: 1400 }],

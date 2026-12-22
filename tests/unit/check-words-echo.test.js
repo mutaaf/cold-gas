@@ -117,8 +117,11 @@ const SAMPLE = readFileSync(new URL('../../docs/critique/2026-11-18-0936/judge-s
 describe('0382: the 2026-11-18 production sample', () => {
   it('every headline is swapped for the stunt, and only the headline', () => {
     expect(SAMPLE).toHaveLength(12);
+    // The sample was written for the 2026-11-18 cards: the Wall's reference set its wheels down within 4 ms then (13 ms
+    // since 0483 steered it onto its mark), and the engineer quotes it.
+    const asSampled = { ...CARDS, wall: { ...CARDS.wall, facts: { ...CARDS.wall.facts, wheelSpreadMs: 4 } } };
     for (const s of SAMPLE) {
-      const card = CARDS[s.course], out = faithfulWords(s.words, card, localWords, userPrompt(card));
+      const card = asSampled[s.course], out = faithfulWords(s.words, card, localWords, userPrompt(card));
       expect(out.replaced, `${s.course} ${s.i} ${s.words.headline}`).toEqual(['headline']);
       expect(out.words.headline).toBe(localWords(card).headline);
     }

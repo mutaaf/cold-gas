@@ -59,10 +59,14 @@ function byHand(pilot) {
 
 // Fly the lift vector toward the pad like a drone: a little roll moves you sideways, a little
 // pitch moves you along the nose. Gentle near the ground, off in the last metre.
-function steerToPad(c, pad, out, h, level = 2.5) {
+// `settle` (s) is the time-to-go's allowance for the hover-and-set-down at the end. The Lineup keeps 1.5 s. Off the
+// ledge (0483) it's SETTLE_LEDGE: with 1.5 s the pilot asked for too little speed toward the pad in the last metres,
+// and the reference touched down 1.5 m off the Show's mark and 3.5 m off the Wall's.
+const SETTLE_LEDGE = 0.8;
+function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5) {
   forward(c, fwv);
   // Time to go: the governed descent (≈2.5 m/s) plus the hover-and-set-down at the end.
-  const tGo = Math.max(1.5, h / 2.5 + 1.5);
+  const tGo = Math.max(settle, h / 2.5 + settle);
   const dvz = (pad.z - c.pos.z) / tGo - c.vel.z, dvx = (pad.x - c.pos.x) / tGo - c.vel.x;
   const along = dvz * fwv.z + dvx * fwv.x;                  // + = toward the nose
   const side = dvz * fwv.x - dvx * fwv.z;                   // + = toward the car's right (−x)
@@ -134,13 +138,13 @@ function wallPilot(plan, courseId) {
     // LAND from the moment it lets go: the computer rolls it out of the inversion (a barrel roll, as
     // at the reveal), levels it and governs the descent.
     out.level = run.car.grounded === 0 ? 1 : 0;
-    // Off the Wall the roll-out leaves the car banked and drifting: give it 3.5 m to level (0190: LAND's line hold now
-    // takes the last of the drift off below that; from 4 m it set the reference down 3.8 m off the mark). The Show
-    // carries forward speed onto the pad and levels in the last metre.
+    // Both the Show and the Wall steer for the mark down to the last metre and level there (0483). The Wall used to stop
+    // steering at 3.5 m and leave the roll-out's last drift to LAND's line hold (0190), which stops the drift but doesn't
+    // bring the car back: the reference set down 3.5 m off its own mark.
     // Steer for the pad once the roll-out is done and the down-jets are braking: tilting in free
     // fall moves nothing, and it would start the brake with its thrust aimed off the vertical.
     if (upv.y > 0.94) st.rolledOut = true;
-    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) steerToPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), plan.carry ? 1 : 3.5);
+    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) steerToPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), 1, SETTLE_LEDGE);
     return out;
   };
 }
