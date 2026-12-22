@@ -1,0 +1,13 @@
+title ready
+started
+live
+cue {"upY":1,"mode":"live","phase":"drive","simT":4.3,"y":0.4,"vy":0,"along":-3,"cue":"HOLD ↑ TO GOSKIP"}
+cue {"upY":1,"mode":"live","phase":"drive","simT":5.1,"y":0.4,"vy":0,"along":-3,"cue":"KEEP HOLDING ↑"}
+cue {"upY":-0.99,"mode":"live","phase":"ramp","simT":10.7,"y":26.8,"vy":1.4,"along":-16.1,"cue":"SPACE TO LET GO"}
+cue {"upY":-0.96,"mode":"live","phase":"air","simT":11.7,"y":26.4,"vy":-7.3,"along":-20.3,"cue":"LET GO OF ↑"}
+cue {"upY":0.89,"mode":"live","phase":"air","simT":12.4,"y":18.3,"vy":-14.6,"along":-36.7,"cue":""}
+cue {"upY":1,"mode":"live","phase":"air","simT":13.1,"y":8.2,"vy":-12.7,"along":-38.2,"cue":"↓: NOSE UP TO PAD"}
+LEAN CUE {"upY":1,"mode":"live","phase":"air","simT":13.1,"y":8.2,"vy":-12.7,"along":-38.2,"cue":"↓: NOSE UP TO PAD"}
+cue {"upY":0.99,"mode":"live","phase":"air","simT":13.8,"y":2.9,"vy":-2,"along":-35.9,"cue":""}
+sheet {"verdict":"Off the mark","total":70.3,"padMiss":15,"sink":0.9,"crashed":false,"text":"THE SHOW MISSES THE MARK Off the mark 70.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 9.7 to go NEXT RUN Aim for the rings: nose up (↓) above 16 ft 5 m, then level Next jump The Wall N Beat 70.3 R Share Replay Home H MORE What happened · the judges · post"}
+leanSeen true errs []

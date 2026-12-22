@@ -1,0 +1,11 @@
+{"simT":13.8,"wallT":13.7,"h":0,"vy":0,"upY":1,"cue":"Hold ↑ to goSkip"}
+{"simT":14.13,"wallT":14.03,"h":0,"vy":0,"upY":1,"cue":"Keep holding ↑"}
+{"simT":19.8,"wallT":19.69,"h":26.3,"vy":1.4,"upY":-0.99,"cue":"Space to let go"}
+{"simT":20.13,"wallT":20.03,"h":26.9,"vy":1.9,"upY":-0.98,"cue":""}
+{"simT":20.3,"wallT":20.2,"h":26.9,"vy":-0.7,"upY":-0.98,"cue":"Let go of ↑"}
+{"simT":20.7,"wallT":20.59,"h":25.8,"vy":-4.9,"upY":-0.98,"cue":""}
+{"simT":21.5,"wallT":21.39,"h":17.9,"vy":-13.7,"upY":0.87,"cue":"↓: nose up to pad"}
+{"namedKey":"ArrowDown","leanCueActed":21.81,"h":13.4}
+{"press":"ArrowDown","simT":21.81,"h":13.4,"along":-10.8,"padMissNow":14.7}
+{"simT":21.83,"wallT":21.73,"h":13.1,"vy":-14.8,"upY":0.99,"cue":""}
+{"MODE":"named","REACT":"0.3","presses":1,"card":{"verdict":"Clean","total":81.3,"padMiss":7.1,"sink":0.9,"crashed":false},"simT":30.76,"wallS":18.51,"errs":[]}
