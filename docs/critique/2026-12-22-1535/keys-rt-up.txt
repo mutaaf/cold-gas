@@ -1,0 +1,11 @@
+{"simT":16.3,"wallT":16.2,"h":0,"vy":0,"upY":1,"cue":"Hold ↑ to goSkip"}
+{"simT":16.63,"wallT":16.52,"h":0,"vy":0,"upY":1,"cue":"Keep holding ↑"}
+{"simT":22.3,"wallT":22.19,"h":26.3,"vy":1.4,"upY":-0.99,"cue":"Space to let go"}
+{"simT":22.63,"wallT":22.53,"h":26.9,"vy":1.9,"upY":-0.98,"cue":""}
+{"simT":22.8,"wallT":22.69,"h":26.9,"vy":-0.7,"upY":-0.98,"cue":"Let go of ↑"}
+{"simT":23.2,"wallT":23.09,"h":25.8,"vy":-4.9,"upY":-0.98,"cue":""}
+{"simT":24,"wallT":23.89,"h":17.9,"vy":-13.7,"upY":0.87,"cue":"↑↓: lean to the pad"}
+{"leanCueActed":24.31,"h":13.4}
+{"press":"ArrowUp","simT":24.31,"h":13.4,"along":-10.9,"padMissNow":14.8}
+{"simT":24.33,"wallT":24.22,"h":13.1,"vy":-14.8,"upY":0.99,"cue":""}
+{"MODE":"up","REACT":"0.3","presses":1,"card":{"verdict":"Off the mark","total":67.3,"padMiss":21.8,"sink":0.9,"crashed":false},"simT":33.8,"wallS":18.47,"errs":[]}

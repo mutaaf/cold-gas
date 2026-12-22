@@ -1,0 +1,27 @@
+daily card DAILY · DEC 21 · THE WALL
+jump label Jump THE WALL
+r1 let go at {"mode":"live","phase":"ramp","simT":15.2,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":16.3,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":17.3,"y":27.2,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":17.4,"y":26.9,"btns":"HOLD LAND"}
+r1 results s after live 62.7
+r1 sheet {"card":{"verdict":"Stuck it","total":86.7,"crashed":false},"buttons":["Next jump The Lineup@734 205x48","Beat 86.7@734 135x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE WALL · HANG 5.8 S Stuck it 86.7/ 100 BRONZE 72 SILVER 90 GOLD 94 New Bronze · Silver at 90 · 3.3 to go Daily ✓ land it on The Wall · streak 1 Tomorrow · The Wall: hang upside down 7 s, then land clean NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Lineup Beat 86.7 Share Replay Home MORE What happened · the judges · post"}
+r1 daily-line ["<p class=\"xr xr-daily ok\" data-daily-line=\"\">Daily ✓ land it on The Wall · streak 1</p>","<p class=\"xr xr-next\" data-daily-next=\"\">Tomorrow · The Wall: hang upside down 7 s, then land clean</p>"]
+r1 course wall
+again → countdown/live ms 4437
+r2 let go at {"mode":"live","phase":"ramp","simT":10.4,"y":26.7,"btns":"TAP LET GO"}
+r2 tap at {"mode":"live","phase":"ramp","simT":11.5,"y":27,"btns":"TAP LET GO"}
+r2 hold cue at {"mode":"live","phase":"air","simT":12.6,"y":27.2,"btns":"HOLD LAND"}
+r2 land press at {"mode":"live","phase":"air","simT":12.9,"y":25.9,"btns":"HOLD LAND"}
+r2 results s after live 51.1
+r2 sheet {"card":{"verdict":"Stuck it","total":85.3,"crashed":false},"buttons":["Next jump The Lineup@734 205x48","Beat 86.7@734 135x48","Share@790 62x40","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE WALL · HANG 6.0 S Stuck it 85.3/ 100 BRONZE 72 SILVER 90 GOLD 94 Bronze run · Silver at 90 · 4.7 to go Daily ✓ complete · streak 1 NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Lineup Beat 86.7 Share Replay Home MORE What happened · the judges · post"}
+r2 daily-line ["<p class=\"xr xr-daily ok\" data-daily-line=\"\">Daily ✓ complete · streak 1</p>"]
+r2 course wall
+again → countdown/live ms 4549
+r3 results s after live 205.6
+r3 sheet {"card":{"verdict":"No climb","total":11.7,"crashed":false},"buttons":["Retry@782 135x48","Share@786 62x40","Replay@786 68x40","Home@786 62x40","MORE What happened · the judges · post@718 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE WALL · NEVER REACHED THE CURL No climb 11.7/ 100 BRONZE 72 SILVER 90 GOLD 94 Silver at 90 · 78.3 to go Daily ✓ complete · streak 1 NEXT RUN Climb to the ledge: keep holding the pad until you’re upside down on it Retry Share Replay Home MORE What happened · the judges · post"}
+r3 daily-line ["<p class=\"xr xr-daily ok\" data-daily-line=\"\">Daily ✓ complete · streak 1</p>"]
+r3 course wall
+replay mode results
+storage {"coldgas_medals":"{\"wall:assist\":86.7}","coldgas_daily":"{\"last\":\"2026-12-21\",\"streak\":1,\"best\":1}","coldgas_daily_starter":"2026-12-21"}
+errs []

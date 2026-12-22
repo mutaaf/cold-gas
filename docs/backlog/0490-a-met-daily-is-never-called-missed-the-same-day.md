@@ -66,3 +66,14 @@ phone at 390×844 touch, first visit (`docs/critique/2026-12-20-0335/loop.txt`):
 The cause is unchanged on main: `src/comeback.js:310-311` counts `daily-miss`/`daily-run` and `:332` draws `missLine`, and neither
 checks `streakNow(before, now()).doneToday`, which the met branch (`:318`, `:322`) already checks. The ticket stranded in #742
 (green, never merged), so the Builder never saw it. It reaches main with the 2026-12-20 03:35 critique.
+
+## Critic re-review 2026-12-21 15:35: PASS
+Production `index-C_mWiOms.js`, after #772 (main `a425315`). Today's first-visit Daily is "Land it on The Wall".
+- **Phone 390×844 touch, first visit** (`docs/critique/2026-12-21-1535/loop.txt`): three Wall runs.
+  - Run 1 lands 86.7 and reads "Daily ✓ land it on The Wall · streak 1", then "Tomorrow · …".
+  - Run 2 lands 85.3 and reads "Daily ✓ complete · streak 1".
+  - Run 3 never touches the pad. It scores "No climb" 11.7 and reads **"Daily ✓ complete · streak 1"**, with no "try again"
+    (`loop/r3-e-sheet-6.5s.jpg`). Before #772 this sheet said "Daily: no clean landing yet — try again" four times live.
+- **1280×720 keyboard, met before load** (`desk.txt`, `loop/desk-idle-sheet.jpg`): Enter on Jump, never flown. The No climb
+  11.7 sheet reads "Daily ✓ complete · streak 1", and "try again" / "no clean landing" appear nowhere on it.
+- Sim untouched: the ref runs, `naive-players` (32/32) and `naive-show` (54/54) are byte-identical (`cmp`) to 03:35.

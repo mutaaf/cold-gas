@@ -1,0 +1,16 @@
+== old-9e2ac43 round 1 (load 1.10)
+desktop runs [fcp, usable, firstFrame]: [[172,1176,8877],[780,1382,8949],[164,1038,9134]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[6280,11587,11517],[6044,11648,11554],[6314,11587,11510]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[1016,7632,15853],[912,7016,15578],[984,8778,16961]]
+== new-575902b round 1 (load 2.36)
+desktop runs [fcp, usable, firstFrame]: [[172,1004,8416],[784,1347,9580],[140,842,8549]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[6078,11576,11492],[6142,11577,11490],[6468,11634,11557]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[944,6934,14811],[1436,6841,14011],[920,7253,14502]]
+== old-9e2ac43 round 2 (load 2.20)
+desktop runs [fcp, usable, firstFrame]: [[160,1013,8379],[852,1403,9652],[412,1010,8726]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[6046,11598,11501],[6324,11636,11534],[6558,11595,11542]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[932,7306,16196],[2764,7506,15883],[932,7674,17200]]
+== new-575902b round 2 (load 2.24)
+desktop runs [fcp, usable, firstFrame]: [[152,934,9004],[816,1450,9347],[156,1054,10544]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[6078,11598,11501],[6429,11594,11526],[6517,11620,11532]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[964,8320,17059],[928,8425,17500],[1048,7865,16221]]
