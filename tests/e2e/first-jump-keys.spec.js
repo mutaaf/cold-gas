@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test';
 // 0493: on keys the guided first jump teaches the lean onto the pad. A desktop newcomer who did what every line said ("Hold ↑
 // to go", "Keep holding ↑", "Space to let go", "Let go of ↑") was told nothing more, auto-land set the car down 15 m off the
 // mark, and the first sheet read "Off the mark" 70.3. Now, upright in the air above 5 m with the HUD's touchdown marker off
-// the 7 m ring, the line says "↑↓: lean to the pad" and goes at the first ↑ or ↓. A newcomer who leans the nose toward the
+// the 7 m ring, the line names the one key that carries the touchdown to the pad (0496: "↓: nose up to pad" on a long flight)
+// and goes at the first ↑ or ↓. A newcomer who leans the nose toward the
 // marker as it says (human-show.mjs's `steer: marker` along the run: tap toward it, look, tap again) lands nearer; one who
 // ignores it lands as before. (The nose only: a held roll key over the row wrecks, src/guide.js.) The keys are real key events on the page (src/input.js reads window's keydown/keyup); the live clock is the test's.
 test.slow();
@@ -63,7 +64,11 @@ const flyKeys = (page, { lean }) => page.evaluate(({ lean }) => {
     const ez = pad.z - pr.landZ, ex = pad.x - pr.landX;
     const along = ez * fz + ex * fx;
     const on = Math.floor((since - 72) / 72) % 2 === 0;   // tap, look, tap
-    hold('pitch', on && Math.abs(along) > 2.5 ? (along > 0 ? 'ArrowUp' : 'ArrowDown') : '');
+    // 0496: the key is the one the line names (parsed off the line, not the marker); the marker only says when to stop: a
+    // tap while the touchdown is still on the side the line was read for.
+    const named = aimCue.startsWith('↓') ? 'ArrowDown' : aimCue.startsWith('↑') ? 'ArrowUp' : '';
+    const stillOff = named === 'ArrowDown' ? along < -2.5 : named === 'ArrowUp' ? along > 2.5 : false;
+    hold('pitch', on && stillOff ? named : '');
     if (held.pitch) leaned++;
   }
   hold('pitch', '');
@@ -73,7 +78,7 @@ const flyKeys = (page, { lean }) => page.evaluate(({ lean }) => {
   return { seen, aimCue, aimAt, leaned, landed: !!card?.facts.jumped && !card.facts.crashed, miss: card?.facts.padMiss, total: card?.total, verdict: card?.verdict, guideAimDone: !!(S.guide && S.guide.done & (1 << S.guide.steps.indexOf('aim'))) };
 }, { lean });
 
-test('keys, a first visit on the Show: "↑↓: lean to the pad" in the air, and a newcomer who leans as it says lands nearer the mark for more', async ({ browser }) => {
+test('keys, a first visit on the Show: the lean names its key in the air, and a newcomer who presses it lands nearer the mark for more', async ({ browser }) => {
   test.setTimeout(600_000);   // two SwiftShader boots and two whole flights (LESSONS 2026-11-03: a boot can take 67 s)
   const runs = {};
   for (const lean of [false, true]) {
@@ -82,7 +87,9 @@ test('keys, a first visit on the Show: "↑↓: lean to the pad" in the air, and
     runs[lean] = await flyKeys(page, { lean });
     console.log(JSON.stringify({ lean, ...runs[lean] }));
     expect(runs[lean].seen).toContain('aim');
-    expect(runs[lean].aimCue).toBe('↑↓: lean to the pad');
+    // 0496: the newcomer's Assist flight lands long (the critic's prediction at the first press: 10.7–12.2 m past along the
+    // nose), so the line names ↓, nose up; ↑ there flew it 21.8 m off.
+    expect(runs[lean].aimCue).toBe('↓: nose up to pad');
     expect(runs[lean].aimAt.h).toBeGreaterThan(5);
     expect(runs[lean].aimAt.upY).toBeGreaterThanOrEqual(0.85);
     expect(runs[lean].landed).toBe(true);

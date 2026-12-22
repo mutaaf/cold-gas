@@ -1,12 +1,12 @@
 ---
 id: 0496
 title: On keys and a pad, the lean line names the one key that moves the touchdown onto the pad
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-22
-pr:
+pr: 783
 by: critic
 ---
 
@@ -56,14 +56,14 @@ can't tell the direction, leave this line as it is and note why.
 No sim, judge or score change.
 
 ## Acceptance criteria
-- [ ] Unit (`tests/unit/first-guide.test.js`): with the prediction long along the nose, the keys `aim` words name ↓ (and nose up),
+- [x] Unit (`tests/unit/first-guide.test.js`): with the prediction long along the nose, the keys `aim` words name ↓ (and nose up),
       and with it short they name ↑. Pad likewise with its stick direction. The words don't change while the step is up, even
       if the sign flips. Thumb, Wall and Lineup steps are byte-identical.
 - [ ] 1280×720 keys, first visit, production after the deploy, with the critic's real-time driver
       (`docs/critique/2026-12-22-1535/keys-rt.mjs.txt`, R = 0.3 s): one 0.3 s press of **the key the line names** lands
       **≤ 8 m and ≥ 80** (today ↓ gives 7.1 m / 81.3). A newcomer can no longer read the line and land worse than ignoring it: the
       named key's run beats the no-press run (72.0 / 13.5 m) on both padMiss and total.
-- [ ] `tests/e2e/first-jump-keys.spec.js` presses the key the line names, by parsing the line, not the marker, and asserts
+- [x] `tests/e2e/first-jump-keys.spec.js` presses the key the line names, by parsing the line, not the marker, and asserts
       ≤ 7 m and ≥ 80 with its tap/look/tap.
 - [ ] 1280×720: the line fits on one line with the HUD (hud-fit / hud-audit green). Screenshot of the line in the air.
 - [ ] No sim or scorer change: ref-hash and `npm run vectors` unchanged; naive 32/32 and 54/54.
