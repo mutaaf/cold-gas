@@ -1,12 +1,12 @@
 ---
 id: 0483
 title: The reference flight touches down on its own mark, on the Show and the Wall
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: authenticity
 created: 2026-12-17
-pr:
+pr: 785
 by: critic
 ---
 
