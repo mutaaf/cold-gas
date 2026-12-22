@@ -1,0 +1,4 @@
+show pro touchdown {"x":1.04,"z":-28.95,"t":14.23} rest [ 0.72, -29.82 ] padMiss 1.50 total 96 Perfect 10 9.5
+show assist touchdown {"x":1.04,"z":-28.95,"t":14.23} rest [ 0.72, -29.82 ] padMiss 1.50 total 96 Perfect 10 9.5
+wall pro touchdown {"x":3.44,"z":-8.61,"t":17.49} rest [ 3.43, -8.63 ] padMiss 3.50 total 94.3 Perfect 10 8.6
+wall assist touchdown {"x":3.44,"z":-8.61,"t":17.49} rest [ 3.43, -8.63 ] padMiss 3.50 total 94.3 Perfect 10 8.6

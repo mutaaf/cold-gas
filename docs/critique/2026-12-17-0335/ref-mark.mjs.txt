@@ -1,0 +1,14 @@
+// Critic 2026-12-17 03:35: where the reference (createAutopilot, the 'reveal' demo and the ghost) touches down on the
+// Show and the Wall against the mark, and what its card says. node <this>
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const c of ['show', 'wall']) for (const assist of [false, true]) {
+  const run = createRun(c), ap = createAutopilot(c); let td = null;
+  while (run.phase !== 'done' && run.tick < 240 * 120) { const was = run.phase; stepRun(run, ap(run)); if (!td && was === 'air' && run.phase !== 'air') td = { x: +run.car.pos.x.toFixed(2), z: +run.car.pos.z.toFixed(2), t: +(run.tick / 240).toFixed(2) }; }
+  const k = scoreRun(run.t, { assist });
+  const cats = Object.fromEntries(Object.entries(k.categories || {}).map(([n, v]) => [n, typeof v === 'object' ? +(+v.score ?? +v.value ?? 0).toFixed?.(3) ?? v : v]));
+  console.log(c, assist ? 'assist' : 'pro', 'touchdown', JSON.stringify(td), 'rest', [run.car.pos.x, run.car.pos.z].map((v) => +v.toFixed(2)), 'padMiss', k.facts?.padMiss?.toFixed?.(2), 'total', k.total, k.verdict, JSON.stringify(k.categories?.precision ?? null));
+}
