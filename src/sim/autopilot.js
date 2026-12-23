@@ -63,7 +63,12 @@ function byHand(pilot) {
 // ledge (0483) it's SETTLE_LEDGE: with 1.5 s the pilot asked for too little speed toward the pad in the last metres,
 // and the reference touched down 1.5 m off the Show's mark and 3.5 m off the Wall's.
 const SETTLE_LEDGE = 0.8;
-function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5) {
+// `fade` (m): the ledge pilots ease the steer out linearly over this many metres above `level` (0483). A step from full to
+// half to none left the Show's car tilted as it let go at 1 m, and its lift dipped under 1 g for 0.2 s in the set-down
+// (timeline.spec.js's BRAKE bar). Over 1 m the Wall's landing band flapped once more in the last half metre
+// (steady-band.test.js); over 2 m both hold. Without it, the Lineup's step (half for 2 m above `level`, then none) stands.
+const FADE_LEDGE = 2;
+function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5, fade = 0) {
   forward(c, fwv);
   // Time to go: the governed descent (≈2.5 m/s) plus the hover-and-set-down at the end.
   const tGo = Math.max(settle, h / 2.5 + settle);
@@ -71,7 +76,7 @@ function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5) {
   const along = dvz * fwv.z + dvx * fwv.x;                  // + = toward the nose
   const side = dvz * fwv.x - dvx * fwv.z;                   // + = toward the car's right (−x)
   // Stop steering for the last `level` metres so the car sets down level, four wheels together.
-  const k = h < level ? 0 : h < level + 2 ? 0.5 : 1;
+  const k = fade > 0 ? Math.max(0, Math.min(1, (h - level) / fade)) : h < level ? 0 : h < level + 2 ? 0.5 : 1;
   out.roll = k * Math.max(-0.45, Math.min(0.45, side * 0.24));
   out.pitch = k * Math.max(-0.55, Math.min(0.55, along * 0.2));
 }
@@ -144,7 +149,7 @@ function wallPilot(plan, courseId) {
     // Steer for the pad once the roll-out is done and the down-jets are braking: tilting in free
     // fall moves nothing, and it would start the brake with its thrust aimed off the vertical.
     if (upv.y > 0.94) st.rolledOut = true;
-    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) steerToPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), 1, SETTLE_LEDGE);
+    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) steerToPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), 1, SETTLE_LEDGE, FADE_LEDGE);
     return out;
   };
 }

@@ -383,16 +383,16 @@ function rayNear(course, cam) {
   return near;
 }
 describe('0479 show: a car flown to rest right of the mark is never shot past the tank\'s corner', () => {
-  // 0483: the reference now steers for the mark down to the last metre, so it takes back more of a fed offset: dx 5 → rest
-  // ≈ (+3.1, −30.8), 5.5 → (+4.2, −32.3), 6 → (+5.2, −32.8) (the critic's x; it rested at (5.23, −31.7) when the pilot
-  // steered less), 7 → (+6.7, −32.8), 8 → (+7.6, −36.7).
-  const DXS = [5, 5.5, 6, 7, 8], CRITIC = 6;
+  // 0483: the reference now steers for the mark down to the last metre and eases the steer out over 2 m, so a fed offset
+  // comes to rest differently: dx 5 → rest ≈ (+2.4, −30.8), 6 → (+3.3, −31.0), 7 → (+4.5, −31.2), 7.5 → (+5.1, −30.8) (the
+  // critic's: production rested at (5.23, −31.7) when the pilot steered less), 8 → (+6.2, −35.7).
+  const DXS = [5, 6, 7, 7.5, 8], CRITIC = 7.5;
   const flights = {};
   beforeAll(() => { for (const dx of DXS) flights[dx] = offsetFlight(dx); });
-  it('the critic\'s flight comes to rest at the critic\'s x past the corner (x 5.2; production rested at −31.7 z, this pilot at −32.8)', () => {
+  it('the critic\'s flight comes to rest where production shot it past the corner (x 5.1, z −30.8; production 5.23, −31.7)', () => {
     const r = flights[CRITIC][flights[CRITIC].length - 1];
-    expect(r.x).toBeCloseTo(5.2, 1);
-    expect(r.z).toBeCloseTo(-32.8, 1);
+    expect(r.x).toBeCloseTo(5.1, 1);
+    expect(r.z).toBeCloseTo(-30.8, 1);
   });
   for (const view of VIEWS) {
     it(`${view.join('×')}: every frame from the touchdown, no tank nearer than 6 m in view (upright) and its box ≤ 0.10`, () => {

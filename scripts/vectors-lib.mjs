@@ -280,7 +280,8 @@ export function runList() {
 // 0340: runs that meet the sets' water and mud, flown and replayed at SURFACE_VERSION (src/sim/run.js): the float, the
 // drag and the splash-down's slam, the wet tyre, the mud's grip, rolling resistance and sink, bit for bit in Swift.
 export const SURFACE_RUNS = [
-  { name: 'splash-show-wide', course: 'show', v: simVersionOf('show'), log: () => showWide(1, 2, 1.2) },
+  // (0483: the reference steers harder for the mark, so the roll starts 0.1 s later to keep this flight's wreck-then-splash.)
+  { name: 'splash-show-wide', course: 'show', v: simVersionOf('show'), log: () => showWide(1, 2.1, 1.2) },
   { name: 'mud-show-long', course: 'show', v: simVersionOf('show'), log: () => naiveShow({ climb: 4, releaseAt: 1.01, boost: 0.8 }, SURFACE_VERSION) },
   { name: 'ref-show-dry-wet', course: 'show', v: simVersionOf('show'), log: auto('show', {}, SURFACE_VERSION) },
   { name: 'mud-lineup-runup', course: 'lineup', v: SURFACE_VERSION, log: () => lineupLane({}, (z) => (z < -28 ? -7.5 : 0)) },

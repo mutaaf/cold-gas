@@ -158,8 +158,7 @@ describe('the Show: one flight, off the Wall and over the row', () => {
   it('letting go too slow (3 m/s off the lip) drops the car onto the row', () => {
     const r = fly('show', { carry: 3 });
     expect(r.t.contact).toBe(true);
-    // 0483: with the pilot's new steer for the mark this crash goes past the wreck line (it read Contact before).
-    expect(scoreRun(r.t).verdict).toBe('Wrecked');
+    expect(scoreRun(r.t).verdict).toBe('Contact');
     expect(scoreRun(r.t).total).toBeLessThan(40);
   });
 });

@@ -117,8 +117,8 @@ describe('surfaces: the physics', () => {
     expect(card.verdict).toBe('Splash');
     expect(card.facts.crashed).toBe(true);
     expect(card.facts.splash).toBe(true);
-    // 0361: this flight wrecks on the row first (damage 60 % at tick 3181), so its valves are shut and it falls into the
-    // tank at ≈ 20 km/h (5.5 m/s); before, the dead car's jets drove it in at 31 km/h. The splash's own speed is above.
+    // 0361: this flight wrecks on the row first, so its valves are shut and it falls into the
+    // tank at ≈ 20 km/h (5.7 m/s since 0483's re-cut of the roll); before, the dead car's jets drove it in at 31 km/h. The splash's own speed is above.
     expect(run.car.valvesShut).toBe(true);
     expect(card.facts.splashKmh).toBe(Math.round(run.t.splashSpeed * 3.6));
     expect(card.facts.splashKmh).toBeGreaterThan(15);

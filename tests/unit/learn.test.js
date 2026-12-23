@@ -75,7 +75,7 @@ describe('SIM_VERSION 21: the rigid-body engine, the reveal G trace, relaxed tyr
     const cards = Object.fromEntries(Object.entries(runs).map(([c, r]) => [c, scoreRun(r.t)]));
     // (+ the Integrity category, which a clean run scores ≈10: it lifts every reference a little)
     // 0482: the Show's reference lands 1.5 m off, inside the ring but not within 1 m, which is graded now: 97.3 → 96.0.
-    // 0483: the reference steers onto its own mark (0.4 m off): 96.0 → 97.7.
+    // 0483: the reference steers onto its own mark (0.7 m off): 96.0 → 97.7.
     expect(cards.show.total).toBeGreaterThanOrEqual(97.7 - 0.5); expect(cards.show.total).toBeLessThanOrEqual(97.7 + 0.5);   // 94.0 before the v27 Show judging (0121)
     expect(cards.wall.total).toBeGreaterThanOrEqual(92.3 - 0.5); expect(cards.wall.total).toBeLessThanOrEqual(97.7 + 0.5);   // 96.0 before the v31 Wall judging (0182)
     expect(cards.wall.categories.efficiency).toBeGreaterThan(8.5);   // the late burn's saving (v13: 6.0)
@@ -295,7 +295,7 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     expect(card.facts.padMiss).toBeGreaterThan(3);
     // 0483: the reference carries more speed onto the mark in its last metres, so with the brake eased off it lands
     // further off than it did (3–4.5 m before): still a few metres, and the mark still leads.
-    expect(card.facts.padMiss).toBeLessThan(5.5);   // 5.4
+    expect(card.facts.padMiss).toBeLessThan(6);   // 5.6
     // The judges' own cost: the run re-scored at 0.9 m/s.
     const cost = sinkCost(run.t);
     expect(cost).toBeCloseTo(Math.max(0, scoreRun({ ...run.t, sink: SINK_PERFECT }).total - card.total), 1);
@@ -303,7 +303,7 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     for (const say of [coachWords(THUMB_SHOW), KEY_WORDS]) {
       const { items } = coach(run.inputLog, 'show', card, 0, say);
       expect(items.some((i) => ['ran-out', 'late-brake', 'no-brake', 'late-land'].includes(i.id))).toBe(false);
-      // 0360: 3–5.5 m off the mark now costs more than the touchdown did (≈ 3 points against ≈ 1), so the mark leads;
+      // 0360: 3–6 m off the mark now costs more than the touchdown did (≈ 3 points against ≈ 1), so the mark leads;
       // before, inside 3.5 m was full marks and this read Clean.
       expect(items[0].id).toBe('mark');
     }

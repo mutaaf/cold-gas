@@ -41,7 +41,7 @@ describe('on the Wall, the mark counts (0182)', () => {
 
   it('the Wall reference (on its mark since 0483) is a Perfect 10; the Show and the Lineup score exactly as pinned', () => {
     // 0182: the mark paid, 96.0 → 97.7; 0360: the 2 m bullseye, and the reference lands 3.5 m off it: 97.7 → 94.3.
-    // 0483: the reference steers onto its own mark (0.5 m off): 94.3 → 97.7.
+    // 0483: the reference steers onto its own mark (0.7 m off): 94.3 → 97.7.
     expect(scoreRun(ref).total).toBe(97.7);
     expect(scoreRun(ref).verdict).toBe('Perfect 10');
     expect(scoreRun(fly('show').t).total).toBe(97.7);   // 0482: 97.3 → 96.0, 1.5 m off; 0483: 96.0 → 97.7, on the mark

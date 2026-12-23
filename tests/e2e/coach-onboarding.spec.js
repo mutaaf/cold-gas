@@ -394,7 +394,7 @@ test('a new player\'s cue line says "Let go now" with the key, on the ledge', as
   expect(errors).toEqual([]);
 });
 
-// 0261: after a clean reference Show in Assist on keys (97.7, sink 0.80 m/s, 0.4 m off the mark, the row at 5.1 m),
+// 0261: after a clean reference Show in Assist on keys (97.7, sink 0.81 m/s, 0.7 m off the mark, the row at 5.1 m),
 // NEXT RUN names what the score still pays for (0483: the reference lands on its own mark, so the row's clearance at 2 m;
 // 0482 named the mark's centre while it landed 1.5 m off), never the mark or a softer touchdown,
 // and never contradicts What happened (which says nothing big is left, try Pro). A Wall Daily is pinned, so no Show

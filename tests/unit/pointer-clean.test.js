@@ -27,7 +27,7 @@ beforeAll(() => { for (const c of ['show', 'wall', 'lineup']) refs[c] = fly(c); 
 const NAMES = { precision: /mark/, landing: /touchdown|touch down|wheels down/, clearance: /roofs/, efficiency: /gas/, height: /apex/, rotation: /turn/ };
 
 describe('the clean line (0261)', () => {
-  // 0482: the reference landed 1.5 m off and NEXT RUN named the centre. 0483: it lands on its own mark (0.4 m, full
+  // 0482: the reference landed 1.5 m off and NEXT RUN named the centre. 0483: it lands on its own mark (0.7 m, full
   // Precision, 96.0 → 97.7), so the mark has nothing left and NEXT RUN names the row's clearance at 2 m, as before 0482.
   it('the Show reference on Assist keys lands on the mark and names the roofs, never the mark or a softer touchdown', () => {
     const { card } = refs.show;
