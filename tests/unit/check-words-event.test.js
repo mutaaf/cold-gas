@@ -155,7 +155,8 @@ describe('0497: a Show headline that names the Wall', () => {
   const run = createRun('show');
   while (run.phase !== 'done') stepRun(run, {});
   const noClimb = scoreRun(run.t, { assist: true });
-  const BAD = ['TOTAL FAILURE ON THE WALL', 'PERFECT TEN ON THE WALL', 'The Wall delivers', 'Stalled on the Wall', 'THE WALL WINS'];
+  const BAD = ['TOTAL FAILURE ON THE WALL', 'PERFECT TEN ON THE WALL', 'The Wall delivers', 'Stalled on the Wall', 'THE WALL WINS',
+    'Total failure on the wall'];
   const GOOD = ['OFF THE WALL LANDING', 'UP THE WALL AND OVER THE ROW', 'THE SHOW PERFECT TEN'];
 
   it('the no-climb card is a Show card', () => expect(noClimb.facts.course).toBe('show'));
@@ -179,11 +180,23 @@ describe('0497: a Show headline that names the Wall', () => {
   });
   it('the game\'s own Show headlines never name the Wall', () => {
     const variants = [{}, { contact: true }, { jumped: false }, { flipped: true, crashed: true }, { fellOff: true }, { crossedRow: false },
-      { damagePct: 72, integrity: 28, crashed: true }];
+      { damagePct: 72, integrity: 28, crashed: true }, { damagePct: 72, integrity: 28, crashed: true, jumped: false }];
     for (const card of [noClimb, CARDS.show]) for (const v of variants) {
       const c = { ...card, facts: { ...card.facts, ...v } };
+      // Review: the eyebrow is set in capitals, so the game's own line may not say the wall in any case ("written off on the wall").
+      expect(localWords(c).headline, JSON.stringify(v)).not.toMatch(/\bwall\b/i);
       expect(checkWords({ headline: localWords(c).headline }, c), JSON.stringify(v)).toEqual([]);
     }
+  });
+  it('on a wrecked no-jump Show card, the swapped-in line says the curl, not the wall (review)', () => {
+    const c = { ...noClimb, verdict: 'Wrecked', facts: { ...noClimb.facts, damagePct: 72, integrity: 28, crashed: true, jumped: false } };
+    const out = faithfulWords(words('TOTAL FAILURE ON THE WALL'), c, localWords);
+    expect(out.reasons).toEqual(['event']);
+    expect(out.words.headline).toBe('The Show · written off on the curl');
+  });
+  it('the Wall keeps its own wreck line', () => {
+    const c = { ...CARDS.wall, verdict: 'Wrecked', facts: { ...CARDS.wall.facts, damagePct: 72, integrity: 28, crashed: true, jumped: false } };
+    expect(localWords(c).headline).toBe('The Wall · written off on the wall');
   });
   it('the Wall and the Lineup are unchanged: "ON THE WALL" is the Wall\'s own name, still wrong on the Lineup', () => {
     for (const h of ['PERFECT TEN ON THE WALL', 'TOTAL FAILURE ON THE WALL']) {

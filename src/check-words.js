@@ -143,7 +143,9 @@ const WRONG = { lineup: ['show', 'wall'], wall: ['show', 'lineup'], show: ['line
 // 0497: the headline is not a remark. It stands where the sheet prints the event's name, so on a Show card "the Wall" as
 // a name there ("TOTAL FAILURE ON THE WALL", "The Wall delivers") is the wrong event, whatever the brief calls the curl
 // (0195, frozen). The idioms still say where the car went ("UP THE WALL AND OVER THE ROW", "OFF THE WALL LANDING").
+// The eyebrow is set in capitals (styles.css), so any case of "the wall" reads as the name there: "Total failure on the wall".
 const WRONG_HEAD = { ...WRONG, show: ['lineup', 'wall'] };
+const HEAD_WALL_RES = [/\bthe\s+wall\b(?!-|\s+of\b)/gi];
 const NAME_RES = {
   show: [/\b[Tt]he\s+Show\b(?!-|\s+of\b)/g, /\bTHE\s+SHOW\b(?!-|\s+OF\b)/g],
   wall: [/\b[Tt]he\s+Wall\b(?!-|\s+of\b)/g, /\bTHE\s+WALL\b(?!-|\s+OF\b)/g],
@@ -157,7 +159,7 @@ function eventAt(text, card, head = false) {
   if (!wrong) return -1;
   const s = String(text || '');
   let first = -1;
-  for (const ev of wrong) for (const re of NAME_RES[ev]) for (const m of s.matchAll(re)) {
+  for (const ev of wrong) for (const re of (head && ev === 'wall' && courseOf(card) === 'show' ? HEAD_WALL_RES : NAME_RES[ev])) for (const m of s.matchAll(re)) {
     // An idiom may put a word between "the" and the event ("STOLE THE ENTIRE SHOW" never matches; "stole the Show" does).
     if (IDIOM_RE[ev]?.test(s.slice(0, m.index))) continue;
     if (first < 0 || m.index < first) first = m.index;
