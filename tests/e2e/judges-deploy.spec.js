@@ -24,7 +24,10 @@ for (const phone of [false, true]) {
     await page.route('**/coldgas/api/judge/stream', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse() }));
     await page.goto('/coldgas/?gfx=low');
     await ready(page);
-    await page.waitForFunction(() => window.__coldgas.judgesReady(), null, { timeout: 30_000 });
+    // The title's idle warm-up (requestIdleCallback, then the chunk's parse) scales with the CPU: 5.7 s after
+    // `ready` at 1×, 15 s at 4×, 23 s at 6× (CDP throttling). On a slow two-worker CI runner it passed 30 s and the
+    // test failed fast three times (2026-12-18, -22, -23); a boot's 90 s, as the suite gives boots (LESSONS 2026-11-19).
+    await page.waitForFunction(() => window.__coldgas.judgesReady(), null, { timeout: 90_000 });
     // The deploy: every asset of this build is gone.
     let gone = 0;
     await page.route(/\/coldgas\/assets\//, (route) => { gone++; return route.fulfill({ status: 404, body: 'gone' }); });
