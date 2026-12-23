@@ -1,0 +1,10 @@
+# AFTER (main 2eba542)
+show TD tick 3431 rel→td 4.15 s pos (0.44, -29.48) world v (-2.96, -0.80, -3.86) body v right/left x 2.55 up -0.80 fwd z 4.15 | sideways 2.55 m/s = 9.2 km/h, heading 6.0°, tilt 0.8°, sink 0.81
+show ticks 3531 total 97.7 Perfect 10 padMiss  ""
+wall TD tick 4211 rel→td 4.33 s pos (-0.41, -8.42) world v (-2.79, -0.79, -0.72) body v right/left x 2.70 up -0.78 fwd z 1.03 | sideways 2.70 m/s = 9.7 km/h, heading 6.4°, tilt 0.3°, sink 0.80
+wall ticks 4284 total 97.7 Perfect 10 padMiss  ""
+# BEFORE (autopilot.js at e281bc6)
+show TD tick 3415 rel→td 4.08 s pos (1.04, -28.95) world v (-2.55, -0.80, -3.53) body v right/left x 2.14 up -0.84 fwd z 3.78 | sideways 2.14 m/s = 7.7 km/h, heading 6.5°, tilt 1.1°, sink 0.81
+show ticks 3501 total 96 Perfect 10 padMiss  ""
+wall TD tick 4197 rel→td 4.27 s pos (3.44, -8.61) world v (-0.57, -0.78, -0.81) body v right/left x 0.47 up -0.78 fwd z 0.87 | sideways 0.47 m/s = 1.7 km/h, heading 6.8°, tilt 0.1°, sink 0.80
+wall ticks 4270 total 94.3 Perfect 10 padMiss  ""

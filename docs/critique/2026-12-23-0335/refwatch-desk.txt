@@ -1,0 +1,10 @@
+bundle https://mutaafaziz.com/coldgas/assets/index-C8pVGq_y.js
+mode [ 'live', undefined ]
+touchdown {"tick":3432,"pos":[0.43,-29.5],"vel":[-2.95,-0.8,-3.85],"body":{"side":-2.95,"up":-0.8,"fwd":-3.85},"sink":0.8065663930906916,"tilt":0.8100831059597122}
+card {
+  total: 97.7,
+  verdict: 'Perfect 10',
+  padMiss: 0.7,
+  headline: 'THE PANEL Perfect 10 97.7/ 100 Flown in Assist · Pro pays ×1.08, Advanced ×1.15 The panel is deliberating… gemma-4-26b-a4b-it Cloudflare ORD ASSIST ON rolls you out, levels and brakes Retry R Share Replay Home H The Engineer Chief Vehicle Engineer 9.8 The Coordinator Stunt Coordinator 9.7 The Design'
+}
+errs []
