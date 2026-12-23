@@ -1,0 +1,30 @@
+// Critic 2026-12-23 03:35: re-review 0483 on the page. 390×844 touch, returning visitor, title → Watch the reference (the Show).
+// Logs touchdown pos/vel (body frame) from window.__coldgas, a touchdown screenshot and the results card. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const bundle = await p.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => /index-/.test(s)));
+console.log('bundle', bundle);
+const more = p.locator('text=More ways to play'); if (await more.count() && await more.first().isVisible()) await more.first().tap();
+await p.locator('[data-reveal]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live' || window.__coldgas.S.mode === 'replay', null, { timeout: 90000 });
+console.log('mode', await p.evaluate(() => [window.__coldgas.S.mode, window.__coldgas.S.course?.id ?? window.__coldgas.S.courseId]));
+const td = await p.evaluate(() => new Promise((res) => { const S = window.__coldgas.S; let prev = S.run?.phase;
+  const f = () => { const r = S.run; if (!r) return requestAnimationFrame(f); if (prev === 'air' && r.phase !== 'air') { const c = r.car, q = c.quat, v = c.vel;
+    // rotateInv(q, v): body-frame velocity
+    const x = q.x, y = q.y, z = q.z, w = q.w; const ix = w * v.x - y * v.z + z * v.y, iy = w * v.y - z * v.x + x * v.z, iz = w * v.z - x * v.y + y * v.x, iw = x * v.x + y * v.y + z * v.z;
+    const bx = ix * w + iw * x - iy * z + iz * y, by = iy * w + iw * y - iz * x + ix * z, bz = iz * w + iw * z - ix * y + iy * x;
+    return res({ tick: r.tick, pos: [c.pos.x, c.pos.z].map((n) => +n.toFixed(2)), vel: [v.x, v.y, v.z].map((n) => +n.toFixed(2)), body: { side: +bx.toFixed(2), up: +by.toFixed(2), fwd: +bz.toFixed(2) }, sink: r.t.sink, tilt: r.t.tiltDeg }); }
+    prev = r.phase; requestAnimationFrame(f); }; f(); }));
+console.log('touchdown', JSON.stringify(td));
+await p.screenshot({ path: `${OUT}/ref-touchdown.jpg`, quality: 75 });
+await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/ref-touchdown+0.4s.jpg`, quality: 75 });
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 300000 }).catch(() => {});
+await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/ref-results.jpg`, quality: 75 });
+console.log('card', await p.evaluate(() => { const k = window.__coldgas.S.card; return k && { total: k.total, verdict: k.verdict, padMiss: k.facts?.padMiss, headline: document.querySelector('[data-screen="results"]')?.innerText.replace(/\s+/g, ' ').slice(0, 300) }; }));
+console.log('errs', errs); await b.close();

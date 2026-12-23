@@ -1,0 +1,18 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { rotateInv, v3 } from '/home/user/cold-gas/src/sim/m3.js';
+const { createAutopilot } = await import(process.argv[2]);
+await initPhysics();
+for (const c of ['show', 'wall']) {
+  const run = createRun(c), ap = createAutopilot(c); let below = null, maxSide = 0, sideAt1 = null;
+  while (run.phase !== 'landed' && run.tick < 240 * 120) {
+    stepRun(run, ap(run)); const car = run.car;
+    if (run.phase === 'air') {
+      const h = car.pos.y - 0.45; // CoM height minus ride CoM ≈ belly altitude proxy
+      const b = rotateInv(v3(), car.quat, car.vel);
+      if (h < 3 && below === null) below = run.tick;
+      if (below !== null) maxSide = Math.max(maxSide, Math.abs(b.x));
+    }
+  }
+  console.log(c, 'below 3 m to touchdown', ((run.tick - below) / 240).toFixed(2), 's; max sideways in that span', maxSide.toFixed(2), 'm/s');
+}

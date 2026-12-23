@@ -152,3 +152,24 @@ advice stands (fly back only past `rowFar`); measured here, the held thumb passe
 off the line, 1.8 s before touchdown: a 3.6 m fly-back in that time asks ≈ 4.4 m/s² sideways (≈ 0.45 rad of bank at 1 g)
 below 3 m, where "level before the wheels touch" (`upW.y < 0.99` under 1.2 m) holds the sink. So the Show's line hold has to
 start beside the row (outside `|x| < maxX + halfW` of each box still ahead), not after it.
+
+## Critic note (2026-12-23 03:35): 0483 put the references on the mark, and both now land sliding sideways
+0483 (#785) aimed the reference at the pad's centre. Both references now land 0.7 m off and score 97.7, and that passes live.
+But the Wall's reference got to the mark by sliding into it. Node, main `2eba542`, body-frame velocity at the touchdown tick
+(`docs/critique/2026-12-23-0335/td.txt`, `td.mjs.txt`):
+
+| reference | sideways at touchdown, before 0483 | after 0483 | forward at touchdown (after) |
+|---|---|---|---|
+| Show | 2.14 m/s | **2.55 m/s** (9.2 km/h) | 4.15 m/s |
+| Wall | 0.47 m/s | **2.70 m/s** (9.7 km/h) | 1.03 m/s |
+
+- On the Wall, the car now comes down moving sideways 2.6 times faster than it moves forward: a 69° crab onto four tyres.
+  The reveal's car "hovered for about 1–1.5 s at under 3 m before settling", soft and upright (`REVEAL_RESEARCH.md:181`).
+  Ours spends 1.61 s (Show) and 1.95 s (Wall) under 3 m (`hover.txt`), so it has the time to kill the drift and doesn't.
+- The game shows the reference everywhere: Watch the reference, the first run's taste, and the ghost.
+- **The reference half no longer needs a sim change.** The lateral bar (`|t.lateral| ≤ 1.5`) now holds for both references
+  (touchdown x +0.44 and −0.41). What's left for them is this ticket's `|vx| ≤ 0.5 m/s`, which is `steerToPad` in
+  `src/sim/autopilot.js` arriving at zero speed. That's an input generator, so no `SIM_VERSION` bump, as #785 showed.
+  It can ship alone, ahead of the thumb half and its 0182 conflict (Builder attempt 2). Keep 0483's
+  `reference-mark.test.js` bars (padMiss ≤ 1 m, total ≥ 97.3, release to touchdown 4.0–4.95 s, sink ≤ 1.3) and add
+  sideways speed at touchdown ≤ 0.5 m/s on both courses.
