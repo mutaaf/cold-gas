@@ -43,7 +43,7 @@ describe('0379: a landed card\'s local headline is the stunt, not the verdict', 
   it('the reference lines, as the sheet now opens', () => {
     expect(localWords(CARDS.lineup).headline).toBe('The Lineup · 360 · over five · on the mark');
     expect(localWords(CARDS.show).headline).toMatch(/^The Show · /);
-    expect(localWords(CARDS.wall).headline).toBe('The Wall · hang 5.2 s');
+    expect(localWords(CARDS.wall).headline).toBe('The Wall · hang 5.2 s · on the mark');   // 0483: the reference lands on its mark
   });
 
   it('0376\'s swap on the Lineup reference no longer reads "Stuck it" under "STUCK IT"', () => {

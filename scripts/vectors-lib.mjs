@@ -280,7 +280,8 @@ export function runList() {
 // 0340: runs that meet the sets' water and mud, flown and replayed at SURFACE_VERSION (src/sim/run.js): the float, the
 // drag and the splash-down's slam, the wet tyre, the mud's grip, rolling resistance and sink, bit for bit in Swift.
 export const SURFACE_RUNS = [
-  { name: 'splash-show-wide', course: 'show', v: simVersionOf('show'), log: () => showWide(1, 2, 1.2) },
+  // (0483: the reference steers harder for the mark, so the roll starts 0.1 s later to keep this flight's wreck-then-splash.)
+  { name: 'splash-show-wide', course: 'show', v: simVersionOf('show'), log: () => showWide(1, 2.1, 1.2) },
   { name: 'mud-show-long', course: 'show', v: simVersionOf('show'), log: () => naiveShow({ climb: 4, releaseAt: 1.01, boost: 0.8 }, SURFACE_VERSION) },
   { name: 'ref-show-dry-wet', course: 'show', v: simVersionOf('show'), log: auto('show', {}, SURFACE_VERSION) },
   { name: 'mud-lineup-runup', course: 'lineup', v: SURFACE_VERSION, log: () => lineupLane({}, (z) => (z < -28 ? -7.5 : 0)) },
@@ -865,7 +866,8 @@ const DRILL_TAILS = [
 // Flights the four above don't reach, found by search: each makes the coach say something nothing else makes it say.
 const DRILL_PROBES = [
   ['ledge', 'show', { ...TAIL, name: 'late-roll', assist: 0, level: 150, liftBelow: 3, rollAt: 200, rollLen: 120, roll: 1, pitchAt: 200, pitchLen: 300, pitch: 1 }],
-  ['land', 'wall', { ...TAIL, name: 'over-roll', level: 200, thrust: 400, liftBelow: 8, rollAt: 120, rollLen: 500, roll: -1 }],
+  // (0483: the Wall's reference now steers down to 1 m, so the drill's hand-over moved and rolling from 120 ended on its roof.)
+  ['land', 'wall', { ...TAIL, name: 'over-roll', level: 200, thrust: 400, liftBelow: 8, rollAt: 140, rollLen: 500, roll: -1 }],
   ['release', 'wall', { ...TAIL, name: 'late-land', level: 60, thrust: 400, liftBelow: 3, pitchAt: 200, pitchLen: 30, pitch: -1 }],
   ['land', 'show', { ...TAIL, name: 'ran-out', assist: 0, liftHold: 200 }],
   ['land', 'wall', { ...TAIL, name: 'gas', assist: 0, liftHold: 1400 }],

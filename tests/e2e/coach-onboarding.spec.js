@@ -394,12 +394,12 @@ test('a new player\'s cue line says "Let go now" with the key, on the ledge', as
   expect(errors).toEqual([]);
 });
 
-// 0261: after a clean reference Show in Assist on keys (96.0, sink 0.81 m/s, 1.5 m off the mark, the row at 5.1 m),
-// NEXT RUN names what the score still pays for (0482: the mark, graded inside the ring, full marks within 1 m; it was the
-// row's clearance at 2 m while the ring paid full marks), never a softer touchdown,
+// 0261: after a clean reference Show in Assist on keys (97.7, sink 0.81 m/s, 0.7 m off the mark, the row at 5.1 m),
+// NEXT RUN names what the score still pays for (0483: the reference lands on its own mark, so the row's clearance at 2 m;
+// 0482 named the mark's centre while it landed 1.5 m off), never the mark or a softer touchdown,
 // and never contradicts What happened (which says nothing big is left, try Pro). A Wall Daily is pinned, so no Show
 // Daily's line stands in for the coach's (LESSONS 2026-11-16).
-test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the mark\'s centre, and What happened agrees', async ({ page }) => {
+test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the roofs, and What happened agrees', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.setFixedTime(new Date('2026-11-18T12:00:00Z'));   // stick-wall (src/daily.js objectiveFor)
   const errors = [];
@@ -414,10 +414,10 @@ test('desktop 1280×720: a clean Assist Show\'s NEXT RUN names the mark\'s centr
   await expect(ptr).toBeVisible({ timeout: 10_000 });
   await expect(ptr).toHaveAttribute('data-fix', 'clean');
   const text = (await page.locator('[data-pointer-text]').textContent()).trim();
-  expect(text).toMatch(/land within (1 m|3\.3 ft)\b.* of the mark/);   // both units show: "3.3 ft 1 m"
-  expect(text).not.toMatch(/softer|ring/);
+  expect(text).toMatch(/cross the roofs within (2 m|6\.6 ft)\b/);   // both units show: "6.6 ft 2 m"
+  expect(text).not.toMatch(/softer|ring|mark/);
   const card = await page.evaluate(() => ({ prec: window.__coldgas.S.card.categories.precision, sink: window.__coldgas.S.card.facts.sink }));
-  expect(card.prec).toBeLessThan(10);   // 0482: 1.5 m off, inside the ring, graded
+  expect(card.prec).toBe(10);   // 0483: on its own mark (0482: 1.5 m off, graded below 10)
   expect(card.sink).toBeLessThanOrEqual(0.9);
   // What happened: nothing big left, try Pro; the pointer asks for nothing it calls done (no softer touchdown).
   const what = (await page.locator('[data-coach-items]').textContent()).trim();

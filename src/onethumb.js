@@ -60,7 +60,7 @@ const ROW_MARGIN = 2.5;
 // least as fast as now: LAND only slows it, so this errs low) plus the slide's push, come in over a
 // parked vehicle's side, below its roof + FLANK_TOP, within FLANK_T s? Only boxes it isn't already over.
 // 0190: on the Wall (no row, no up/down place) the computer flies the touchdown along the run onto the mark the way the
-// reference pilot does (src/sim/autopilot.js steerToPad's pitch: the velocity that reaches the pad in the time to go, while
+// reference pilot did before 0483 (src/sim/autopilot.js steerToPad's pitch with a 1.5 s set-down allowance: the velocity that reaches the pad in the time to go, while
 // the brake turns the fall), WALL_AIM_GAIN per m/s, up to the slide's full pitch, out by WALL_AIM_FLOOR m (+ 2 m at half).
 // Gain and floor fitted on the five no-slide thumbs (tests/unit/thumb-mastery.test.js 0190): 0.2 from 4 m left them 4–5 m long.
 const WALL_AIM_FLOOR = 1.5, WALL_AIM_GAIN = 0.4;

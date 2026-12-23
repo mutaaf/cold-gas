@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRun, stepRun, simVersionOf, replayable, WRECK_VERSION, MARK_VERSION, SURFACE_VERSION, SIM_VERSION, GRADE_VERSION } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
-import { scoreRun, SHOW_PRECISION, SHOW_MARK_RING } from '../../src/sim/judge.js';
+import { scoreRun, SHOW_PRECISION, SHOW_MARK_RING, SHOW_MARK_FULL } from '../../src/sim/judge.js';
 import { COURSES } from '../../src/sim/courses.js';
 
 function fly(course) {
@@ -45,14 +45,13 @@ describe('the 2 m bullseye pays (0360)', () => {
     });
   }
 
-  // 0482: the reference lands 1.5 m off, inside the ring but not within 1 m, so it gives up a little of the mark now; it
-  // still outscores every thumb's ceiling (careful 94.7 on #717's production build).
-  it('the Show reference (1.5 m off the mark) is inside the ring, graded for it, and scores ≥ 95', () => {
+  // 0482: the reference landed 1.5 m off and gave up a little of the mark. 0483: it steers onto its own mark, within the
+  // full-marks radius, and outscores every thumb's ceiling (careful 94.7 on #717's production build).
+  it('the Show reference lands within the full-marks radius, full Precision, and scores ≥ 97.3', () => {
     const card = scoreRun(fly('show').t);
-    expect(card.facts.padMiss).toBeLessThanOrEqual(2);
-    expect(card.categories.precision).toBeLessThan(10);
-    expect(card.categories.precision).toBeGreaterThanOrEqual(9);
-    expect(card.total).toBeGreaterThanOrEqual(95);
+    expect(card.facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
+    expect(card.categories.precision).toBe(10);
+    expect(card.total).toBeGreaterThanOrEqual(97.3);
   });
 
   it('the Show and the Wall are scored at a version past MARK_VERSION; a run from before is stale; the Lineup is untouched', () => {

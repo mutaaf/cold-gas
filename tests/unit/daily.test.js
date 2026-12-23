@@ -156,7 +156,9 @@ describe('the daily, judged from real runs', () => {
     expect(OBJECTIVES.some((o) => o.id === 'gas-show')).toBe(false);
     // 0200: the Wall's stick at its edge, 94+ (84+ was met by 150 of 150), on a clean landing.
     expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 94 }, 'wall').ok).toBe(true);
-    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall')).toEqual({ ok: false, miss: '93.9, need 94', fix: true });   // 3.5 m off: the aim
+    expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 93.9 }, { padMiss: 3.5 }), 'wall')).toEqual({ ok: false, miss: '93.9, need 94', fix: true });   // 3.5 m off: the aim
+    // 0483: the reference itself lands on the mark now, so 93.9 there isn't the aim's to fix.
+    expect(evaluate(byId('stick-wall'), { ...cards.wall, total: 93.9 }, 'wall')).toEqual({ ok: false, miss: '93.9, need 94' });
     // A Wall at 60, 11 m off, can't aim its way to 94 (the mark is worth ≈ 11 points): no aim hint.
     expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 60 }, { padMiss: 11 }), 'wall')).toEqual({ ok: false, miss: '60.0, need 94' });
     expect(evaluate(byId('stick-wall'), withFacts({ ...cards.wall, total: 96 }, { crashed: true }), 'wall').ok).toBe(false);

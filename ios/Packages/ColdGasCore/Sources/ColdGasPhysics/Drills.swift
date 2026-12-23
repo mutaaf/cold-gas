@@ -32,6 +32,8 @@ struct DrillPlan {
 }
 
 let drillRates = V3(), drillUp = V3(), drillFw = V3()
+/// autopilot.js SETTLE_LEDGE and FADE_LEDGE (0483).
+let DRILL_SETTLE_LEDGE = 0.8, DRILL_FADE_LEDGE = 2.0
 /// autopilot.js wallPilot: the Show and the Wall, Assist. (The Lineup's pilot and Advanced's byHand aren't ported: no drill flies them.)
 final class DrillPilot {
     let plan: DrillPlan, pad: Pad
@@ -43,13 +45,15 @@ final class DrillPilot {
         carried = plan.carry == 0
     }
     /// autopilot.js steerToPad: fly the lift vector toward the pad like a drone. Off in the last `level` metres.
-    func steerToPad(_ c: Vehicle, _ h: Double, _ level: Double) {
+    /// `settle`: the time-to-go's set-down allowance (s); the ledge pilots fly SETTLE_LEDGE (0483).
+    /// `fade`: ease the steer out linearly over this many metres above `level` (0 = the step: half for 2 m, then none).
+    func steerToPad(_ c: Vehicle, _ h: Double, _ level: Double, _ settle: Double, _ fade: Double) {
         M3.rotate(drillFw, c.quat, M3.set(drillFw, 0, 0, 1))
-        let tGo = jsMax(1.5, h / 2.5 + 1.5)
+        let tGo = jsMax(settle, h / 2.5 + settle)
         let dvz = (pad.z - c.pos.z) / tGo - c.vel.z, dvx = (pad.x - c.pos.x) / tGo - c.vel.x
         let along = dvz * drillFw.z + dvx * drillFw.x
         let side = dvz * drillFw.x - dvx * drillFw.z
-        let k = h < level ? 0 : h < level + 2 ? 0.5 : 1
+        let k = fade > 0 ? jsMax(0, jsMin(1, (h - level) / fade)) : h < level ? 0 : h < level + 2 ? 0.5 : 1
         out.roll = k * jsMax(-0.45, jsMin(0.45, side * 0.24))
         out.pitch = k * jsMax(-0.55, jsMin(0.55, along * 0.2))
     }
@@ -104,7 +108,7 @@ final class DrillPilot {
         }
         out.level = c.grounded == 0 ? 1 : 0
         if drillUp.y > 0.94 { rolledOut = true }
-        if rolledOut && (c.vel.y < landWant(c, massOf(c)) + 0.5 || c.vel.y > -3) { steerToPad(c, jsMax(0, c.pos.y - SPEC.comHeight), plan.carry != 0 ? 1 : 3.5) }   // 0190: 3.5 m (was 4)
+        if rolledOut && (c.vel.y < landWant(c, massOf(c)) + 0.5 || c.vel.y > -3) { steerToPad(c, jsMax(0, c.pos.y - SPEC.comHeight), 1, DRILL_SETTLE_LEDGE, DRILL_FADE_LEDGE) }   // 0483: both steer to 1 m
         return out
     }
 }

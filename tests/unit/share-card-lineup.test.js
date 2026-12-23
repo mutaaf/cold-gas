@@ -25,9 +25,9 @@ describe('a Lineup share names the Lineup (0377)', () => {
     expect(shareText(cards.lineup)).toBe('COLD GAS 91.7: Stuck it on The Lineup. Roll 360° · Apex 27 ft · Touchdown 2.6 ft/s.');
   });
 
-  it('the Show and the Wall texts are byte for byte what they were', () => {
-    expect(shareText(cards.show)).toBe('COLD GAS 96.0: Perfect 10 on The Show. Up the wall 88 ft · Over the roofs 17 ft · Touchdown 2.6 ft/s.');
-    expect(shareText(cards.wall)).toBe('COLD GAS 94.3: Perfect 10 on The Wall. Up the wall 88 ft · Inverted 5.2 s · Touchdown 2.6 ft/s.');
+  it('the Show and the Wall texts are byte for byte what they were (the totals as of 0483)', () => {
+    expect(shareText(cards.show)).toBe('COLD GAS 97.7: Perfect 10 on The Show. Up the wall 88 ft · Over the roofs 17 ft · Touchdown 2.6 ft/s.');
+    expect(shareText(cards.wall)).toBe('COLD GAS 97.7: Perfect 10 on The Wall. Up the wall 88 ft · Inverted 5.2 s · Touchdown 2.6 ft/s.');
   });
 
   it('the drawn card\'s event label: THE LINEUP, THE SHOW, THE WALL', () => {
