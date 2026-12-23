@@ -1,8 +1,8 @@
 ---
 id: 0100
 title: Pinch-zoom works in the menus, sheets and results; only the road and the sticks keep touch-action none
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: accessibility
 created: 2026-10-28
