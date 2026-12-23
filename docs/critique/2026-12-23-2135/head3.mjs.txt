@@ -1,0 +1,23 @@
+// Critic 2026-12-23 21:35: 0497 re-review. PHONE 390×844 touch on production: three Show runs the thumb never touches
+// (no climb). Samples the sheet's headline every 100 ms from the moment results open (every distinct text, live typing
+// included), then the final words, the model's raw text and the receipt's replaced line. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+await p.locator('[data-start]').first().tap();
+for (let i = 1; i <= 3; i++) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 });
+  const seen = []; const t0 = Date.now();
+  while (Date.now() - t0 < 14000) { const h = await p.evaluate(() => document.querySelector('[data-r-headline]')?.textContent?.trim() || ''); if (seen[seen.length - 1] !== h) seen.push(h); await p.waitForTimeout(100); }
+  await p.screenshot({ path: `${OUT}/h${i}-sheet-14s.jpg`, quality: 75 });
+  const r = await p.evaluate(() => { const S = window.__coldgas.S, m = S.callMeta || {}; return { course: S.card?.facts?.course ?? S.card?.course, verdict: S.card?.verdict, total: S.card?.total, headline: S.words?.headline, source: S.words?.source, ok: !!m.ok, error: m.error || '', replaced: m.replaced, note: m.replacedNote, raw: String(m.raw || '').slice(0, 400) }; });
+  L(`h${i}`, r); L(`h${i} eyebrow texts seen`, seen);
+  if (i < 3) { await p.locator('[data-again]:visible').first().tap(); }
+}
+L('errs', errs); await b.close();
