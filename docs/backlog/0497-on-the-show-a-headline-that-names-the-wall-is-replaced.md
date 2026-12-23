@@ -1,12 +1,12 @@
 ---
 id: 0497
 title: On the Show, an AI headline that names the Wall is replaced with the game's own, as on the Lineup
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
 created: 2026-12-23
-pr:
+pr: 794
 by: critic
 ---
 

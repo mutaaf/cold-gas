@@ -133,13 +133,17 @@ export const praisesTouchdown = (text) => praiseAt(text) >= 0;
 // 0376: a remark is unfaithful when it names an event the card isn't. The brief gives the Lineup no `Event:` line
 // (src/worker/ai/prompt.js, frozen; 0195), so the model calls the kickflip "the Show". Read the course as noTouchdown
 // does: a Lineup card names none. On the Lineup, the Show and the Wall are wrong; on the Wall, the Show and the Lineup;
-// on the Show, only the Lineup. A card of any other course is never checked.
+// on the Show, only the Lineup (and, in the headline, the Wall: 0497). A card of any other course is never checked.
 // A name is the event's proper name: "the" and the event's capitalised word ("The Show", "on the Wall", "THE LINEUP"),
 // as the model writes it. Plain words are not names: "what a show", "WHAT A SHOW!", "the show of force", "up the wall",
 // "OFF THE WALL", "clean over the lineup" (the Show's own row of cars), "STOLE THE ENTIRE SHOW".
 const EVENTS = ['show', 'wall', 'lineup'];
 const courseOf = (card) => (card?.facts ? (card.course ?? card.facts.course ?? 'lineup') : null);
 const WRONG = { lineup: ['show', 'wall'], wall: ['show', 'lineup'], show: ['lineup'] };
+// 0497: the headline is not a remark. It stands where the sheet prints the event's name, so on a Show card "the Wall" as
+// a name there ("TOTAL FAILURE ON THE WALL", "The Wall delivers") is the wrong event, whatever the brief calls the curl
+// (0195, frozen). The idioms still say where the car went ("UP THE WALL AND OVER THE ROW", "OFF THE WALL LANDING").
+const WRONG_HEAD = { ...WRONG, show: ['lineup', 'wall'] };
 const NAME_RES = {
   show: [/\b[Tt]he\s+Show\b(?!-|\s+of\b)/g, /\bTHE\s+SHOW\b(?!-|\s+OF\b)/g],
   wall: [/\b[Tt]he\s+Wall\b(?!-|\s+of\b)/g, /\bTHE\s+WALL\b(?!-|\s+OF\b)/g],
@@ -148,8 +152,8 @@ const NAME_RES = {
 // The idioms before a name: "stole the (whole) show", "steal the show", "run the show", "off the wall", "hit the wall".
 const IDIOM_RE = { show: /\b(?:st(?:eal|eals|ealing|ole|olen)|run|runs|running|ran)\s+$/i, wall: /\b(?:up|off|hit|hits|hitting|against)\s+$/i };
 // Where a remark first names an event this card isn't, or -1.
-function eventAt(text, card) {
-  const wrong = WRONG[courseOf(card)];
+function eventAt(text, card, head = false) {
+  const wrong = (head ? WRONG_HEAD : WRONG)[courseOf(card)];
   if (!wrong) return -1;
   const s = String(text || '');
   let first = -1;
@@ -161,15 +165,15 @@ function eventAt(text, card) {
   }
   return first;
 }
-export const namesOtherEvent = (text, card) => EVENTS.includes(courseOf(card)) && eventAt(text, card) >= 0;
+export const namesOtherEvent = (text, card, head = false) => EVENTS.includes(courseOf(card)) && eventAt(text, card, head) >= 0;
 
 // Why a remark is unfaithful to this card ('number', 'touchdown' or 'event'), and where (the first wrong thing), or null.
-function untrue(text, allowed, none, card) {
+function untrue(text, allowed, none, card, head = false) {
   const bad = firstBad(text, allowed), found = [];
   if (bad) found.push({ why: 'number', at: bad.at });
   const at = none ? praiseAt(text) : -1;
   if (at >= 0) found.push({ why: 'touchdown', at });
-  const ev = eventAt(text, card);
+  const ev = eventAt(text, card, head);
   if (ev >= 0) found.push({ why: 'event', at: ev });
   return found.reduce((a, b) => (!a || b.at < a.at ? b : a), null);
 }
@@ -322,7 +326,7 @@ export function checkWords(words, card, brief = '') {
 function checkReasons(words, card, brief) {
   const allowed = allowedNumbers(card, brief), none = noTouchdown(card), out = [];
   for (const k of WORD_KEYS) {
-    const u = words?.[k] ? untrue(words[k], allowed, none, card) : null;
+    const u = words?.[k] ? untrue(words[k], allowed, none, card, k === 'headline') : null;
     if (u) out.push({ key: k, why: u.why });
   }
   return out;
@@ -376,7 +380,7 @@ export function liveFaithful(words, card, brief = '', done = false) {
     // 0448: on the Lineup, "line" may become "line up" (the event's name), so it waits for its next word too.
     // 0460: on the headline, so does a trailing preposition, article or "and": "Perfect Landing On" may become "… On THE SHOW".
     const shown = ended ? closed : closed.replace(k === 'headline' ? DANGLING : /\bthe\s*$/i, '').replace(courseOf(card) === 'lineup' ? /\bline\s*$/i : /$^/, '');
-    const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card);
+    const bad = untrue(shown, liveMemo.allowed, liveMemo.none, card, k === 'headline');
     if (bad && k === 'headline') headCut = true;
     out[k] = (bad ? shown.slice(0, bad.at) : shown).trimEnd();
   });
