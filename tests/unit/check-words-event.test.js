@@ -147,3 +147,76 @@ describe('0376: the swap, the live strip and the receipt', () => {
     expect(replacedLine(2, ['touchdown', 'number'])).toBe('2 remarks replaced with the game’s own lines: they said what the run didn’t do');
   });
 });
+
+// 0497: on a Show card the headline stands where the sheet prints the event's name, so "the Wall" as a name there is the
+// wrong event (the brief calls the Show's structure "the Wall": 0195, frozen). A remark may still call the curl the wall.
+describe('0497: a Show headline that names the Wall', () => {
+  // A real no-climb Show run: nothing pressed, as the critic's r3 newcomer flew it ("No climb" 11.7).
+  const run = createRun('show');
+  while (run.phase !== 'done') stepRun(run, {});
+  const noClimb = scoreRun(run.t, { assist: true });
+  const BAD = ['TOTAL FAILURE ON THE WALL', 'PERFECT TEN ON THE WALL', 'The Wall delivers', 'Stalled on the Wall', 'THE WALL WINS',
+    'Total failure on the wall'];
+  const GOOD = ['OFF THE WALL LANDING', 'UP THE WALL AND OVER THE ROW', 'THE SHOW PERFECT TEN'];
+
+  it('the no-climb card is a Show card', () => expect(noClimb.facts.course).toBe('show'));
+  it('is replaced with the game\'s own headline, reason "event", on the no-climb card and the reference', () => {
+    for (const card of [noClimb, CARDS.show]) for (const h of BAD) {
+      expect(checkWords(words(h), card), h).toEqual(['headline']);
+      const out = faithfulWords(words(h), card, localWords, userPrompt(card));
+      expect(out.replaced, h).toEqual(['headline']);
+      expect(out.reasons, h).toEqual(['event']);
+      expect(out.words.headline, h).toBe(localWords(card).headline);
+      expect(out.words.engineer).toBe('Clean.');
+    }
+  });
+  it('the idioms and the Show\'s own name are not the Wall\'s name', () => {
+    for (const card of [noClimb, CARDS.show]) for (const h of GOOD) expect(checkWords(words(h), card), h).not.toContain('headline');
+  });
+  it('a remark on the Show may still call the curl the wall', () => {
+    for (const card of [noClimb, CARDS.show]) for (const k of ['engineer', 'coordinator', 'designer'])
+      for (const s of ['a clean climb up the wall', 'stuck on the wall', 'It never reached the Wall', 'THE WALL beat it today'])
+        expect(checkWords(words('UP THE WALL AND OVER THE ROW', { [k]: s }), card), `${k}: ${s}`).toEqual([]);
+  });
+  it('the game\'s own Show headlines never name the Wall', () => {
+    const variants = [{}, { contact: true }, { jumped: false }, { flipped: true, crashed: true }, { fellOff: true }, { crossedRow: false },
+      { damagePct: 72, integrity: 28, crashed: true }, { damagePct: 72, integrity: 28, crashed: true, jumped: false }];
+    for (const card of [noClimb, CARDS.show]) for (const v of variants) {
+      const c = { ...card, facts: { ...card.facts, ...v } };
+      // Review: the eyebrow is set in capitals, so the game's own line may not say the wall in any case ("written off on the wall").
+      expect(localWords(c).headline, JSON.stringify(v)).not.toMatch(/\bwall\b/i);
+      expect(checkWords({ headline: localWords(c).headline }, c), JSON.stringify(v)).toEqual([]);
+    }
+  });
+  it('on a wrecked no-jump Show card, the swapped-in line says the curl, not the wall (review)', () => {
+    const c = { ...noClimb, verdict: 'Wrecked', facts: { ...noClimb.facts, damagePct: 72, integrity: 28, crashed: true, jumped: false } };
+    const out = faithfulWords(words('TOTAL FAILURE ON THE WALL'), c, localWords);
+    expect(out.reasons).toEqual(['event']);
+    expect(out.words.headline).toBe('The Show · written off on the curl');
+  });
+  it('the Wall keeps its own wreck line', () => {
+    const c = { ...CARDS.wall, verdict: 'Wrecked', facts: { ...CARDS.wall.facts, damagePct: 72, integrity: 28, crashed: true, jumped: false } };
+    expect(localWords(c).headline).toBe('The Wall · written off on the wall');
+  });
+  it('the Wall and the Lineup are unchanged: "ON THE WALL" is the Wall\'s own name, still wrong on the Lineup', () => {
+    for (const h of ['PERFECT TEN ON THE WALL', 'TOTAL FAILURE ON THE WALL']) {
+      expect(checkWords(words(h), CARDS.wall), h).toEqual([]);
+      expect(checkWords(words(h), CARDS.lineup), h).toEqual(['headline']);
+    }
+  });
+  it('the live strip never types it, and every shown prefix extends the last until the headline is held', () => {
+    for (const h of BAD) {
+      const open = (s) => liveFaithful(words(s, { engineer: '', coordinator: '', designer: '' }), noClimb, '', false).headline;
+      let last = '';
+      for (let i = 1; i <= h.length; i++) {
+        const shown = open(h.slice(0, i));
+        if (!shown) continue;
+        expect(shown.startsWith(last) || last.startsWith(shown), `${h} @${i}: "${last}" → "${shown}"`).toBe(true);
+        expect(/\bwall\b/i.test(shown), `${h} @${i}: "${shown}"`).toBe(false);
+        last = shown;
+      }
+      expect(liveFaithful(words(h), noClimb, '', true).headline, h).toBe('');
+      expect(liveFaithful(words(h, { engineer: 'Clean.' }), noClimb, '', false).headline, h).toBe('');
+    }
+  });
+});

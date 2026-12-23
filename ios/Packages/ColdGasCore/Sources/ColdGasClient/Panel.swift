@@ -81,7 +81,7 @@ public func localWords(_ card: ScoreCard) -> JudgeWords {
                      "A beautiful arc, into the wrong element.")
     }
     if f.n("damagePct") >= 60 {
-        return local(at(card, f, f.b("jumped") ? "written off on landing" : courseOf(card, f) == "lineup" ? "written off on the run-up" : "written off on the wall"), "The damage sensor reads \(f.s("damagePct"))%. That car does not drive home: it goes back on a flatbed.", "Big, brave, and expensive. Land the next one in one piece.", "The shape was the point. You bent it.")
+        return local(at(card, f, f.b("jumped") ? "written off on landing" : courseOf(card, f) == "lineup" ? "written off on the run-up" : courseOf(card, f) == "show" ? "written off on the curl" : "written off on the wall"), "The damage sensor reads \(f.s("damagePct"))%. That car does not drive home: it goes back on a flatbed.", "Big, brave, and expensive. Land the next one in one piece.", "The shape was the point. You bent it.")
     }
     if f.v("course") == .string("wall") { return wallWords(card, f) }
     if f.v("course") == .string("show") { return showWords(card, f) }

@@ -148,7 +148,7 @@ export function localWords(card) {
     return { headline: at(card, 'into the tank'), engineer: `Into the tank at ${f0.splashKmh} km/h. Water in the fans, the ducts and the battery bay: that car dries out for a week.`, coordinator: f0.jumped ? `${f0.padMiss} m past the mark and into the water. The crowd loved it. I did not.` : 'You drove it into the tank. Nobody asked for that one.', designer: 'A beautiful arc, into the wrong element.', source: 'local' };
   }
   if (f0.damagePct >= 60) {
-    return { headline: at(card, f0.jumped ? 'written off on landing' : courseOf(card) === 'lineup' ? 'written off on the run-up' : 'written off on the wall'), engineer: `The damage sensor reads ${f0.damagePct}%. That car does not drive home: it goes back on a flatbed.`, coordinator: 'Big, brave, and expensive. Land the next one in one piece.', designer: 'The shape was the point. You bent it.', source: 'local' };
+    return { headline: at(card, f0.jumped ? 'written off on landing' : courseOf(card) === 'lineup' ? 'written off on the run-up' : courseOf(card) === 'show' ? 'written off on the curl' : 'written off on the wall'), engineer: `The damage sensor reads ${f0.damagePct}%. That car does not drive home: it goes back on a flatbed.`, coordinator: 'Big, brave, and expensive. Land the next one in one piece.', designer: 'The shape was the point. You bent it.', source: 'local' };
   }
   if (card.facts.course === 'wall') return wallWords(card);
   if (card.facts.course === 'show') return showWords(card);
