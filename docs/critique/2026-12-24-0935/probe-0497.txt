@@ -1,0 +1,8 @@
+course show verdict No climb total 12.7
+"TOTAL FAILURE ON THE WALL" final: REPLACED | live mid-stream: ""
+"WIPEOUT AT THE WALL" final: REPLACED | live mid-stream: ""
+"THE WALL'S REVENGE" final: REPLACED | live mid-stream: ""
+"SHOW HITS THE WALL" final: kept | live mid-stream: "SHOW HITS THE WALL"
+"TOTAL WALL FAILURE" final: kept | live mid-stream: "TOTAL WALL FAILURE"
+"NO CLIMB, NO SHOW" final: kept | live mid-stream: ""
+"STALLED BELOW THE WALL" final: REPLACED | live mid-stream: ""

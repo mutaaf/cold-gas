@@ -1,0 +1,49 @@
+n1 sheet: THE SHOW · NEVER REACHED THE CURL No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 68.3 to go NEXT RUN Hold all the way up Retry MORE What happened · the judges · post
+n1 more: THE SHOW · NEVER REACHED THE CURL No climb 11.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 Bronze at 80 · 68.3 to go Flown in Assist RUN 1 NO JUMP · NOT A MARK YET Judged by gemma-4-26b-a4b-it 548 → 67 tok $0.000075 NEXT RUN Hold all the way up ASSIST ON rolls you out, levels and brakes Retry Share Replay Home WHAT HAPPENED Never reached the curl You stopped before the curl. Keep holding the pad until you're upside down on the ledge. The Engineer Chief Vehicle Engineer 1.5 Zero vertical velocity an The Coordinator Stunt Coordinator 0.8 Where was the drama? The The Designer Head of Design 1.2 A wasted fill of nitrog Judged by gemma-4-26b-a4b-it Cloudflare ORD 548 → 67 tokens 1.02 s 6.81 neurons $0.000075 1 remark replaced with the game’s own line: it said nothing about the run Replay the call Use your own AI key Inspect the call CLIMB 0.0 INVERTED 0.0 ROLL-OUT 0.0 CLEARANCE 0.0 LANDING 0.0 PRECISION 0.0 GAS LEFT 0.0 INTEGRITY 10.0 0.0 ft 0 m up the curl 0 s inverted 1 g peak 100% intact
+n1 names the Wall: false []
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.tap: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-again], [data-screen="results"] button').filter({ hasText: /Retry/ }).first()[22m
+[2m    - locator resolved to <button data-again="" aria-label="Retry (R)" class="quick quick-retry" title="Retry from the start (R)">…</button>[22m
+[2m  - attempting tap action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying tap action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying tap action[22m
+[2m      - waiting 100ms[22m
+[2m    30 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not visible[22m
+[2m     - retrying tap action[22m
+[2m       - waiting 500ms[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+
+    at /tmp/noclimb.mjs:25:172 {
+  log: [
+    `  - waiting for locator('[data-again], [data-screen="results"] button').filter({ hasText: /Retry/ }).first()`,
+    '    - locator resolved to <button data-again="" aria-label="Retry (R)" class="quick quick-retry" title="Retry from the start (R)">…</button>',
+    '  - attempting tap action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying tap action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying tap action',
+    '      - waiting 100ms',
+    '    30 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying tap action',
+    '       - waiting 500ms',
+    '    - waiting for element to be visible, enabled and stable'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0

@@ -1,0 +1,27 @@
+// Critic 2026-12-24 15:35: 0498 re-review. Production, 390x844 touch, first visit. Two Show runs with no input at all
+// (a first-visit "No climb"), then open MORE and read the WHAT HAPPENED box. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.locator('[data-start]').first().tap();
+for (const n of [1, 2]) {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 420000 });
+  await p.waitForTimeout(6500);
+  const txt = await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' '));
+  console.log(`n${n} sheet:`, txt.slice(0, 400));
+  await p.screenshot({ path: `${OUT}/n${n}-sheet.jpg`, quality: 75 });
+  const more = p.locator('[data-r-more]').first();
+  await more.tap(); await p.waitForTimeout(1500);
+  const full = await p.evaluate(() => (document.querySelector('[data-screen="results"]')?.innerText || '').replace(/\s+/g, ' '));
+  console.log(`n${n} more:`, full.slice(0, 2500));
+  console.log(`n${n} names the Wall:`, /\bthe Wall\b/.test(full), (full.match(/[^.]*\bthe Wall\b[^.]*/g) || []).slice(0, 5));
+  await p.screenshot({ path: `${OUT}/n${n}-more.jpg`, quality: 75, fullPage: true });
+  if (n === 1) { await p.evaluate(() => window.scrollTo(0, 0)); const r = p.locator('[data-again], [data-screen="results"] button', { hasText: /Retry/ }).first(); await r.tap(); }
+}
+console.log('errs', JSON.stringify(errs)); await b.close();
