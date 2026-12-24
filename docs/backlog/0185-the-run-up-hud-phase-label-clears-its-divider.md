@@ -1,7 +1,7 @@
 ---
 id: 0185
 title: The phone HUD's "01 RUN-UP" phase label clears the hairline under it
-status: proposed
+status: ready
 priority: P2
 size: S
 lens: player-feel
@@ -30,3 +30,5 @@ hud-fit.spec.js: assert the phase line's bottom edge to the next row's top edge 
 
 ## Out of scope
 Any other HUD restyle.
+
+GROOMED 2026-12-24: promoted to ready (P2, S). Scout run at 390×844: "01 RUN-UP" still sits close on the hairline.

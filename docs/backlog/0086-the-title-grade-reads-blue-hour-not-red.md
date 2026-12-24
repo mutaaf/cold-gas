@@ -1,7 +1,7 @@
 ---
 id: 0086
 title: The title scene reads blue-hour, with one signal red, on every tier
-status: proposed
+status: dropped
 priority: P1
 size: M
 lens: player-feel
@@ -9,6 +9,8 @@ created: 2026-10-23
 pr:
 by: scout
 ---
+
+**Dropped 2026-12-24 (scout): the 390×844 title capture on main is blue-black with no red wash (0187/0193 cover the in-run red); the 2026-12-09 groom already ruled the title no longer red.**
 
 ## Why
 Re-seen 2026-11-06 on a 390×844 touch capture of main (title still washed red; the first impression for every new player). Promote when the ready queue has room.
