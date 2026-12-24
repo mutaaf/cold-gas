@@ -34,6 +34,15 @@ test('a Show sheet never headlines "the Wall" (390×844 touch, three no-climb ru
     // The remarks that call the curl the wall are the model's, kept.
     expect(sheet.words.coordinator).toBe('Stuck on the wall, no climb.');
     await expect(page.locator('[data-receipt]')).toContainText('named the wrong event');
+    // 0498: the game's own lines on the same sheet (WHAT HAPPENED, NEXT RUN, the facts) call the curl the curl.
+    const own = await page.evaluate(() => ({
+      coach: document.querySelector('[data-coach-items]')?.textContent || '',
+      facts: document.querySelector('[data-r-facts]')?.textContent || '',
+      pointer: document.querySelector('[data-pointer-text]')?.textContent || '',
+    }));
+    expect(own.coach).toContain('Never reached the curl');
+    expect(own.coach).toContain('You stopped before the curl.');
+    for (const [k, v] of Object.entries(own)) expect(v, k).not.toMatch(/\bthe wall\b/i);
     await page.screenshot({ path: info.outputPath(`show-sheet-${i + 1}.png`) });
   }
   await page.close();
