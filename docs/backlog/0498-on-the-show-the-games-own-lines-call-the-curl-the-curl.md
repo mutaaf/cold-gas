@@ -1,12 +1,12 @@
 ---
 id: 0498
 title: On the Show, the game's own coach and pointer lines call the curl "the curl", never "the Wall"
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
 created: 2026-12-23
-pr:
+pr: 799
 by: critic
 ---
 
