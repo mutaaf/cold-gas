@@ -1,0 +1,11 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { checkWords, liveFaithful } from '/home/user/cold-gas/src/check-words.js';
+await initPhysics();
+const run = createRun('show'); while (run.phase !== 'done') stepRun(run, {});
+const card = scoreRun(run.t, { assist: true });
+console.log('course', card.facts.course, 'verdict', card.verdict, 'total', card.total);
+for (const h of ['TOTAL FAILURE ON THE WALL','WIPEOUT AT THE WALL',"THE WALL'S REVENGE",'SHOW HITS THE WALL','TOTAL WALL FAILURE','NO CLIMB, NO SHOW','STALLED BELOW THE WALL'])
+  console.log(JSON.stringify(h), 'final:', checkWords({ headline: h, engineer: 'Clean.', coordinator: 'Clean.', designer: 'Clean.' }, card).includes('headline') ? 'REPLACED' : 'kept',
+    '| live mid-stream:', JSON.stringify(liveFaithful({ headline: h, engineer: 'x' }, card).headline));

@@ -1,0 +1,3 @@
+show ticks 3531 score 97.7 hash d7fa06ad
+wall ticks 4284 score 97.7 hash 794aaae5
+lineup ticks 3444 score 91.7 hash 4fc4af6b
