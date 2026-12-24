@@ -194,3 +194,32 @@ describe('the mark line names the lean\'s key (0496)', () => {
     expect(pointerText('mark', THUMB, touch(-8))).toBe('Aim for the rings: holding the pad in the air, slide onto the amber dot');
   });
 });
+
+// 0498: on a Show card no pointer line, How to fly row or Better line names "the Wall" (another event); the Wall keeps it.
+describe('0498: the Show\'s pointer lines call the curl the curl', () => {
+  const ids = ['fell-off', 'stopped-climb', 'no-release', 'early-release', 'short', 'no-brake', 'late-land', 'late-brake', 'ran-out', 'late-roll', 'over-roll', 'no-roll', 'tilt', 'mark', 'gas', 'flipped', 'clean', 'row', 'no-lift', 'crash', 'pad-lift'];
+  const ctxs = [KEY, PAD, TOUCH, THUMB, PRO, { ...KEY, tier: 'advanced' }];
+  it('show: no pointer, How to fly row or pause row names the Wall', () => {
+    for (const ctx of ctxs) {
+      for (const id of ids) expect(pointerText(id, ctx) || '', `${id} ${ctx.device}/${ctx.scheme}/${ctx.tier}`).not.toMatch(/\bthe Wall\b/);
+      for (const r of howtoRows(ctx)) expect(r.what).not.toMatch(/\bthe Wall\b/);
+      for (const r of pauseRows(ctx)) expect(r.text).not.toMatch(/\bthe Wall\b/);
+    }
+    expect(howtoRows(THUMB)[0].what).toMatch(/up the curl/);
+    expect(pointerText('fell-off', THUMB)).toMatch(/^Stay on the curl/);
+    expect(pointerText('pad-lift', KEY)).toMatch(/to the curl,/);
+  });
+  it('wall: the same lines keep the Wall', () => {
+    const W = { ...THUMB, course: 'wall' }, WK = { ...KEY, course: 'wall' };
+    expect(howtoRows(W)[0].what).toMatch(/up the Wall/);
+    expect(howtoRows(WK)[0].what).toMatch(/up the Wall/);
+    expect(pointerText('fell-off', W)).toMatch(/^Stay on the Wall/);
+    expect(pointerText('pad-lift', WK)).toMatch(/to the Wall,/);
+  });
+  it('Better reads the course: up the curl on the Show, up the Wall on the Wall', () => {
+    expect(betterText('stopped-climb', { course: 'show', facts: { height: 9.4 } })).toBe('Better: 9.4 m up the curl');
+    expect(betterText('stopped-climb', { course: 'wall', facts: { height: 9.4 } })).toBe('Better: 9.4 m up the Wall');
+    const show = (f) => ({ course: 'show', facts: { course: 'show', crossedRow: null, ...f } });
+    expect(pickPointer([{ id: 'mark' }], KEY, { history: ['stopped-climb'], card: show({ height: 9.4 }), lastCard: show({ height: 3 }) }).better).toBe('Better: 9.4 m up the curl');
+  });
+});

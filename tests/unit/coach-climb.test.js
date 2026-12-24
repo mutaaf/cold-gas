@@ -102,3 +102,57 @@ describe('0189: stopped on the climb is not "never let go"', () => {
     expect(coachWords({ device: 'pad', scheme: 'classic', tier: 'pro' }).drive).toBe('RT');
   });
 });
+
+// 0498 (critique 2026-12-23-2135): on the Show the structure is "the curl"; "the Wall" is another event on the same menu, so a
+// Show card's own coach lines must never name it. The Wall's card keeps "the Wall". A run that never reached the climb is
+// titled so, agreeing with its "No climb" verdict, not "Stopped on the climb".
+describe('0498: the Show\'s coach calls the curl the curl', () => {
+  const WALL = /\bthe Wall\b/;
+  const idle = (course) => { const run = createRun(course), inp = newInput(); while (run.phase !== 'done') stepRun(run, inp); return run; };
+  const rocket = (course) => {   // lift-from-go's pad-lift: LIFT held from tick 0
+    const run = createRun(course);
+    while (run.phase !== 'done') { const i = newInput(); i.lift = 1; i.assist = 1; stepRun(run, i); }
+    return run;
+  };
+  const runs = { 'no input': idle, 'thumb lifted at 7 m': (c) => flyThumb(c, 7), 'pad-lift': rocket };
+  const texts = (items) => items.flatMap((it) => [it.title, it.detail, it.fix]);
+
+  for (const [name, fly] of Object.entries(runs)) {
+    it(`show, ${name}: no coach line names the Wall, on any device`, () => {
+      const run = fly('show'), card = scoreRun(run.t);
+      for (const ctx of [THUMB('show'), CLASSIC('show'), KEYS('show')]) {
+        const items = coach(run.inputLog, 'show', card, 0, coachWords(ctx)).items;
+        for (const s of texts(items)) expect(s, `${name} ${ctx.scheme}/${ctx.device}`).not.toMatch(WALL);
+        for (const it of items) expect(pointerText(it.id, ctx) || '', `${it.id} ${ctx.device}`).not.toMatch(WALL);
+      }
+    });
+    it(`wall, ${name}: the Wall's card still names the Wall where it named it`, () => {
+      const run = fly('wall'), items = coach(run.inputLog, 'wall', scoreRun(run.t), 0, coachWords(THUMB('wall'))).items;
+      if (name === 'thumb lifted at 7 m') expect(items[0].detail).toMatch(/m up the curl, short of the ledge/);
+      else expect(texts(items).join(' ')).toMatch(WALL);
+    });
+  }
+
+  it('show, no input: the top item reads "Never reached the curl", its id unchanged', () => {
+    const run = idle('show'), top = coach(run.inputLog, 'show', scoreRun(run.t), 0, coachWords(THUMB('show'))).items[0];
+    expect(run.t.rampTick).toBe(-1);
+    expect(top.id).toBe('stopped-climb');
+    expect(top.title).toBe('Never reached the curl');
+    expect(top.detail).toBe('You stopped before the curl.');
+  });
+  it('wall, no input: "Never reached the Wall"', () => {
+    const top = coach(idle('wall').inputLog, 'wall').items[0];
+    expect(top.title).toBe('Never reached the Wall');
+  });
+  it('show, a thumb lifted partway up still reads "Stopped on the climb … m up the curl"', () => {
+    const run = flyThumb('show', 7), top = coach(run.inputLog, 'show', scoreRun(run.t), 0, coachWords(THUMB('show'))).items[0];
+    expect(top.title).toBe('Stopped on the climb');
+    expect(top.detail).toMatch(/m up the curl/);
+  });
+  it('show, pad-lift names the curl', () => {
+    const run = rocket('show'), top = coach(run.inputLog, 'show', scoreRun(run.t, { assist: true }), 0, KEY_WORDS).items[0];
+    expect(top.id).toBe('pad-lift');
+    expect(top.detail).toMatch(/before the curl/);
+    expect(top.fix).toMatch(/to the curl\.$/);
+  });
+});

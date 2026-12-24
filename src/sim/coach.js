@@ -8,7 +8,7 @@ import { COURSES } from './courses.js';
 import { SPEC } from './spec.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from './predict.js';
 import { scoreRun, SHOW_MARK_RING, SHOW_MARK_FULL } from './judge.js';
-import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD as LIFT_HOLD, LINEUP_SPEED_SLACK as SPEED_SLACK, LINEUP_TAP_BEFORE, LINEUP_LIFT_LATE, LINEUP_LIFT_HIGH, KICKFLIP_APEX, ringMiss } from './aim-words.js';
+import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD as LIFT_HOLD, LINEUP_SPEED_SLACK as SPEED_SLACK, LINEUP_TAP_BEFORE, LINEUP_LIFT_LATE, LINEUP_LIFT_HIGH, KICKFLIP_APEX, ringMiss, climbName } from './aim-words.js';
 
 export { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH };
 import { v3 } from './m3.js';
@@ -189,7 +189,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
   const wall = courseId !== 'lineup', show = courseId === 'show';
   const out = [];
   const add = (id, weight, title, detail, fix) => out.push({ id, weight, title, detail, fix });
-  const drill = fromTick > 0, scored = show && !drill;
+  const drill = fromTick > 0, scored = show && !drill, climb = climbName(courseId);
 
   // 0367: a crash and its card. A crash is never "Clean", and never told to try Pro (finish).
   const crashed = !!(card?.facts?.crashed ?? scoreRun(t).facts?.crashed);
@@ -199,16 +199,18 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
   }
   // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off, not the Wall.
   if (wall && f.padLiftH > PAD_LIFT_H && (t.airStartTick < 0 || crashed)) {
-    add('pad-lift', 10.5, 'Lifted off the pad', `You lifted off the pad before the Wall, ${r1(f.padLiftH)} m up.`,
-      say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to the Wall.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to the Wall.`);
+    add('pad-lift', 10.5, 'Lifted off the pad', `You lifted off the pad before ${climb}, ${r1(f.padLiftH)} m up.`,
+      say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to ${climb}.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to ${climb}.`);
     if (t.airStartTick < 0) return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
   }
   if (wall && t.airStartTick < 0) {
     if (t.fellOff) add('fell-off', 10, 'Slid off the deck', `The car left the side of the curl ${r1(t.maxRampHeight)} m up.`, 'Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.');
     // 0189: a car that stopped short of the ledge (a thumb lifted on the climb) never got to the let-go: name the
     // climb, not the release. The ledge is HANG_AT (run.js), where the one-thumb pad says "on the ledge".
+    // 0498: a car that never reached the climb (rampTick < 0) isn't titled "on the climb": its verdict says "No climb".
+    // The id stays `stopped-climb`, so obs and the pointer read it as before.
     else if (t.progress < HANG_AT) {
-      add('stopped-climb', 10, 'Stopped on the climb', t.rampTick < 0 ? 'You stopped before the Wall.' : t.maxRampHeight < 1 ? 'You stopped at the foot of the Wall.' : `You stopped ${r1(t.maxRampHeight)} m up the curl, short of the ledge.`,
+      add('stopped-climb', 10, t.rampTick < 0 ? `Never reached ${climb}` : 'Stopped on the climb', t.rampTick < 0 ? `You stopped before ${climb}.` : t.maxRampHeight < 1 ? `You stopped at the foot of ${climb}.` : `You stopped ${r1(t.maxRampHeight)} m up the curl, short of the ledge.`,
         `Keep holding ${say.drive} until you're upside down on the ledge.`);
     } else add('no-release', 10, 'Never let go', `You hung ${r1(t.invertedTime)} s inverted but never released.`, `On the ledge, tap ${say.release} to let go.`);
     return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);

@@ -122,7 +122,7 @@ test('touch: the first Jump on one thumb shows one row (All four steps opens the
   await expect(page.locator('[data-howto-device]')).toHaveText('Touch · one thumb');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(/hold\s*the pad/i);
-  await expect(rows.first()).toContainText(/crawls you up the Wall/i);
+  await expect(rows.first()).toContainText(/crawls you up the curl/i);
   await expect(page.locator('#howto-title')).toHaveText('One thing to know');
   await expect(page.locator('[data-howto-assist]')).toBeHidden();
   await expect(page.locator('[data-howto-go]')).toHaveText('Got it · Jump');

@@ -7,7 +7,7 @@
 
 // The device a player is on, from src/input.js's lastDevice ('touch' | 'key' | 'pad' | 'mouse' | 'none'):
 // a mouse or nothing yet is a desktop, so its keyboard.
-import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD, LINEUP_SPEED_SLACK, LINEUP_LIFT_LATE, ringMiss } from './sim/aim-words.js';
+import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD, LINEUP_SPEED_SLACK, LINEUP_LIFT_LATE, ringMiss, climbName } from './sim/aim-words.js';
 import { LANDING, SHOW_MARK_RING, SHOW_MARK_FULL, CLEARANCE, SHOW_GAS_FULL, WALL_GAS_FULL, LINEUP_FULL, TIERS, PANEL, SHOW_W, WALL_W, DAMAGE_W } from './sim/judge.js';
 
 export const deviceOf = (last) => (last === 'touch' ? 'touch' : last === 'pad' ? 'pad' : 'key');
@@ -74,7 +74,7 @@ export function howtoRows(ctx) {
   }
   if (thumbOn(ctx)) {
     return [
-      row('Drive & climb', 'drive', 'Crawls you up the Wall on suction; let go to stop.'),
+      row('Drive & climb', 'drive', `Crawls you up ${climbName(ctx.course)} on suction; let go to stop.`),
       row('Let go', 'release', 'On the ledge, upside down, when the cue says.'),
       // 0188: the computer lands it either way (Assist's auto-land); the pad's hold in the air is the aim (Aim & brake, below; the pad says "Hold · Aim").
       row('Roll & land', 'land', 'Rolls you out and over the row. Late? It lands for you.'),
@@ -84,7 +84,7 @@ export function howtoRows(ctx) {
   }
   const assist = ctx.tier === 'assist';
   return [
-    row('Drive & climb', 'drive', `Crawl up the Wall, about 20 km/h; ${ctl(ctx, 'steer')} to steer.`),
+    row('Drive & climb', 'drive', `Crawl up ${climbName(ctx.course)}, about 20 km/h; ${ctl(ctx, 'steer')} to steer.`),
     row('Let go', 'release', 'On the ledge, upside down, when the cue says.'),
     assist ? { ...row('Roll & land', 'land', `Rolls you out and levels. Over the row, ${ctl(ctx, 'boost')} too.`) }
       : row('Roll out', rollAct(ctx), ctx.tier === 'advanced' ? 'Roll jets: watch the dial, stop early.' : 'Roll upright straight after you let go; stop early.'),
@@ -127,12 +127,13 @@ export function pointerText(id, ctx, flight = null, card = null) {
   const b = brakeAct(ctx), assist = ctx.tier === 'assist';
   // 0181: the Lineup on one thumb has no let-go (and a thumb told to "let go" lifts it off the pad): LAND comes on as the roll ends.
   const after = thumbOn(ctx) && ctx.course === 'lineup' ? 'as the roll ends' : 'right after you let go';
+  const climb = climbName(ctx.course);   // 0498: "the curl" on the Show, "the Wall" on the Wall
   switch (id) {
-    case 'fell-off': return thumbOn(ctx) ? 'Stay on the Wall: hold the pad and let it crawl; let go to stop' : `Crawl up the Wall: ${ctl(ctx, 'drive')} gently, about 20 km/h, small steering`;
+    case 'fell-off': return thumbOn(ctx) ? `Stay on ${climb}: hold the pad and let it crawl; let go to stop` : `Crawl up ${climb}: ${ctl(ctx, 'drive')} gently, about 20 km/h, small steering`;
     // 0189: stopped on the curl before the ledge (a thumb lifted on the climb): the step before the let-go.
     case 'stopped-climb': return thumbOn(ctx) ? 'Climb to the ledge: keep holding the pad until you’re upside down on it' : `Climb to the ledge: ${ctl(ctx, 'drive')} until you’re upside down on it`;
-    // 0455: LIFT held from Go flew the car off the pad before the Wall (src/sim/coach.js).
-    case 'pad-lift': return `LIFT is for the ledge: ${ctl(ctx, 'drive')} to the Wall, then ${ctl(ctx, 'release')} upside down on the ledge`;
+    // 0455: LIFT held from Go flew the car off the pad before the climb (src/sim/coach.js).
+    case 'pad-lift': return `LIFT is for the ledge: ${ctl(ctx, 'drive')} to ${climb}, then ${ctl(ctx, 'release')} upside down on the ledge`;
     case 'no-release': return `Let go on the ledge: ${ctl(ctx, 'release')} when you’re upside down`;
     case 'early-release': return `Wait for the ledge: ${ctl(ctx, 'release')} only once you’re upside down on it`;
     case 'short': return thumbOn(ctx) ? 'Over the row: hold the pad right after you let go' : `Boost over the row: ${ctl(ctx, 'boost')} right after you let go`;
@@ -365,7 +366,7 @@ const BETTER = {
   short: 'clear', 'no-release': 'release', 'early-release': 'release', 'late-roll': 'roll', 'no-roll': 'roll', 'over-roll': 'roll',
   mark: 'mark', gas: 'gas', 'fell-off': 'height', 'stopped-climb': 'height', 'pad-lift': 'height', row: 'clear', 'no-lift': 'clear',
 };
-export function betterText(id, card) {
+export function betterText(id, card, course = card?.course) {
   const f = card?.facts || {};
   switch (BETTER[id]) {
     case 'sink': return `Better: sink ${f.sink} m/s`;
@@ -375,7 +376,7 @@ export function betterText(id, card) {
     case 'roll': return `Better: ${Math.max(f.rollDeg || 0, f.pitchDeg || 0)}° roll-out`;
     case 'mark': return `Better: ${f.padMiss} m from the mark`;
     case 'gas': return `Better: ${f.airPct}% gas left`;
-    case 'height': return `Better: ${f.height} m up the Wall`;
+    case 'height': return `Better: ${f.height} m up ${climbName(course || f.course)}`;
     default: return '';
   }
 }
@@ -446,7 +447,7 @@ export function pickPointer(items, ctx, { history = [], card = null, lastCard = 
   const last = history[history.length - 1], prev = history[history.length - 2];
   // Fixed: last time's pointer isn't among this run's fixes, this run didn't crash, it reached the phase the fix is about,
   // and its number for that fix beat last run's.
-  const better = last && BETTER[last] && !crashed && !list.some((it) => it.id === last) && earnedBetter(last, card, lastCard) ? betterText(last, card) : '';
+  const better = last && BETTER[last] && !crashed && !list.some((it) => it.id === last) && earnedBetter(last, card, lastCard) ? betterText(last, card, ctx.course || card?.course) : '';
   if (daily) return { id: 'daily', text: daily, better };
   let pick = list[0] || null;
   // Never the same pointer three times running: the next fix instead, or the drill for it.
