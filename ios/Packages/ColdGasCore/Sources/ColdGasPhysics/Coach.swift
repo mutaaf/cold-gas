@@ -279,6 +279,9 @@ public struct CoachResult {
     public let flight: CoachFlight?
 }
 
+/// aim-words.js climbName (0498): what the coach calls the structure the car climbs: "the curl" on the Show, "the Wall" on the Wall.
+public func climbName(_ courseId: String) -> String { courseId == "show" ? "the curl" : "the Wall" }
+
 /// The fixes, most costly first, at most three (always at least one: "Clean"). Only the words depend on `say`.
 /// `card`: the run's card, as the results hold it. `fromTick`: a drill's hand-over, 0 for a whole run.
 public func coach(_ inputLog: [[Int]], _ courseId: String, card: Card? = nil, fromTick: Int = 0, say: CoachWords = COACH_KEY_WORDS, simVersion: Int? = nil) throws -> CoachResult {
@@ -291,7 +294,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
     let s = jsNumberString
     let assist = (card?.tier ?? run.t.tier) == "assist"
     let t = run.t
-    let wall = courseId != "lineup", show = courseId == "show"
+    let wall = courseId != "lineup", show = courseId == "show", climb = climbName(courseId)
     var out: [CoachItem] = []
     func add(_ id: String, _ weight: Double, _ title: String, _ detail: String, _ fix: String) { out.append(CoachItem(id: id, weight: weight, title: title, detail: detail, fix: fix)) }
     let drill = fromTick > 0, scored = show && !drill
@@ -304,15 +307,16 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
 
     // 0455: a car that left the pad on the run-up (LIFT held from Go) never got to the climb: name the lift-off.
     if wall && f.padLiftH > COACH_PAD_LIFT_H && (t.airStartTick < 0 || crashed) {
-        add("pad-lift", 10.5, "Lifted off the pad", "You lifted off the pad before the Wall, \(s(r1(f.padLiftH))) m up.",
-            say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to the Wall." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to the Wall.")
+        add("pad-lift", 10.5, "Lifted off the pad", "You lifted off the pad before \(climb), \(s(r1(f.padLiftH))) m up.",
+            say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to \(climb)." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to \(climb).")
         if t.airStartTick < 0 { return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill) }
     }
     if wall && t.airStartTick < 0 {
         // 0189: stopped short of the ledge (a thumb lifted on the climb) names the climb, not the release.
         if t.fellOff { add("fell-off", 10, "Slid off the deck", "The car left the side of the curl \(s(r1(t.maxRampHeight))) m up.", "Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.") }
         else if t.progress < HANG_AT {
-            add("stopped-climb", 10, "Stopped on the climb", t.rampTick < 0 ? "You stopped before the Wall." : t.maxRampHeight < 1 ? "You stopped at the foot of the Wall." : "You stopped \(s(r1(t.maxRampHeight))) m up the curl, short of the ledge.",
+            // 0498: a car that never reached the climb is titled so (its verdict says "No climb"); the id stays.
+            add("stopped-climb", 10, t.rampTick < 0 ? "Never reached \(climb)" : "Stopped on the climb", t.rampTick < 0 ? "You stopped before \(climb)." : t.maxRampHeight < 1 ? "You stopped at the foot of \(climb)." : "You stopped \(s(r1(t.maxRampHeight))) m up the curl, short of the ledge.",
                 "Keep holding \(say.drive) until you're upside down on the ledge.")
         }
         else { add("no-release", 10, "Never let go", "You hung \(s(r1(t.invertedTime))) s inverted but never released.", "On the ledge, tap \(say.release) to let go.") }

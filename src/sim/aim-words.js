@@ -38,3 +38,7 @@ export function ringMiss(card) {
   if (!f || card.tier !== 'assist' || (course !== 'show' && course !== 'wall') || !(p < 10) || !Number.isFinite(f.padMiss)) return -1;
   return f.padMiss;
 }
+
+// 0498: what the coach and the pointer call the structure the car climbs. On the Show it is "the curl"; "the Wall" is another
+// event on the same menu (Next jump: The Wall), so a Show card that names it names the wrong event. The Wall keeps its name.
+export const climbName = (courseId) => (courseId === 'show' ? 'the curl' : 'the Wall');

@@ -703,7 +703,8 @@ const gPeak = (f) => (f.brakeG > 0 ? `${f.brakeG} g braking peak at ${f.brakeH} 
 
 // The Show's results: the climb, the carry over the row, the landing.
 function showFacts(f) {
-  const out = [[`${f.height} m up the wall`], [`${f.invertedS} s inverted`], [gPeak(f)]];
+  // 0498: on the Show the climb is "the curl" ("the Wall" is the next event on the menu); the Wall's facts keep "up the wall".
+  const out = [[`${f.height} m up the curl`], [`${f.invertedS} s inverted`], [gPeak(f)]];
   if (f.fellOff) out.push(['slid off the deck', true]);
   if (f.landedOnRamp) out.push(['came down on the deck', true]);
   if (!f.jumped) return out;
