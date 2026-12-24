@@ -1,0 +1,13 @@
+
+ RUN  v4.1.11 /home/user/cold-gas
+
+(node:1108) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1275) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  152 passed (152)
+      Tests  1892 passed (1892)
+   Start at  09:37:11
+   Duration  474.63s (transform 4.99s, setup 12.67s, import 65.92s, tests 1324.71s, environment 14ms)
+
