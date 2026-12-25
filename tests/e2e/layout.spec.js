@@ -26,6 +26,8 @@ test('phone landscape: the mission block sits clear of Home and Retry during the
   await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30_000 });
   await expect(page.locator('.quick-home')).toBeVisible();
   await expect(page.locator('.tier-chip')).toBeHidden();   // title settings step aside mid-run
+  // 0100: a run shuts pinch-zoom off for the whole page (the menus zoom, the run doesn't).
+  expect(await page.evaluate(() => getComputedStyle(document.body).touchAction)).toBe('none');
   const mission = await rect(page, '[data-hud-box="mission"]'), actions = await rect(page, '.top-actions');
   expect(apart(mission, actions), JSON.stringify({ mission, actions })).toBe(true);
   for (const box of [mission, actions]) expect(box.r).toBeLessThanOrEqual(844);
@@ -135,9 +137,26 @@ test('desktop: the Home, Retry and Pause key hints are 11 px or more', async ({ 
   for (const px of sizes) expect(px).toBeGreaterThanOrEqual(11);
 });
 
-test('touch: every field is 16 px or more (iOS zooms into anything smaller) and taps do not flash', async ({ browser }) => {
+// 0100: the same title also lets a low-vision player pinch-zoom (WCAG 1.4.4): no user-scalable=no in the viewport, and
+// the page, the title and every sheet allow pinch-zoom (never double-tap zoom), while the stage, the sticks and the nozzle
+// pad keep touch-action none. A run shuts zoom off for the whole page (the landscape test above).
+test('touch: every field is 16 px or more (iOS zooms into anything smaller), taps do not flash, and the menus pinch-zoom', async ({ browser }) => {
   const page = await browser.newPage(touch(390, 844));
   await boot(page);
+  const z = await page.evaluate(() => {
+    const ta = (sel) => getComputedStyle(document.querySelector(sel)).touchAction;
+    return {
+      meta: document.querySelector('meta[name="viewport"]').content,
+      body: ta('body'), stage: ta('#stage'), touch: ta('[data-touch]'), pad: ta('[data-nozzle-pad]'),
+      sheets: ['title', 'results', 'controls', 'howto', 'assist', 'practice', 'board', 'pause'].map((s) => [s, ta(`[data-screen="${s}"]`)]),
+    };
+  });
+  expect(z.meta).not.toMatch(/user-scalable\s*=\s*(no|0)/);
+  const max = /maximum-scale\s*=\s*([\d.]+)/.exec(z.meta);
+  if (max) expect(Number(max[1])).toBeGreaterThanOrEqual(2);
+  for (const k of ['stage', 'touch', 'pad']) expect(z[k], k).toBe('none');
+  const zooms = (v) => /pinch-zoom|manipulation/.test(v);
+  for (const [s, v] of [['body', z.body], ...z.sheets]) expect(zooms(v), `${s}: ${v}`).toBe(true);
   const r = await page.evaluate(() => {
     // The lazily built sheets (AI key, Sandbox save, quest wish, endless seed) style their fields
     // with selectors like these; the same global floor has to win over them.

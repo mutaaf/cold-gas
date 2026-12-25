@@ -1540,8 +1540,11 @@ document.querySelectorAll('[data-driving-open]').forEach((b) => b.addEventListen
   ctlScreen.querySelector('[data-drive-level][aria-checked="true"]')?.focus({ preventScroll: true });
 }));
 ctlScreen.querySelector('[data-controls-close]').addEventListener('click', () => ui.show('controls', false));
-// No page zoom or scroll from a stray gesture (iOS ignores user-scalable=no for pinch).
-for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// No page zoom from a stray pinch in a run or on the stage and the sticks; the title, menus and sheets pinch-zoom (0100,
+// WCAG 1.4.4; CSS touch-action does the same for Chrome). iOS Safari's own pinch event, so the same split here.
+const RUN_MODES = new Set(['countdown', 'live', 'drive']);
+const noZoom = (e) => RUN_MODES.has(document.body.dataset.mode) || !!e.target?.closest?.('#stage, [data-touch], [data-nozzle-pad]');
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => { if (noZoom(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); }, { passive: false });
 
 // The cue's glyph follows the device last used: the touch button, the key, or the pad's button.
