@@ -1,8 +1,8 @@
 ---
 id: 0267
 title: On Pro, What happened's clean fix quotes the scorer's thresholds and agrees with NEXT RUN
-status: proposed
-priority: P2
+status: ready
+priority: P1
 size: S
 lens: player-feel
 created: 2026-11-16
