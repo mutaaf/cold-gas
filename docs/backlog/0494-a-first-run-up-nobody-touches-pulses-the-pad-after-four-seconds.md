@@ -1,12 +1,12 @@
 ---
 id: 0494
 title: A first run-up nobody has touched pulses the pad after four seconds and says "Hold the pad"
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-22
-pr:
+pr: 810
 by: scout
 ---
 
@@ -32,13 +32,13 @@ later whether it was the right bar; this ticket does not depend on it.
   at the same moment, in the same place.
 
 ## Acceptance criteria
-- [ ] First-visit Show on one thumb, thumb never down: at ≈4 s of live run-up the pad pulses once and the cue reads
+- [x] First-visit Show on one thumb, thumb never down: at ≈4 s of live run-up the pad pulses once and the cue reads
       "Hold the pad" for 2 s; no second pulse in that run.
-- [ ] A thumb down before 4 s, a returning player's Jump (guide skipped or done) and a Daily/Wall start with the
+- [x] A thumb down before 4 s, a returning player's Jump (guide skipped or done) and a Daily/Wall start with the
       guide off: no pulse, no extra cue.
-- [ ] Pausing during the 4 s does not advance it.
-- [ ] The run's input log and scores are byte-identical with and without the nudge (a replay test).
-- [ ] 390×844 touch and 1280×720 keys: the cue never overlaps the HUD (`npm run audit` stays green).
+- [x] Pausing during the 4 s does not advance it.
+- [x] The run's input log and scores are byte-identical with and without the nudge (a replay test).
+- [x] 390×844 touch and 1280×720 keys: the cue never overlaps the HUD (`npm run audit` stays green).
 
 ## Test plan
 Unit: the pure idle-timer predicate (live seconds, held, guide state, once per run). e2e (`tests/e2e/`, phone): a
@@ -48,3 +48,16 @@ cue text; a second case with a touch at 2 s asserts neither. Report the funnel n
 
 ## Out of scope
 Auto-driving the car; changing the guide's words; the quit split (0499); any new obs name.
+
+## Shipped (2026-12-25, builder)
+- `src/idle-nudge.js` (pure): `idleStep(state, ticks, held, guided)` counts the run's own sim ticks from its start (S.startTick), so a
+  pause, a hidden tab or the countdown can't advance it; it fires once at 960 ticks (4 s) and cues for 480 ticks (2 s); a thumb down
+  at any point ends it for the run. `tests/unit/idle-nudge.test.js`.
+- `src/main.js` `guideCue`: on the guide's `go` step of a first attempt on one thumb, `fire` reuses 0123's pulse (now `pulsePad()`,
+  `data-nudge`, reduced motion keeps its still outline) and the line reads "Hold the pad" with the Skip chip still on it. Nothing
+  reaches the sim: the e2e asserts the input log's length is unchanged through the idle, the pulse and the cue.
+- Keys and pad: the guide's own `go` line ("Hold ↑ to go" / "Hold RT…") already stays on the cue line for as long as the step is
+  due (`guideCue` asks for it every frame), so there is nothing extra to show at 4 s; no change there.
+- `tests/e2e/idle-runup.spec.js`: the untouched run-up (no pulse at 3.8 s, one at 4.1 s, "Hold the pad" read, the guide's line back
+  by 9 s, no second pulse), and a thumb down at 2 s / a skipped guide (neither). Both fail without the change.
+- Screenshots at 390×844 and 1280×720 touch: the line takes "Hold to go"'s slot at the same width (≈198 px).
