@@ -1677,7 +1677,7 @@ function guideCue(run, c) {
   if (!words) return true;
   // 0494: a first run-up nobody has touched: at 4 s of live ticks the pad pulses once and the line says "Hold the pad" for 2 s.
   const idle = S.idle ? idleStep(S.idle, run.tick - S.startTick, gs.held, thumbOn && step === 'go' && S.guideFrom === 0) : '';
-  if (idle === 'fire') pulsePad(performance.now());
+  if (idle === 'fire' && performance.now() - S.nudge.at >= NUDGE_GAP) pulsePad(performance.now());   // not on top of 0123's pulse
   if (idle) words = 'Hold the pad';
   // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.
   if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); else words = (S.hangDay && dailyWaitCue(run, thumbOn)) || words; }

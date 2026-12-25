@@ -36,7 +36,10 @@ const stepTo = (page, s, press = -1) => page.evaluate(({ s, press }) => {
     const t = (S.run.tick - S.startTick) / 240;
     if (press >= 0 && t >= press && !g.thumb.held && !window.__pressed) { g.thumb.down(); window.__pressed = t; }
     if (window.__pressed !== undefined && g.thumb.held && t >= window.__pressed + 0.2) g.thumb.up();
+    const n = S.nudge.n;
     g.liveStep(0.05);
+    // The pulse as drawn, the frame it fires (it lives 400 ms of wall clock): the breath must not hide it (review).
+    if (S.nudge.n !== n) window.__anim = getComputedStyle(document.querySelector('[data-onethumb]')).animationName;
   }
   return { log: S.run.inputLog.length, pulses: S.nudge.n - window.__n0, cued: window.__cued };
 }, { s, press });
@@ -53,7 +56,7 @@ test('an untouched first run-up pulses the pad once at 4 s and says "Hold the pa
   expect(await cueText(page)).toMatch(/^Hold to go/);
   const at = await stepTo(page, 4.1);
   expect(at).toMatchObject({ pulses: 1, log: before.log });   // nothing reached the sim
-  expect(await page.evaluate(() => window.__pulses)).toBe(1);   // the pad drew data-nudge
+  expect(await page.evaluate(() => [window.__pulses, window.__anim])).toEqual([1, 'thumbnudge']);   // drawn, not the breath
   expect(await cueText(page)).toMatch(/^Hold the pad(Skip)?$/);
   expect(await page.locator('[data-cue] [data-guide-skip]').count()).toBe(1);   // Skip still rides the first hint
   // 2 s of live ticks later the guide's own line is back; no second pulse for the rest of the run-up.

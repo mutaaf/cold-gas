@@ -61,3 +61,8 @@ Auto-driving the car; changing the guide's words; the quit split (0499); any new
 - `tests/e2e/idle-runup.spec.js`: the untouched run-up (no pulse at 3.8 s, one at 4.1 s, "Hold the pad" read, the guide's line back
   by 9 s, no second pulse), and a thumb down at 2 s / a skipped guide (neither). Both fail without the change.
 - Screenshots at 390×844 and 1280×720 touch: the line takes "Hold to go"'s slot at the same width (≈198 px).
+- Self-review fix: the pulse fires while the pad already breathes (`data-guide`), and `.thumb[data-guide]` sits later in
+  styles.css at the same specificity, so the breath hid it (and under reduced motion both drew the same outline).
+  `.thumb[data-guide][data-nudge]` now lets the pulse win for its 400 ms, with a brighter, wider still outline under reduced
+  motion; the e2e reads the computed `animationName` the frame it fires (`thumbnudge`; it read `guide-breathe` before the fix).
+  The idle pulse also waits out 0123's 3 s gap, so a tap off the pad just before 4 s can't make it pulse twice in a row.
