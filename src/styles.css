@@ -2324,3 +2324,7 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
    (short and landscape phones), so the longer act word is set in the text face, which fits every pad with room. */
 .thumb[data-first] .thumb-act { font: 500 13px/1.1 var(--text); letter-spacing: 0.1em; }
 @media (prefers-reduced-motion: reduce) { .thumb[data-guide] { animation: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(245, 246, 248, 0.45); } }
+/* 0494: an untouched first run-up's pulse fires while the pad breathes: the pulse wins for its 400 ms (same specificity, later
+   in the file would otherwise let the breath hide it); under reduced motion a brighter, wider still outline for that time. */
+.thumb[data-guide][data-nudge] { border-color: var(--ink); animation: thumbnudge 0.4s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .thumb[data-guide][data-nudge] { animation: none; box-shadow: 0 0 0 7px rgba(245, 246, 248, 0.75); } }
