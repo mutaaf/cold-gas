@@ -44,6 +44,7 @@ import { padState, padWords } from './thumb-words.js';
 import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from './guide.js';
+import { newIdle, idleStep } from './idle-nudge.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -1349,6 +1350,7 @@ function newFlight(startTick = 0) {
   cueHys.slow = false; cueHys.tilted = false;
   S.ptr.release = 0; S.ptr.land = 0; S.ptr.brake = 0;
   if (S.nudge) { S.nudge.cued = false; S.nudge.cueUntil = 0; clearTimeout(S.nudge.timer); thumbPad?.removeAttribute('data-nudge'); }
+  S.idle = newIdle();   // 0494
   thumbPad?.removeAttribute('data-guide');
   S.ptrCtx = pointerCtx(S.run?.course || stage.course, S.flyTier);
   S.releaseTick = S.released ? startTick - 240 : -1;
@@ -1411,13 +1413,17 @@ document.addEventListener('pointerdown', (e) => {
   if (thumb.held || thumbStage(S.run, S.released) !== 'climb' || e.target?.closest?.(OFF_PAD_SKIP)) return;
   const now = performance.now();
   if (now - S.nudge.at < NUDGE_GAP) return;
+  pulsePad(now);
+  if (!S.nudge.cued) { S.nudge.cued = true; S.nudge.cueUntil = now + NUDGE_CUE; }
+}, true);
+// The pad's one 400 ms pulse (0123's; 0494's idle run-up fires the same one).
+function pulsePad(now) {
   S.nudge.at = now; S.nudge.n++;
   thumbPad.removeAttribute('data-nudge'); void thumbPad.offsetWidth;   // restart the pulse
   thumbPad.setAttribute('data-nudge', '');
   clearTimeout(S.nudge.timer);
   S.nudge.timer = setTimeout(() => thumbPad.removeAttribute('data-nudge'), NUDGE_MS);
-  if (!S.nudge.cued) { S.nudge.cued = true; S.nudge.cueUntil = now + NUDGE_CUE; }
-}, true);
+}
 function syncScheme() {
   const can = !!S.run && runTier() === 'assist';   // 0181: the Lineup flies one thumb too
   ui.touch.dataset.scheme = touchSet.scheme === 'thumb' && can ? 'thumb' : 'classic';
@@ -1669,6 +1675,10 @@ function guideCue(run, c) {
   if (!step) return hangCount(run) === null && !(S.hangDay && dailyWaitCue(run, thumbOn));   // 0491: the Daily's wait reaches the line too
   let words = guideWords(step, thumbOn ? 'thumb' : mode === 'thumb' ? '' : mode, run.course, S.guide.lean);
   if (!words) return true;
+  // 0494: a first run-up nobody has touched: at 4 s of live ticks the pad pulses once and the line says "Hold the pad" for 2 s.
+  const idle = S.idle ? idleStep(S.idle, run.tick - S.startTick, gs.held, thumbOn && step === 'go' && S.guideFrom === 0) : '';
+  if (idle === 'fire' && performance.now() - S.nudge.at >= NUDGE_GAP) pulsePad(performance.now());   // not on top of 0123's pulse
+  if (idle) words = 'Hold the pad';
   // 0472: the hang's last seconds are counted on the tap's line; a held thumb is told to lift first.
   if (step === 'tap') { const n = hangCount(run); if (n !== null) words = withCount(thumbOn && thumb.held ? 'Lift, then tap' : words, n); else words = (S.hangDay && dailyWaitCue(run, thumbOn)) || words; }
   const html = step === 'go' && S.guideFrom === 0 ? (goSkip[words] ??= `${words}<button type="button" class="guide-skip" data-guide-skip>Skip</button>`) : words;
