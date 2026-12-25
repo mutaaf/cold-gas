@@ -41,6 +41,7 @@ import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
 import { hangDay, dailyWaitCue, dailyWaiting } from './hang-daily.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
+import { unzoom } from './unzoom.js';
 import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from './guide.js';
@@ -319,7 +320,9 @@ addEventListener('keydown', firstInput, true);
 const rerollBtn = document.querySelector('[data-reroll]');
 let rerolled = null;
 const titleLeave = createTitleLeave(obs.play);   // 0143: below, with its wiring
-const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
+const RUN_MODES = new Set(['countdown', 'live', 'drive']);   // 0100: the modes that take no pinch-zoom
+const viewportMeta = document.querySelector('meta[name="viewport"]');   // 0100: unzoom() at a run's start (src/unzoom.js)
+const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); if (m !== S.mode && RUN_MODES.has(m)) unzoom(viewportMeta, window.visualViewport, requestAnimationFrame); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
 // The forge's models (0211): fetched after the title is up (below), swapped into the parked rows at the next change to the
 // title or to a countdown (a cut the player already sees), never under a still title, in a run, its results (a dent would be
 // lost) or its replay. A course built after they land is built with them (src/render/scene.js lineup).
@@ -1542,7 +1545,6 @@ document.querySelectorAll('[data-driving-open]').forEach((b) => b.addEventListen
 ctlScreen.querySelector('[data-controls-close]').addEventListener('click', () => ui.show('controls', false));
 // No page zoom from a stray pinch in a run or on the stage and the sticks; the title, menus and sheets pinch-zoom (0100,
 // WCAG 1.4.4; CSS touch-action does the same for Chrome). iOS Safari's own pinch event, so the same split here.
-const RUN_MODES = new Set(['countdown', 'live', 'drive']);
 const noZoom = (e) => RUN_MODES.has(document.body.dataset.mode) || !!e.target?.closest?.('#stage, [data-touch], [data-nozzle-pad]');
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => { if (noZoom(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); }, { passive: false });
