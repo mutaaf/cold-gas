@@ -28,6 +28,10 @@ test('phone landscape: the mission block sits clear of Home and Retry during the
   await expect(page.locator('.tier-chip')).toBeHidden();   // title settings step aside mid-run
   // 0100: a run shuts pinch-zoom off for the whole page (the menus zoom, the run doesn't).
   expect(await page.evaluate(() => getComputedStyle(document.body).touchAction)).toBe('none');
+  // …but the pause sheet zooms like any sheet: the page allows pinch-zoom again while it is up.
+  await page.locator('.top [data-pause]').click();
+  await expect(page.locator('[data-screen="pause"]')).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).touchAction)).toMatch(/pinch-zoom|manipulation/);
   const mission = await rect(page, '[data-hud-box="mission"]'), actions = await rect(page, '.top-actions');
   expect(apart(mission, actions), JSON.stringify({ mission, actions })).toBe(true);
   for (const box of [mission, actions]) expect(box.r).toBeLessThanOrEqual(844);
