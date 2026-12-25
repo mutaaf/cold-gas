@@ -1,0 +1,6 @@
+
+ Test Files  152 passed (152)
+      Tests  1905 passed (1905)
+   Start at  03:36:50
+   Duration  833.86s (transform 6.38s, setup 17.83s, import 112.55s, tests 2340.26s, environment 26ms)
+
