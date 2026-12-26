@@ -319,6 +319,7 @@ addEventListener('keydown', firstInput, true);
 const rerollBtn = document.querySelector('[data-reroll]');
 let rerolled = null;
 const titleLeave = createTitleLeave(obs.play);   // 0143: below, with its wiring
+const RUN_MODES = new Set(['countdown', 'live', 'drive']);   // 0100: the modes that take no pinch-zoom
 const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
 // The forge's models (0211): fetched after the title is up (below), swapped into the parked rows at the next change to the
 // title or to a countdown (a cut the player already sees), never under a still title, in a run, its results (a dent would be
@@ -1540,8 +1541,11 @@ document.querySelectorAll('[data-driving-open]').forEach((b) => b.addEventListen
   ctlScreen.querySelector('[data-drive-level][aria-checked="true"]')?.focus({ preventScroll: true });
 }));
 ctlScreen.querySelector('[data-controls-close]').addEventListener('click', () => ui.show('controls', false));
-// No page zoom or scroll from a stray gesture (iOS ignores user-scalable=no for pinch).
-for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// No page zoom from a stray pinch in a run or on the stage and the sticks; the title, menus and sheets pinch-zoom (0100,
+// WCAG 1.4.4; CSS touch-action does the same for Chrome). iOS Safari's own pinch event, so the same split here.
+const pauseOpen = () => !document.querySelector('[data-screen="pause"]')?.hidden;   // the pause sheet zooms like any sheet
+const noZoom = (e) => (RUN_MODES.has(document.body.dataset.mode) && !pauseOpen()) || !!e.target?.closest?.('#stage, [data-touch], [data-nozzle-pad]');
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => { if (noZoom(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); }, { passive: false });
 
 // The cue's glyph follows the device last used: the touch button, the key, or the pad's button.
