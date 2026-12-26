@@ -1,0 +1,9 @@
+# perf.mjs on local builds, same host, run one after the other (python http.server, no compression: compare old vs new only)
+## old = 4d77f43
+desktop runs [fcp, usable, firstFrame]: [[192,1463,10739],[1356,2413,12580],[180,1225,10849]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[18179,33546,28405],[16043,30408,28416],[15105,29431,28366]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[2256,18641,30309],[2232,15734,29045],[2264,15840,28551]]
+## new = 2ee5f77 (0500)
+desktop runs [fcp, usable, firstFrame]: [[208,1542,9343],[1300,2261,12644],[204,1304,11382]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[15339,29231,28365],[16664,29502,28475],[16320,30419,28509]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[2280,15489,27407],[2280,15395,26979],[2272,14489,26013]]
