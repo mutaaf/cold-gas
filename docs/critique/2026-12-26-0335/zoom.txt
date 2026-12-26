@@ -1,0 +1,10 @@
+meta width=device-width, initial-scale=1, viewport-fit=cover
+ta {"body":"manipulation","#stage":"none","canvas":"none",".touch":"none",".nozzle-pad":"none","[data-screen=\"title\"]":"manipulation","[data-screen=\"results\"]":"manipulation","[data-screen=\"hud\"]":"auto"}
+title grid {"pinchable":24,"blocked":21,"sample":{"stage":"xxxxxxxxxxxxxxxxxxxxx","wordmark":"PP","course-btn":"PPPPP","btn primary jump-btn":"PPPPP","SPAN":"PPP","chip beta-chip":"P","chip ai-chip":"PP","title":"PPP","xc-k":"PP","more-toggle":"P"},"mode":"title","bodyTA":"manipulation"}
+countdown/live grid {"pinchable":0,"blocked":45,"sample":{"stage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","h-handle":"xx","quick quick-home":"x","quick quick-pause":"x","thumb-act":"x","more-toggle":"x"},"mode":"countdown","bodyTA":"none"}
+live grid {"pinchable":0,"blocked":45,"sample":{"stage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","h-handle":"xx","quick quick-home":"x","quick quick-pause":"x","thumb-act":"x","more-toggle":"x"},"mode":"live","bodyTA":"none"}
+results grid {"pinchable":45,"blocked":0,"sample":{"sheet":"PPPPPPPPPPPPPPPPPPPPPPPPPPPPPP","total-row":"PPP","md-next":"PPPPP","btn primary retry-btn":"PPPP","SPAN":"P","B":"P","total":"P"},"mode":"results","bodyTA":"manipulation"}
+results at 2× {"mode":"results","phase":"done","scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"padInView":null,"bodyTA":"manipulation"}
+countdown at 2× {"mode":"countdown","phase":"drive","scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"padInView":0,"bodyTA":"none"} {"pinchable":0,"blocked":45,"sample":{"stage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","h-handle":"xx","quick quick-home":"x","quick quick-pause":"x","thumb-act":"x","more-toggle":"x"},"mode":"countdown","bodyTA":"none"}
+live at 2× {"mode":"live","phase":"drive","scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"padInView":0,"bodyTA":"none"}
+pageerrors 0 []
