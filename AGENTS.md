@@ -77,12 +77,12 @@ left in the tanks; on a wreck, combos that come from the physics.
     exemplar stacks; month-long retention). No IPs, user agents or headers stored. It also carries
     the players' funnel as counts (`obs.play`, PLAY_EVENTS in src/obs/signature.js: visits new and
     returning, runs, landed/wrecked or quit (left before the card, once per run, 0130; with where it was left: `quit-runup`, `quit-climb` on the
-    curl (the Wall's and the Show's) or `quit-air` after the release, from the run's phase, 0295), and on a decided card how it was
+    curl (the Wall's and the Show's) or `quit-air` after the release, from the run's phase, 0295; a run-up quit also `quit-idle` (GO never pressed) or `quit-moving` (past 10 mph), from its input log and telemetry, 0499), and on a decided card how it was
     flown (`ctl-thumb|classic|keys|pad`, `fly-assist|pro|advanced`) and a wreck's cause (`wreck-*`, the coach's first finding;
-    src/obs/run-end.js, 0138; a brake wreck also counts the coach's own id, `wreck-no-brake|late-brake|late-land`, beside
-    `wreck-brake`, which stays for one release, 0276), its course (`on-show|wall|lineup` and `landed-<course>` or
+    src/obs/run-end.js, 0138; a brake wreck counts the coach's own id, `wreck-no-brake|late-brake|late-land`, 0276; the old fold
+    `wreck-brake` is retired, 0499), its course (`on-show|wall|lineup` and `landed-<course>` or
     `wrecked-<course>`, 0276), the Daily (`daily-start` on a tap of Play today's or Play again, or of the sheet's Try it on Pro, 0467; `daily-done` or `daily-miss` on every finished run on its
-    course, however it was started, as the streak counts it, each beside `daily-done-<id>` / `daily-miss-<id>` naming the goal (0384); `daily-run`, the old name for a miss, is still counted with it for one release, 0136), how-to skips, retries, posts,
+    course, however it was started, as the streak counts it, each beside `daily-done-<id>` / `daily-miss-<id>` naming the goal (0384); `daily-run`, the old name for a miss, was retired by 0499), how-to skips, retries, posts,
     shares, the results' one install line (`install-hint-shown`, `install-tap`, 0171), beside a `visit-return` what it came back after (`return-landed|wreck|post`: the last decided run or Post, a local flag `coldgas_last_end` read once and cleared, src/obs/last-end.js, 0365)…, and a visit that ends on the title (0143, src/obs/title-leave.js: `jump-tap` once per page load before any run;
     `title-left` once when the page goes (pagehide or hidden) on the title never past it this load, beside one reason:
     `left-howto` the how-to card open, `left-starting` a start still waiting, `left-booting` the title not drawn yet,

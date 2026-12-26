@@ -107,7 +107,7 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   await page.waitForFunction(() => window.__coldgas.S.mode === 'title');
   let b = await leave();
   expect(b.reason).toBe('pagehide');
-  expect(b.play).toEqual({ 'run-quit': 1, 'quit-runup': 1 });   // 0295: left on the run-up, and nothing else
+  expect(b.play).toEqual({ 'run-quit': 1, 'quit-runup': 1, 'quit-idle': 1 });   // 0295: left on the run-up; 0499: never pressed GO
   // R in the aftermath (the card is decided, the sheet not up yet): that run landed, it wasn't left.
   await page.evaluate(() => {
     const cg = window.__coldgas;
@@ -124,6 +124,8 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   expect(Object.keys(b.play).filter((k) => k.startsWith('fly-'))).toHaveLength(1);
   expect(Object.keys(b.play).filter((k) => k.startsWith('wreck-'))).toEqual([]);
   expect(b.play['quit-runup']).toBe(1);   // 0295: the retry's run, left in its countdown
+  expect(b.play['quit-idle']).toBe(1);    // 0499: nothing flown yet
+  expect(b.play['quit-moving']).toBeUndefined();
   // 0295: Home after the release (the reference flies it up; the player leaves in the air): quit-air, once.
   await page.evaluate(() => {
     const cg = window.__coldgas;
@@ -134,6 +136,16 @@ test('a physics trap mid-run stops the run with a toast instead of freezing the 
   await page.evaluate(() => window.__coldgas.toTitle());
   b = await leave();
   expect(b.play).toEqual({ run: 1, 'run-quit': 1, 'quit-air': 1 });
+  // 0499: Home on the run-up after the car passed 10 mph (the reference drives it): quit-moving, not quit-idle, once.
+  await page.evaluate(() => {
+    const cg = window.__coldgas;
+    cg.startRun('jump'); cg.S.autopilot = cg.createAutopilot(cg.stage.course); cg.skipCountdown();
+    for (let i = 0; i < 20000 && cg.S.run.t.maxSpeed < 4.4704; i++) cg.liveStep(1 / 60);
+  });
+  expect(await page.evaluate(() => ({ phase: window.__coldgas.S.run.phase, fast: window.__coldgas.S.run.t.maxSpeed >= 4.4704 }))).toEqual({ phase: 'drive', fast: true });
+  await page.evaluate(() => window.__coldgas.toTitle());
+  b = await leave();
+  expect(b.play).toEqual({ run: 1, 'run-quit': 1, 'quit-runup': 1, 'quit-moving': 1 });
   // The reference run left is never a player's quit; nor is a second Home from the title.
   await page.evaluate(() => { window.__coldgas.startRun('reveal'); window.__coldgas.skipCountdown(); window.__coldgas.toTitle(); window.__coldgas.toTitle(); });
   expect((await leave()).play).toEqual({});

@@ -73,7 +73,7 @@ describe('the share link', () => {
   });
 });
 
-// 0136: the players' funnel tells a Daily met from a Daily missed (daily-run, kept one release, meant a miss).
+// 0136: the players' funnel tells a Daily met from a Daily missed (daily-run, kept one release, meant a miss; retired by 0499).
 describe('the daily in the funnel', () => {
   const MARK_DAY = 20770 * 86_400_000 + 3_600_000;   // a UTC day whose objective is mark-show (asserted below)
   const cbAt = (ms) => createComeback({ mount: null, resultMount: null, base: BASE, selectCourse() {}, getTier: () => 'assist', setTier() {}, jump() {}, ready: async () => {}, toast() {}, share() {}, now: () => ms });
@@ -94,9 +94,9 @@ describe('the daily in the funnel', () => {
     expect(ref.card.facts.padMiss).toBeLessThanOrEqual(3);   // the reference lands on the mark
     expect(await counted(ref.card)).toEqual({ 'daily-done': 1, 'daily-done-mark-show': 1 });
   });
-  it('a missed Daily counts daily-miss, and still daily-run for one release', async () => {
+  it('a missed Daily counts daily-miss (daily-run is retired, 0499)', async () => {
     const card = { ...ref.card, facts: { ...ref.card.facts, padMiss: 6 } };
-    expect(await counted(card)).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
+    expect(await counted(card)).toEqual({ 'daily-miss': 1, 'daily-miss-mark-show': 1 });
   });
   it('a run on another course is not a Daily run', async () => {
     expect(await counted(ref.card, 'wall')).toEqual({});
@@ -153,7 +153,7 @@ describe('the funnel names which Daily was met or missed', () => {
     for (const { obj, ms } of await daysOf()) {
       for (const card of [ref.card, missed]) {
         const ok = evaluate(obj, card, obj.course).ok;
-        const want = ok ? { 'daily-done': 1, [`daily-done-${obj.id}`]: 1 } : { 'daily-miss': 1, 'daily-run': 1, [`daily-miss-${obj.id}`]: 1 };
+        const want = ok ? { 'daily-done': 1, [`daily-done-${obj.id}`]: 1 } : { 'daily-miss': 1, [`daily-miss-${obj.id}`]: 1 };
         expect(await countedAt(ms, obj.course, card), obj.id).toEqual(want);
         ok ? met++ : miss++;
       }
@@ -239,7 +239,8 @@ describe('a wreck is not a missed Daily', () => {
   });
   it('the new names are funnel events; an unknown one is still dropped', async () => {
     const { PLAY_EVENTS } = await import('../../src/obs/signature.js');
-    expect(PLAY_EVENTS).toEqual(expect.arrayContaining(['daily-start', 'daily-miss', 'daily-done', 'daily-run']));
+    expect(PLAY_EVENTS).toEqual(expect.arrayContaining(['daily-start', 'daily-miss', 'daily-done']));
+    expect(PLAY_EVENTS).not.toContain('daily-run');   // retired after its one release (0499)
     const { obs } = await import('../../src/obs/index.js');
     obs.sendEnabled = false;
     obs.flush('test', { force: true });
@@ -457,7 +458,7 @@ describe('a first visit’s Daily line', () => {
     obs.sendEnabled = false;
     obs.flush('test', { force: true });
     sheet(missed(), true);
-    expect(obs.payload().play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-ninety-show': 1 });
+    expect(obs.payload().play).toEqual({ 'daily-miss': 1, 'daily-miss-ninety-show': 1 });
     obs.flush('test', { force: true });
     sheet(met(), true);
     expect(obs.payload().play).toEqual({ 'daily-done': 1, 'daily-done-ninety-show': 1 });
@@ -754,13 +755,13 @@ describe('a Daily met today is never called missed', () => {
   it('not met today: the same runs read and count exactly as before', async () => {
     const a = await sheet(MARK_DAY, 'show', idle(), false);
     expect(a.text).toMatch(/^Daily: no clean landing yet — try again/);
-    expect(a.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
+    expect(a.play).toEqual({ 'daily-miss': 1, 'daily-miss-mark-show': 1 });
     const b = await sheet(MARK_DAY, 'show', offMark(), false);
     expect(b.text).toMatch(/^Daily: [\d.]+ (ft|m) off the mark/);
-    expect(b.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-mark-show': 1 });
+    expect(b.play).toEqual({ 'daily-miss': 1, 'daily-miss-mark-show': 1 });
     const c = await sheet(PRO_DAY, 'wall', assistWall(), false);
     expect(c.text).toBe('Daily · Score 72+ on Pro or Advanced Try it on Pro');
-    expect(c.play).toEqual({ 'daily-miss': 1, 'daily-run': 1, 'daily-miss-pro-wall': 1 });
+    expect(c.play).toEqual({ 'daily-miss': 1, 'daily-miss-pro-wall': 1 });
   });
   it('met today, a met repeat still says complete and names no tomorrow', async () => {
     const s = await sheet(MARK_DAY, 'show', ref.card, true);

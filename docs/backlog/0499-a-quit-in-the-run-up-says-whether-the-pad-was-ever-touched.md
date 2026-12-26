@@ -1,12 +1,12 @@
 ---
 id: 0499
 title: A run quit in the run-up says whether the pad was ever touched and how fast the car got
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-24
-pr:
+pr: 819
 by: scout
 ---
 
@@ -27,10 +27,10 @@ title mid-dwell (`dwell-mid`, `left-title`) without a jump, which 0445 already s
 - `quit-runup` is counted as today.
 
 ## Acceptance criteria
-- [ ] Home or Restart in the run-up with no accelerate input counts `run-quit`, `quit-runup`, `quit-runup-idle`.
-- [ ] The same press after the car passed 10 mph counts `quit-runup-moving`, not `-idle`.
-- [ ] A run that reaches its card, or is quit on the climb or in the air, counts neither name; once per run.
-- [ ] No behaviour change for the player; 390×844 touch and 1280×720 keys.
+- [x] Home or Restart in the run-up with no accelerate input counts `run-quit`, `quit-runup`, `quit-runup-idle`.
+- [x] The same press after the car passed 10 mph counts `quit-runup-moving`, not `-idle`.
+- [x] A run that reaches its card, or is quit on the climb or in the air, counts neither name; once per run.
+- [x] No behaviour change for the player; 390×844 touch and 1280×720 keys.
 
 ## Test plan
 Unit on the classifier over a run at tick 0, after one accelerate tick, and past 10 mph. e2e: start a run, press Home
