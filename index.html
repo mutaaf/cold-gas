@@ -54,6 +54,19 @@
       var b = d.querySelectorAll('[data-start][data-pending]'), i; for (i = 0; i < b.length; i++) { b[i].removeAttribute('data-pending'); b[i].removeAttribute('aria-busy'); }
       var s = d.querySelector('[data-start-say]'); if (s) s.textContent = ''; }
     d.addEventListener('click', f, true); addEventListener('error', x, true); })();</script>
+  <!-- 0500: until the scene draws its first frame (seconds on a phone over cellular: the canvas is transparent until then,
+       src/styles.css #stage) the title stands on a blue-hour sky in the scene's own palette (src/render/scene.js PALETTE:
+       zenith, mid, the warm horizon on the sun's side, the concrete), not the page's black. Pure CSS, inline so it's there at
+       first paint, before the stylesheet. The canvas is opaque and fades in over it in 0.9 s once it is .on; 1 s after that
+       the backdrop is dropped (opacity 0, visibility hidden), unseen behind the scene, so nothing paints it in a run. With
+       reduced motion the canvas simply appears over it. It's behind the canvas and never takes a tap. -->
+  <style>
+    .backdrop { position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(90% 22% at 28% 57%, rgba(217, 154, 108, 0.2), rgba(217, 154, 108, 0) 70%),
+        linear-gradient(180deg, #0a0f1a 0%, #142036 34%, #1d2a40 50%, #353343 57%, #232428 61%, #121316 78%, #07080b 100%);
+      transition: opacity 0s linear 1s, visibility 0s linear 1s; }
+    body:has(> #stage.on) > .backdrop { opacity: 0; visibility: hidden; }
+  </style>
   <!-- Link previews: scrapers need absolute URLs; %VITE_CG_SITE% is the production address (vite.config.js). -->
   <link rel="canonical" href="%VITE_CG_SITE%" />
   <meta property="og:type" content="website" />
@@ -73,6 +86,7 @@
   <meta name="twitter:image:alt" content="A silver roadster leaving the top of a curved steel wall upside down at night, red light along the wall’s edges, beside the COLD GAS wordmark." />
 </head>
 <body>
+  <div class="backdrop" aria-hidden="true"></div>
   <canvas id="stage" aria-label="3D view of the test range"></canvas>
   <div class="grain" aria-hidden="true"></div>
 

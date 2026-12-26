@@ -6,6 +6,8 @@ import { test, expect } from '@playwright/test';
 // shift 0.319; a newcomer's dropped 75 px as the settings rows went under More, 0.109; the fine print's font swap 16 px more).
 // Here the bundle and the fonts are held back, Jump's box is read from the first frame it exists to the booted title (with
 // fonts in and the card drawn), and it must never move more than 4 px, with the page's layout shifts summing ≤ 0.05.
+// 0500: on the same loads, the unbooted title's top 60 % is the backdrop's blue-hour sky, not black, and once the scene has
+// drawn the backdrop is gone.
 test.slow();
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -24,6 +26,31 @@ const RECORD = (first) => {
   requestAnimationFrame(tick);
 };
 
+// 0500: the mean luma of the window's top 60 % as the player sees it. Taken over CDP: Playwright's own screenshot waits for
+// the web fonts, which this load holds back.
+const SKY_FLOOR = 14;   // under the hidden title the unbooted page was black here (mean 8.0–8.2 of 255); the backdrop gives 33.6–34.0
+async function skyLuma(page) {
+  const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  // The ground the title stands on, not its text: the settled title's white type alone lifts a black page's mean past the floor.
+  await page.evaluate(() => document.querySelectorAll('.title, .top').forEach((e) => { e.style.visibility = 'hidden'; }));
+  const cdp = await page.context().newCDPSession(page);
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: Math.round(h * 0.6), scale: 1 } });
+  await cdp.detach();
+  await page.evaluate(() => document.querySelectorAll('.title, .top').forEach((e) => { e.style.visibility = ''; }));
+  return page.evaluate((b64) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      resolve(s / (d.length / 4));
+    };
+    img.onerror = reject;
+    img.src = `data:image/png;base64,${b64}`;
+  }), data);
+}
+
 // Load the title with the bundle (and the web fonts) held until the static title has drawn, then let it boot.
 async function steadyLoad(page) {
   let release;
@@ -35,22 +62,27 @@ async function steadyLoad(page) {
   await page.waitForFunction(() => (window.__steady?.tops.length || 0) >= 10, null, { timeout: 30_000 });   // drawn, unbooted
   const before = await page.evaluate(() => ({ booted: !!window.__coldgas, xr: getComputedStyle(document.documentElement).getPropertyValue('--title-xr').trim() }));
   expect(before.booted).toBe(false);
+  const sky = await skyLuma(page);   // 0500: the scene isn't drawn yet, so this is the backdrop (or the page's black)
   release();
   await page.waitForFunction(() => window.__coldgas?.S?.mode === 'title', null, { timeout: 90_000 });
   await page.waitForSelector('[data-title-extra] .xc', { state: 'attached', timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
   // The booted title for 3 s more: a late fit (fonts.ready, the ResizeObserver's frame) lands inside the window on a slow runner.
   await page.waitForTimeout(3000);
+  // 0500: once the scene has drawn its first frame (#stage.on) the backdrop is gone: transparent and out of the way of taps.
+  await page.waitForFunction(() => { const b = document.querySelector('.backdrop'); if (!b || !document.querySelector('#stage.on')) return false;
+    const s = getComputedStyle(b); return s.opacity === '0' && s.visibility === 'hidden'; }, null, { timeout: 30_000 });
   await page.unroute(/\/assets\/index-[\w-]+\.js$/);
   await page.unroute(/\.woff2$/);
-  return page.evaluate((xr) => { const t = window.__steady.tops; return { xr, first: t[0], min: Math.min(...t), max: Math.max(...t), cls: window.__steady.cls,
-    now: document.querySelector('[data-start]').getBoundingClientRect().top, frames: t.length, rows: window.__steady.rows.join(' | ') }; }, before.xr);
+  return page.evaluate(([xr, sky]) => { const t = window.__steady.tops; return { xr, sky, first: t[0], min: Math.min(...t), max: Math.max(...t), cls: window.__steady.cls,
+    now: document.querySelector('[data-start]').getBoundingClientRect().top, frames: t.length, rows: window.__steady.rows.join(' | ') }; }, [before.xr, sky]);
 }
 
 const expectSteady = (r, what) => {
   expect(r.max - r.min, `${what}: Jump moved from ${r.min.toFixed(1)} to ${r.max.toFixed(1)} px over ${r.frames} frames: ${r.rows}`).toBeLessThanOrEqual(4);
   expect(Math.abs(r.now - r.first), `${what}: Jump drawn at ${r.first.toFixed(1)}, booted at ${r.now.toFixed(1)}`).toBeLessThanOrEqual(4);
   expect(r.cls, `${what}: layout shift ${r.cls.toFixed(3)}`).toBeLessThanOrEqual(0.05);
+  expect(r.sky, `${what}: the unbooted title's top 60 % has mean luma ${r.sky.toFixed(1)} (0500: never a black hole)`).toBeGreaterThanOrEqual(SKY_FLOOR);
 };
 
 test('a newcomer’s phone title: Jump stays where it was first drawn, rows under More from the first frame', async ({ browser }) => {
