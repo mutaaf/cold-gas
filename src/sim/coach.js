@@ -7,7 +7,8 @@ import { up, CAR, NOZZLES, forward, DT } from './vehicle.js';
 import { COURSES } from './courses.js';
 import { SPEC } from './spec.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from './predict.js';
-import { scoreRun, SHOW_MARK_RING, SHOW_MARK_FULL } from './judge.js';
+import { scoreRun, SHOW_MARK_RING, SHOW_MARK_FULL, LANDING, TIERS } from './judge.js';
+import { cleanTarget, cleanPhrase, markFull } from './clean.js';
 import { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH, LINEUP_LIFT_HOLD as LIFT_HOLD, LINEUP_SPEED_SLACK as SPEED_SLACK, LINEUP_TAP_BEFORE, LINEUP_LIFT_LATE, LINEUP_LIFT_HIGH, KICKFLIP_APEX, ringMiss, climbName } from './aim-words.js';
 
 export { AIM_LEAN, AIM_THUMB, RANOUT_LEAN, RANOUT_THUMB, LINEUP_RUNUP_KMH };
@@ -201,7 +202,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
   if (wall && f.padLiftH > PAD_LIFT_H && (t.airStartTick < 0 || crashed)) {
     add('pad-lift', 10.5, 'Lifted off the pad', `You lifted off the pad before ${climb}, ${r1(f.padLiftH)} m up.`,
       say.lift === say.drive ? `LIFT is for the ledge: hold ${say.drive} to ${climb}.` : `LIFT is for the ledge: leave ${say.lift} alone on the run-up and hold ${say.drive} to ${climb}.`);
-    if (t.airStartTick < 0) return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
+    if (t.airStartTick < 0) return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill, drill);
   }
   if (wall && t.airStartTick < 0) {
     if (t.fellOff) add('fell-off', 10, 'Slid off the deck', `The car left the side of the curl ${r1(t.maxRampHeight)} m up.`, 'Keep it on the centreline: small steering corrections, and crawl (≈20 km/h) so the fan holds you.');
@@ -213,7 +214,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
       add('stopped-climb', 10, t.rampTick < 0 ? `Never reached ${climb}` : 'Stopped on the climb', t.rampTick < 0 ? `You stopped before ${climb}.` : t.maxRampHeight < 1 ? `You stopped at the foot of ${climb}.` : `You stopped ${r1(t.maxRampHeight)} m up the curl, short of the ledge.`,
         `Keep holding ${say.drive} until you're upside down on the ledge.`);
     } else add('no-release', 10, 'Never let go', `You hung ${r1(t.invertedTime)} s inverted but never released.`, `On the ledge, tap ${say.release} to let go.`);
-    return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
+    return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill, drill);
   }
   if (wall && f.releaseProgress < 0.95 && f.releaseTick >= 0) {
     add('early-release', 6, 'Let go before the ledge', `Released ${Math.round(f.releaseProgress * 100)} % up the curl: the deck was still under you.`, 'Crawl all the way onto the inverted ledge, stop, then release.');
@@ -291,7 +292,7 @@ export function coach(inputLog, courseId, card = null, fromTick = 0, say = KEY_W
     add('gas', 3, 'Nearly out of gas', `${Math.round(f.gasAtTouch)} % left at touchdown.`, 'Shorter boosts and one hard, late brake use the least gas.');
   }
   if (t.flipped && !out.length) add('flipped', 8, 'Rolled over', 'The car ended on its roof.', 'Touch down level, slowly: watch the sink band and the attitude dial.');
-  return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill);
+  return finish(out, f, card, crashed, say.aim === AIM_THUMB && !drill, drill);
 }
 
 // The Lineup's two wrecks (0367), ahead of everything else on its card. Every number is the replay's (readFlight).
@@ -378,7 +379,8 @@ function heldLift(t, f, say, add, tier) {
 // `ring` (0371): one thumb's words on a scored run (not a drill: its sheet shows no marks, and its stat line flags the mark
 // only past 7 m), where NEXT RUN names the 2 m ring too (pointer.js thumbClean). Keys, a pad and two thumbs keep Try Pro:
 // their NEXT RUN names the category with the most points left (0261), which needn't be the mark.
-export function finish(out, f, card, crashed = false, ring = false) {
+// `drill` (0267): a drill's card is the whole run's, the reference's part included, so its clean step names no category.
+export function finish(out, f, card, crashed = false, ring = false, drill = false) {
   out.sort((a, b) => b.weight - a.weight);
   if (!out.length && crashed) {
     const v = card?.verdict || 'Crash';
@@ -390,7 +392,22 @@ export function finish(out, f, card, crashed = false, ring = false) {
       // 0482: inside the 2 m ring the mark is graded too (full marks within SHOW_MARK_FULL), so that miss names the centre.
       fix: miss > SHOW_MARK_RING ? `Land inside the ${SHOW_MARK_RING} m ring, then within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from the mark.`
         : miss >= 0 ? `Land within ${SHOW_MARK_FULL} m of the mark for full marks: this one was ${r1(miss)} m from it.`
-        : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : `Chase the details: sink under 1 m/s, within ${SHOW_MARK_FULL} m of the mark, more gas left.` });
+        : card && card.tier === 'assist' ? 'Want more? Try Pro: you fly the landing yourself, and it scores ×1.08.' : cleanFix(drill ? null : card, f.course) });
   }
   return { items: out.slice(0, 3), flight: f };
+}
+
+// 0267: Pro and Advanced. With a card, the step NEXT RUN names (src/pointer.js cleanLine, both from src/sim/clean.js):
+// the category with the most points left, at the scorer's own threshold and this run's number; with none left, the next
+// tier, or nothing. No card (or a drill's, which counts the reference's flying too): the scorer's full marks for the sink (judge.js LANDING.sink)
+// and the course's mark (clean.js markFull: 1 m on the rings, 0.8 m on the Lineup's band).
+function cleanFix(card, courseId) {
+  const course = card?.course || courseId || 'lineup';
+  if (card?.categories && card.facts) {
+    const k = cleanTarget(card, course, card.tier);
+    if (k) { const p = cleanPhrase(k, card.facts, course, card.tier); return `Next: ${p}.`; }
+    if (card.tier === 'pro') return `Try Advanced: ten valves by hand, and it scores ×${TIERS.advanced.factor}.`;
+    return 'Nothing left on this card the score pays for.';
+  }
+  return `Chase the details: sink under ${LANDING.sink[1]} m/s, within ${markFull(course)} m of the mark, more gas left.`;
 }
