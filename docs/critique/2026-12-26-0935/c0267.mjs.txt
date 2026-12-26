@@ -1,0 +1,17 @@
+// Critic 2026-12-26 09:35: 0267 probe. Each reference run scored on Pro; What happened's clean fix (coach) beside NEXT RUN's line (pointerText 'clean').
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { coach } from '/home/user/cold-gas/src/sim/coach.js';
+import { cleanTarget } from '/home/user/cold-gas/src/sim/clean.js';
+import { pointerText } from '/home/user/cold-gas/src/pointer.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const c of ['show', 'wall', 'lineup']) {
+  const run = createRun(c), ap = createAutopilot(c); while (run.phase !== 'done' && run.tick < 240 * 120) stepRun(run, ap(run));
+  run.t.tier = 'pro'; const k = scoreRun(run.t, { assist: false }); k.course ??= c;   // the reference's flight, carded as Pro
+  const tips = coach(run.inputLog, c, k);
+  const last = Array.isArray(tips) ? tips : tips?.tips || tips;
+  let ptr = ''; try { ptr = pointerText('clean', { course: c, tier: k.tier, device: 'key' }, null, k); } catch (e) { ptr = 'ERR ' + e.message; }
+  console.log(c, k.tier, k.total, k.verdict, 'target', cleanTarget(k, c), '\n  coach:', JSON.stringify(last.items.map((i) => i.fix)), '\n  next :', ptr);
+}

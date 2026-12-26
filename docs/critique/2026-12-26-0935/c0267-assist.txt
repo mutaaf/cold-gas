@@ -1,0 +1,9 @@
+show assist 97.7 Perfect 10 target clearance 
+  coach: ["Want more? Try Pro: you fly the landing yourself, and it scores ×1.08."] 
+  next : Clean. Next: cross the roofs within 2 m (this one 5.1 m)
+wall assist 97.7 Perfect 10 target efficiency 
+  coach: ["Want more? Try Pro: you fly the landing yourself, and it scores ×1.08."] 
+  next : Clean. Next: keep 50 % of the gas (this one 43 %)
+lineup assist 91.7 Stuck it target height 
+  coach: ["Want more? Try Pro: you fly the landing yourself, and it scores ×1.08."] 
+  next : Clean. Next: an apex of 9.5 m (this one 8.1 m)
