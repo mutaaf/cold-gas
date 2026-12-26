@@ -300,6 +300,8 @@ src/sim/              PURE, shared with the Worker:
                           point, gas to stop, roll/pitch to level (HUD, coach, drills; not scored)
   damage.js             the damage sensor: per-zone % from impact events + crush; judges' Integrity
   coach.js              re-flies a log and names the fixes, with the numbers (results sheet)
+  clean.js              what a card still pays for: NEXT RUN's clean line and What happened's clean
+                          step on Pro/Advanced (0267), from the judges' own weights and thresholds
   roads.js              FREE DRIVE's real roads as a course: parse the baked asset, segment grid,
                           ribbon (width, grade, banking) + conformed terrain + rails/walls/tunnels
                           as one `surface()` (courses.js defers to `course.sdf`); unscored.
