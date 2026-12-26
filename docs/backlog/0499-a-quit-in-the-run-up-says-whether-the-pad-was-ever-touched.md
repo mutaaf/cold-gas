@@ -1,12 +1,12 @@
 ---
 id: 0499
 title: A run quit in the run-up says whether the pad was ever touched and how fast the car got
-status: ready
+status: in-progress
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-24
-pr:
+pr: 819
 by: scout
 ---
 
