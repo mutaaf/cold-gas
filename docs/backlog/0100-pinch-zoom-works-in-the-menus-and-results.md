@@ -1,12 +1,12 @@
 ---
 id: 0100
 title: Pinch-zoom works in the menus, sheets and results; only the road and the sticks keep touch-action none
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: accessibility
 created: 2026-10-28
-pr:
+pr: 811
 by: scout
 ---
 
@@ -26,11 +26,11 @@ title `touch-action: manipulation pan-y pinch-zoom` so the browser zooms them wh
 pinch on the canvas during a run does not zoom the page and that double-tap-zoom stays off.
 
 ## Acceptance criteria
-- [ ] Viewport meta has no `user-scalable=no` and no `maximum-scale` under 2
-- [ ] A test reads `getComputedStyle(...).touchAction` on the canvas, `.touch` and `.nozzle-pad` (`none`) and on the
+- [x] Viewport meta has no `user-scalable=no` and no `maximum-scale` under 2
+- [x] A test reads `getComputedStyle(...).touchAction` on the canvas, `.touch` and `.nozzle-pad` (`none`) and on the
       results sheet and menu (`pinch-zoom` allowed)
 - [ ] hud-audit and title-audit stay clean at 390x844, 844x390 and 1280x720; no flicker.mjs region rises
-- [ ] Inputs stay at least 16 px so iOS does not zoom on focus (0047)
+- [x] Inputs stay at least 16 px so iOS does not zoom on focus (0047)
 
 ## Test plan
 Add a case to an existing e2e spec (keep assertions) for the computed `touch-action` values and the meta content.

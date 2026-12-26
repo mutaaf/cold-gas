@@ -50,7 +50,12 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none; }
-body { font: 400 15px/1.45 var(--text); -webkit-font-smoothing: antialiased; touch-action: none; user-select: none; -webkit-user-select: none; }
+body { font: 400 15px/1.45 var(--text); -webkit-font-smoothing: antialiased; touch-action: pan-x pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+/* 0100: the title, the menus and the sheets pinch-zoom (WCAG 1.4.4; never double-tap zoom); the stage keeps its gestures,
+   and a run (countdown, live, Free Drive) shuts zoom off for the whole page but for its pause sheet. .touch and .nozzle-pad set none themselves. */
+#stage { touch-action: none; }
+body:is([data-mode='countdown'], [data-mode='live'], [data-mode='drive'], .driving):not(:has(> [data-screen='pause']:not([hidden]))) { touch-action: none; }
+[data-screen]:not([data-screen='hud']) { touch-action: pan-x pan-y pinch-zoom; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* iOS zooms the page into any focused field under 16 px (and pinch-out is blocked): never on a touch screen. */
 @media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em) !important; } }
