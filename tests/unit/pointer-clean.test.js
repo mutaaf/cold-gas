@@ -143,3 +143,65 @@ describe('the clean line (0261)', () => {
     expect(pointsLeft(c)).toEqual({});
   });
 });
+
+// 0267: on Pro and Advanced, What happened's clean fix (src/sim/coach.js finish) and NEXT RUN's clean line give the same
+// next step, with the scorer's own thresholds (src/sim/clean.js), never the old "sink under 1 m/s".
+describe('What happened agrees with NEXT RUN on Pro and Advanced (0267)', () => {
+  const base = () => { const c = JSON.parse(JSON.stringify(refs.show.card)); c.categories.precision = 10; c.facts.padMiss = 0.9; return c; };
+  const card = (tier, cats = {}, facts = {}) => { const c = base(); c.tier = tier; Object.assign(c.categories, cats); Object.assign(c.facts, facts); return c; };
+  const fixOf = (c, course = 'show', log = refs.show.log) => { const { items } = coach(log, course, c); expect(items[0].id).toBe('clean'); return items[0].fix; };
+  const next = (line) => line.replace(/^Clean\. Next: /, '');
+
+  it('no card: the scorer’s full-marks sink and the course’s full-marks mark', () => {
+    for (const course of ['show', 'wall', 'lineup']) {
+      const fix = fixOf(null, course, refs[course].log);
+      expect(fix).toBe(`Chase the details: sink under ${LANDING.sink[1]} m/s, within ${markFull(course)} m of the mark, more gas left.`);
+      expect(fix).not.toMatch(/under 1 m\/s/);
+    }
+    expect(fixOf(null)).toBe('Chase the details: sink under 0.9 m/s, within 1 m of the mark, more gas left.');
+    expect(fixOf(null, 'lineup', refs.lineup.log)).toBe(`Chase the details: sink under 0.9 m/s, within ${LINEUP_FULL.padMiss} m of the mark, more gas left.`);
+  });
+
+  it('a Pro card with no headroom: both say try Advanced, at the same factor', () => {
+    const full = card('pro', { clearance: 10, landing: 10, precision: 10, efficiency: 10 });
+    expect(cleanTarget(full, 'show')).toBeNull();
+    const line = pointerText('clean', PRO, null, full), fix = fixOf(full);
+    expect(line).toBe('Clean. Next: try Advanced, ten valves by hand (×1.15)');
+    expect(fix).toBe('Try Advanced: ten valves by hand, and it scores ×1.15.');
+    expect(fix).not.toMatch(/Chase the details/);
+    // The strong Pro card 0261's self-review found (judges capped by ×1.08), straight off the reference's own card.
+    const strong = { ...JSON.parse(JSON.stringify(refs.show.card)), tier: 'pro' };
+    const k = cleanTarget(strong, 'show');
+    expect(fixOf(strong)).toBe(k ? `Next: ${next(pointerText('clean', PRO, null, strong))}.` : 'Try Advanced: ten valves by hand, and it scores ×1.15.');
+  });
+
+  it('a Pro card with headroom: What happened names the same category, threshold and number as NEXT RUN', () => {
+    const cases = [
+      card('pro', { landing: 7 }, { sink: 0.81, headingDeg: 20, tiltDeg: 0.5, wheelSpreadMs: 10 }),
+      card('pro', { landing: 6 }, { sink: 0.5, headingDeg: 0, tiltDeg: 8, wheelSpreadMs: 10 }),
+      card('pro', { landing: 10, precision: 5 }, { sink: 0.7, padMiss: 6.5 }),
+      card('advanced', { landing: 3 }, { sink: 4.4, headingDeg: 0, tiltDeg: 0, wheelSpreadMs: 0 }),
+    ];
+    const want = ['touch down straight, within 2° of the line (this one 20.0°)', 'touch down level, within 1.5° (this one 8.0°)',
+      `land within ${SHOW_MARK_FULL} m of the mark (this one 6.5 m)`, `a touchdown under ${LANDING.sink[1]} m/s (this one 4.4 m/s)`];
+    cases.forEach((c, i) => {
+      const line = pointerText('clean', { ...PRO, tier: c.tier }, null, c);
+      expect(next(line)).toBe(want[i]);
+      expect(fixOf(c)).toBe(`Next: ${want[i]}.`);
+    });
+  });
+
+  it('an Advanced card with nothing left says so in both; Assist keeps Try Pro', () => {
+    const full = card('advanced', { clearance: 10, landing: 10, precision: 10, efficiency: 10 });
+    expect(pointerText('clean', { ...PRO, tier: 'advanced' }, null, full)).toBe('Clean. Nothing left on this card the score pays for');
+    expect(fixOf(full)).toBe('Nothing left on this card the score pays for.');
+    expect(fixOf(card('assist', { clearance: 10, landing: 10, precision: 10, efficiency: 10 }))).toMatch(/^Want more\? Try Pro/);
+  });
+
+  it('a drill reads no category off the whole run’s card: the scorer’s thresholds instead', () => {
+    const c = card('pro', { landing: 7 }, { sink: 0.81, headingDeg: 20, tiltDeg: 0.5, wheelSpreadMs: 10 });
+    const { items } = coach(refs.show.log, 'show', c, 1);
+    if (items[0].id === 'clean') expect(items[0].fix).toBe('Chase the details: sink under 0.9 m/s, within 1 m of the mark, more gas left.');
+    expect(items.map((i) => i.fix).join(' ')).not.toMatch(/^Next: /);
+  });
+});

@@ -309,7 +309,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
     if wall && f.padLiftH > COACH_PAD_LIFT_H && (t.airStartTick < 0 || crashed) {
         add("pad-lift", 10.5, "Lifted off the pad", "You lifted off the pad before \(climb), \(s(r1(f.padLiftH))) m up.",
             say.lift == say.drive ? "LIFT is for the ledge: hold \(say.drive) to \(climb)." : "LIFT is for the ledge: leave \(say.lift) alone on the run-up and hold \(say.drive) to \(climb).")
-        if t.airStartTick < 0 { return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill) }
+        if t.airStartTick < 0 { return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill, drill: drill) }
     }
     if wall && t.airStartTick < 0 {
         // 0189: stopped short of the ledge (a thumb lifted on the climb) names the climb, not the release.
@@ -320,7 +320,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
                 "Keep holding \(say.drive) until you're upside down on the ledge.")
         }
         else { add("no-release", 10, "Never let go", "You hung \(s(r1(t.invertedTime))) s inverted but never released.", "On the ledge, tap \(say.release) to let go.") }
-        return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill)
+        return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill, drill: drill)
     }
     if wall && f.releaseProgress < 0.95 && f.releaseTick >= 0 {
         add("early-release", 6, "Let go before the ledge", "Released \(s(jsRound(f.releaseProgress * 100))) % up the curl: the deck was still under you.", "Crawl all the way onto the inverted ledge, stop, then release.")
@@ -396,7 +396,7 @@ func coachReading(_ run: Run, _ f: CoachFlight, _ courseId: String, card: Card?,
         add("gas", 3, "Nearly out of gas", "\(s(jsRound(f.gasAtTouch))) % left at touchdown.", "Shorter boosts and one hard, late brake use the least gas.")
     }
     if t.flipped && out.isEmpty { add("flipped", 8, "Rolled over", "The car ended on its roof.", "Touch down level, slowly: watch the sink band and the attitude dial.") }
-    return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill)
+    return coachFinish(out, f, card, crashed, ring: say.aim == COACH_AIM_THUMB && !drill, drill: drill)
 }
 
 let COACH_INTO_ROW_H = 1.5
@@ -476,7 +476,8 @@ public func coachRingMiss(_ card: Card?) -> Double {
 
 /// A card with no finding: "Clean", with the next step. A crash is never clean (0367): it reads its own verdict.
 /// `ring` (0371): one thumb's words on a scored run (not a drill), as coach.js finish.
-func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashed: Bool = false, ring: Bool = false) -> CoachResult {
+/// `drill` (0267): a drill's card is the whole run's, so its clean step is the no-card one.
+func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashed: Bool = false, ring: Bool = false, drill: Bool = false) -> CoachResult {
     // JS's sort is stable, Swift's only in practice: the index keeps ties in the order they were added.
     var out = found.enumerated().sorted { a, b in
         a.element.weight != b.element.weight ? a.element.weight > b.element.weight : a.offset < b.offset
@@ -490,8 +491,124 @@ func coachFinish(_ found: [CoachItem], _ f: CoachFlight, _ card: Card?, _ crashe
         out.append(CoachItem(id: "clean", weight: 0, title: "Clean", detail: card.map { "\($0.verdict): nothing big to fix." } ?? "Nothing big to fix.",
                              fix: miss > SHOW_MARK_RING ? "Land inside the \(s(SHOW_MARK_RING)) m ring, then within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from the mark."
                                 : miss >= 0 ? "Land within \(s(SHOW_MARK_FULL)) m of the mark for full marks: this one was \(s(r1(miss))) m from it."   // 0482
-                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : "Chase the details: sink under 1 m/s, within \(s(SHOW_MARK_FULL)) m of the mark, more gas left."))
+                                : card?.tier == "assist" ? "Want more? Try Pro: you fly the landing yourself, and it scores ×1.08." : coachCleanFix(drill ? nil : card, f.course)))
     }
     return CoachResult(items: Array(out.prefix(3)), flight: f)
+}
+
+// MARK: - src/sim/clean.js (0267): what the card still pays for
+
+/// judge.js LANDING: each touchdown part's [bad, good, weight], in the JS object's key order.
+let COACH_LANDING: [(String, Double, Double, Double)] = [("sink", 6, 0.9, 0.38), ("tiltDeg", 25, 1.5, 0.26), ("headingDeg", 30, 2, 0.14), ("wheelSpreadMs", 250, 20, 0.22)]
+/// judge.js LINEUP_FULL and WALL_GAS_FULL; clean.js CLEAN_MIN_POINTS, STEERED, CLEAR_FULL (CLEARANCE's first and last 1).
+let COACH_LINEUP_FULL = (apex: 9.5, clearance: 0.8, padMiss: 0.8, airPct: 65.0)
+let COACH_WALL_GAS_FULL = 50.0
+let COACH_CLEAN_MIN_POINTS = 0.1
+let COACH_STEERED: [String: [String]] = ["show": ["clearance", "landing", "precision", "efficiency"], "wall": ["landing", "precision", "efficiency"],
+                                         "lineup": ["height", "rotation", "clearance", "landing", "precision", "efficiency"]]
+let COACH_CLEAR_FULL = (lo: 0.8, hi: 2.0)
+/// clean.js markFull: full marks on the mark, per course (1 m on the rings, the Lineup's band).
+func coachMarkFull(_ course: String) -> Double { course == "lineup" ? COACH_LINEUP_FULL.padMiss : SHOW_MARK_FULL }
+@inline(__always) func coachN1(_ x: Double) -> String { jsToFixed(jsRound(x * 10) / 10, 1) }
+
+extension Card {
+    func cleanNum(_ k: String) -> Double? { if case .n(let x)? = flat.first(where: { $0.0 == k })?.1 { return x }; return nil }
+    func cleanStr(_ k: String) -> String? { if case .s(let x)? = flat.first(where: { $0.0 == k })?.1 { return x }; return nil }
+    func cleanBool(_ k: String) -> Bool? { if case .b(let x)? = flat.first(where: { $0.0 == k })?.1 { return x }; return nil }
+    /// JS `x || 0` on a card number: missing, null and NaN read 0.
+    func cleanOr0(_ k: String) -> Double { let v = cleanNum(k) ?? 0; return v.isNaN ? 0 : v }
+}
+
+/// clean.js pointsLeft: what each category could still add to the total had it scored 10, everything else as flown (the
+/// judges' weights, damage share, tier factor and 10 cap, summed in the JS key order). Empty for a crashed or capped card.
+func coachPointsLeft(_ card: Card, _ course: String) -> [String: Double] {
+    let cats = card.flat.filter { $0.0.hasPrefix("categories.") }
+    if cats.isEmpty || card.crashed || card.cleanBool("facts.jumped") != true || card.cleanBool("facts.crossedRow") == false { return [:] }
+    if course == "lineup" && card.cleanNum("facts.rotations") == 0 { return [:] }
+    var c: [String: Double] = [:]
+    // A null category reads 0, as JS `c[k] || 0` and `null < 10` do.
+    for (k, v) in cats { let key = String(k.dropFirst("categories.".count)); if case .n(let x) = v { c[key] = x } else if case .z = v { c[key] = 0 } }
+    let W: [String: [(String, Double)]]? = course == "show" ? SHOW_W : course == "wall" ? WALL_W : nil
+    let factor = TIER_FACTOR[card.tier] ?? 1
+    func judgeOf(_ j: Judge, _ cc: [String: Double]) -> Double {
+        var s = 0.0
+        for (k, wk) in W?[j.id] ?? j.w { let v = cc[k] ?? 0; s += wk * (v.isNaN ? 0 : v) }
+        s = s * (1 - DAMAGE_W[j.id]!) + DAMAGE_W[j.id]! * (cc["damage"] ?? 10)
+        return jsMin(10, s * factor)
+    }
+    let base = PANEL.reduce(0) { $0 + judgeOf($1, c) }
+    var out: [String: Double] = [:]
+    for (k, _) in W?["engineer"] ?? PANEL[0].w {
+        guard let ck = c[k], ck < 10 else { out[k] = 0; continue }
+        var up = c; up[k] = 10
+        let u = PANEL.reduce(0) { $0 + judgeOf($1, up) }
+        out[k] = jsMax(0, ((u - base) * 10) / 3)
+    }
+    return out
+}
+/// clean.js headingOf, landingLoss.
+func coachCleanHeading(_ card: Card, _ course: String) -> Double { let h = abs(card.cleanOr0("facts.headingDeg")); return course != "lineup" && h > 90 ? 180 - h : h }
+/// clean.js cleanTarget, past Assist (coach.js reaches it only off Assist, where every touchdown part is the pilot's:
+/// LANDING_STEERED has no row for Pro or Advanced).
+func coachCleanTarget(_ card: Card, _ course: String) -> String? {
+    var left = coachPointsLeft(card, course)
+    let list = COACH_STEERED[course] ?? COACH_STEERED["show"]!
+    if !(card.cleanNum("facts.clearance")?.isFinite ?? false) { left["clearance"] = 0 }
+    let turned = jsMax(card.cleanOr0("facts.rollDeg"), card.cleanOr0("facts.pitchDeg"))
+    if course == "lineup" ? card.cleanOr0("facts.rollDeg") < 330 : turned < 120 { left["efficiency"] = 0 }
+    var best: String?
+    for k in list {
+        let lk = left[k] ?? 0
+        if lk >= COACH_CLEAN_MIN_POINTS && (card.cleanNum("categories.\(k)") ?? 10) < 10 && (best == nil || lk > (left[best!] ?? 0)) { best = k }
+    }
+    return best
+}
+/// clean.js landingPhrase, every part the pilot's.
+func coachLandingPhrase(_ card: Card, _ course: String) -> String {
+    let heading = coachCleanHeading(card, course), s = jsNumberString
+    var best: (String, Double)?, lost = 0.0
+    for (k, bad, good, w) in COACH_LANDING {
+        let x = k == "headingDeg" ? heading : (card.cleanNum("facts.\(k)") ?? .nan)
+        let loss = x.isFinite ? w * (1 - jsMin(1, jsMax(0, (x - bad) / (good - bad)))) : 0
+        if loss > lost { lost = loss; best = (k, good) }
+    }
+    if card.cleanBool("facts.bottomOut") == true { return "a touchdown that doesn’t bottom out the suspension" }
+    if card.cleanBool("facts.bodyStrike") == true { return "a touchdown on the wheels, not the body" }
+    switch best?.0 ?? "" {
+    case "sink": return "a touchdown under \(s(best!.1)) m/s (this one \(coachN1(card.cleanOr0("facts.sink"))) m/s)"
+    case "tiltDeg": return "touch down level, within \(s(best!.1))° (this one \(coachN1(card.cleanOr0("facts.tiltDeg")))°)"
+    case "headingDeg": return "touch down straight, within \(s(best!.1))° of the line (this one \(coachN1(heading))°)"
+    case "wheelSpreadMs": return "all four wheels down within \(s(best!.1)) ms (this one \(s(jsRound(card.cleanOr0("facts.wheelSpreadMs")))) ms)"
+    default: return "a cleaner touchdown"
+    }
+}
+/// clean.js cleanPhrase.
+func coachCleanPhrase(_ id: String, _ card: Card, _ course: String) -> String {
+    let s = jsNumberString
+    func fact(_ k: String) -> Double { card.cleanOr0("facts.\(k)") }
+    switch id {
+    case "clearance":
+        if course == "lineup" { return "skim the roofs at \(s(COACH_LINEUP_FULL.clearance)) m (this one \(coachN1(fact("clearance"))) m)" }
+        return fact("clearance") < COACH_CLEAR_FULL.lo ? "clear the roofs by at least \(s(COACH_CLEAR_FULL.lo)) m (this one \(coachN1(fact("clearance"))) m)"
+            : "cross the roofs within \(s(COACH_CLEAR_FULL.hi)) m (this one \(coachN1(fact("clearance"))) m)"
+    case "landing": return coachLandingPhrase(card, course)
+    case "precision": return "land within \(s(coachMarkFull(course))) m of the mark (this one \(coachN1(fact("padMiss"))) m)"
+    case "efficiency": return "keep \(s(course == "show" ? SHOW_GAS_FULL : course == "wall" ? COACH_WALL_GAS_FULL : COACH_LINEUP_FULL.airPct)) % of the gas (this one \(s(jsRound(fact("airPct")))) %)"
+    case "height": return "an apex of \(s(COACH_LINEUP_FULL.apex)) m (this one \(coachN1(fact("apex"))) m)"
+    case "rotation": return fact("rotations") < 2 ? "two full turns: a 720" : "finish the roll exactly on the turn"
+    default: return ""
+    }
+}
+/// coach.js cleanFix (0267): Pro and Advanced. With a card, the step NEXT RUN names; no card, the scorer's full marks for
+/// the sink (judge.js LANDING.sink) and the course's mark.
+func coachCleanFix(_ card: Card?, _ courseId: String) -> String {
+    let s = jsNumberString
+    let course = card?.cleanStr("course") ?? (courseId.isEmpty ? "lineup" : courseId)
+    if let card, card.flat.contains(where: { $0.0.hasPrefix("categories.") }) {
+        if let k = coachCleanTarget(card, course) { return "Next: \(coachCleanPhrase(k, card, course))." }
+        if card.tier == "pro" { return "Try Advanced: ten valves by hand, and it scores ×\(s(TIER_FACTOR["advanced"]!))." }
+        return "Nothing left on this card the score pays for."
+    }
+    return "Chase the details: sink under \(s(COACH_SINK_PERFECT)) m/s, within \(s(coachMarkFull(course))) m of the mark, more gas left."
 }
 #endif
