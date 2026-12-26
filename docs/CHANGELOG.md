@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-26 · #0185 · (#824) On a phone held upright, the phase name under the mission clock ("01 RUN-UP") no longer sits on the line under it: it has room to breathe above the SPEED row. Nothing else in the HUD moves.
 2026-12-26 · #0500 · (#823) While the game is still loading, the title stands on a dark blue-hour sky in the scene's own colours instead of a black screen; the 3D scene fades in over it and it's gone.
 2026-12-26 · #0267 · (#815) On Pro and Advanced, a clean run's WHAT HAPPENED box now gives the same next step as the NEXT RUN line, with the judges' own numbers: the touchdown, the mark, the gas or the roofs it still pays for, "Try Advanced" on a Pro card with nothing left, or nothing at all. Without a card it quotes full marks as sink under 0.9 m/s (it said 1 m/s), and the mark within 0.8 m on the Lineup (it said 1 m). Scores are unchanged.
 2026-12-25 · #0100 · (#811) On a phone, you can now pinch-zoom the title, the menus, the settings, the how-to and the results sheet to read them larger. A run still takes no zoom: a pinch on the road, the sticks or the nozzle pad does nothing, double-tap never zooms, and the pause sheet zooms too.
