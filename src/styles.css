@@ -1720,9 +1720,12 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
 @media (pointer: coarse) and (orientation: portrait) {
   :root[data-hud='compact'] .hud { --rail: 120px; }   /* m + 120 stays left of the car's 37 % on a 390 px phone */
   /* The rail's head: the clock over the phase you're in. */
-  :root[data-hud='compact'] .hud .h-mission { right: auto; width: var(--rail); height: 47px; grid-template-columns: auto; align-content: start; gap: 6px 0; padding: 8px 10px 0;
+  :root[data-hud='compact'] .hud .h-mission { right: auto; width: var(--rail); height: 47px; grid-template-columns: auto; align-content: start; gap: 4px 0; padding: 5px 10px 0;
     border-top: 1px solid var(--line); background: rgba(5, 7, 12, 0.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   :root[data-hud='compact'] .hud .h-clock b { font-size: 14px; }
+  /* 0185: the phase line is its glyphs' height, not the page's 21.75 px line box (which ran the label 1 px past the head's
+     foot, onto the SPEED row's rule): its box now ends 7 px above the rule (a tighter top makes the room), and the head keeps its 47 px. */
+  :root[data-hud='compact'] .hud .h-timeline li { line-height: 1; }
   :root[data-hud='compact'] .hud .h-strip { top: calc(var(--top) + 47px); left: calc(var(--m) + var(--safe-l)); right: auto; width: var(--rail); max-width: none; flex-direction: column; }
   /* One line a cell, the label beside its value: the rail is half as tall as a stacked one. Tight gaps:
      the widest, SINK 40.7 ft/s, needs 107 of the rail's 120 px (6 px gaps and 10 px sides overran it). */

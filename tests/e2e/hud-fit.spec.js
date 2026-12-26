@@ -113,3 +113,39 @@ test('424×360 compact, two thumbs, in the air: every reading on its own glass',
   expect(m.hits).toEqual([]);
   await page.close();
 });
+
+// 0185: on a phone upright (390×844, the rail), the phase line under the clock sat on the head's hairline: its line box
+// (the page's 21.75 px line height) ran the label's box 1 px past the head's foot, onto the SPEED row's rule. Every phase
+// of both timelines (and the crash words that stand in for them) keeps 6 px clear of the rule, and the head keeps its 47 px
+// (the rail's cells and the descent are placed for it, and the HUD cover must not rise).
+test('390×844 compact rail: the phase label clears the head\'s hairline by 6 px, every phase', async ({ browser }) => {
+  for (const course of ['show', 'lineup']) {
+    const page = await flyAt(browser, { width: 390, height: 844 }, 'compact', { course: course === 'show' ? '' : course });
+    const m = await page.evaluate(() => {
+      window.__coldgas.S.paused = true;
+      const head = document.querySelector('[data-hud-box="mission"]'), strip = document.querySelector('[data-hud-box="strip"]');
+      const lis = [...document.querySelectorAll('.h-timeline li')];
+      const out = [];
+      const one = (label) => {
+        const h = head.getBoundingClientRect(), s = lis.find((li) => li.dataset.state === 'now').querySelector('span').getBoundingClientRect();
+        out.push({ label, gap: +(h.bottom - s.bottom).toFixed(2), head: h.height, strip: +(strip.getBoundingClientRect().top - h.bottom).toFixed(2) });
+      };
+      for (const li of lis) {
+        lis.forEach((x) => { x.dataset.state = x === li ? 'now' : ''; });
+        one(li.textContent.trim());
+      }
+      const last = lis[lis.length - 1], word = last.querySelector('span').lastChild, keep = word.nodeValue;
+      for (const cr of ['Wrecked', 'Fell off', 'Stalled']) { word.nodeValue = ` ${cr}`; one(cr); }
+      word.nodeValue = keep;
+      return { hud: document.documentElement.dataset.hud, out };
+    });
+    expect(m.hud).toBe('compact');
+    expect(m.out.length).toBeGreaterThanOrEqual(8);
+    for (const r of m.out) {
+      expect(r.gap, `${course} ${JSON.stringify(r)}`).toBeGreaterThanOrEqual(6);
+      expect(r.head, `${course} ${JSON.stringify(r)}`).toBeCloseTo(47, 1);
+      expect(Math.abs(r.strip), `${course} ${JSON.stringify(r)}`).toBeLessThanOrEqual(1);
+    }
+    await page.close();
+  }
+});
