@@ -1,12 +1,12 @@
 ---
 id: 0500
 title: The title never shows a black upper half while the 3D scene loads
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: performance
 created: 2026-12-25
-pr:
+pr: 823
 by: scout
 ---
 
@@ -24,11 +24,11 @@ the first title frame has drawn. Touches `index.html`/CSS and the title-ready ho
 Jump, must not hold a frame, must respect `prefers-reduced-motion` (no fade, just swap) and Save-Data (gradient only).
 
 ## Acceptance criteria
-- [ ] At 390×844 touch, 1.5 s after load on a throttled CPU, the title's top 60 % is not near-black (mean luma above
+- [x] At 390×844 touch, 1.5 s after load on a throttled CPU, the title's top 60 % is not near-black (mean luma above
       a stated floor); once the scene has drawn the backdrop is gone (opacity 0, not in the way of taps).
-- [ ] Same at 1280×720 keyboard/mouse; no layout shift (CLS 0); Jump position unchanged (0475 stays true).
-- [ ] No new network host; backdrop ≤20 kB or pure CSS; the audits and determinism gates stay green.
-- [ ] No frame-time regression in the e2e perf probe; the run itself never shows the backdrop.
+- [x] Same at 1280×720 keyboard/mouse; no layout shift (CLS 0); Jump position unchanged (0475 stays true).
+- [x] No new network host; backdrop ≤20 kB or pure CSS; the audits and determinism gates stay green.
+- [x] No frame-time regression in the e2e perf probe; the run itself never shows the backdrop.
 
 ## Test plan
 e2e: load title with the scene's first frame blocked (delay `title-ready`), screenshot the top region and assert luma
