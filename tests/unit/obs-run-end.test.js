@@ -8,7 +8,7 @@ import { coach } from '../../src/sim/coach.js';
 import { up } from '../../src/sim/vehicle.js';
 import { SPEC } from '../../src/sim/spec.js';
 import { COURSES } from '../../src/sim/courses.js';
-import { PLAY_EVENTS, CTL_EVENTS, FLY_EVENTS, WRECK_EVENTS, COURSE_EVENTS, QUIT_EVENTS, wreckCause, wreckCauses, ctlOf, flyOf, quitPhase } from '../../src/obs/signature.js';
+import { PLAY_EVENTS, CTL_EVENTS, FLY_EVENTS, WRECK_EVENTS, COURSE_EVENTS, QUIT_EVENTS, RUNUP_EVENTS, RUNUP_MOVING, wreckCause, wreckCauses, ctlOf, flyOf, quitPhase, runupOf } from '../../src/obs/signature.js';
 import { createRunEnd } from '../../src/obs/run-end.js';
 import { cleanObs, OBS_LIMITS } from '../../src/worker/obs.js';
 
@@ -25,7 +25,7 @@ describe('0138: what wrecked it', () => {
   it('folds every coach finding into one wreck event on the list; no coach is "other"', () => {
     for (const id of COACH_IDS) expect(WRECK_EVENTS).toContain(wreckCause([{ id }]));
     expect(wreckCause([{ id: 'short' }, { id: 'tilt' }])).toBe('wreck-short');
-    expect(['no-brake', 'late-brake', 'late-land'].map((id) => wreckCause([{ id }]))).toEqual(['wreck-brake', 'wreck-brake', 'wreck-brake']);
+    expect(['no-brake', 'late-brake', 'late-land'].map((id) => wreckCause([{ id }]))).toEqual(['wreck-no-brake', 'wreck-late-brake', 'wreck-late-land']);   // their own ids (0499: the fold is retired)
     expect(wreckCause([{ id: 'flipped' }])).toBe('wreck-flipped');
     expect(wreckCause([{ id: 'fell-off' }])).toBe('wreck-fell-off');
     expect(wreckCause([{ id: 'ran-out' }])).toBe('wreck-ran-out');
@@ -56,7 +56,7 @@ describe('0138: what wrecked it', () => {
     expect(scoreRun(flip.t).facts.endReason).toBe('flipped');
 
     const coachOf = (run, card) => coach(run.inputLog, run.course, card).items;
-    const expected = { row: ['wreck-short'], hard: ['wreck-brake', 'wreck-no-brake'], flip: wreckCauses(coachOf(flip, scoreRun(flip.t))) };
+    const expected = { row: ['wreck-short'], hard: ['wreck-no-brake'], flip: wreckCauses(coachOf(flip, scoreRun(flip.t))) };
     for (const [name, run] of Object.entries({ row, hard, flip })) {
       const plays = [];
       const end = createRunEnd((n) => plays.push(n), coachOf);
@@ -95,7 +95,7 @@ describe('0138: how it was flown, once per run', () => {
     const run = {};
     end.start(run);
     end.settle(run, card(true), true, { device: 'key' }, true);
-    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'wreck-brake', 'wreck-late-brake']);
+    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'wreck-late-brake']);
     expect(coached).toEqual([run]);
     expect(later).toEqual([]);
   });
@@ -111,7 +111,7 @@ describe('0138: how it was flown, once per run', () => {
     end.settle(next, null, true, {}, true);                  // …and the page goes before the deferred re-fly: paid now, once
     flush();
     end.coached(run, [{ id: 'short' }]);
-    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'run-quit', 'quit-runup', 'wreck-brake', 'wreck-late-brake']);
+    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'run-quit', 'quit-runup', 'quit-idle', 'wreck-late-brake']);
     expect(coached).toEqual([run]);
   });
 
@@ -122,7 +122,7 @@ describe('0138: how it was flown, once per run', () => {
     end.settle(run, card(true), false, { device: 'touch', scheme: 'thumb' });
     end.settle(run, card(true), true);
     flush(); flush();
-    expect(plays.filter((p) => p.startsWith('wreck-'))).toEqual(['wreck-brake', 'wreck-late-brake']);
+    expect(plays.filter((p) => p.startsWith('wreck-'))).toEqual(['wreck-late-brake']);
     expect(coached).toEqual([run]);
   });
 
@@ -143,7 +143,7 @@ describe('0138: how it was flown, once per run', () => {
     end.settle(a, card(false, 'pro'), true, { device: 'touch', scheme: 'classic' });
     end.start(b);
     end.settle(b, null, true, { device: 'pad' });
-    expect(plays).toEqual(['run-landed', 'ctl-classic', 'fly-pro', 'run-quit', 'quit-runup']);
+    expect(plays).toEqual(['run-landed', 'ctl-classic', 'fly-pro', 'run-quit', 'quit-runup', 'quit-idle']);
     expect(end.owed).toBe(false);
   });
 
@@ -180,24 +180,25 @@ describe('0138: the Worker takes the new names', () => {
 });
 
 describe('0276: which brake mistake, and which course', () => {
-  it('a brake wreck counts the old fold and the coach\'s own id; every other cause counts one name', () => {
-    expect(wreckCauses([{ id: 'late-land' }])).toEqual(['wreck-brake', 'wreck-late-land']);
-    expect(wreckCauses([{ id: 'no-brake' }])).toEqual(['wreck-brake', 'wreck-no-brake']);
-    expect(wreckCauses([{ id: 'late-brake' }, { id: 'tilt' }])).toEqual(['wreck-brake', 'wreck-late-brake']);
+  it('a brake wreck counts the coach\'s own id (the wreck-brake fold is retired, 0499); every cause counts one name', () => {
+    expect(wreckCauses([{ id: 'late-land' }])).toEqual(['wreck-late-land']);
+    expect(wreckCauses([{ id: 'no-brake' }])).toEqual(['wreck-no-brake']);
+    expect(wreckCauses([{ id: 'late-brake' }, { id: 'tilt' }])).toEqual(['wreck-late-brake']);
     expect(wreckCauses([{ id: 'short' }])).toEqual(['wreck-short']);
     expect(wreckCauses(null)).toEqual(['wreck-other']);
-    expect(wreckCause([{ id: 'late-land' }])).toBe('wreck-brake');   // the fold stays for one release (as daily-run did)
+    expect(wreckCause([{ id: 'late-land' }])).toBe('wreck-late-land');
+    expect(PLAY_EVENTS).not.toContain('wreck-brake');   // retired after its one release (0499)
     for (const n of ['wreck-no-brake', 'wreck-late-brake', 'wreck-late-land']) expect(WRECK_EVENTS).toContain(n);
   });
 
-  it('a wreck whose coach leads with late-land counts wreck-late-land and wreck-brake, once', () => {
+  it('a wreck whose coach leads with late-land counts wreck-late-land, once', () => {
     const plays = [];
     const end = createRunEnd((n) => plays.push(n), () => [{ id: 'late-land' }]);
     const run = { course: 'lineup' };
     end.start(run);
     end.settle(run, { tier: 'assist', facts: { crashed: true } }, true, { device: 'key' }, true);
     end.coached(run, [{ id: 'late-land' }]);
-    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'on-lineup', 'wrecked-lineup', 'wreck-brake', 'wreck-late-land']);
+    expect(plays).toEqual(['run-wrecked', 'ctl-keys', 'fly-assist', 'on-lineup', 'wrecked-lineup', 'wreck-late-land']);
   });
 
   it('a landed Show run counts on-show and landed-show; a wrecked Wall run on-wall and wrecked-wall; once per run', () => {
@@ -221,7 +222,7 @@ describe('0276: which brake mistake, and which course', () => {
     end.settle(a, null, true, {}, true);
     end.start(b);
     end.settle(b, { tier: 'assist', facts: { crashed: false } }, true, {}, true);
-    expect(plays).toEqual(['run-quit', 'quit-runup', 'run-landed', 'ctl-keys', 'fly-assist']);
+    expect(plays).toEqual(['run-quit', 'quit-runup', 'quit-idle', 'run-landed', 'ctl-keys', 'fly-assist']);
   });
 
   it('the course names are play events, for each of the three courses', () => {
@@ -280,7 +281,7 @@ describe('0295: in which phase a run was quit', () => {
   });
 
   it('a quit counts run-quit and exactly one phase, once; a decided card counts none', () => {
-    expect(quitAt(createRun('show'))).toEqual(['run-quit', 'quit-runup']);
+    expect(quitAt(createRun('show'))).toEqual(['run-quit', 'quit-runup', 'quit-idle']);
     expect(quitAt(to('wall', (r) => r.phase === 'ramp'))).toEqual(['run-quit', 'quit-climb']);
     expect(quitAt(to('lineup', (r) => r.phase === 'air'))).toEqual(['run-quit', 'quit-air']);
     const done = to('show', () => false), plays = [];
@@ -293,6 +294,90 @@ describe('0295: in which phase a run was quit', () => {
   it('the Worker takes the three names', () => {
     const play = { 'quit-runup': 2, 'quit-climb': 1, 'quit-air': 3 };
     const b = { v: 1, build: 'abc1234', dc: 'phone-lo', tier: 'high', scale: 0, first: true, errs: [], fr: null, rec: [], br: [], play: { ...play, 'quit-roof': 1 } };
+    expect(cleanObs(b).play).toEqual(play);
+  });
+});
+
+describe('0499: a run-up quit says whether GO was ever pressed and how fast the car got', () => {
+  // Real runs stepped in Node: nothing pressed, one tick of GO, and GO held past 10 mph (the run's own log and telemetry).
+  const hold = (course, stop) => {
+    const run = createRun(course);
+    while (run.phase !== 'done' && !stop(run)) stepRun(run, { throttle: 1 });
+    return run;
+  };
+  const idle = (course, ticks) => { const run = createRun(course); for (let i = 0; i < ticks; i++) stepRun(run, {}); return run; };
+  const quitAt = (run) => {
+    const plays = [];
+    const end = createRunEnd((n) => plays.push(n), () => []);
+    end.start(run);
+    end.settle(run, null, true, { device: 'touch', scheme: 'thumb' }, true);
+    end.settle(run, null, true);   // the page going after Home: once per run
+    return plays;
+  };
+
+  it('classifies from the run: never pressed is idle, past 10 mph is moving, in between is neither', () => {
+    for (const c of ['show', 'wall', 'lineup']) {
+      expect(runupOf(createRun(c))).toBe('quit-idle');           // tick 0 (the countdown: nothing flown yet)
+      expect(runupOf(idle(c, 480))).toBe('quit-idle');           // two seconds of nothing on the run-up
+      const one = hold(c, (r) => r.tick >= 1);                   // one tick of GO: pressed, nowhere near 10 mph
+      expect(one.t.maxSpeed).toBeLessThan(RUNUP_MOVING);
+      expect(runupOf(one)).toBe(null);
+      const fast = hold(c, (r) => r.t.maxSpeed >= RUNUP_MOVING);
+      expect(fast.phase).toBe('drive');
+      expect(runupOf(fast)).toBe('quit-moving');
+    }
+    expect(RUNUP_MOVING).toBeCloseTo(10 * 0.44704, 6);
+    expect(runupOf(null)).toBe(null);
+  });
+
+  it('the rear jets alone (Shift, LAND on the run-up) are an accelerate input: moving past 10 mph, never idle', () => {
+    for (const c of ['show', 'wall', 'lineup']) {
+      const jets = createRun(c);
+      while (jets.phase === 'drive' && jets.t.maxSpeed < RUNUP_MOVING) stepRun(jets, { thrust: 1, assist: 1 });
+      expect(jets.phase).toBe('drive');
+      expect(jets.inputLog.every((e) => e[1] === 0)).toBe(true);   // no throttle ever logged
+      expect(runupOf(jets)).toBe('quit-moving');
+      const tap = createRun(c);
+      stepRun(tap, { thrust: 1, assist: 1 });
+      expect(runupOf(tap)).toBe(null);   // pressed, under 10 mph
+    }
+  });
+
+  it('a press released before 10 mph still is not idle (the log remembers it)', () => {
+    const run = hold('show', (r) => r.tick >= 24);
+    for (let i = 0; i < 240; i++) stepRun(run, {});
+    expect(runupOf(run)).toBe(null);
+  });
+
+  it('Home on the run-up counts run-quit, quit-runup and exactly one of the two, once', () => {
+    expect(quitAt(idle('show', 240))).toEqual(['run-quit', 'quit-runup', 'quit-idle']);
+    expect(quitAt(hold('wall', (r) => r.t.maxSpeed >= RUNUP_MOVING))).toEqual(['run-quit', 'quit-runup', 'quit-moving']);
+    expect(quitAt(hold('show', (r) => r.tick >= 1))).toEqual(['run-quit', 'quit-runup']);
+  });
+
+  it('a quit on the climb or in the air, or a decided card, counts neither', () => {
+    const to = (course, stop) => {
+      const run = createRun(course), ap = createAutopilot(course);
+      while (run.phase !== 'done' && !stop(run)) stepRun(run, ap(run));
+      return run;
+    };
+    const climb = to('wall', (r) => r.phase === 'ramp');
+    expect(runupOf(climb)).toBe(null);
+    expect(quitAt(climb)).toEqual(['run-quit', 'quit-climb']);
+    expect(quitAt(to('lineup', (r) => r.phase === 'air'))).toEqual(['run-quit', 'quit-air']);
+    const done = to('show', () => false), plays = [];
+    const end = createRunEnd((n) => plays.push(n), () => []);
+    end.start(done);
+    end.settle(done, scoreRun(done.t), true, { device: 'key' }, true);
+    expect(plays.filter((p) => RUNUP_EVENTS.includes(p))).toEqual([]);
+  });
+
+  it('the names are on the allow-list, the Worker takes them, and the full beacon still fits its budget', () => {
+    expect(RUNUP_EVENTS).toEqual(['quit-idle', 'quit-moving']);
+    for (const n of RUNUP_EVENTS) expect(PLAY_EVENTS).toContain(n);
+    expect(PLAY_EVENTS).not.toContain('daily-run');   // retired after its one release to make the room (0136, 0499)
+    const play = { 'quit-idle': 3, 'quit-moving': 1 };
+    const b = { v: 1, build: 'abc1234', dc: 'phone-lo', tier: 'high', scale: 0, first: true, errs: [], fr: null, rec: [], br: [], play: { ...play, 'quit-runup-idle': 1 } };
     expect(cleanObs(b).play).toEqual(play);
   });
 });
