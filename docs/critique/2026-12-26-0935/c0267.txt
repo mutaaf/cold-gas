@@ -1,0 +1,9 @@
+show pro 100 Perfect 10 target null 
+  coach: ["Try Advanced: ten valves by hand, and it scores ×1.15."] 
+  next : Clean. Next: try Advanced, ten valves by hand (×1.15)
+wall pro 100 Perfect 10 target null 
+  coach: ["Try Advanced: ten valves by hand, and it scores ×1.15."] 
+  next : Clean. Next: try Advanced, ten valves by hand (×1.15)
+lineup pro 98.3 Perfect 10 target height 
+  coach: ["Next: an apex of 9.5 m (this one 8.1 m)."] 
+  next : Clean. Next: an apex of 9.5 m (this one 8.1 m)
