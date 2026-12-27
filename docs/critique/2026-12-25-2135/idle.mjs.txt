@@ -1,0 +1,21 @@
+// Critic 2026-12-25 21:35: 0494 on production. First visit, 390×844 touch, Jump, thumb never down; log every change of
+// (data-nudge, pad animation, cue line, pad label) by sim time from the run's start until 11 s of sim. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage();
+await p.addInitScript(() => { try { localStorage.setItem('coldgas_howto', 'new'); } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+// sample inside the page every animation frame so a 400 ms pulse is never missed
+const log = await p.evaluate(() => new Promise((res) => { const out = []; let last = '', pulses = 0, was = false;
+  const f = () => { const S = window.__coldgas.S, r = S.run; const pad = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const cue = document.querySelector('[data-cue]');
+    const t = r ? (r.tick - (S.startTick || 0)) / 240 : 0; const n = !!pad?.hasAttribute('data-nudge'); if (n && !was) pulses++; was = n;
+    const k = JSON.stringify({ n, anim: pad ? getComputedStyle(pad).animationName : '', cue: cue ? cue.innerText.replace(/\s+/g, ' ').trim() : '', pad: pad ? pad.innerText.replace(/\s+/g, ' ').trim() : '', phase: r?.phase });
+    if (k !== last) { out.push(`t=${t.toFixed(2)} ${k}`); last = k; }
+    if (t >= 11 || S.mode !== 'live') { out.push(`end t=${t.toFixed(2)} pulses=${pulses} speed=${r ? r.car.vel ? Math.hypot(r.car.vel.x, r.car.vel.z).toFixed(2) : '?' : '?'}`); res(out); } else requestAnimationFrame(f); };
+  requestAnimationFrame(f); }));
+console.log(log.join('\n')); await p.screenshot({ path: `${OUT}/idle-11s.jpg`, quality: 70 }); await b.close();

@@ -1,0 +1,8 @@
+label {"t":"01 RUN-UP","bottom":101,"lh":"15px","gapToCell":9,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"02 CLIMB","bottom":101,"lh":"15px","gapToCell":9,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"03 HANG","bottom":101,"lh":"15px","gapToCell":9,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"04 RELEASE","bottom":101,"lh":"15px","gapToCell":9,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"05 CARRY","bottom":101,"lh":"15px","gapToCell":-101,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"06 BRAKE","bottom":101,"lh":"15px","gapToCell":-101,"gapToHeadFoot":8,"hud":"compact"}
+label {"t":"07 TOUCHDOWN","bottom":101,"lh":"15px","gapToCell":9,"gapToHeadFoot":8,"hud":"compact"}
+min gap label→strip rule px -101
