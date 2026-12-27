@@ -1,0 +1,40 @@
+// Critic 2026-12-26 03:35: 0100 probe on production. Phone 390×844 touch, first visit. Reads the viewport meta and computed
+// touch-action per surface; pinches (CDP Input.synthesizePinchGesture, scale 2) on the title, on the stage mid-run, and on
+// the results sheet; then taps Again while zoomed and samples visualViewport + the pad's rect through the next run. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+const vv = () => p.evaluate(() => { const v = window.visualViewport; const pad = [...document.querySelectorAll('.touch button, .nozzle-pad')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const r = pad?.getBoundingClientRect();
+  const inView = r ? Math.max(0, Math.min(r.right, v.offsetLeft + v.width) - Math.max(r.left, v.offsetLeft)) * Math.max(0, Math.min(r.bottom, v.offsetTop + v.height) - Math.max(r.top, v.offsetTop)) / (r.width * r.height) : null;
+  return { mode: window.__coldgas.S.mode, phase: window.__coldgas.S.run?.phase, scale: +v.scale.toFixed(2), vx: Math.round(v.offsetLeft), vy: Math.round(v.offsetTop), vw: Math.round(v.width), vh: Math.round(v.height), padInView: inView == null ? null : +inView.toFixed(2), bodyTA: getComputedStyle(document.body).touchAction }; });
+const pinch = async (x, y, s = 2) => { await cdp.send('Input.synthesizePinchGesture', { x, y, scaleFactor: s, gestureSourceType: 'touch' }); await p.waitForTimeout(600); };
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+L('meta', await p.evaluate(() => document.querySelector('meta[name=viewport]').content));
+L('ta', await p.evaluate(() => Object.fromEntries(['body', '#stage', 'canvas', '.touch', '.nozzle-pad', '[data-screen="title"]', '[data-screen="results"]', '[data-screen="hud"]'].map((s) => { const e = document.querySelector(s); return [s, e ? getComputedStyle(e).touchAction : null]; }))));
+// Headless Chromium will not zoom from a synthesized pinch (a plain page stays at visualViewport.scale 1), so pinch-ability is
+// read from the touch-action chain under a 5×9 grid of points, and the zoomed state is shown with Emulation.setPageScaleFactor.
+const grid = () => p.evaluate(() => { const out = { pinchable: 0, blocked: 0, sample: {} }; for (let i = 0; i < 5; i++) for (let j = 0; j < 9; j++) { const x = 39 + i * 78, y = 47 + j * 94; let e = document.elementFromPoint(x, y), ok = true, who = e ? (e.id || e.className || e.tagName).toString().slice(0, 30) : '-';
+  for (let a = e; a; a = a.parentElement) { const t = getComputedStyle(a).touchAction; if (t === 'none' || (t !== 'auto' && t !== 'manipulation' && !t.includes('pinch-zoom'))) { ok = false; break; } }
+  ok ? out.pinchable++ : out.blocked++; out.sample[who] = (out.sample[who] || '') + (ok ? 'P' : 'x'); } out.mode = window.__coldgas.S.mode; out.bodyTA = getComputedStyle(document.body).touchAction; return out; });
+L('title grid', await grid());
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => ['countdown', 'live'].includes(window.__coldgas.S.mode), null, { timeout: 90000 }); L('countdown/live grid', await grid());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 }); L('live grid', await grid());
+const pq = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+await touch('touchStart', pq.x, pq.y); // hold the pad for the whole run: any ending will do, the sheet is what is probed
+await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+await touch('touchEnd'); await p.waitForTimeout(6500); L('results grid', await grid()); await p.screenshot({ path: `${OUT}/1-results.jpg`, quality: 70 });
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 }); await p.waitForTimeout(500); L('results at 2×', await vv()); await p.screenshot({ path: `${OUT}/2-results-2x.jpg`, quality: 70 });
+await p.evaluate(() => document.querySelector('[data-again]')?.click());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 60000 }); L('countdown at 2×', await vv(), await grid());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 }); await p.waitForTimeout(1500); L('live at 2×', await vv()); await p.screenshot({ path: `${OUT}/3-live-2x.jpg`, quality: 70 });
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+L('pageerrors', errs.length, errs.slice(0, 3)); await b.close();
