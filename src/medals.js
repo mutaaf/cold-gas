@@ -144,6 +144,16 @@ export function titleBestText(course, tier) {
   return b ? `Your best ${b.total.toFixed(1)} · ${TIERS[b.tier].label}` : '';
 }
 
+// The line under the score (0495): what this run earned, then the next bar. A first gold is "New Gold · beat your
+// best": nothing is "held" yet, so the next-target text's "Gold held" would contradict it on the sheet's one
+// celebratory line. A repeat gold, a new silver or bronze, and a run below the held medal read as before.
+export function medalNote(course, tier, total, rec = null) {
+  const m = rec?.after || getMedals(course, tier);
+  if (rec?.isNew && rec.after.medal === 'gold') return `New ${MEDAL_LABEL.gold} · beat your best`;
+  const earned = rec?.earned;
+  return (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, total);
+}
+
 // --- the results row --------------------------------------------------------------------------
 // One compact row under the score: three pips (bronze · silver · gold, filled when held), the medal
 // this run earned (or "New" when it's a first), and the next target. Hairlines, Geist, ink and amber.
@@ -172,8 +182,7 @@ export function renderMedals(el, course, tier, total, rec = null) {
   const note = document.createElement('span');
   note.className = 'md-next';
   note.dataset.medalsNext = '';
-  const earned = rec?.earned;
-  note.textContent = (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, total);
+  note.textContent = medalNote(course, tier, total, rec);
   row.append(note);
   el.append(row);
   el.setAttribute('aria-label', `Medals: ${m.medal ? `${MEDAL_LABEL[m.medal]} held` : 'none yet'}. ${note.textContent}`);

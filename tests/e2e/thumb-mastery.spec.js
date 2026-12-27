@@ -126,7 +126,7 @@ test('the results sheet shows the medal row under the score, and it is kept on t
   await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
   const medals = page.locator('[data-medals]');
   await expect(medals).toBeVisible();
-  await expect(medals).toContainText(/to go|Gold held/);
+  await expect(medals).toContainText(/to go|Gold held|New Gold · beat your best/);
   // Right under the score.
   const total = await page.locator('.total-row').boundingBox(), row = await medals.boundingBox();
   expect(row.y).toBeGreaterThanOrEqual(total.y + total.height - 1);
