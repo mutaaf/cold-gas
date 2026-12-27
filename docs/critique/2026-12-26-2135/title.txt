@@ -1,0 +1,10 @@
+phone 500 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":null,"mode":null,"luma":{"mean":27.7,"peak":255}}
+phone 1000 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 1500 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 2500 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 4000 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 6000 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 9000 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 13000 {"backdrop":{"op":"1","vis":"visible","pe":"none"},"stageOn":false,"stageOp":"0","jump":"24,567 342x56","mode":"title","luma":{"mean":27.7,"peak":255}}
+phone 18000 {"backdrop":{"op":"0","vis":"hidden","pe":"none"},"stageOn":true,"stageOp":"1","jump":"24,567 342x56","mode":"title","luma":{"mean":34,"peak":255}}
+phone stage.on at ms 37026 errors 0 []

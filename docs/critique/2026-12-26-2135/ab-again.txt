@@ -1,0 +1,11 @@
+# 0500 A/B, same host, concurrent: loop.mjs r1/r2 on local builds
+# new = 2ee5f77 (0500), old = 4d77f43
+new r1 results s after live 99.5
+new again → countdown/live ms 7496
+new r2 results s after live 86.3
+new again → countdown/live ms 7226
+old r1 results s after live 98.2
+old again → countdown/live ms 7405
+old r2 results s after live 89.7
+old again → countdown/live ms 7023
+old r3 results s after live 20.7

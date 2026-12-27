@@ -1,0 +1,28 @@
+// Critic 2026-12-27 03:35: 0185 probe on production. Phone 390x844 touch: during a run, every 200 ms, the visible phase label's
+// box bottom vs the rail head's foot and the first strip cell's top rule. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const p = await c.newPage();
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.locator('[data-start]').first().tap();
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+const cdp = await c.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const pad = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const seen = {}; let minGap = 99;
+const probe = () => p.evaluate(() => { const S = window.__coldgas.S; const m = document.querySelector('.hud .h-mission'); const lis = [...document.querySelectorAll('.hud .h-timeline li')].filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05);
+  const cell = document.querySelector('.hud .h-strip > *'); const mr = m?.getBoundingClientRect(), cr = cell?.getBoundingClientRect();
+  return { hud: document.documentElement.dataset.hud, phase: S.run?.phase, mode: S.mode, mBottom: mr && +mr.bottom.toFixed(2), cellTop: cr && +cr.top.toFixed(2), cellBorder: cell && getComputedStyle(cell).borderTopWidth,
+    labels: lis.map((e) => { const r = e.getBoundingClientRect(); return { t: e.innerText.trim(), bottom: +r.bottom.toFixed(2), lh: getComputedStyle(e).lineHeight }; }) }; });
+await touch('touchStart', pad.x, pad.y); let held = true;
+for (let i = 0; i < 250; i++) { const q = await probe(); if (q.mode !== 'live') break;
+  for (const l of q.labels) { const gap = +(q.cellTop - l.bottom).toFixed(2); if (!seen[l.t]) { seen[l.t] = { ...l, gapToCell: gap, gapToHeadFoot: +(q.mBottom - l.bottom).toFixed(2), hud: q.hud }; console.log('label', JSON.stringify(seen[l.t])); await p.screenshot({ path: `${OUT}/${l.t.replace(/\W+/g, '_')}.png`, clip: { x: 0, y: 0, width: 200, height: 140 } }); } minGap = Math.min(minGap, gap); }
+  const btn = await p.evaluate(() => [...document.querySelectorAll('.touch button')].filter((e) => e.offsetParent).map((e) => e.innerText).join('|'));
+  if (held && /let go/i.test(btn)) { await touch('touchEnd'); held = false; }
+  else if (!held && /^tap/i.test(btn.trim())) { await touch('touchStart', pad.x, pad.y); await p.waitForTimeout(90); await touch('touchEnd'); }
+  else if (!held && /hold/i.test(btn) && q.phase !== 'ramp') { await touch('touchStart', pad.x, pad.y); held = true; }
+  await p.waitForTimeout(200); }
+console.log('min gap label→strip rule px', minGap); await b.close();

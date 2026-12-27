@@ -1,0 +1,81 @@
+desktop runs [fcp, usable, firstFrame]: [[1056,1977,10838],[1176,1983,13196],[1272,2789,14067]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[7823,11649,11560],[7280,11599,11544],[7195,11763,11605]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[1436,8298,21145],[1420,8655,20156],[1316,8689,19971]]
+run {
+ "desktop": {
+  "fcp": 1176,
+  "lcp": 1272,
+  "titleVisible": 925,
+  "usable": 1983,
+  "firstFrame": 13196,
+  "longN": 25,
+  "longMax": 4679,
+  "longAfterUsable": 4679,
+  "longSum": 12722,
+  "jsKB": 580,
+  "totalKB": 1796,
+  "nReq": 35,
+  "warmReq": 3,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1420,
+  "lcp": 2256,
+  "titleVisible": 1278,
+  "usable": 8655,
+  "firstFrame": 20156,
+  "longN": 62,
+  "longMax": 4609,
+  "longAfterUsable": 4609,
+  "longSum": 32250,
+  "jsKB": 544,
+  "totalKB": 1760,
+  "nReq": 33,
+  "warmReq": 1,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 7280,
+  "engineAt": 11649,
+  "wasmEnd": 11560
+ }
+}
+=== second set, after vitest, load avg 4.5 ===
+desktop runs [fcp, usable, firstFrame]: [[1228,1953,9074],[592,1254,9587],[624,1387,8542]]
+phone 4xCPU Slow4G runs [tapToRun, engineAt, wasmEnd]: [[5992,11607,11533],[6384,11662,11592],[5995,11571,11467]]
+phone 4xCPU Slow4G runs [fcp, usable, firstFrame]: [[1308,8474,15499],[1248,8334,15835],[1296,8604,17888]]
+run {
+ "desktop": {
+  "fcp": 624,
+  "lcp": 864,
+  "titleVisible": 547,
+  "usable": 1387,
+  "firstFrame": 9074,
+  "longN": 17,
+  "longMax": 1537,
+  "longAfterUsable": 1537,
+  "longSum": 5788,
+  "jsKB": 580,
+  "totalKB": 1796,
+  "nReq": 35,
+  "warmReq": 3,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+ },
+ "phone 4xCPU Slow4G": {
+  "fcp": 1296,
+  "lcp": 2252,
+  "titleVisible": 1203,
+  "usable": 8474,
+  "firstFrame": 15835,
+  "longN": 50,
+  "longMax": 2511,
+  "longAfterUsable": 1164,
+  "longSum": 23384,
+  "jsKB": 545,
+  "totalKB": 1760,
+  "nReq": 33,
+  "warmReq": 1,
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "tapToRun": 5995,
+  "engineAt": 11607,
+  "wasmEnd": 11533
+ }
+}
