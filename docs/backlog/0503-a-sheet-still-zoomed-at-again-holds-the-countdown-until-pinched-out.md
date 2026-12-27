@@ -1,12 +1,12 @@
 ---
 id: 0503
 title: A sheet still pinch-zoomed at Again holds the countdown until the player pinches out, not a blind run
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: accessibility
 created: 2026-12-26
-pr:
+pr: 836
 by: critic
 ---
 
@@ -31,14 +31,14 @@ Once the scale is back at 1.05 or below, drop the hold and run the countdown as 
 not `window` resize, so `foldPause` and the `onShape` path (`src/main.js:2634-2642`) are never triggered by a pinch.
 
 ## Acceptance criteria
-- [ ] e2e, phone 390×844 touch: reach a results sheet, set `Emulation.setPageScaleFactor({ pageScaleFactor: 2 })`, tap
+- [x] e2e, phone 390×844 touch: reach a results sheet, set `Emulation.setPageScaleFactor({ pageScaleFactor: 2 })`, tap
       Again. For 3 s the sim's `run.tick` doesn't advance, and "Pinch out to start" lies inside the visual viewport.
-- [ ] In the same test, set the scale back to 1. The countdown then starts within 1 s, and the run's ticks and score
+- [x] In the same test, set the scale back to 1. The countdown then starts within 1 s, and the run's ticks and score
       match an unzoomed Again exactly (determinism; `naive-players` 32/32 and `ref-runs` stay byte-identical).
-- [ ] At scale 1, nothing changes: the run's `touch-action` on body, `#stage`, `.touch` and `.nozzle-pad` stays `none`.
+- [x] At scale 1, nothing changes: the run's `touch-action` on body, `#stage`, `.touch` and `.nozzle-pad` stays `none`.
       0100's e2e stays green, and an unzoomed Again → countdown time is within 100 ms of today's.
-- [ ] A pinch never sets `data-fold` and never opens the pause sheet (assert both stay unset across the zoom and unzoom).
-- [ ] At 1280×720 keys, nothing changes (scale is 1).
+- [x] A pinch never sets `data-fold` and never opens the pause sheet (assert both stay unset across the zoom and unzoom).
+- [x] At 1280×720 keys, nothing changes (scale is 1).
 
 ## Test plan
 Extend 0100's e2e spec with the zoomed-Again case above. Keep every existing assertion.
