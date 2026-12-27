@@ -1,0 +1,13 @@
+r1 results {"tick":7584,"total":22}
+results 2× {"mode":"results","countT":0.6,"tick":7584,"scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"zoomed":false,"fold":"","pause":false,"bodyTA":"manipulation","line":null}
+again+ 728 ms {"mode":"countdown","countT":0,"tick":0,"scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"zoomed":true,"fold":"","pause":false,"bodyTA":"manipulation","line":{"text":"Pinch out to start","x":50,"y":199,"w":96,"h":24,"inView":true}} {"pinchable":45,"blocked":0}
+held +3s {"mode":"countdown","countT":0,"tick":0,"scale":2,"vx":0,"vy":0,"vw":195,"vh":422,"zoomed":true,"fold":"","pause":false,"bodyTA":"manipulation","line":{"text":"Pinch out to start","x":50,"y":199,"w":96,"h":24,"inView":true}}
+1.5× {"mode":"countdown","countT":0,"tick":0,"scale":1.5,"vx":0,"vy":0,"vw":260,"vh":563,"zoomed":true,"fold":"","pause":false,"bodyTA":"manipulation","line":{"text":"Pinch out to start","x":66,"y":265,"w":128,"h":32,"inView":true}}
+1.5× panned {"mode":"countdown","countT":0,"tick":0,"scale":1.5,"vx":0,"vy":0,"vw":260,"vh":563,"zoomed":true,"fold":"","pause":false,"bodyTA":"manipulation","line":{"text":"Pinch out to start","x":66,"y":265,"w":128,"h":32,"inView":true}}
+1.04× {"mode":"countdown","countT":0.4,"tick":0,"scale":1.04,"vx":0,"vy":0,"vw":375,"vh":812,"zoomed":false,"fold":"","pause":false,"bodyTA":"none","line":null}
+unzoom → countdown runs 414 ms {"mode":"live","countT":0.6,"tick":48,"scale":1,"vx":0,"vy":0,"vw":390,"vh":844,"zoomed":false,"fold":"","pause":false,"bodyTA":"none","line":null}
+live {"mode":"live","countT":0.6,"tick":120,"scale":1,"vx":0,"vy":0,"vw":390,"vh":844,"zoomed":false,"fold":"","pause":false,"bodyTA":"none","line":null} {"pinchable":0,"blocked":45}
+r2 results {"tick":7914,"total":22}
+unzoomed again → countdown 680 ms {"mode":"countdown","countT":0.2,"tick":0,"scale":1,"vx":0,"vy":0,"vw":390,"vh":844,"zoomed":false,"fold":"","pause":false,"bodyTA":"none","line":null}
+unzoomed live {"mode":"live","countT":0.6,"tick":0,"scale":1,"vx":0,"vy":0,"vw":390,"vh":844,"zoomed":false,"fold":"","pause":false,"bodyTA":"none","line":null}
+pageerrors 0 []
