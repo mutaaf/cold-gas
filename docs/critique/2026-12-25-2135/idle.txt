@@ -1,0 +1,6 @@
+t=0.10 {"n":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD CLIMB","phase":"drive"}
+t=0.20 {"n":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE","phase":"drive"}
+t=4.00 {"n":true,"anim":"thumbnudge","cue":"HOLD THE PADSKIP","pad":"HOLD TO ACCELERATE","phase":"drive"}
+t=4.30 {"n":false,"anim":"guide-breathe","cue":"HOLD THE PADSKIP","pad":"HOLD TO ACCELERATE","phase":"drive"}
+t=6.00 {"n":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE","phase":"drive"}
+end t=11.00 pulses=1 speed=0.00
