@@ -33,9 +33,15 @@ describe('0495 the medal note under the score', () => {
     recordRun('show', 'assist', 95);
     const rec = recordRun('show', 'assist', 94.9);
     expect(rec.isNew).toBe(false);
-    const note = medalNote('show', 'assist', 94.9, rec);
-    expect(note.endsWith('Gold held · beat your best')).toBe(true);
-    expect(note).not.toMatch(/New/);
+    expect(medalNote('show', 'assist', 94.9, rec)).toBe('Gold run · Gold held · beat your best');
+  });
+
+  it('a run below the held medal and a wreck read as before', () => {
+    recordRun('show', 'assist', 95);
+    let rec = recordRun('show', 'assist', 91);
+    expect(medalNote('show', 'assist', 91, rec)).toBe('Silver run · Gold held · beat your best');
+    rec = recordRun('show', 'assist', 96, { landed: false });
+    expect(medalNote('show', 'assist', 96, rec)).toBe('Gold held · beat your best');
   });
 
   it('a new silver and a new bronze still name the next bar', () => {

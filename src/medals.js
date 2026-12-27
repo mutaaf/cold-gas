@@ -185,7 +185,8 @@ export function renderMedals(el, course, tier, total, rec = null) {
   note.textContent = medalNote(course, tier, total, rec);
   row.append(note);
   el.append(row);
-  el.setAttribute('aria-label', `Medals: ${m.medal ? `${MEDAL_LABEL[m.medal]} held` : 'none yet'}. ${note.textContent}`);
+  // A new medal is announced once, as the line says it (0495): not "Gold held. New Gold …".
+  el.setAttribute('aria-label', rec?.isNew ? `Medals: ${note.textContent}` : `Medals: ${m.medal ? `${MEDAL_LABEL[m.medal]} held` : 'none yet'}. ${note.textContent}`);
 }
 
 // Results-sheet hook (src/main.js): count the run, then draw the row into [data-medals].
