@@ -1,0 +1,14 @@
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯
+
+
+ Test Files  7 failed | 146 passed (153)
+      Tests  10 failed | 1860 passed (1870)
+   Start at  03:49:01
+   Duration  550.42s (tests 95%, import 4%, setup 1%)
+
+=== the 7 cwd failures re-run from the repo root ===
+ Test Files  7 passed (7)
+      Tests  77 passed (77)
+   Start at  04:02:51
+   Duration  96.95s (transform 1.68s, setup 1.00s, import 1.60s, tests 96.19s, environment 1ms)
+
