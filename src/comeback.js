@@ -309,10 +309,10 @@ export function createComeback(o) {
     const held = r && !r.ok ? streakNow(loadStreak(), now()) : null;
     if (held?.doneToday) lines.push(`<p class="xr xr-daily ok" data-daily-line>Daily ✓ complete · streak ${held.streak}</p>`);
     else if (r) {
-      // 0136: a finished Daily on its course is met (daily-done) or missed (daily-miss). daily-run meant a miss
-      // before daily-miss existed; it is still counted on a miss for one release so the digest's history reads on.
+      // 0136: a finished Daily on its course is met (daily-done) or missed (daily-miss). (daily-run, the old
+      // name for a miss counted beside it for one release, is retired: 0499.)
       if (r.ok) obs.play('daily-done');
-      else { obs.play('daily-miss'); obs.play('daily-run'); }
+      else obs.play('daily-miss');
       obs.play(`daily-${r.ok ? 'done' : 'miss'}-${obj.id}`);   // 0384: which Daily, so the miss rate reads per goal
       let text, next = '';
       if (r.ok) {

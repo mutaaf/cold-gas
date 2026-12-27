@@ -273,8 +273,10 @@ test('@heavy the daily card: today’s objective, Play today’s picks its cours
   });
   const line = p2.locator('[data-daily-line]');
   await expect(line).toHaveText('Daily: 6.0 s upside down, need 7 s · wait two seconds on the ledge before you tap');
-  // 0136: a missed Daily (landed) is a daily-miss, and still daily-run for one release, never a daily-done.
-  expect(await p2.evaluate(() => window.__coldgas.obs.payload().play)).toMatchObject({ 'daily-start': 1, 'daily-miss': 1, 'daily-run': 1 });
+  // 0136: a missed Daily (landed) is a daily-miss, never a daily-done (daily-run, its old name, is retired: 0499).
+  const p2play = await p2.evaluate(() => window.__coldgas.obs.payload().play);
+  expect(p2play).toMatchObject({ 'daily-start': 1, 'daily-miss': 1 });
+  expect(p2play['daily-run']).toBeUndefined();
   expect((await p2.evaluate(() => window.__coldgas.obs.payload().play))['daily-done'] ?? 0).toBe(0);
   const lb = await line.boundingBox();
   expect(lb.y).toBeGreaterThanOrEqual(0); expect(lb.y + lb.height).toBeLessThanOrEqual(844);   // in view as the sheet opens
