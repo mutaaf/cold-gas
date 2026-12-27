@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-27 · #0503 · (#836) On a phone, if you zoomed in on the results sheet and tap Retry without zooming out, the run no longer starts zoomed in, where you can't see the pad or the car. The countdown waits and says "Pinch out to start", then runs as normal once you pinch out. Unzoomed, nothing changes. Scores are unchanged.
 2026-12-27 · #0495 · (#831) When a run earns gold for the first time on an event and tier, the line under the score now says "New Gold · beat your best" instead of "New Gold · Gold held · beat your best", which claimed you already had it. A repeat gold, and a new silver or bronze, read as before.
 2026-12-27 · #0499 · (#819) Nothing changes for players. Behind the scenes, a jump left on the run-up now tells us whether GO was never pressed or the car was already moving past 10 mph, so the next fix can target the right moment. Two old duplicate counters were retired to make room. Scores are unchanged.
 2026-12-26 · #0185 · (#824) On a phone held upright, the phase name under the mission clock ("01 RUN-UP") no longer sits on the line under it: it has room to breathe above the SPEED row. Nothing else in the HUD moves.

@@ -74,6 +74,7 @@ import { createFunnel } from './metrics/funnel.js';
 import { createInstallHint } from './install-hint.js';
 import { ON_PORTAL } from './portal/flag.js';
 import { createWedge, WEDGE_IDLE } from './wedge.js';
+import { createZoomHold } from './zoom-hold.js';
 
 // The rigid-body engine's WASM (src/sim/engine.js), asked for before anything heavy starts: it
 // streams and compiles off the main thread while the stage builds (1.2 MB gzip, after first paint).
@@ -320,7 +321,9 @@ const rerollBtn = document.querySelector('[data-reroll]');
 let rerolled = null;
 const titleLeave = createTitleLeave(obs.play);   // 0143: below, with its wiring
 const RUN_MODES = new Set(['countdown', 'live', 'drive']);   // 0100: the modes that take no pinch-zoom
-const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
+// 0503: a countdown begun pinch-zoomed in waits for a pinch-out (src/zoom-hold.js); leaving the countdown lets go.
+const zoomHold = createZoomHold({ body: document.body, line: document.querySelector('[data-zoom-hold]'), viewport: window.visualViewport });
+const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); if (m !== 'countdown') zoomHold.release(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
 // The forge's models (0211): fetched after the title is up (below), swapped into the parked rows at the next change to the
 // title or to a countdown (a cut the player already sees), never under a still title, in a run, its results (a dent would be
 // lost) or its replay. A course built after they land is built with them (src/render/scene.js lineup).
@@ -1544,7 +1547,8 @@ ctlScreen.querySelector('[data-controls-close]').addEventListener('click', () =>
 // No page zoom from a stray pinch in a run or on the stage and the sticks; the title, menus and sheets pinch-zoom (0100,
 // WCAG 1.4.4; CSS touch-action does the same for Chrome). iOS Safari's own pinch event, so the same split here.
 const pauseOpen = () => !document.querySelector('[data-screen="pause"]')?.hidden;   // the pause sheet zooms like any sheet
-const noZoom = (e) => (RUN_MODES.has(document.body.dataset.mode) && !pauseOpen()) || !!e.target?.closest?.('#stage, [data-touch], [data-nozzle-pad]');
+// 0503: a countdown held pinched-in (body[data-zoomed]) must take the pinch-out that lets it go, stage included.
+const noZoom = (e) => !document.body.hasAttribute('data-zoomed') && ((RUN_MODES.has(document.body.dataset.mode) && !pauseOpen()) || !!e.target?.closest?.('#stage, [data-touch], [data-nozzle-pad]'));
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => { if (noZoom(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); }, { passive: false });
 
@@ -1867,8 +1871,9 @@ function frameBody(now) {
     S.time += dt;
     if (S.mode === 'title') titleStep(dt);
     else if (S.mode === 'countdown') {
-      const L = S.countLen;
-      if (L < 3) {
+      const L = S.countLen, held = zoomHold.hold();   // 0503: pinched in, the countdown and the sim wait ("Pinch out to start")
+      if (held) { /* no tick */ }
+      else if (L < 3) {
         // A retry: one beat of READY, then go. The car is already on its mark.
         if (S.countT === 0) ui.countdown(S.countWord || 'Ready');
         S.countT += dt;
@@ -1879,7 +1884,7 @@ function frameBody(now) {
         if (S.countT < 0.02 || after !== before) ui.countdown(after > 0 ? after : 0);
       }
       // "Go" holds for its moment (0.7 s) before the first live cue may replace it.
-      if (S.countT >= L) { setMode('live'); ui.countdown(0); if (S.countWord !== 'Go') ui.cue_(S.autopilot ? 'The reference jump' : 'Go', 900, { hold: 700 }); }
+      if (S.countT >= L && !held) { setMode('live'); ui.countdown(0); if (S.countWord !== 'Go') ui.cue_(S.autopilot ? 'The reference jump' : 'Go', 900, { hold: 700 }); }
       plumes.update(dt, S.time, S.idleThrottles.fill(0), zeroVel, 0);
       ui.setClock(S.countT - L);
     } else if (S.mode === 'live') { if (!S.holdLive) liveStep(dt * slow); }   // S.holdLive: e2e steps the live clock itself (0199)

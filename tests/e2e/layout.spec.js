@@ -203,3 +203,55 @@ test('first load: the engine WASM is not on the wire until the entry script has 
   }, entry, { timeout: 60_000 }).then((h) => h.jsonValue());
   expect(t.wasmStart).toBeGreaterThanOrEqual(t.entryEnd);
 });
+
+// 0503: a sheet still pinch-zoomed at Again holds the countdown until the player pinches out (a run takes no pinch, so a
+// zoomed run would be flown blind). The hold leaves pinch-zoom on, says "Pinch out to start" inside the visual viewport,
+// never trips the fold pause, and a pinch-out runs the countdown as normal.
+test('phone: Again while pinch-zoomed holds the countdown until pinched out', async ({ browser }) => {
+  test.slow();
+  const page = await browser.newPage(touch(390, 844));
+  await page.route('**/coldgas/api/judge/stream', () => {});
+  await boot(page);
+  const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => { window.__coldgas.startRun('jump'); window.__coldgas.skipCountdown(); window.__coldgas.fastForward(); });
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
+  await expect(page.locator('.results .retry-btn')).toBeVisible();
+  const first = await page.evaluate(() => [window.__coldgas.S.run.tick, window.__coldgas.S.card?.total]);
+  expect(typeof first[1]).toBe('number');
+  // The player zoomed the sheet to read it, then tapped Again without pinching out.
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+  await page.waitForFunction(() => visualViewport.scale > 1.9);
+  await page.evaluate(() => document.querySelector('.results .retry-btn').click());
+  const at = () => page.evaluate(() => ({ mode: window.__coldgas.S.mode, countT: window.__coldgas.S.countT, tick: window.__coldgas.S.run?.tick ?? 0,
+    fold: document.documentElement.dataset.fold || '', paused: !!window.__coldgas.S.paused, zoomed: document.body.hasAttribute('data-zoomed'),
+    touch: getComputedStyle(document.body).touchAction }));
+  await page.waitForFunction(() => document.body.hasAttribute('data-zoomed'), null, { timeout: 5_000 });   // set on the next frame
+  const a = await at();
+  expect(a).toMatchObject({ mode: 'countdown', countT: 0, fold: '', paused: false, zoomed: true });
+  expect(a.touch).toMatch(/pinch-zoom|manipulation/);
+  for (const sel of ['#stage', '.nozzle-pad']) expect(await page.evaluate((s) => getComputedStyle(document.querySelector(s)).touchAction, sel)).toMatch(/pinch-zoom|manipulation/);
+  await page.waitForTimeout(3000);
+  const b = await at();
+  expect(b).toMatchObject({ mode: 'countdown', countT: 0, tick: a.tick, fold: '', paused: false, zoomed: true });
+  await expect(page.locator('[data-zoom-hold]')).toHaveText('Pinch out to start');
+  await expect(page.locator('[data-zoom-hold]')).toBeVisible();
+  const inView = await page.evaluate(() => {
+    const r = document.querySelector('[data-zoom-hold]').getBoundingClientRect(), v = visualViewport;
+    return r.width > 0 && r.left >= v.offsetLeft - 1 && r.top >= v.offsetTop - 1 && r.right <= v.offsetLeft + v.width + 1 && r.bottom <= v.offsetTop + v.height + 1;
+  });
+  expect(inView).toBe(true);
+  // Pinched out: the countdown runs within a second (game frames; software GL is slow, so read it as leaving the hold).
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+  await page.waitForFunction(() => window.__coldgas.S.countT > 0 || window.__coldgas.S.mode === 'live', null, { timeout: 5_000 });
+  await expect(page.locator('[data-zoom-hold]')).toBeHidden();
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 15_000 });
+  const c = await at();
+  expect(c).toMatchObject({ fold: '', paused: false, zoomed: false, touch: 'none' });
+  for (const sel of ['#stage', '.nozzle-pad', '.touch']) expect(await page.evaluate((s) => getComputedStyle(document.querySelector(s)).touchAction, sel)).toBe('none');
+  await expect(page.locator('[data-screen="pause"]')).toBeHidden();
+  // The held run is the same run: hands off, it ends on the same tick with the same score as the unzoomed first one.
+  await page.evaluate(() => window.__coldgas.fastForward());
+  await page.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 30_000 });
+  expect(await page.evaluate(() => [window.__coldgas.S.run.tick, window.__coldgas.S.card?.total])).toEqual(first);
+  await page.close();
+});
