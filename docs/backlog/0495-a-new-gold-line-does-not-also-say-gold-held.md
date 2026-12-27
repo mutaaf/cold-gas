@@ -1,12 +1,12 @@
 ---
 id: 0495
 title: The line under a new Gold says "New Gold · beat your best", not "New Gold · Gold held"
-status: ready
+status: shipped
 priority: P2
 size: S
 lens: player-feel
 created: 2026-12-22
-pr:
+pr: 831
 by: scout
 ---
 
