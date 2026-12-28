@@ -151,7 +151,10 @@ export function medalNote(course, tier, total, rec = null) {
   const m = rec?.after || getMedals(course, tier);
   if (rec?.isNew && rec.after.medal === 'gold') return `New ${MEDAL_LABEL.gold} · beat your best`;
   const earned = rec?.earned;
-  return (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, total);
+  // 0505: the gap to the next medal is measured from the best. A run below it (or one that didn't count: a wreck or a
+  // no-climb leaves `after` as `before`) is not where the player stands; a run that set the best is the best.
+  const fromBest = m.best != null && (!(total >= m.best) || (rec && rec.after === rec.before));
+  return (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, fromBest ? m.best : total);
 }
 
 // --- the results row --------------------------------------------------------------------------

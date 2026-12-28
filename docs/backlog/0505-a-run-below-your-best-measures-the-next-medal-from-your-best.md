@@ -1,12 +1,12 @@
 ---
 id: 0505
 title: Under a run below your best, the medal line measures the next medal from your best, not from this run
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-27
-pr:
+pr: 844
 by: critic
 ---
 
