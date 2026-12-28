@@ -80,4 +80,18 @@ describe('0495 the medal note under the score', () => {
     expect(rec.isNew).toBe(false);
     expect(medalNote('show', 'assist', 87.3, rec)).toBe('Bronze run · Silver at 90 · 2.7 to go');
   });
+
+  it('a run below a best that holds a higher medal measures from the best', () => {
+    recordRun('show', 'assist', 91);
+    const rec = recordRun('show', 'assist', 85);
+    expect(medalNote('show', 'assist', 85, rec)).toBe('Bronze run · Gold at 94.7 · 3.7 to go');
+  });
+
+  it('a bare render and a non-finite total under a stored best measure from the best', () => {
+    recordRun('show', 'assist', 87.3);
+    expect(medalNote('show', 'assist', 40, null)).toBe('Silver at 90 · 2.7 to go');
+    const rec = recordRun('show', 'assist', NaN);
+    expect(rec.counted).toBe(false);
+    expect(medalNote('show', 'assist', NaN, rec)).toBe('Silver at 90 · 2.7 to go');
+  });
 });
