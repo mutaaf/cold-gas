@@ -2310,6 +2310,14 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
   .results .top-actions-row .btn.next-btn:not([hidden]) ~ .retry-btn { flex: 1 1 0; padding: 0 14px; }
 }
 @media (max-width: 370px) { .next-btn .nx-e { display: none; } }
+/* 0501: a landing that is a new personal best: Share gets the weight of a button (Beat's outline), once, on that card.
+   44 px tall and (above 370 px) 96 px wide for the thumb; the -2 px margins keep its line box at the chips' 40 px, so Next and Beat
+   never move between a best card and any other. No motion, no prompt. */
+.top-actions-row .btn.pb[data-share] { height: 44px; margin: -2px 0; min-width: 96px; justify-content: center; font-weight: 600;
+  background: rgba(150, 220, 255, 0.08); border: 1px solid rgba(150, 220, 255, 0.55); color: var(--ink); }
+.top-actions-row .btn.pb[data-share]:hover { background: rgba(150, 220, 255, 0.16); }
+/* ≤ 370 px the chip shares Next and Beat's line (the event name is off there): its own width, so they keep theirs. */
+@media (max-width: 370px) { .top-actions-row .btn.pb[data-share] { min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .top-actions-row .next-btn { animation: none; } }
 
 /* --- The first landing (0248, src/beat.js `first`): the same lower third, one size up, and no prompt over it. "First
