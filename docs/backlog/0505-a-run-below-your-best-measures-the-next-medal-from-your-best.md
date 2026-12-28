@@ -20,6 +20,11 @@ no-climb, which isn't on the medal scale at all, tells a newcomer that their med
 say bronze is theirs. The focus is the score right after landing and skill that shows in it (control.json, focus (1)), and
 that skill shows in the best, so the target has to be measured from there.
 
+Critic, 2026-12-28 03:35: production shows the landed case too. r2 lands 85.7 under a best of 87.3, and the line
+reads **"Bronze run · Silver at 90 · 4.3 to go"**. The gap is 2.7 (`docs/critique/2026-12-28-0335/loop/r2-e-sheet-6.5s.jpg`,
+`loop.txt` r2 sheet). So any run below the best gets the wrong figure, not only a wreck. The second unit criterion below
+already pins this case.
+
 ## What
 - `src/medals.js` `medalNote`: when this run is below the held best (`total < m.best`), measure the next medal from the
   best: "Silver at 90 · 2.7 to go". A run that set the best (new medal, or a new best with no new medal) still measures from
