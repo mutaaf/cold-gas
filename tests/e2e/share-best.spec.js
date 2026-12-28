@@ -21,18 +21,19 @@ async function boot(page) {
   await page.evaluate(() => { window.__coldgas.stage.render = () => {}; });
   return errors;
 }
-const fly = (page, { crash = false } = {}) => page.evaluate(({ crash }) => {
+const fly = (page, { crash = false, reference = false } = {}) => page.evaluate(({ crash, reference }) => {
   const g = window.__coldgas, S = g.S;
   S.holdLive = true;
   g.startRun('jump', true);
   S.autopilot = crash ? () => ({ throttle: 1, assist: 1 }) : g.createAutopilot(g.stage.course);
   g.skipCountdown();
   for (let i = 0; i < 4000 && !S.card; i++) g.liveStep(0.1);
-  S.autopilot = null;
+  if (!reference) S.autopilot = null;
   for (let i = 0; i < 4000 && S.mode !== 'results'; i++) g.liveStep(0.1);
   S.holdLive = false;
-  return { total: S.card.total, landed: !!S.card.facts.jumped && !S.card.facts.crashed, pb: !!S.pb };
-}, { crash });
+  S.autopilot = null;
+  return { total: S.card.total, landed: !!S.card.facts.jumped && !S.card.facts.crashed, pb: !!S.pb, shareClass: document.querySelector('.results .top-actions-row [data-share]').className };
+}, { crash, reference });
 // The action row: every child's class list (the non-best snapshot), and the boxes of Next, Beat and Share.
 const rowState = (page) => page.evaluate(() => {
   const r = document.querySelector('.results .top-actions-row');
@@ -58,14 +59,29 @@ async function settled(page) {
   }
   return a;
 }
-// The same card without its best: Share's class off, measured, then back on (Next and Beat must not have moved).
-async function withoutBest(page) {
-  await page.evaluate(() => document.querySelector('.results .top-actions-row [data-share]').classList.remove('pb'));
-  const s = await settled(page);
-  await page.evaluate(() => document.querySelector('.results .top-actions-row [data-share]').classList.add('pb'));
-  return s;
-}
-const still = (a, b) => { for (const k of ['next', 'again']) expect(Math.abs(a[k].y - b[k].y) + Math.abs(a[k].x - b[k].x), k).toBeLessThanOrEqual(2); };
+// The same card with and without its best, in one task (nothing else on the sheet can change between the reads):
+// Share's class on, the boxes; off, the boxes; back on. Next and Beat must not move. (Layout only: no transition
+// touches height, margin or width.)
+const toggleBoxes = (page) => page.evaluate(() => {
+  const r = document.querySelector('.results .top-actions-row'), share = r.querySelector('[data-share]');
+  const read = () => Object.fromEntries(['next', 'again', 'share'].map((k) => {
+    const b = r.querySelector(`[data-${k}]`).getBoundingClientRect(); return [k, { x: b.left, y: b.top, w: b.width, h: b.height }];
+  }));
+  const lines = () => r.querySelector('[data-again-label]').getClientRects().length;
+  const on = read(), onLines = lines();
+  share.classList.remove('pb');
+  const off = read();
+  share.classList.add('pb');
+  return { on, off, onLines, w: innerWidth };
+});
+// Next and Beat hold still (≤ 2 px), keep their width, and Beat's label stays on one line.
+const still = ({ on, off, onLines }) => {
+  for (const k of ['next', 'again']) {
+    expect(Math.abs(on[k].y - off[k].y) + Math.abs(on[k].x - off[k].x), k).toBeLessThanOrEqual(2);
+    expect(Math.abs(on[k].w - off[k].w), `${k} width`).toBeLessThanOrEqual(2);
+  }
+  expect(onLines, "Beat's label on one line").toBe(1);
+};
 const inView = (s) => s.share.y >= 0 && s.share.x >= 0 && s.share.y + s.share.h <= s.vh && s.share.x + s.share.w <= s.vw;
 
 test('390×844 touch: a new best makes Share a 44 px button in view; a tie and a wreck keep the chip; Next and Beat hold still', async ({ browser }) => {
@@ -81,16 +97,27 @@ test('390×844 touch: a new best makes Share a 44 px button in view; a tie and a
   expect(best.onTop).toBe(true);
   expect(best.motion.animation).toBe('none');
   expect(await page.locator('[data-screen="results"]').getAttribute('data-more')).toBeNull();   // More closed
-  still(best, await withoutBest(page));   // Next and Beat hold still with or without the best's Share
+  still(await toggleBoxes(page));   // Next and Beat hold still with or without the best's Share
   // 360×640: the chip shares Next and Beat's line there, so the button keeps the chip's width (they keep theirs) and
-  // takes the 44 px height; still in view, still on top.
+  // takes the 44 px height; still in view, still on top. Back at 390 it is 96 wide again (a resize re-measures).
   await page.setViewportSize({ width: 360, height: 640 });
-  const small = await settled(page), smallOff = await withoutBest(page);
+  const small = await settled(page), smallT = await toggleBoxes(page);
   expect(small.share.h).toBeGreaterThanOrEqual(44);
-  expect(small.share.w).toBeGreaterThanOrEqual(smallOff.share.w - 1);
+  expect(small.shareClass).toBe('btn ghost pb');
   expect(inView(small) && small.onTop).toBe(true);
-  still(small, smallOff);
+  still(smallT);
+  // The large phones (412, 430, 450 px), where the chip shares Next and Beat's line: the button stays on it at the
+  // chip's width (they never move or narrow), 44 px tall, in view.
+  for (const [w, h] of [[412, 915], [430, 932], [450, 960]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const s = await settled(page), t = await toggleBoxes(page);
+    expect(s.share.h, `${w}`).toBeGreaterThanOrEqual(44);
+    expect(s.share.w >= 96 || Math.abs(s.share.y + 2 - (s.next.y + 4)) <= 4, `${w}: 96 wide, or on Next's line`).toBe(true);
+    expect(inView(s) && s.onTop, `${w}`).toBe(true);
+    still(t);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
+  expect((await settled(page)).shareClass).toBe('btn ghost pb wide');
   // The tap is the same share: once.
   await page.locator('.results .top-actions-row [data-share]').tap();
   await expect.poll(() => page.evaluate(() => window.__shares)).toBe(1);
@@ -101,10 +128,10 @@ test('390×844 touch: a new best makes Share a 44 px button in view; a tie and a
   const tie = await settled(page);
   expect(tie.share.h).toBeLessThan(44);
   expect(tie.shareClass).toBe('btn ghost');
-  expect(best.shareClass).toBe('btn ghost pb');
+  expect(best.shareClass).toBe('btn ghost pb wide');   // under Next and Beat at 390: its own line, 96 px
   expect(tie.classes.filter((c) => /\bpb\b/.test(c))).toEqual([]);
   // A best card's row differs from the tie's only by Share's one class.
-  expect(best.classes.map((c) => c.replace(/ pb$/, ''))).toEqual(tie.classes);
+  expect(best.classes.map((c) => c.replace(/ pb wide$/, ''))).toEqual(tie.classes);
   // A wreck: no best, the chip.
   expect((await fly(page, { crash: true })).landed).toBe(false);
   expect((await settled(page)).classes.filter((c) => /\bpb\b/.test(c))).toEqual([]);
@@ -117,13 +144,16 @@ test('1280×720: a new best makes Share a 44 px button beside Next and Beat, whi
   const errors = await boot(page);
   await page.keyboard.press('KeyG');   // a key: the device is the keyboard
   await page.keyboard.press('KeyG');
-  expect(await fly(page)).toMatchObject({ landed: true, pb: true });
+  // The reference's own card (the autopilot flies it to the end) on a fresh device: never a best, the chip; and it
+  // counts for nothing, so the player's same landing next is their first best.
+  expect(await fly(page, { reference: true })).toMatchObject({ landed: true, pb: false, shareClass: 'btn ghost' });
+  expect(await fly(page)).toMatchObject({ landed: true, pb: true, shareClass: 'btn ghost pb wide' });
   const best = await settled(page);
   await page.screenshot({ path: test.info().outputPath('share-best-1280.png') });
   expect(best.share.h).toBeGreaterThanOrEqual(44);
   expect(best.share.w).toBeGreaterThanOrEqual(96);
   expect(inView(best) && best.onTop).toBe(true);
-  still(best, await withoutBest(page));
+  still(await toggleBoxes(page));
   expect(await fly(page)).toMatchObject({ landed: true, pb: false });
   const tie = await settled(page);
   expect(tie.share.h).toBeLessThan(44);
