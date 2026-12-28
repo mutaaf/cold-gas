@@ -54,4 +54,44 @@ describe('0495 the medal note under the score', () => {
   it('no record (a bare render) falls back to the next-target text alone', () => {
     expect(medalNote('show', 'assist', 50, null)).toBe('Bronze at 80 · 30.0 to go');
   });
+
+  // 0505: a run below the best measures the next medal from the best, not from this run.
+  it('a no-climb under a bronze best of 87.3 reads the best\'s gap: "Silver at 90 · 2.7 to go"', () => {
+    recordRun('show', 'assist', 87.3);
+    const rec = recordRun('show', 'assist', 11.7, { landed: false });
+    expect(medalNote('show', 'assist', 11.7, rec)).toBe('Silver at 90 · 2.7 to go');
+  });
+
+  it('a landed run below the best (85.7 under 87.3) still measures from the best', () => {
+    recordRun('show', 'assist', 87.3);
+    const rec = recordRun('show', 'assist', 85.7);
+    expect(medalNote('show', 'assist', 85.7, rec)).toBe('Bronze run · Silver at 90 · 2.7 to go');
+  });
+
+  it('a wreck that scores above the best does not count, so it measures from the best too', () => {
+    recordRun('show', 'assist', 87.3);
+    const rec = recordRun('show', 'assist', 89.5, { landed: false });
+    expect(medalNote('show', 'assist', 89.5, rec)).toBe('Silver at 90 · 2.7 to go');
+  });
+
+  it('a new best with no new medal measures from this run (now the best)', () => {
+    recordRun('show', 'assist', 82);
+    const rec = recordRun('show', 'assist', 87.3);
+    expect(rec.isNew).toBe(false);
+    expect(medalNote('show', 'assist', 87.3, rec)).toBe('Bronze run · Silver at 90 · 2.7 to go');
+  });
+
+  it('a run below a best that holds a higher medal measures from the best', () => {
+    recordRun('show', 'assist', 91);
+    const rec = recordRun('show', 'assist', 85);
+    expect(medalNote('show', 'assist', 85, rec)).toBe('Bronze run · Gold at 94.7 · 3.7 to go');
+  });
+
+  it('a bare render and a non-finite total under a stored best measure from the best', () => {
+    recordRun('show', 'assist', 87.3);
+    expect(medalNote('show', 'assist', 40, null)).toBe('Silver at 90 · 2.7 to go');
+    const rec = recordRun('show', 'assist', NaN);
+    expect(rec.counted).toBe(false);
+    expect(medalNote('show', 'assist', NaN, rec)).toBe('Silver at 90 · 2.7 to go');
+  });
 });

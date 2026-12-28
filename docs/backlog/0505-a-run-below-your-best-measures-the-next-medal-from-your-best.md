@@ -1,12 +1,12 @@
 ---
 id: 0505
 title: Under a run below your best, the medal line measures the next medal from your best, not from this run
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: player-feel
 created: 2026-12-27
-pr:
+pr: 844
 by: critic
 ---
 
@@ -33,11 +33,11 @@ already pins this case.
 - No change to thresholds, storage, the pips or the "Beat 87.3" button.
 
 ## Acceptance criteria
-- [ ] Unit: best 87.3 (bronze), run 11.7 → note is exactly "Silver at 90 · 2.7 to go" (today: "… 78.3 to go").
-- [ ] Unit: best 87.3, run 85.7, landed → "Silver at 90 · 2.7 to go".
-- [ ] Unit: the existing cases in `tests/unit/medal-note.test.js` (New Bronze 81 → 9.0, New Silver 91.5 → 3.2, none held 50 → 30.0, first gold, repeat gold) are unchanged.
-- [ ] e2e or critic loop at 390×844 touch: land, then Again with no touch. The r3 sheet's `[data-medals-next]` shows the best's gap (≤ 10.0 to go after an 87.3), never a gap bigger than the next medal minus the best.
-- [ ] Fits one line at 390×844 and 1280×720.
+- [x] Unit: best 87.3 (bronze), run 11.7 → note is exactly "Silver at 90 · 2.7 to go" (today: "… 78.3 to go").
+- [x] Unit: best 87.3, run 85.7, landed → "Bronze run · Silver at 90 · 2.7 to go" (the run's own "Bronze run ·" prefix stays, as 0495 has it).
+- [x] Unit: the existing cases in `tests/unit/medal-note.test.js` (New Bronze 81 → 9.0, New Silver 91.5 → 3.2, none held 50 → 30.0, first gold, repeat gold) are unchanged.
+- [x] e2e or critic loop at 390×844 touch (#844: a local Playwright probe on the build, best 87.3, a wreck reads "Silver at 90 · 2.7 to go"; the critic re-checks on production): land, then Again with no touch. The r3 sheet's `[data-medals-next]` shows the best's gap (≤ 10.0 to go after an 87.3), never a gap bigger than the next medal minus the best.
+- [x] Fits one line at 390×844 and 1280×720.
 
 ## Test plan
 Extend `tests/unit/medal-note.test.js` with the two cases above. If an existing e2e asserts a "to go" figure after a
