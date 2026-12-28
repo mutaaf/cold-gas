@@ -1,0 +1,58 @@
+// Critic 2026-12-27 21:35: 0503 re-review on production (e6abc71). Phone 390×844 touch, first visit. A real run (pad held)
+// to the results sheet, the sheet zoomed 2× (Emulation.setPageScaleFactor: headless won't zoom from a synthesized pinch),
+// Again tapped; samples mode/countT/tick, the hold line's rect vs the visual viewport, touch-action under a 5×9 grid,
+// fold and pause; then the zoom panned (offset viewport) and set back to 1; then the same probe at scale 1 for the
+// unzoomed Again → countdown time. argv: OUT URL
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const [,, OUT, URL] = process.argv;
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('coldgas_howto', 'new'); sessionStorage.setItem('x', '1'); } } catch {} });
+await p.route('**/coldgas/api/scores**', (r) => r.abort()); await p.route('**/coldgas/api/obs**', (r) => r.abort());
+await p.goto(URL, { timeout: 180000 });
+await p.waitForFunction(() => window.__coldgas?.physicsReady?.() && window.__coldgas.S.mode === 'title', null, { timeout: 180000 });
+await p.waitForTimeout(1500);
+const cdp = await c.newCDPSession(p);
+const L = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+const st = () => p.evaluate(() => { const v = visualViewport, h = document.querySelector('[data-zoom-hold]'), r = h.getBoundingClientRect();
+  return { mode: window.__coldgas.S.mode, countT: +window.__coldgas.S.countT.toFixed(2), tick: window.__coldgas.S.run?.tick ?? 0, scale: +v.scale.toFixed(2), vx: Math.round(v.offsetLeft), vy: Math.round(v.offsetTop), vw: Math.round(v.width), vh: Math.round(v.height),
+    zoomed: document.body.hasAttribute('data-zoomed'), fold: document.documentElement.dataset.fold || '', pause: !document.querySelector('[data-screen="pause"]')?.hidden, bodyTA: getComputedStyle(document.body).touchAction,
+    line: h.hidden ? null : { text: h.textContent, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), inView: r.width > 0 && r.left >= v.offsetLeft - 1 && r.top >= v.offsetTop - 1 && r.right <= v.offsetLeft + v.width + 1 && r.bottom <= v.offsetTop + v.height + 1 } }; });
+const grid = () => p.evaluate(() => { let P = 0, X = 0; for (let i = 0; i < 5; i++) for (let j = 0; j < 9; j++) { const e = document.elementFromPoint(39 + i * 78, 47 + j * 94); let ok = true;
+  for (let a = e; a; a = a.parentElement) { const t = getComputedStyle(a).touchAction; if (t === 'none' || (t !== 'auto' && t !== 'manipulation' && !t.includes('pinch-zoom'))) { ok = false; break; } } ok ? P++ : X++; } return { pinchable: P, blocked: X }; });
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+const toResults = async (tag) => {
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 90000 });
+  const pq = await p.evaluate(() => { const e = [...document.querySelectorAll('.touch button, .nozzle-pad')].filter((e) => e.offsetParent).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0]; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await touch('touchStart', pq.x, pq.y);
+  await p.waitForFunction(() => window.__coldgas.S.mode === 'results', null, { timeout: 120000 }).catch(() => {});
+  await touch('touchEnd'); await p.waitForTimeout(6500);
+  L(`${tag} results`, await p.evaluate(() => ({ tick: window.__coldgas.S.run.tick, total: window.__coldgas.S.card?.total })));
+};
+await p.locator('[data-start]').first().tap();
+await toResults('r1');
+await p.screenshot({ path: `${OUT}/1-results.jpg`, quality: 70 });
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 }); await p.waitForTimeout(500);
+L('results 2×', await st());
+const t0 = Date.now();
+await p.evaluate(() => document.querySelector('[data-again]')?.click());
+await p.waitForFunction(() => document.body.hasAttribute('data-zoomed') || window.__coldgas.S.mode === 'live', null, { timeout: 10000 }).catch(() => {});
+L('again+', Date.now() - t0, 'ms', await st(), await grid());
+await p.screenshot({ path: `${OUT}/2-held-2x.jpg`, quality: 70 });
+await p.waitForTimeout(3000); L('held +3s', await st());
+// a pan inside the zoom: the line must follow the visual viewport
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.5 }); await p.waitForTimeout(500); L('1.5×', await st());
+await p.evaluate(() => window.scrollTo(80, 200)); await p.waitForTimeout(500); L('1.5× panned', await st()); await p.screenshot({ path: `${OUT}/3-held-1.5x-panned.jpg`, quality: 70 });
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.04 }); await p.waitForTimeout(800); L('1.04×', await st());
+await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+const t1 = Date.now(); await p.waitForFunction(() => window.__coldgas.S.countT > 0 || window.__coldgas.S.mode === 'live', null, { timeout: 10000 }).catch(() => {});
+L('unzoom → countdown runs', Date.now() - t1, 'ms', await st());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30000 }); L('live', await st(), await grid());
+await p.screenshot({ path: `${OUT}/4-live.jpg`, quality: 70 });
+await toResults('r2');
+// unzoomed Again → countdown time
+const t2 = Date.now(); await p.evaluate(() => document.querySelector('[data-again]')?.click());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'countdown' || window.__coldgas.S.mode === 'live', null, { timeout: 30000 });
+L('unzoomed again → countdown', Date.now() - t2, 'ms', await st());
+await p.waitForFunction(() => window.__coldgas.S.mode === 'live', null, { timeout: 30000 }); L('unzoomed live', await st());
+L('pageerrors', errs.length, errs.slice(0, 3)); await b.close();
