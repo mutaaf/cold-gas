@@ -1,7 +1,7 @@
 ---
 id: 0504
 title: Share sends the landing as a short clip where the phone can record one, the still card everywhere else
-status: proposed
+status: ready
 priority: P2
 size: M
 lens: engagement
