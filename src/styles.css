@@ -2310,6 +2310,15 @@ body[data-beat-on] .hud { filter: opacity(0); pointer-events: none; }
   .results .top-actions-row .btn.next-btn:not([hidden]) ~ .retry-btn { flex: 1 1 0; padding: 0 14px; }
 }
 @media (max-width: 370px) { .next-btn .nx-e { display: none; } }
+/* 0501: a landing that is a new personal best: Share gets the weight of a button (Beat's outline), once, on that card.
+   44 px tall; the -2 px margins keep its line box at the chips' 40 px, so nothing above or beside it moves. 96 px wide
+   for the thumb where it has its own line: always on a wide screen; on a phone only when it already sits under Next and
+   Beat (src/main.js sizeShare adds .wide), never on their line, where any extra width would squeeze or shift them.
+   No motion, no prompt. */
+.top-actions-row .btn.pb[data-share] { height: 44px; margin: -2px 0; min-width: 96px; justify-content: center;
+  background: rgba(150, 220, 255, 0.08); border: 1px solid rgba(150, 220, 255, 0.55); color: var(--ink); }
+.top-actions-row .btn.pb[data-share]:hover { background: rgba(150, 220, 255, 0.16); }
+@media (max-width: 720px) { .results .top-actions-row .btn.pb[data-share]:not(.wide) { min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .top-actions-row .next-btn { animation: none; } }
 
 /* --- The first landing (0248, src/beat.js `first`): the same lower third, one size up, and no prompt over it. "First

@@ -1,12 +1,12 @@
 ---
 id: 0501
 title: A landing that is a new personal best gives Share the weight of a button, once, with no prompt
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: engagement
 created: 2026-12-26
-pr:
+pr: 849
 by: scout
 ---
 
@@ -25,12 +25,12 @@ in the primary row's second line beside Replay/Home (or directly under the two b
 (not a best, a wreck, a Daily met on a repeat) is byte-for-byte as before. Share's behaviour and its `share` count are unchanged.
 
 ## Acceptance criteria
-- [ ] On a landed card that is a new personal best, the Share button's box is ≥ 44 px tall and ≥ 96 px wide at 390×844, wholly in the viewport above the fold with More closed, and not overlapped by anything.
-- [ ] On a landed card that is not a new best, the DOM of the button rows is identical to main's (a snapshot of the rows' class lists).
-- [ ] No timer, animation or toast is added; `prefers-reduced-motion` has nothing new to honour.
-- [ ] Share still fires the existing `share` event once per tap and opens the same share sheet.
-- [ ] Works at 390×844 touch, 360×640 and 1280×720 keyboard/mouse; the Next/Beat buttons do not move by more than 2 px on a best card versus a non-best one.
-- [ ] Moves the funnel number `share` per landed human session (0 of 8 today).
+- [x] On a landed card that is a new personal best, the Share button's box is ≥ 44 px tall and ≥ 96 px wide at 390×844, wholly in the viewport above the fold with More closed, and not overlapped by anything.
+- [x] On a landed card that is not a new best, the DOM of the button rows is identical to main's (a snapshot of the rows' class lists).
+- [x] No timer, animation or toast is added; `prefers-reduced-motion` has nothing new to honour.
+- [x] Share still fires the existing `share` event once per tap and opens the same share sheet.
+- [x] Works at 390×844 touch, 360×640 and 1280×720 keyboard/mouse; the Next/Beat buttons do not move by more than 2 px on a best card versus a non-best one.
+- [x] Moves the funnel number `share` per landed human session (0 of 8 today).
 
 ## Test plan
 Extend `tests/e2e/first-landing.spec.js` (it already flies a reference landing via `liveStep`): first landing of a course is a new best → assert the

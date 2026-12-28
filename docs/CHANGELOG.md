@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-28 · #0501 · (#849) When a landing beats your best on that event, Share on the results card is now a full button with the same outline as Beat, right under your thumb, instead of a small chip the size of Home. Other cards look exactly as before. Nothing pops up, and sharing works the same way.
 2026-12-28 · #0505 · (#844) The line under the score now measures the next medal from your best, not from the run you just flew: after a best of 87.3, a wreck or a lower landing reads "Silver at 90 · 2.7 to go" instead of "78.3 to go". A run that sets your best reads as before. Scores are unchanged.
 2026-12-27 · #0503 · (#836) On a phone, if you zoomed in on the results sheet and tap Retry without zooming out, the run no longer starts zoomed in, where you can't see the pad or the car. The countdown waits and says "Pinch out to start", then runs as normal once you pinch out. Unzoomed, nothing changes. Scores are unchanged.
 2026-12-27 · #0495 · (#831) When a run earns gold for the first time on an event and tier, the line under the score now says "New Gold · beat your best" instead of "New Gold · Gold held · beat your best", which claimed you already had it. A repeat gold, and a new silver or bronze, read as before.
