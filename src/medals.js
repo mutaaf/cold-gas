@@ -115,13 +115,13 @@ export function getMedals(course, tier) {
 // shown its medal row and next target as before, but leaves the stored best alone.
 export function recordRun(course, tier, total, { landed = true } = {}) {
   const before = getMedals(course, tier);
-  if (!landed || !Number.isFinite(total) || !MEDALS[course]) return { before, after: before, earned: null, isNew: false };
+  if (!landed || !Number.isFinite(total) || !MEDALS[course]) return { before, after: before, earned: null, isNew: false, counted: false };
   const s = load(), k = `${course}:${tier}`;
   if (!(s[k] >= total)) { s[k] = r1(total); save(); }
   const after = getMedals(course, tier);
   const earned = medalFor(course, tier, total);
   const isNew = !!after.medal && after.medal !== before.medal;
-  return { before, after, earned, isNew };
+  return { before, after, earned, isNew, counted: true };
 }
 
 // --- the title's best (0341) ------------------------------------------------------------------
@@ -151,7 +151,10 @@ export function medalNote(course, tier, total, rec = null) {
   const m = rec?.after || getMedals(course, tier);
   if (rec?.isNew && rec.after.medal === 'gold') return `New ${MEDAL_LABEL.gold} · beat your best`;
   const earned = rec?.earned;
-  return (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, total);
+  // 0505: the gap to the next medal is measured from the best. A run below it, or one that didn't count (a wreck or a
+  // no-climb: `counted: false`), is not where the player stands; a run that set the best is the best.
+  const fromBest = m.best != null && (!(total >= m.best) || rec?.counted === false);
+  return (rec?.isNew ? `New ${MEDAL_LABEL[rec.after.medal]} · ` : earned ? `${MEDAL_LABEL[earned]} run · ` : '') + nextTargetText(course, tier, m.best ?? -1, fromBest ? m.best : total);
 }
 
 // --- the results row --------------------------------------------------------------------------
