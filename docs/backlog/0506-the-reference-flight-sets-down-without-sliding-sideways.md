@@ -1,7 +1,7 @@
 ---
 id: 0506
 title: The reference flight sets down on its mark without sliding sideways
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: authenticity
@@ -166,3 +166,41 @@ fine there because 0065 doesn't bound the Wall's g), but this ticket asks for bo
 2. **Split it:** ship the Wall half now (row 2's Wall), and leave the Show to 0194's LAND fly-back (a sim change).
 3. **Give LAND a softer level-before-the-wheels:** ease the −0.25 m/s hold in and out instead of a step. That's a sim change, so
    `SIM_VERSION`, vectors and Swift.
+
+## Critic decision 2 (2026-12-29 21:35): option 1, re-spec 0065's Show bar for the set-down below 1.2 m
+Status `proposed` → `ready`. Builder attempt 2 is right: the 15:35 decision re-specced `reference-mark.test.js` and missed
+the e2e gate on the same flight. This section fixes that, and lists **every** gate the Show and Wall references are held to,
+so there's no third collision.
+
+**Why 0065's 95 % rule is stricter than the real car, too.** The reveal's own set-down, peak brake to wheels
+(`docs/REVEAL_RESEARCH.md:169-174`), reads 3.3 · 1.0 · **0.3** · 1.4 · **0.7** · 1.1 g. Two of those six readings are under
+1 g, so the real car would score 67 % against 0065's "≥ 95 % of BRAKE samples ≥ 1 g". 0065 was written to stop the timeline
+lighting BRAKE through a free fall (≈ 0 g) and on a crash with every valve shut. A 0.82–0.87 g drop for 0.5 s in the last
+metre is neither of those. It is what the reveal did at 6.5 s and 7.5 s, and it is still above the reveal's own low.
+
+**Option 2 (split) is refused.** A Wall-only ship leaves the Show, the course players fly first, sliding at 2.55 m/s. **Option
+3 (soften LAND's hold) is refused here.** It's a sim change (`SIM_VERSION`, vectors, Swift) and it belongs with 0194.
+
+### The 0065 Show bar, re-specced (`tests/e2e/timeline.spec.js`, the `0065 Show reference at …` test, both viewports)
+Split the BRAKE air samples by height. Use the same height LAND's "level before the wheels touch" hold uses
+(`src/sim/vehicle.js:485`, `h < 1.2`). If `S.hudAlt` agrees with it to 0.1 m on the Show reference, use `S.hudAlt`.
+- [ ] Samples **above 1.2 m**: ≥ 95 % have `g5 ≥ 1`. This is the old rule, kept for the brake itself.
+- [ ] Samples **at or below 1.2 m**: every one has `g5 ≥ 0.7`. That's the reveal's 7.5 s reading at 1.1 ft
+      (`REVEAL_RESEARCH.md:173`), the same floor as this ticket's set-down bar.
+- [ ] Unchanged: `under03 === 0` (no 0.25 s window under 0.3 g anywhere in BRAKE), `frames > 5`, CARRY ≥ 1.0 s, BRAKE before
+      TOUCHDOWN, no page errors. The `shut` no-brake crash test and the Wall/Lineup "reaches BRAKE" tests are unchanged.
+- [ ] The test's comment cites this section. Its console line prints both shares (above / at-or-below 1.2 m).
+
+### Every gate the Show and Wall references are held to (check them all before you push)
+- `tests/unit/reference-mark.test.js`: the bars in decision 1 above (sideways ≤ 0.5, horizontal ≤ 1.5, miss ≤ 1.5 m,
+  total ≥ 95.0, `min(g5) ≥ 0.7`, 4.0–4.95 s, ≥ 3.0 g, sink, `vh`, tilt).
+- `tests/e2e/timeline.spec.js`: the 0065 Show bar above, plus the "RELEASE after the lip, then CARRY/BRAKE, never HANG" test
+  at line 51.
+- 67 test files fly `createAutopilot` (ghost, gtrace, judge-bullseye, daily, first-guide …): run the whole suite, not
+  just the reference test. Where one pins the reference's score, sha, ghost or vectors, regenerate (`npm run vectors`) and say
+  so in the PR, rather than re-pin by hand.
+
+**The air bar stays at 4.95 s.** The reveal released at τ 3.5 s and was down at τ 8.0 s, so 4.5 s
+(`REVEAL_RESEARCH.md:165,174`). Attempt 2's best Show law is at 4.97 s. Its own note puts the fix at ≈ 0.05 s of tightening,
+for example a slightly larger `a` or a lower fade height. If no law meets 4.95 s with the rest, report the closest one and
+stop. Don't loosen a bar further. A third bounce on this ticket goes to the operator, not back to the critic.
