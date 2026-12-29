@@ -202,7 +202,7 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['360x640 touch', SMALL], [
       return { text: el.textContent, inBtn: btn.contains(el), rows: el.getClientRects().length, h: r.height, w: r.width, scrollW: el.scrollWidth,
         fs: parseFloat(getComputedStyle(el).fontSize), contrast: (hi + 0.05) / (lo + 0.05),
         inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, clearOfEvent: r.right <= e.left + 0.5 || e.width === 0,
-        arrowIn: e.right <= b.right + 0.5, btnH: b.height, btnW: b.width, vw: innerWidth };
+        arrowIn: e.right <= b.right + 0.5, eventFits: btn.querySelector('.jb-e').scrollWidth <= btn.querySelector('.jb-e').clientWidth + 1, btnH: b.height, btnW: b.width, vw: innerWidth };
     });
     expect(m).toBeTruthy();
     expect(m.text).toMatch(/^About \d+ seconds a run$/);
@@ -215,6 +215,13 @@ for (const [name, ctx] of [['390x844 touch', PHONE], ['360x640 touch', SMALL], [
     expect(m.inside).toBe(true);
     expect(m.clearOfEvent).toBe(true);
     expect(m.arrowIn).toBe(true);
+    expect(m.eventFits).toBe(true);            // the event's word beside it is not squeezed past its box
+    // The line follows the picked event (each one's reference, tests/unit/run-length.test.js): the Wall's is longer.
+    await page.locator('.courses [data-course="wall"]').click();
+    const wall = await page.locator('[data-run-len]').textContent();
+    await page.locator('.courses [data-course="show"]').click();
+    expect(wall).not.toBe(m.text);
+    expect(await page.locator('[data-run-len]').textContent()).toBe(m.text);
     expect(m.btnH).toBe(56);                   // the button's own box, as on main
     // Jump's box with the line and without it (main's first title): within 2 px on every edge.
     const moved = await page.evaluate(() => {

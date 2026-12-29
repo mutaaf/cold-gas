@@ -1402,8 +1402,8 @@ body:is(:not([data-mode]), [data-mode='title']) .beta-chip { display: inline-fle
 .jump-btn:hover .jb-e::after { transform: translateX(3px); }
 /* 0502: a first visit's second line inside Jump ("About 20 seconds a run"): quiet, the button's own box unchanged. */
 .jump-btn .jb-v { text-align: left; }
-/* A 320 px column has no room for both lines beside the event's name: the picker above already names it, the arrow stays. */
-@media (max-width: 340px) { :root[data-first-title] .title .jb-e { font-size: 0; letter-spacing: 0; gap: 0; } }
+/* A 320–370 px column has no room for both lines beside the event's name: the picker above already names it, the arrow stays. */
+@media (max-width: 370px) { :root[data-first-title] .title .jb-e { font-size: 0; letter-spacing: 0; gap: 0; } }
 .jb-len { display: block; margin-top: 5px; font: 400 12px/1 var(--text); letter-spacing: 0.01em; color: rgba(7, 9, 13, 0.7); white-space: nowrap; }
 /* A start waiting on the engine (0154): "Starting…" over the pressed button's own label, which keeps its room (hidden,
    not removed; no colour fade, so the two never show at once), so nothing changes size or moves; a short bar slides
@@ -1503,6 +1503,7 @@ body:is(:not([data-mode]), [data-mode='title']) .ai-chip { max-width: 160px; }
 @media (max-height: 500px) and (max-width: 719px) and (orientation: landscape) {
   .title .jb-e { display: none; }
   .title .jump-btn { justify-content: center; padding: 0 18px; }
+  .title .jump-btn .jb-v { text-align: center; }   /* 0502: the first visit's two lines, centred as Jump alone was */
   .title .cta-row .btn { padding: 0 10px; }
 }
 /* The smallest short screens (a flip phone's cover screen, either way): More, beside the settings strip. */

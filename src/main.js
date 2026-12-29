@@ -776,8 +776,9 @@ const titleEl = document.querySelector('[data-screen="title"]'), playMore = titl
 const ctaRow = titleEl.querySelector('.cta-row'), ctaSet = titleEl.querySelector('.cta-set');
 // 0264: and on the page around it Jump has the only loud voice: :root[data-first-title] quiets the beta and Judges chips and
 // folds the Daily card to its header line (src/styles.css, src/comeback.css); the card re-fits when the flag flips.
-// 0502: and Jump says how long a run is ("About 20 seconds a run", src/run-length.js), a second line inside the button so
-// its box never moves; added on a first visit only, so a returning player's title is the same DOM as before.
+// 0502: and Jump says how long a run is ("About 20 seconds a run", src/run-length.js, the picked event's: syncCourseBtns
+// keeps it), a second line inside the button so its box never moves; added on a first visit only, so a returning
+// player's title is the same DOM as before.
 const jumpLabel = titleEl.querySelector('.jump-btn .jb-v');
 let runLen = null;
 function syncFirstTitle() {
@@ -786,7 +787,7 @@ function syncFirstTitle() {
     runLen = document.createElement('span');
     runLen.className = 'jb-len';
     runLen.setAttribute('data-run-len', '');
-    runLen.textContent = runLengthLine();
+    runLen.textContent = runLengthLine(stage.course);
     jumpLabel.append(runLen);
   } else if (!first && runLen) { runLen.remove(); runLen = null; }
   if (document.documentElement.hasAttribute('data-first-title') !== first) {
@@ -2191,6 +2192,7 @@ function syncCourseBtns() {
   let picked = null;
   courseBtns.forEach((b) => { const on = b.dataset.course === stage.course; b.setAttribute('aria-checked', String(on)); if (on) picked = b; });
   if (picked) { unitText(courseDesc, picked.dataset.desc); startEvent.textContent = picked.querySelector('b').textContent; }
+  if (runLen) runLen.textContent = runLengthLine(stage.course);   // 0502: the picked event's run
   syncTitlePb();
   ghostLoaded(stage.course).catch(() => {});
 }
