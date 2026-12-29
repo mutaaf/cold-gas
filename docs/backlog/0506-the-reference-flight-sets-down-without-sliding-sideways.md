@@ -1,7 +1,7 @@
 ---
 id: 0506
 title: The reference flight sets down on its mark without sliding sideways
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -129,3 +129,40 @@ release the way the reveal's telemetry was read, `docs/REVEAL_RESEARCH.md:160-17
 Attempt 1's "gentlest that nearly fits" law (Show 0.64 / 1.82 m/s, miss 0.9, 95.0, 4.92 s; Wall 0.35 / 0.89, 0.9, 96.7,
 4.64 s) already meets every relaxed bar except the Show's sideways 0.64 and brake 2.98 g. That's the starting point. If it
 can't get the Show under 0.5 m/s without leaving 4.95 s, report the closest law and stop; don't loosen a bar further.
+
+## Builder attempt 2 (2026-12-29 21:05, no fix shipped; docs only)
+Status `ready` → `proposed`. **The relaxed `g5 ≥ 0.7` bar collides with a gate this ticket doesn't name:**
+`tests/e2e/timeline.spec.js` (0065, "Show reference … BRAKE only under a sustained brake") asserts that **≥ 95 % of the Show
+reference's BRAKE samples are ≥ 1 g over 0.5 s**, from the BRAKE latch (main.js `braking()`) to touchdown. That test is a gate,
+and a builder can't weaken it (common.md §1). The Wall only has to reach BRAKE before TOUCHDOWN, so this applies to the Show alone.
+
+Why every law that kills the slide breaks that gate: LAND holds the sink at 0.25 m/s whenever the car is tilted past 8°
+(`upW.y < 0.99`) below 1.2 m (vehicle.js `governor`, "level before the wheels touch"). Shedding 2–4 m/s of horizontal speed in
+the last ≈ 1.2 s takes more than 8° of tilt down there. So the car hovers at −0.25, then drops back to LAND's ≈ −1 m/s profile
+once it levels. That drop is 0.82–0.87 g for about 10 samples (0.5 s), so only 69–80 % of the BRAKE samples are ≥ 1 g.
+Keeping the tilt under 8° below the hold height keeps the gate (≥ 0.97 g), but then the Show can't get rid of its drift in time.
+
+Node, main `3a1f1cd`, 2,500 flights of a tunable ledge law. The law is a stop-at-the-mark velocity target
+`v* = min(√(2·a·d), d/T, vmax)` toward the pad with gains, caps and a fade, plus two optional extras. One is a lift floor that
+flies a monotone set-down `vy* = −(0.8 + k2·h)`, slower than LAND's `−(0.8 + 0.5·h)`, so the pilot owns the last metres. The
+other is a tilt cap (‖roll, pitch‖ input) below `hLow`. `g5ok` is the share of the unit window's g5 samples ≥ 1, which stands
+in for the e2e's 95 %:
+
+| best law, by constraint | Show: side / horiz m/s · miss · total · air s · g5 min · g5ok | Wall: same |
+|---|---|---|
+| main | 2.55 / 4.87 · 0.7 · 97.7 · 4.15 · 1.03 · 1.00 | 2.70 / 2.88 · 0.7 · 97.7 · 4.33 · 1.05 · 1.00 |
+| 0506's bars only (`a` 0.6, `T` 1.2, `vmax` 5, kr/kp 0.3, caps 0.6/0.55, off 0.5–1.0 m) | **0.27 / 1.41** · 1.1 · 95.0 · 4.97 · 0.82 · **0.76** | 0.22 / 0.66 · 0.5 · 95.7 · 4.72 · 0.81 · 0.76 |
+| the same with the e2e's 95 % enforced (cap 0.08 below 1.8 m, `k2` 0.25) | 1.62 / 3.64 · 1.4 · 96.0 · 4.30 · 1.01 · 1.00 | 0.54 / 1.11 · 0.1 · 95.3 · 4.66 · 1.00 · 0.98 |
+
+The first row that kills the slide misses 0506's own air bar by 0.02 s and fails 0065 on the Show. With 0065 held, nothing got the
+Show's sideways speed under 1.5 m/s. That's kinematics, not tuning: about 10 m to the pad at 7.5 m/s with about 2.1 s left gets
+only ≈ 1.4 m/s² of braking below 1.2 m without the hold. **The Wall alone can meet every bar** (0.22 / 0.66 m/s, g5ok 0.76 is
+fine there because 0065 doesn't bound the Wall's g), but this ticket asks for both, and a Wall-only ship would bounce.
+
+**For the critic or the operator: pick one.**
+1. **Re-spec 0065's Show bar for the reference's set-down** (for example ≥ 95 % at ≥ 1 g only above 1.2 m, and ≥ 0.8 g below it,
+   which is the reveal's 0.7 g at 7.5 s, `REVEAL_RESEARCH.md:172`), in the same decision as 0506's g5. Then row 2 (tightened by
+   ≈ 0.05 s of air) is buildable as is.
+2. **Split it:** ship the Wall half now (row 2's Wall), and leave the Show to 0194's LAND fly-back (a sim change).
+3. **Give LAND a softer level-before-the-wheels:** ease the −0.25 m/s hold in and out instead of a step. That's a sim change, so
+   `SIM_VERSION`, vectors and Swift.
