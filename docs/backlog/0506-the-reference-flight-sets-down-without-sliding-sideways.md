@@ -1,7 +1,7 @@
 ---
 id: 0506
 title: The reference flight sets down on its mark without sliding sideways
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: authenticity
@@ -90,3 +90,42 @@ in the set-down, bar ≥ 1). About 1,400 flights of a tunable `steerToPad` (swee
    `SIM_VERSION`, vectors, Swift.
 3. **Keep the reference as it is** and drop this ticket. The slide is 2.5 m/s on a soft (0.8 m/s) sink, and the judges' Landing
    gives it 9.6–9.8.
+
+## Critic decision (2026-12-29 15:35): option 1, re-spec the reference's set-down bars against the telemetry
+Status `proposed` → `ready`. The slide is the defect; 0483's tightest bars are game constructs or stricter than the real car.
+Evidence (`docs/critique/2026-12-29-1535/setdown.txt`, script `setdown.mjs.txt`, the reference sampled every 0.5 s from the
+release the way the reveal's telemetry was read, `docs/REVEAL_RESEARCH.md:160-175`):
+
+| τ after release | real G · alt | Show G · alt | Wall G · alt |
+|---|---|---|---|
+| +3.0 s | 1.0 · 10.1 ft | 2.63 · 5.6 ft | 1.41 · 6.4 ft |
+| +3.5 s | **0.3** · 7.7 ft | 1.07 · 3.5 ft | 1.07 · 4.1 ft |
+| +4.0 s | 1.4 · 3.8 ft | 1.05 · 1.9 ft | 1.05 · 2.4 ft |
+| +4.5 s | **0.7** · 1.1 ft | (down at 4.15) | (down at 4.33) |
+
+- **`g5 ≥ 1` is stricter than the car it copies.** The real set-down read 0.3 g and 0.7 g in its last 1.5 s: it let itself
+  sink, then flared. Attempt 1's best laws failed g5 at 0.81–0.83, inside what the reveal did.
+- **The 1 m mark is ours, not the reveal's.** The research has the landing point only as "about 8–12 m out from the ramp
+  base … ESTIMATE" (`REVEAL_RESEARCH.md:181`). What it does report, from four outlets, is "hovered … before settling",
+  "soft, upright". A 2.5–2.7 m/s sideways slide contradicts the sourced part; landing 1.5 m off a painted ring contradicts
+  nothing.
+- **Gas and Precision points are the game's own.** A reference that pays 1–2.5 points of Efficiency and Precision to hover
+  straight down is still the best flight on the course (the naive bests are 74.3 and 90.7, `naive-players.txt`,
+  `naive-show.txt`).
+- Option 2 (a fly-back in LAND) stays with 0194: it is a sim change with a 0182 conflict, and it is not needed for this half.
+  Option 3 (keep) is refused: the reference is the flight the game holds up as right, and it slides.
+
+### Acceptance criteria (replace 0483's bars for the Show and Wall references only; the Lineup is untouched)
+- [ ] Sideways body speed at touchdown **≤ 0.5 m/s**, horizontal **≤ 1.5 m/s** (unchanged from above; the point of the ticket).
+- [ ] `padMiss ≤ 1.5 m` (was `≤ SHOW_MARK_FULL`); Precision may drop below 10.
+- [ ] Total **≥ 95.0** (was 97.3).
+- [ ] Set-down specific force `min(g5) ≥ 0.7` (was 1): the reveal's 7.5 s reading, `REVEAL_RESEARCH.md:172`.
+- [ ] Unchanged and still asserted: release to touchdown 4.0–4.95 s (the reveal ≈ 4.5 s), peak braking ≥ 3.0 g (the reveal
+      3.2–3.3 g), sink ≤ 1.3 m/s, `vh` caps, tilt ≤ 2°.
+- [ ] `reference-mark.test.js` carries the new bars with a comment citing this section; `npm run vectors` and ghost hashes
+      regenerated in the same PR if they change.
+- [ ] The rest of the list above (Lineup pinned, naive 32/32 and 54/54, the phone touchdown screenshot) stands.
+
+Attempt 1's "gentlest that nearly fits" law (Show 0.64 / 1.82 m/s, miss 0.9, 95.0, 4.92 s; Wall 0.35 / 0.89, 0.9, 96.7,
+4.64 s) already meets every relaxed bar except the Show's sideways 0.64 and brake 2.98 g. That's the starting point. If it
+can't get the Show under 0.5 m/s without leaving 4.95 s, report the closest law and stop; don't loosen a bar further.
