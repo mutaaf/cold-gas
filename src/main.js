@@ -42,9 +42,10 @@ import { hangDay, dailyWaitCue, dailyWaiting } from './hang-daily.js';
 import { padState, padWords } from './thumb-words.js';
 // 0121 thumb mastery (own modules): the one-thumb touchdown sight on the pad, and the medals row.
 import { mountThumbAim } from './thumb-aim.js';
-import { showMedals, hideMedals, getMedals, titleBest } from './medals.js';
+import { showMedals, hideMedals, getMedals, titleBest, isNewBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from './guide.js';
 import { newIdle, idleStep } from './idle-nudge.js';
+import { FIRST_COUNT, runLengthLine } from './run-length.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -659,6 +660,7 @@ function finishRun() {
   countRun(run);
   settleRun(false);   // a Jump run's card: run-landed or run-wrecked, once (0130)
   resultsEl.removeAttribute('data-first-wreck');   // 0248: set again below for a guided first jump's wreck only
+  sheetShare.classList.remove('pb', 'wide');   // 0501: set again below for a new best on the player's own Jump only
   if (S.runKind === 'jump' && S.card) track('game_over', { score: S.card.total, duration_s: Math.round(run.tick / 24) / 10, course: stage.course, tier: S.card.tier, landed: !S.card.facts?.crashed });
   poster?.reset();   // Post · ABC beside Retry when this is a board jump (src/post.js)
   // 0459: flown before this device had landed a Jump (the first title, its Daily folded to the header): the Daily's line invites.
@@ -696,7 +698,10 @@ function finishRun() {
   resultsEl.toggleAttribute('data-first-wreck', !!S.guideWreck && calmSheet());
   syncNext(run, S.card);
   // 0260: a personal best on this event and tier (the medal store's best before this run), for the share card.
-  if (!S.autopilot) { const prior = getMedals(run.course, S.card.tier).best; S.pb = landedCard(S.card) && (prior == null || S.card.total > prior); } else S.pb = false;
+  if (!S.autopilot) { const prior = getMedals(run.course, S.card.tier).best; S.pb = isNewBest(prior, S.card.total, landedCard(S.card)); } else S.pb = false;
+  // 0501: a new best on the player's own Jump (not a challenge race) gives Share the weight of a button (once, this card; no prompt, no motion).
+  sheetShare.classList.toggle('pb', !!S.pb && S.runKind === 'jump' && !S.drill && !S.vs);   // a race leads with Send it back
+  sizeShare();
   // 0121: medals (src/medals.js) for your own runs, not the reference's.
   if (S.autopilot) hideMedals(); else showMedals(run.course, S.card.tier, S.card.total, document, { landed: landedCard(S.card) });   // 0341: only a landing is a best
   pointerBox.hidden = true;
@@ -764,7 +769,6 @@ const calmSheet = () => calmable && !S.autopilot && !S.drill && S.runKind === 'j
 // 0247: a first run is one before this device has landed a Jump (src/metrics/funnel.js; a medal on record from before
 // counts). An automated browser is a returning player unless it asked for a first visit, as above.
 function firstRun() { return calmable && !funnel.landedEver; }
-const FIRST_COUNT = 0.6;   // s: a newcomer's countdown, one beat of GO
 const TASTE_HOLD = 0.9;    // s of the reference's flight after its release before the run is handed over
 // The title on a first run leads with one thing, Jump: Watch the reference, Practice, Board and the settings strip wait
 // under "More ways to play" (the same buttons, moved, so every wiring holds). From the first landing on, as before.
@@ -772,8 +776,20 @@ const titleEl = document.querySelector('[data-screen="title"]'), playMore = titl
 const ctaRow = titleEl.querySelector('.cta-row'), ctaSet = titleEl.querySelector('.cta-set');
 // 0264: and on the page around it Jump has the only loud voice: :root[data-first-title] quiets the beta and Judges chips and
 // folds the Daily card to its header line (src/styles.css, src/comeback.css); the card re-fits when the flag flips.
+// 0502: and Jump says how long a run is ("About 20 seconds a run", src/run-length.js, the picked event's: syncCourseBtns
+// keeps it), a second line inside the button so its box never moves; added on a first visit only, so a returning
+// player's title is the same DOM as before.
+const jumpLabel = titleEl.querySelector('.jump-btn .jb-v');
+let runLen = null;
 function syncFirstTitle() {
   const first = firstRun();
+  if (first && !runLen) {
+    runLen = document.createElement('span');
+    runLen.className = 'jb-len';
+    runLen.setAttribute('data-run-len', '');
+    runLen.textContent = runLengthLine(stage.course);
+    jumpLabel.append(runLen);
+  } else if (!first && runLen) { runLen.remove(); runLen = null; }
   if (document.documentElement.hasAttribute('data-first-title') !== first) {
     document.documentElement.toggleAttribute('data-first-title', first);
     S.titleCardFit?.();
@@ -2002,6 +2018,16 @@ document.addEventListener('click', (e) => {
 // wreck leads with Retry and has no Next. The calm sheet keeps the same order. Next flies at once on its event.
 const nextBtn = document.querySelector('[data-next]'), againLabel = document.querySelector('[data-again-label]');
 const retryBtn = document.querySelector('.top-actions-row [data-again]');
+const sheetShare = document.querySelector('.top-actions-row [data-share]');
+// 0501: a best card's Share is 96 px wide only on a line of its own (under Next and Beat); on their line it keeps the
+// chip's width so they never move. One layout read when the card is drawn and on a resize, never per frame.
+function sizeShare() {
+  sheetShare.classList.remove('wide');
+  if (!sheetShare.classList.contains('pb') || !sheetShare.offsetParent) return;
+  const lead = nextBtn.hidden ? retryBtn : nextBtn;
+  if (sheetShare.offsetTop >= lead.offsetTop + lead.offsetHeight) sheetShare.classList.add('wide');
+}
+addEventListener('resize', sizeShare);
 const NEXT_COURSE = { show: 'wall', wall: 'lineup', lineup: 'show' };
 const landedCard = (card) => !!card?.facts?.jumped && !isCrash(card);
 // 0303: the results of the player's own landed Jump are on screen (not a drill's, the reference's or a wreck's).
@@ -2166,6 +2192,7 @@ function syncCourseBtns() {
   let picked = null;
   courseBtns.forEach((b) => { const on = b.dataset.course === stage.course; b.setAttribute('aria-checked', String(on)); if (on) picked = b; });
   if (picked) { unitText(courseDesc, picked.dataset.desc); startEvent.textContent = picked.querySelector('b').textContent; }
+  if (runLen) runLen.textContent = runLengthLine(stage.course);   // 0502: the picked event's run
   syncTitlePb();
   ghostLoaded(stage.course).catch(() => {});
 }

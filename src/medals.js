@@ -124,6 +124,12 @@ export function recordRun(course, tier, total, { landed = true } = {}) {
   return { before, after, earned, isNew, counted: true };
 }
 
+// 0260/0501: a new personal best on this event and tier: a landing above the best held before this run (or the first).
+// The one predicate for the share card's "New best" and the landed card's Share button (src/main.js S.pb).
+export function isNewBest(prior, total, landed) {
+  return !!landed && Number.isFinite(total) && (prior == null || total > prior);
+}
+
 // --- the title's best (0341) ------------------------------------------------------------------
 // A returning player's title says the number to beat on the selected course, one quiet line: the best landed on the
 // tier the next run flies, else the best this device has landed there on any tier, named. Null on a fresh device.
