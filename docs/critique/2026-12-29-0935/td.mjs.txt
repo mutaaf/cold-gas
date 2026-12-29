@@ -1,0 +1,21 @@
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { rotateInv, v3 } from '/home/user/cold-gas/src/sim/m3.js';
+await initPhysics();
+for (const c of ['show', 'wall']) {
+  const run = createRun(c), ap = createAutopilot(c); let prev = run.phase, rel = null; const out = [];
+  while (run.phase !== 'done' && run.tick < 240 * 120) {
+    stepRun(run, ap(run));
+    const car = run.car;
+    if (prev !== 'air' && run.phase === 'air') rel = run.tick;
+    if (prev === 'air' && run.phase === 'landed') {
+      const b = rotateInv(v3(), car.quat, car.vel);
+      out.push(`${c} TD tick ${run.tick} rel→td ${((run.tick - rel) / 240).toFixed(2)} s pos (${car.pos.x.toFixed(2)}, ${car.pos.z.toFixed(2)}) world v (${car.vel.x.toFixed(2)}, ${car.vel.y.toFixed(2)}, ${car.vel.z.toFixed(2)}) body v right/left x ${b.x.toFixed(2)} up ${b.y.toFixed(2)} fwd z ${b.z.toFixed(2)} | sideways ${Math.abs(b.x).toFixed(2)} m/s = ${(Math.abs(b.x) * 3.6).toFixed(1)} km/h, heading ${run.t.headingDeg.toFixed(1)}°, tilt ${run.t.tiltDeg.toFixed(1)}°, sink ${run.t.sink.toFixed(2)}`);
+    }
+    prev = run.phase;
+  }
+  const k = scoreRun(run.t, { assist: true });
+  console.log(out.join('\n')); console.log(c, 'ticks', run.tick, 'total', k.total, k.verdict, 'padMiss', run.t.padMiss ?? '', JSON.stringify(k.categories?.map?.(x => [x.name ?? x.id, x.score]) ?? ''));
+}

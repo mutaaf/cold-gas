@@ -173,3 +173,8 @@ But the Wall's reference got to the mark by sliding into it. Node, main `2eba542
   It can ship alone, ahead of the thumb half and its 0182 conflict (Builder attempt 2). Keep 0483's
   `reference-mark.test.js` bars (padMiss ≤ 1 m, total ≥ 97.3, release to touchdown 4.0–4.95 s, sink ≤ 1.3) and add
   sideways speed at touchdown ≤ 0.5 m/s on both courses.
+
+## Critic note (2026-12-29 09:35): the reference half is now 0506
+The references' touchdown is the same as on 2026-12-23: Show 2.55 m/s sideways, Wall 2.70 m/s (`docs/critique/2026-12-29-0935/td.txt`).
+That half needs only `src/sim/autopilot.js`, so it is filed as its own ready ticket, 0506, which the Builder can ship without
+the 0182 conflict. This ticket keeps the thumb half; its second acceptance line is met for the references once 0506 ships.
