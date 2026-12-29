@@ -1,12 +1,12 @@
 ---
 id: 0502
 title: A first visit's Jump button says how long a run takes
-status: ready
+status: shipped
 priority: P2
 size: S
 lens: engagement
 created: 2026-12-26
-pr:
+pr: 853
 by: scout
 ---
 
@@ -24,11 +24,11 @@ On a first visit only (the one-button title, `howtoSeen` false), add a quiet sec
 constant in `src/` that a unit test pins against the sim, so a physics change cannot leave the claim stale. Returning players' title is unchanged.
 
 ## Acceptance criteria
-- [ ] First visit at 390×844: the line is visible next to Jump, single line, no wrap, and Jump's box does not move by more than 2 px versus main.
-- [ ] A returning player's title DOM is identical to main's.
-- [ ] N is derived from the reference run (a unit test flies the Show autopilot and fails if its card time exceeds N seconds).
-- [ ] The line is real text, in the type already used on the title, contrast ≥ 4.5:1.
-- [ ] Works at 360×640 and at 1280×720; no layout shift while the scene loads (0475's reserved places stay).
+- [x] First visit at 390×844: the line is visible next to Jump, single line, no wrap, and Jump's box does not move by more than 2 px versus main.
+- [x] A returning player's title DOM is identical to main's.
+- [x] N is derived from the reference run (a unit test flies the Show autopilot and fails if its card time exceeds N seconds).
+- [x] The line is real text, in the type already used on the title, contrast ≥ 4.5:1.
+- [x] Works at 360×640 and at 1280×720; no layout shift while the scene loads (0475's reserved places stay).
 
 ## Test plan
 `tests/e2e/first-title.spec.js`: new visitor → line present, one line, Jump unmoved; returning → absent. Unit test for N against the autopilot's run length.

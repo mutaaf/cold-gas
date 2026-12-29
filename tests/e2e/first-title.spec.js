@@ -170,6 +170,7 @@ test('first visit: the first landing gives back today’s title, Play today’s 
   await page.evaluate(() => { const f = window.__coldgas.funnel; f.jumpEnd(f.jumpStart('show', 'assist'), { course: 'show', tier: 'assist', landed: true, score: 90 }); });
   await page.evaluate(() => window.__coldgas.toTitle());
   await expect(page.locator('[data-daily-play]')).toBeVisible();
+  await expect(page.locator('[data-run-len]')).toHaveCount(0);   // 0502: the run-length line was the first visit's
   await expect(page.locator('[data-title-extra] .xc-daily .xc-goal')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-first-title'))).toBe(false);
   // The chips have their edge back (the beta's green, Judges' hairline).
@@ -178,3 +179,68 @@ test('first visit: the first landing gives back today’s title, Play today’s 
   expect(errors).toEqual([]);
   await page.close();
 });
+
+// 0502: a first visit's Jump says how long a run is (src/run-length.js, pinned to the reference by a unit test): a second
+// line inside the button, one line, real text at ≥ 4.5:1 on the button's own fill, the button's box the 56 px it always was.
+// A returning player's Jump is the markup it was.
+const SMALL = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
+const JUMP_HTML = '<span class="jb-v">Jump</span><span class="jb-e" data-start-event="">The Show</span>';
+for (const [name, ctx] of [['390x844 touch', PHONE], ['360x640 touch', SMALL], ['320x568 touch', COLUMN], ['1280x720', DESKTOP]]) {
+  test(`first visit, ${name}: Jump says about how long a run is; a returning title does not`, async ({ browser }) => {
+    const page = await browser.newPage(ctx);
+    const errors = await boot(page);
+    const m = await page.evaluate(() => {
+      const el = document.querySelector('[data-run-len]'), btn = document.querySelector('.title [data-start]');
+      if (!el) return null;
+      const rgba = (s) => s.match(/[\d.]+/g).map(Number);
+      const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const [fr, fg, fb, fa = 1] = rgba(getComputedStyle(el).color), bg = rgba(getComputedStyle(btn).backgroundColor);
+      const text = [fr * fa + bg[0] * (1 - fa), fg * fa + bg[1] * (1 - fa), fb * fa + bg[2] * (1 - fa)];
+      const [hi, lo] = [lum(text), lum(bg)].sort((a, b) => b - a);
+      const r = el.getBoundingClientRect(), b = btn.getBoundingClientRect(), e = btn.querySelector('.jb-e').getBoundingClientRect();
+      return { text: el.textContent, inBtn: btn.contains(el), rows: el.getClientRects().length, h: r.height, w: r.width, scrollW: el.scrollWidth,
+        fs: parseFloat(getComputedStyle(el).fontSize), contrast: (hi + 0.05) / (lo + 0.05),
+        inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, clearOfEvent: r.right <= e.left + 0.5 || e.width === 0,
+        arrowIn: e.right <= b.right + 0.5, eventFits: btn.querySelector('.jb-e').scrollWidth <= btn.querySelector('.jb-e').clientWidth + 1, btnH: b.height, btnW: b.width, vw: innerWidth };
+    });
+    expect(m).toBeTruthy();
+    expect(m.text).toMatch(/^About \d+ seconds a run$/);
+    expect(m.inBtn).toBe(true);
+    expect(m.rows).toBe(1);
+    expect(m.h).toBeLessThan(18);              // one line, no wrap
+    expect(m.scrollW).toBeLessThanOrEqual(Math.ceil(m.w) + 1);
+    expect(m.fs).toBeGreaterThanOrEqual(11);
+    expect(m.contrast).toBeGreaterThanOrEqual(4.5);
+    expect(m.inside).toBe(true);
+    expect(m.clearOfEvent).toBe(true);
+    expect(m.arrowIn).toBe(true);
+    expect(m.eventFits).toBe(true);            // the event's word beside it is not squeezed past its box
+    // The line follows the picked event (each one's reference, tests/unit/run-length.test.js): the Wall's is longer.
+    await page.locator('.courses [data-course="wall"]').click();
+    const wall = await page.locator('[data-run-len]').textContent();
+    await page.locator('.courses [data-course="show"]').click();
+    expect(wall).not.toBe(m.text);
+    expect(await page.locator('[data-run-len]').textContent()).toBe(m.text);
+    expect(m.btnH).toBe(56);                   // the button's own box, as on main
+    // Jump's box with the line and without it (main's first title): within 2 px on every edge.
+    const moved = await page.evaluate(() => {
+      const btn = document.querySelector('.title [data-start]'), el = document.querySelector('[data-run-len]');
+      const a = btn.getBoundingClientRect(); const at = el.nextSibling, host = el.parentNode; el.remove();
+      const b = btn.getBoundingClientRect(); host.insertBefore(el, at);
+      return Math.max(...['left', 'top', 'right', 'bottom'].map((k) => Math.abs(a[k] - b[k])));
+    });
+    expect(moved).toBeLessThanOrEqual(2);
+    await expect(page.getByRole('button', { name: /^Jump/ }).first()).toBeVisible();
+    expect(errors).toEqual([]);
+    await page.close();
+    const back = await browser.newPage(ctx);
+    const errors2 = await boot(back, { landed: true });
+    expect(await back.locator('[data-run-len]').count()).toBe(0);
+    expect(await back.evaluate(() => document.querySelector('.title [data-start]').innerHTML)).toBe(JUMP_HTML);
+    const b2 = await back.locator('.title [data-start]').boundingBox();
+    expect(b2.height).toBe(56);
+    expect(errors2).toEqual([]);
+    await back.close();
+  });
+}
