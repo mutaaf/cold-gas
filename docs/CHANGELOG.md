@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-29 · #0502 · (#852) On your very first visit, the Jump button now says "About 20 seconds a run" under the word Jump, so you know a run is short before you tap. The number comes from the reference run itself and is checked against it. Returning players see the same button as before. Scores are unchanged.
 2026-12-28 · #0501 · (#849) When a landing beats your best on that event, Share on the results card is now a full button with the same outline as Beat, right under your thumb, instead of a small chip the size of Home. Other cards look exactly as before. Nothing pops up, and sharing works the same way.
 2026-12-28 · #0505 · (#844) The line under the score now measures the next medal from your best, not from the run you just flew: after a best of 87.3, a wreck or a lower landing reads "Silver at 90 · 2.7 to go" instead of "78.3 to go". A run that sets your best reads as before. Scores are unchanged.
 2026-12-27 · #0503 · (#836) On a phone, if you zoomed in on the results sheet and tap Retry without zooming out, the run no longer starts zoomed in, where you can't see the pad or the car. The countdown waits and says "Pinch out to start", then runs as normal once you pinch out. Unzoomed, nothing changes. Scores are unchanged.

@@ -45,6 +45,7 @@ import { mountThumbAim } from './thumb-aim.js';
 import { showMedals, hideMedals, getMedals, titleBest, isNewBest } from './medals.js';
 import { newGuide, guideStep, guideWords, guideMode, resumeFrom, wreckLine, cueStale, leanPress, LEAN_FLOOR, LEAN_RING } from './guide.js';
 import { newIdle, idleStep } from './idle-nudge.js';
+import { FIRST_COUNT, runLengthLine } from './run-length.js';
 import { settings as touchSet, setSetting, onSettings, buzz, hasHaptics, enableTilt, disableTilt, calibrateTilt, tiltSeen, tiltSteer } from './touch-settings.js';
 import { wallProgress, INPUT_KEYS } from './sim/run.js';
 import { initAudio as initAudio0, updateAudio as updateAudio0, thud as thud0, setMuted, isMuted, chime as chime0, settle as settle0, crowd as crowd0, suspendAudio, resumeAudio, audioState, splash as splash0, setSurfaces as setSurfaces0 } from './audio.js';
@@ -768,7 +769,6 @@ const calmSheet = () => calmable && !S.autopilot && !S.drill && S.runKind === 'j
 // 0247: a first run is one before this device has landed a Jump (src/metrics/funnel.js; a medal on record from before
 // counts). An automated browser is a returning player unless it asked for a first visit, as above.
 function firstRun() { return calmable && !funnel.landedEver; }
-const FIRST_COUNT = 0.6;   // s: a newcomer's countdown, one beat of GO
 const TASTE_HOLD = 0.9;    // s of the reference's flight after its release before the run is handed over
 // The title on a first run leads with one thing, Jump: Watch the reference, Practice, Board and the settings strip wait
 // under "More ways to play" (the same buttons, moved, so every wiring holds). From the first landing on, as before.
@@ -776,8 +776,19 @@ const titleEl = document.querySelector('[data-screen="title"]'), playMore = titl
 const ctaRow = titleEl.querySelector('.cta-row'), ctaSet = titleEl.querySelector('.cta-set');
 // 0264: and on the page around it Jump has the only loud voice: :root[data-first-title] quiets the beta and Judges chips and
 // folds the Daily card to its header line (src/styles.css, src/comeback.css); the card re-fits when the flag flips.
+// 0502: and Jump says how long a run is ("About 20 seconds a run", src/run-length.js), a second line inside the button so
+// its box never moves; added on a first visit only, so a returning player's title is the same DOM as before.
+const jumpLabel = titleEl.querySelector('.jump-btn .jb-v');
+let runLen = null;
 function syncFirstTitle() {
   const first = firstRun();
+  if (first && !runLen) {
+    runLen = document.createElement('span');
+    runLen.className = 'jb-len';
+    runLen.setAttribute('data-run-len', '');
+    runLen.textContent = runLengthLine();
+    jumpLabel.append(runLen);
+  } else if (!first && runLen) { runLen.remove(); runLen = null; }
   if (document.documentElement.hasAttribute('data-first-title') !== first) {
     document.documentElement.toggleAttribute('data-first-title', first);
     S.titleCardFit?.();
