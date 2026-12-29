@@ -1,7 +1,7 @@
 ---
 id: 0506
 title: The reference flight sets down on its mark without sliding sideways
-status: ready
+status: proposed
 priority: P1
 size: S
 lens: authenticity
@@ -58,3 +58,35 @@ Extend `tests/unit/reference-mark.test.js`: on the air → landed tick, rotate `
 
 ## Out of scope
 The thumb (assist) half of 0194, and anything that touches the 0182 slide. 0194 keeps that half.
+
+## Builder attempt 1 (2026-12-29, no fix shipped; docs only)
+Status `ready` → `proposed`: inside 0483's bars, the input generator alone can't take the slide out. Node, main `4b178ba`,
+`td.mjs.txt`'s measure, plus 0483's bars as `reference-mark.test.js` computes them (`g5` = the least specific force over 0.5 s
+in the set-down, bar ≥ 1). About 1,400 flights of a tunable `steerToPad` (sweep scripts not committed; the laws are below):
+
+| `steerToPad` law (ledge pilots only) | Show: sideways / horiz m/s · miss · total · air s | Wall: same | bars that break |
+|---|---|---|---|
+| main (time-to-go `d / (h/2.5 + 0.8)`, off by 1 m) | 2.55 / 4.87 · 0.7 · 97.7 · 4.15 | 2.70 / 2.88 · 0.7 · 97.7 · 4.33 | the two new ones |
+| stop-at-the-mark (`v* = min(√(2·1.5·d), d/1.5)`), steer to 0.5 m | **0.02 / 0.20** · 1.7 · 89.3 · 5.60 | **0.02 / 0.27** · 0.5 · 94.0 · 5.04 | miss, total, air, g5 0.83, tilt 3.7° |
+| the same, gentlest that nearly fits (`a` 0.5, gain 0.4, off over 0.5–1.5 m) | 0.64 / 1.82 · 0.9 · 95.0 · 4.92 | 0.35 / 0.89 · 0.9 · 96.7 · 4.64 | total, g5 0.81, brake 2.98 g |
+| main's law with 2.2× the roll cap in the 3 g brake (above 7 m) | 2.83 / 4.90 · 1.5 · 96.7 · 4.36 | 2.51 / 2.72 · 0.8 · 98.0 · 4.05 | sideways, miss |
+| steer from the roll-out, before the brake (no brake gate) | 0.04 / 1.97 · 0.7 · 95.0 · 5.11 | 0.43 / 1.17 · 2.6 · 93.0 · 4.76 | miss, total, air, g5 0.41 |
+
+**Why it doesn't ship:**
+- **Geometry.** The roll-out leaves the car 4.2–4.4 m off the line with no sideways speed at ≈ 4 m (`pos.y`), ≈ 2 s before the
+  wheels. Covering 3.2 m of that (to stay inside `SHOW_MARK_FULL`) and stopping asks ≈ 4 m/s² sideways: ≈ 22° of bank at 1 g,
+  where LAND's "level before the wheels touch" (`h < 1.2 && upW.y < 0.99`, vehicle.js) holds the sink at 0.25 m/s. The flight
+  then runs past 4.95 s and the lift dips under 1 g (g5 0.81–0.83).
+- **Gas.** Every law that kills the drift hovers longer, and Efficiency pays for it (Show 10 → 8.5, Wall 8.7 → 8.0, gas at
+  touchdown 140 → 115 on the Show). That alone takes the total under 0483's 97.3. Builder attempt 1 on 0194 (2026-11-11)
+  measured the same loss from the LAND side (efficiency Show 10 → 6.9).
+- **More authority in the brake only moves the slide.** A bigger roll cap during the 3 g stop kills the +2.8 m/s kick sooner,
+  but the car then needs more speed to reach the mark and arrives sliding the same 2.5 m/s.
+
+**For the operator or the critic: pick one, then it's buildable.**
+1. **Let the reference land up to ≈ 1.5 m off the mark and score ≈ 96–97** (re-spec 0483's `padMiss ≤ 1` and total ≥ 97.3 for
+   the reference). The stop-at-the-mark law then has room; Precision is the only cost.
+2. **Give LAND a fly-back (0194's sim half)**, so the set-down itself returns to the line at a bank LAND allows. A sim change:
+   `SIM_VERSION`, vectors, Swift.
+3. **Keep the reference as it is** and drop this ticket. The slide is 2.5 m/s on a soft (0.8 m/s) sink, and the judges' Landing
+   gives it 9.6–9.8.
