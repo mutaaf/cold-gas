@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: player-feel
