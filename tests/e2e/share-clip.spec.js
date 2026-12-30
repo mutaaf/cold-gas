@@ -66,12 +66,28 @@ test('390×844 touch: the replay\'s last moments are recorded behind the sheet, 
   // frame drawn over 1 s apart drops the take, and the page's check that the clip opens has 2 s to read its metadata. A
   // dropped take that has let the replay pass the window would wait for the replay to loop, so bring it back to the
   // window. A fixture clip that "can't be opened" only ran out of time, so arm again. Any other failure still fails here.
+  // If the clip never comes, the error says why: the recorder's states, the replay clock and the longest frame gap, each second.
+  await page.evaluate(() => {
+    const g = window.__coldgas, log = (window.__clipLog = []);
+    let gap = 0, last = performance.now(), key = '';
+    const raf = () => { const n = performance.now(); gap = Math.max(gap, n - last); last = n; requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+    let sec = 0;
+    setInterval(() => {
+      const c = g.shareClip, k = `${c.state}|${c.why}`, s = Math.floor(performance.now() / 1000);
+      if (k !== key || s !== sec) { key = k; sec = s; log.push(`${k}@${Math.round(g.S.replayT)}/${g.S.mode}/gap${Math.round(gap)}`); gap = 0; }
+      if (log.length > 120) log.shift();
+    }, 50);
+  });
   await page.waitForFunction(() => {
     const g = window.__coldgas, c = g.shareClip;
     if (c.state === 'failed' && c.why === 'unplayable') { window.__rearmed = (window.__rearmed || 0) + 1; c.arm(c.win); g.S.replayT = c.win.from; }
     if (c.state === 'armed' && g.S.replayT >= c.win.to) g.S.replayT = c.win.from;
     return c.state === 'ready';
-  }, null, { timeout: 60_000, polling: 100 });
+  }, null, { timeout: 60_000, polling: 100 }).catch(async (e) => {
+    const why = await page.evaluate(() => ({ win: window.__coldgas.shareClip.win, rearmed: window.__rearmed || 0, log: window.__clipLog }));
+    throw new Error(`${e.message}\nclip log: ${JSON.stringify(why)}`);
+  });
   const recs = await page.evaluate(() => window.__recorders);
   // (a slow software-GL frame can drop a take and start it again; every recorder is made on the results, never in the run)
   expect(recs.length).toBeGreaterThanOrEqual(1);
