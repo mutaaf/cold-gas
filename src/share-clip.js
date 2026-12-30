@@ -103,11 +103,12 @@ export async function pickShareFile({ clip, cardPromise, total = 0, canShare, ma
  * answer within CLIP_VERIFY_MS: a starved device; 6 s costs nothing, Share sends the still card until the clip is ready).
  * Never throws.
  */
-export function verifyClip(blob, { doc = globalThis.document, URL_ = globalThis.URL, later = (f, ms) => setTimeout(f, ms) } = {}) {
+export function verifyClip(blob, { doc = globalThis.document, URL_ = globalThis.URL, later = (f, ms) => setTimeout(f, ms), clear = (h) => clearTimeout(h) } = {}) {
   return new Promise((res) => {
-    let url = '', v = null, done = false;
+    let url = '', v = null, done = false, timer = null;
     const end = (ok) => {
       if (done) return; done = true;
+      try { clear(timer); } catch { /* none */ }
       try { v.removeAttribute('src'); v.load(); } catch { /* gone */ }
       try { if (url) URL_.revokeObjectURL(url); } catch { /* gone */ }
       res(ok);
@@ -119,7 +120,7 @@ export function verifyClip(blob, { doc = globalThis.document, URL_ = globalThis.
       v.addEventListener('error', () => end('unplayable'));
       url = URL_.createObjectURL(blob);
       v.src = url;
-      later(() => end('slow'), CLIP_VERIFY_MS);
+      timer = later(() => end('slow'), CLIP_VERIFY_MS);
     } catch { end('unplayable'); }
   });
 }
