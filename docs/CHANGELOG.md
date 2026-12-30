@@ -1,5 +1,6 @@
 # Changelog
 
+2026-12-30 · #0506 · (#864) Watch the reference (and the ghost, and the first run's taste) now sets down the way the real car did: it slows to a stop over the mark and hovers straight down, instead of sliding onto the pad sideways at 9 km/h. It lands about a metre off the centre, so the reference now scores 95.0 on the Show and 96.7 on the Wall (was 97.7). Your own runs score exactly as before.
 2026-12-29 · #0502 · (#853) On your very first visit, the Jump button now says "About 20 seconds a run" under the word Jump (25 on The Wall), so you know a run is short before you tap. The number comes from each event's reference run and is checked against it. Returning players see the same button as before. Scores are unchanged.
 2026-12-28 · #0501 · (#849) When a landing beats your best on that event, Share on the results card is now a full button with the same outline as Beat, right under your thumb, instead of a small chip the size of Home. Other cards look exactly as before. Nothing pops up, and sharing works the same way.
 2026-12-28 · #0505 · (#844) The line under the score now measures the next medal from your best, not from the run you just flew: after a best of 87.3, a wreck or a lower landing reads "Silver at 90 · 2.7 to go" instead of "78.3 to go". A run that sets your best reads as before. Scores are unchanged.
