@@ -435,6 +435,11 @@ src/drive/minimap.js  Free Drive's canvas minimap (north/heading-up, trail, ghos
 src/share-card.js     Share (0081): the run as a 1080×1350 card drawn on the device (replay frame, score, verdict,
                         three numbers) → navigator.share({ files }) → text + link → copy + toast; the link is the run's
                         challenge link (#vs=) when it has one
+src/share-clip.js     the share's clip (0504): where MediaRecorder, captureStream and a share sheet that takes a video exist (not under
+                        Save-Data, reduced motion or a shedding governor), the replay behind the results is recorded over the run's last
+                        ≈ 5 s of screen time (clipWindow) into a ≤ 720 px, 2.5 Mbit/s MP4/WebM; Share sends it in the card's place, and the
+                        still card on any doubt (< 1 s, < 20 kB, an error, no stop in 8 s, a file a <video> can't open in 6 s, a refused
+                        file). Cancelled by any mode but the results
 src/challenge.js      challenge links (pure): a run's input log + course + SIM_VERSION + score + tier + initials as bytes
                         (varint tick deltas, changed channels as zigzag deltas) → deflate-raw (CompressionStream, else
                         plain) → base64url; every decoded field bounded (VS_MAX_CHARS, 256 kB inflated, course/tier enums,

@@ -36,6 +36,7 @@ import { loadPerf, savePerf, record, decide, outcomeOf, afterChange, coachLive, 
 import { deviceOf, howtoRows, pauseRows, deviceTitle, pickPointer, pointerAims, livePointer, coachWords, tipFor, controlsLine } from './pointer.js';
 import { createPoseLerp, createBodiesLerp } from './render/interp.js';
 import { newReplayPose, sampleReplay, stepReplayClock, slowTarget } from './render/replay.js';
+import { createClipRecorder, clipSupport, clipWindow } from './share-clip.js';
 import { thumbStage, THUMB, ON_DOT_TICKS } from './onethumb.js';
 import { hangLeft, hangCount, withCount, HANG_COUNT_S } from './hang.js';
 import { hangDay, dailyWaitCue, dailyWaiting } from './hang-daily.js';
@@ -91,6 +92,14 @@ physicsLoad.catch(() => {});
 const params = new URLSearchParams(location.search);
 const device = readDevice();
 const coarse = device.coarse;
+// 0504: the share's clip (src/share-clip.js). Asked at each results: a recorder, captureStream, a share sheet that takes a
+// video file; never under Save-Data or reduced motion, nor while the resolution governor is shedding (two hitching windows
+// in a row, on the way to a step down, or a step down in the last minute).
+const governorShedding = () => { const g = obs.governor; return !!g && (g.bad >= 2 || performance.now() - g.lastDown < 60_000); };
+const shareClip = createClipRecorder({
+  support: () => clipSupport({ MR: globalThis.MediaRecorder, canvasProto: globalThis.HTMLCanvasElement?.prototype, nav: navigator,
+    saveData: device.saveData, reducedMotion, shedding: governorShedding(), makeFile: (p, n, o) => new File(p, n, o) }),
+});
 // Graphics defaults per device (src/gfx-tier.js): one look everywhere (0097). Desktops, phones and
 // tablets start 'high'; only a phone reporting ≤ 2 GB starts 'low'. ?gfx= overrides.
 // [obs] …then this device's own history (src/obs/ledger.js) moves it: down after a bad session, back up
@@ -324,7 +333,7 @@ const titleLeave = createTitleLeave(obs.play);   // 0143: below, with its wiring
 const RUN_MODES = new Set(['countdown', 'live', 'drive']);   // 0100: the modes that take no pinch-zoom
 // 0503: a countdown begun pinch-zoomed in waits for a pinch-out (src/zoom-hold.js); leaving the countdown lets go.
 const zoomHold = createZoomHold({ body: document.body, line: document.querySelector('[data-zoom-hold]'), viewport: window.visualViewport });
-const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); if (m !== 'countdown') zoomHold.release(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
+const setMode = (m) => { if (m !== S.mode) cancelPendingStart(); if (m !== 'countdown') zoomHold.release(); titleLeave.mode(m); if (m !== 'results') peek(false); if (m !== 'results' && m !== 'replay') shareClip.cancel(); if (m !== 'live') endBeat(); S.mode = m; document.body.dataset.mode = m; if (m !== 'results') syncReroll(); ads.sync(); insights.sync(); swapForged(); if (m === 'title' || m === 'results') funnel.flush(); };
 // The forge's models (0211): fetched after the title is up (below), swapped into the parked rows at the next change to the
 // title or to a countdown (a cut the player already sees), never under a still title, in a run, its results (a dent would be
 // lost) or its replay. A course built after they land is built with them (src/render/scene.js lineup).
@@ -725,6 +734,9 @@ function finishRun() {
   runPanel(run);
   // Replay plays behind the sheet.
   replayFrom(0);
+  // 0504: where the phone can record one, the replay's last moments become the share's clip (src/share-clip.js) as they
+  // play behind the sheet; recording starts on a later frame, never in a run.
+  shareClip.arm(clipWindow(run.frames, run.after?.startTick ?? -1, run.course));
 }
 
 // --- The landing's beat (0199) -----------------------------------------------------------------
@@ -1921,6 +1933,7 @@ function frameBody(now) {
     const deckless = S.mode === 'title' || stage.course === 'lineup', cp = carRoot.position, kOn = deckless ? 0 : deckOn(cp.x, cp.y, cp.z);
     stage.setDeck(deckless ? 0 : Math.max(kOn, runUp(cp.x, cp.y, cp.z)), kOn);
     stage.render(S.time, S.mode);
+    if (S.mode === 'results' || S.mode === 'replay') shareClip.frame(canvas, S.replayT);   // 0504: the frame just drawn, copied while recording
   }
 }
 
@@ -2172,7 +2185,7 @@ on('[data-share]', () => {
   const course = S.run?.course || stage.course;
   obs.play('share'); track('share', { course: stage.course, score: S.card.total });
   funnel.emit('share_tap', { course }); funnel.flush();
-  late.shareRun({ card: S.card, url: comeback.linkFor(S.card), cardPromise: startCard() }).then(shareVia(course), () => {});
+  late.shareRun({ card: S.card, url: comeback.linkFor(S.card), cardPromise: startCard(), clip: shareClip.clip(), refused: shareClip.refused }).then(shareVia(course), () => {});
 });
 
 // Event picker on the title (also ?course=wall|lineup; the Show is the default).
@@ -2218,7 +2231,7 @@ const comeback = createComeback({
   ready: () => Promise.all([stage.ready, physicsLoad, loadLate()]), toast,   // a run waits on its chunk too (0053)
   // A Take tapped before the engine is up waits for it here, outside whenPhysics: the same "Starting…" (0154).
   pending: (on) => { cancelPendingStart(); if (on) setPendingStart(true); },
-  share: ({ card, url, text }) => { const course = S.run?.course || stage.course; funnel.emit('share_tap', { course }); funnel.flush(); return (late ? late.shareRun({ card, url, text, cardPromise: startCard() }) : Promise.resolve('cancelled')).then(shareVia(course), () => {}); },   // inside the tap (the results: always loaded)
+  share: ({ card, url, text }) => { const course = S.run?.course || stage.course; funnel.emit('share_tap', { course }); funnel.flush(); return (late ? late.shareRun({ card, url, text, cardPromise: startCard(), clip: shareClip.clip(), refused: shareClip.refused }) : Promise.resolve('cancelled')).then(shareVia(course), () => {}); },   // inside the tap (the results: always loaded)
   metric: (name, props) => { funnel.emit(name, props); if (S.mode === 'title' || S.mode === 'results') funnel.flush(); }, course: () => stage.course,
   how: (course, tier, flown) => (flown && S.cardHow ? flownCtx(S.cardHow, course, tier) : pointerCtx(course, tier)), tip: (text) => { const c = pointerCtx(stage.course, S.tier); S.tip = { text, device: c.device, scheme: c.scheme, tier: c.tier }; },
   daily: (course, tier) => goDaily(course, tier),   // 0467: the sheet's "Try it on Pro"
@@ -2767,6 +2780,6 @@ const heal = installHeal({
   stage, canvas, ui, S, pause,
   toTitle: () => { runEnd.drop(); toTitle(); },   // a trap or an escalation is the game's fault, never the player's quit (0130)
   closeNerds: () => toggleNerds(false), activeWorld: () => fd()?.state?.world || null });
-window.__coldgas = { shareCardMs: () => shareCard?.ms ?? null, cardShot: () => S.cardShot || null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
+window.__coldgas = { shareClip, shareCardMs: () => shareCard?.ms ?? null, cardShot: () => S.cardShot || null, redrawCard: () => { shareCard = null; return startCard()?.then(() => shareCard?.ms ?? null); }, S, stage, physicsReady: gameReady, physicsMemoryBytes, refGhostReady: (c) => !!refGhost(c, true), spareRun: () => spareRun?.course || null, forgedReady: () => forgedPending, judgesReady: () => judgesOk, startRun, toTitle, funnel, thumb, inputKeys: INPUT_KEYS, input: { held: heldState, device: lastDevice }, driving: { get: drivingState, set: setDriving, settings: drivingSettings }, touch: { set: setSetting, get: () => touchSet, sync: syncScheme, tilt: tiltSteer }, camera, carRoot, ghostRoot, refGhostRoot, hero, director, plumes, crash, createAutopilot, fastForward, skipCountdown, liveStep, startDrill, retryDrill, setTier, landing, loadDrive, get drive() { return drive; }, loadSandbox, get sandbox() { return sandbox; }, comeback };
 Object.assign(window.__coldgas, { obs, heal, life: { audio: audioState, wake: wakeHeld } });   // [obs] e2e: tests/e2e/obs.spec.js
 requestAnimationFrame(frame);
