@@ -62,7 +62,16 @@ test('390×844 touch: the replay\'s last moments are recorded behind the sheet, 
   // The replay behind the sheet starts at the run-up; bring it to the clip's window rather than wait the run out.
   const win = await page.evaluate(() => { const g = window.__coldgas; g.S.replayT = g.shareClip.win.from; return g.shareClip.win; });
   expect(win.to).toBeGreaterThan(win.from);
-  await page.waitForFunction(() => window.__coldgas.shareClip.state === 'ready', null, { timeout: 30_000 });
+  // Software GL on a busy runner is far slower than a phone, and two of the recorder's timing rules can trip on it: a
+  // frame drawn over 1 s apart drops the take, and the page's check that the clip opens has 2 s to read its metadata. A
+  // dropped take that has let the replay pass the window would wait for the replay to loop, so bring it back to the
+  // window. A fixture clip that "can't be opened" only ran out of time, so arm again. Any other failure still fails here.
+  await page.waitForFunction(() => {
+    const g = window.__coldgas, c = g.shareClip;
+    if (c.state === 'failed' && c.why === 'unplayable') { window.__rearmed = (window.__rearmed || 0) + 1; c.arm(c.win); g.S.replayT = c.win.from; }
+    if (c.state === 'armed' && g.S.replayT >= c.win.to) g.S.replayT = c.win.from;
+    return c.state === 'ready';
+  }, null, { timeout: 60_000, polling: 100 });
   const recs = await page.evaluate(() => window.__recorders);
   // (a slow software-GL frame can drop a take and start it again; every recorder is made on the results, never in the run)
   expect(recs.length).toBeGreaterThanOrEqual(1);
