@@ -42,6 +42,12 @@ describe('the clean line (0261)', () => {
       expect(line).not.toMatch(/softer|ring|mark/);
       expect(line).toBe(`Clean. Next: keep ${SHOW_GAS_FULL} % of the gas (this one ${card.facts.airPct} %)`);
     }
+    // The 0483 reference's card (gas and touchdown at full marks, base() below) still names the row's clearance at 2 m.
+    for (const ctx of [KEY, TOUCH, PAD]) {
+      const line = pointerText('clean', ctx, null, base());
+      expect(line).toBe(`Clean. Next: cross the roofs within 2 m (this one ${card.facts.clearance.toFixed(1)} m)`);
+      expect(toUS(line)).toMatch(/cross the roofs within 6\.6 ft/);
+    }
     // The threshold is the scorer's: the clearance curve's last full mark.
     expect(CLEARANCE.filter(([, v]) => v === 1).map(([x]) => x).pop()).toBe(2);
   });

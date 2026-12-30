@@ -205,6 +205,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     console.log(`0065 show ${vp.width}x${vp.height}: above 1.2 m ${ok}/${hi.length} ≥ 1 g; at or below ${okLo}/${lo.length} ≥ 0.7 g`);
     expect(hi.length, 'BRAKE samples above 1.2 m').toBeGreaterThan(5);
     expect(ok / hi.length, `BRAKE samples above 1.2 m at ≥ 1 g over 0.5 s: ${ok}/${hi.length}`).toBeGreaterThanOrEqual(0.95);
+    expect(lo.length, 'BRAKE samples at or below 1.2 m (the set-down is tested)').toBeGreaterThan(0);
     expect(okLo, `BRAKE samples at or below 1.2 m at ≥ 0.7 g over 0.5 s: ${okLo}/${lo.length}`).toBe(lo.length);
     expect(st.under03, 'BRAKE samples under 0.3 g over 0.25 s').toBe(0);
     expect(st.carry, 'CARRY over the row (s)').toBeGreaterThanOrEqual(1.0);
