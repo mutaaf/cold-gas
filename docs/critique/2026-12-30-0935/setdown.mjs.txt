@@ -1,0 +1,20 @@
+// Critic 2026-12-29 15:35: the reference's set-down sampled the way the reveal's telemetry was read (REVEAL_RESEARCH.md:160-175):
+// every 0.5 s from the release, altitude (ft) and specific force (g) averaged over the previous 0.5 s; plus 0483's g5 min.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+await initPhysics();
+for (const course of ['show', 'wall']) {
+  const run = createRun(course), ap = createAutopilot(course);
+  let rel = -1, td = -1; const s = []; let prev = null;
+  while (run.phase !== 'done') {
+    const was = run.phase; stepRun(run, ap(run));
+    if (rel < 0 && run.phase === 'air') { rel = run.tick; prev = { ...run.car.vel }; }
+    if (rel >= 0 && td < 0 && (run.tick - rel) % 120 === 0) {
+      const v = run.car.vel, g = Math.hypot((v.x - prev.x) / 0.5, (v.y - prev.y) / 0.5 + 9.81, (v.z - prev.z) / 0.5) / 9.81;
+      s.push(`τ+${((run.tick - rel) / 240).toFixed(1)} ${(run.car.pos.y * 3.281).toFixed(1)} ft ${g.toFixed(2)} g`); prev = { ...v };
+    }
+    if (td < 0 && was === 'air' && run.phase !== 'air') td = run.tick;
+  }
+  console.log(course, 'release→touchdown', ((td - rel) / 240).toFixed(2), 's\n  ' + s.join('\n  '));
+}

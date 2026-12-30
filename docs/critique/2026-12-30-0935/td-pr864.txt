@@ -1,0 +1,4 @@
+show TD tick 3620 rel→td 4.94 s pos (0.66, -29.10) world v (-0.68, -0.93, -1.36) body v right/left x 0.46 up -0.96 fwd z 1.42 | sideways 0.46 m/s = 1.6 km/h, heading 8.5°, tilt 1.5°, sink 0.93
+show ticks 3693 total 95 Perfect 10 padMiss  ""
+wall TD tick 4245 rel→td 4.47 s pos (0.78, -9.20) world v (-0.51, -0.80, -1.01) body v right/left x 0.38 up -0.81 fwd z 1.06 | sideways 0.38 m/s = 1.4 km/h, heading 6.9°, tilt 0.8°, sink 0.81
+wall ticks 4318 total 96.7 Perfect 10 padMiss  ""
