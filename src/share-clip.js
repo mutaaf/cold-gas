@@ -17,7 +17,7 @@ export const CLIP_S = 5;                // s of screen time the clip covers
 export const CLIP_TAIL_S = 1;           // s of the run's aftermath after its decided end (the stick settling, the wreck sliding)
 export const CLIP_MAX_MS = 9000;        // a recording never runs longer than this (the window, plus a wreck's slow-motion beat)
 export const CLIP_GAP_MS = 1000;        // frames this far apart (paused, an ad break, a hidden tab): the take is dropped
-export const CLIP_VERIFY_MS = 2000;     // a clip the browser can't open within this is dropped
+export const CLIP_VERIFY_MS = 6000;     // a clip the browser hasn't opened within this is dropped ('slow'); the still card meanwhile
 export const CLIP_MIN_MS = 1000;        // shorter than this: the still card
 export const CLIP_MIN_BYTES = 20_000;   // smaller than this: the still card (a recorder that wrote nothing real)
 export const CLIP_STOP_MS = 8000;       // a recorder that hasn't delivered within this of the stop is dropped
@@ -99,7 +99,9 @@ export async function pickShareFile({ clip, cardPromise, total = 0, canShare, ma
 /**
  * Whether the browser can open the clip it just wrote (0504: Safari has written truncated MP4s): a detached <video> must
  * read its metadata, with a picture, within CLIP_VERIFY_MS. (A recorder's WebM often reports no duration until seeked, so
- * the length is the recorder's own clock, acceptClip.) Resolves true or false, never throws.
+ * the length is the recorder's own clock, acceptClip.) Resolves true, 'unplayable' (an error, or no picture) or 'slow' (no
+ * answer within CLIP_VERIFY_MS: a starved device; 6 s costs nothing, Share sends the still card until the clip is ready).
+ * Never throws.
  */
 export function verifyClip(blob, { doc = globalThis.document, URL_ = globalThis.URL, later = (f, ms) => setTimeout(f, ms) } = {}) {
   return new Promise((res) => {
@@ -113,12 +115,12 @@ export function verifyClip(blob, { doc = globalThis.document, URL_ = globalThis.
     try {
       v = doc.createElement('video');
       v.muted = true; v.preload = 'metadata';
-      v.addEventListener('loadedmetadata', () => end(v.videoWidth > 0 && v.videoHeight > 0));
-      v.addEventListener('error', () => end(false));
+      v.addEventListener('loadedmetadata', () => end(v.videoWidth > 0 && v.videoHeight > 0 ? true : 'unplayable'));
+      v.addEventListener('error', () => end('unplayable'));
       url = URL_.createObjectURL(blob);
       v.src = url;
-      later(() => end(false), CLIP_VERIFY_MS);
-    } catch { end(false); }
+      later(() => end('slow'), CLIP_VERIFY_MS);
+    } catch { end('unplayable'); }
   });
 }
 
@@ -171,7 +173,7 @@ export function createClipRecorder({ MR = globalThis.MediaRecorder, support, now
       const mine = gen;
       Promise.resolve(verify(blob)).catch(() => false).then((ok) => {
         if (mine !== gen) return;
-        if (ok) { r.blob = blob; r.state = 'ready'; } else fail('unplayable');
+        if (ok === true) { r.blob = blob; r.state = 'ready'; } else fail(ok === 'slow' ? 'slow' : 'unplayable');
       });
     });
     try { rec.start(); } catch { return fail('start'); }

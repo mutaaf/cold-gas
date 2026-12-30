@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { clipSupport, clipWindow, pickType, acceptClip, pickShareFile, createClipRecorder, CLIP_MIN_BYTES, CLIP_STOP_MS, CLIP_MAX_MS, CLIP_S } from '../../src/share-clip.js';
+import { clipSupport, clipWindow, pickType, acceptClip, pickShareFile, createClipRecorder, verifyClip, CLIP_VERIFY_MS, CLIP_MIN_BYTES, CLIP_STOP_MS, CLIP_MAX_MS, CLIP_S } from '../../src/share-clip.js';
 import { shareRun } from '../../src/share-card.js';
 import { createRun, stepRun, armAftermath, aftermath, FRAME_EVERY } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
@@ -134,7 +134,7 @@ describe('0504 the recorder: starts in the window, stops at its end, drops what 
     expect(rec.clip().size).toBe(40_000);
   });
   it('a short recording, a tiny one, an error, an unplayable file, or a recorder that never stops: no clip', async () => {
-    for (const [opts, to, why, verify] of [[{}, 30, 'short'], [{ bytes: 100 }, 300, 'short'], [{ err: true }, 300, 'error'], [{}, 300, 'unplayable', async () => false]]) {
+    for (const [opts, to, why, verify] of [[{}, 30, 'short'], [{ bytes: 100 }, 300, 'short'], [{ err: true }, 300, 'error'], [{}, 300, 'unplayable', async () => false], [{}, 300, 'unplayable', async () => 'unplayable'], [{}, 300, 'slow', async () => 'slow'], [{}, 300, 'unplayable', async () => { throw new Error('x'); }]]) {
       const mr = fakeMR(opts);
       const { rec, play } = rig(mr, verify ? { verify } : {});
       rec.arm({ from: 0, to });
@@ -251,5 +251,36 @@ describe('0504 shareRun with a clip', () => {
   it('cancelled from the sheet stays cancelled', async () => {
     stub(async () => { const e = new Error('x'); e.name = 'AbortError'; throw e; });
     expect(await shareRun({ card: show, url: 'https://example.test/coldgas/', cardPromise: Promise.resolve(card), clip })).toBe('cancelled');
+  });
+});
+
+describe('0504 verifyClip: the browser must open the clip; a slow answer is told apart from a broken file', () => {
+  // A detached <video> stand-in: fires what `fire` says once a src is set; `later` timers run when the test says.
+  function rig(fire) {
+    const timers = [], revoked = [];
+    const v = Object.assign(new EventTarget(), { videoWidth: 0, videoHeight: 0, removeAttribute() {}, load() {} });
+    Object.defineProperty(v, 'src', { set(u) { v._src = u; fire?.(v); }, get() { return v._src; } });
+    const doc = { createElement: () => v };
+    const URL_ = { createObjectURL: () => 'blob:x', revokeObjectURL: (u) => revoked.push(u) };
+    return { v, timers, revoked, opts: { doc, URL_, later: (f, ms) => timers.push({ f, ms }) } };
+  }
+  const blob = new Blob(['x']);
+  it('metadata with a picture: true, and the object URL is let go', async () => {
+    const { opts, revoked } = rig((v) => { v.videoWidth = 720; v.videoHeight = 1280; v.dispatchEvent(new Event('loadedmetadata')); });
+    expect(await verifyClip(blob, opts)).toBe(true);
+    expect(revoked).toEqual(['blob:x']);
+  });
+  it('an error, or metadata with no picture: unplayable', async () => {
+    expect(await verifyClip(blob, rig((v) => v.dispatchEvent(new Event('error'))).opts)).toBe('unplayable');
+    expect(await verifyClip(blob, rig((v) => v.dispatchEvent(new Event('loadedmetadata'))).opts)).toBe('unplayable');
+  });
+  it('no answer within CLIP_VERIFY_MS (a starved device): slow, and a late answer changes nothing', async () => {
+    const { v, timers, opts } = rig();
+    const p = verifyClip(blob, opts);
+    expect(timers.map((t) => t.ms)).toEqual([CLIP_VERIFY_MS]);
+    expect(CLIP_VERIFY_MS).toBeGreaterThanOrEqual(5000);
+    timers[0].f();
+    v.videoWidth = 720; v.videoHeight = 1280; v.dispatchEvent(new Event('loadedmetadata'));
+    expect(await p).toBe('slow');
   });
 });
