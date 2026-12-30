@@ -1,7 +1,7 @@
 ---
 id: 0504
 title: Share sends the landing as a short clip where the phone can record one, the still card everywhere else
-status: proposed
+status: ready
 priority: P2
 size: M
 lens: engagement
@@ -47,3 +47,15 @@ the challenge link; second case with `MediaRecorder` deleted asserts the still-c
 
 ## Out of scope
 Audio in the clip, in-app video editing, any upload or hosting, TikTok/Instagram-specific export, the iPhone app.
+
+## Builder note 2026-12-30 (built from the Scout's promotion in #865, which hadn't landed on main)
+- **The window is the run's last moments, not the replay's first 5 s.** The replay behind the sheet starts at the run-up, so
+  its first 5 s are the start line. The clip covers the 5 s of screen time (at the replay's slow-motion) that end 1 s after
+  the decided end: the descent and the stick, or the crash (`clipWindow`, unit-tested on all three references).
+- **Found while building: the clip is ready late.** The replay reaches that window 22.4 s (Show), 27.2 s (Wall) and 14.3 s
+  (Lineup) after the sheet opens, so a player who taps Share sooner gets the still card, as before. To have a clip for a quick
+  tap, the replay behind the sheet would have to start at the jump instead of the run-up. That changes what every player sees
+  behind the sheet, so it's left out of this PR and is a product call for a follow-up ticket.
+- **No digest flag.** The test plan's `clip`/`still` funnel flag can't be added: a beacon with every play name at its cap
+  already sits 2 characters under the Worker's limit (`obs-run-end.test.js`, 0499's note), and two names make it 2,080
+  against 2,048. `shareRun` reports the kind (`sent`) for a later change that frees room.

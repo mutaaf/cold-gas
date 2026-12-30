@@ -7,6 +7,7 @@ import { one } from './units.js';
 import { TIERS } from './sim/judge.js';
 import { stuntName, dareText, courseOf, EVENT_NAME } from './stunt-name.js';
 import { toast } from './toast.js';
+import { pickShareFile } from './share-clip.js';
 
 export const CARD_W = 1080, CARD_H = 1350;   // 4:5, what a phone's share targets show uncropped
 export const CARD_FH = 860;                   // the photo's window: the card's top 860 px
@@ -175,24 +176,38 @@ export function inviteText(card, url) {
 // the click (the share sheet must open inside the tap's user activation). `url` may be a promise (the
 // challenge link is packed when the results open, src/comeback.js); `text` overrides the words
 // ("Send it back").
-export async function shareRun({ card, url: urlIn, cardPromise, text: said = '' }) {
+// 0504: `clip` is the replay's clip (src/share-clip.js), a ready Blob or null; where the sheet takes it, it goes in the
+// card's place (one file). A clip the sheet then refuses falls back to the card, then to the words. `sent(kind)` hears
+// which file left: 'clip' or 'still'; `refused()` that the sheet turned the clip down.
+export async function shareRun({ card, url: urlIn, cardPromise, text: said = '', clip = null, sent = null, refused = null }) {
   let url = '';
   try { url = await urlIn; } catch { /* the plain address below */ }
   url ||= `${location.origin}${import.meta.env.BASE_URL}`;
   const text = said || inviteText(card, url);
   const data = { title: 'COLD GAS', text, url };
-  // What it resolves to says how it left (0245 share_done's via): 'file' (the sheet, with the picture), 'link' (the
-  // sheet, words and link only), 'copy' (the clipboard); or 'cancelled', or 'shown' (the address in a toast).
+  // What it resolves to says how it left (0245 share_done's via): 'file' (the sheet, with the picture or the clip), 'link'
+  // (the sheet, words and link only), 'copy' (the clipboard); or 'cancelled', or 'shown' (the address in a toast).
   if (navigator.share) {
     // The card is awaited only for a sheet: the copy below never uses it, so it never waits on the render, the mark or
     // the encode (a slow phone would spend the tap's activation the clipboard asks for; CI's software GL took > 5 s).
-    try {
-      const blob = await cardPromise;
-      const file = new File([blob], `coldgas-${card.total.toFixed(1)}.jpg`, { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare?.({ files: [file] })) data.files = [file];
-    } catch { /* no card: share the words */ }
-    try { await navigator.share(data); return data.files ? 'file' : 'link'; } catch (e) {
+    const canShare = (d) => navigator.canShare?.(d);
+    const makeFile = (parts, name, o) => new File(parts, name, o);
+    let pick = null;
+    try { pick = await pickShareFile({ clip, cardPromise, total: card.total, canShare, makeFile }); } catch { /* share the words */ }
+    if (pick) data.files = [pick.file];
+    try { await navigator.share(data); if (pick) sent?.(pick.kind); return data.files ? 'file' : 'link'; } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';
+      // A clip the sheet refused (a corrupt recording, a target that takes no video): this run's next Share sends the still
+      // card (`refused`), and this tap tries it now, unless the tap's activation is already spent (NotAllowedError).
+      if (pick?.kind === 'clip') refused?.();
+      if (pick?.kind === 'clip' && e?.name !== 'NotAllowedError') {
+        let still = null;
+        try { still = await pickShareFile({ clip: null, cardPromise, total: card.total, canShare, makeFile }); } catch { /* the words */ }
+        if (still) {
+          data.files = [still.file];
+          try { await navigator.share(data); sent?.('still'); return 'file'; } catch (e2) { if (e2?.name === 'AbortError') return 'cancelled'; }
+        }
+      }
       if (data.files) { delete data.files; try { await navigator.share(data); return 'link'; } catch (e2) { if (e2?.name === 'AbortError') return 'cancelled'; } }
     }
   }
