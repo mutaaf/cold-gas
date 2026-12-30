@@ -5,18 +5,18 @@
  "files": [
   {
    "path": "challenge.json",
-   "sha256": "50ef0119e701117702eff6efe7afdb5d2296a3bcf95ce7fbddfd96304a135291",
-   "bytes": 270082
+   "sha256": "1346df9bf05b22792c82555aad18a0eb3fa418950afa98469b846682a52df5ef",
+   "bytes": 294132
   },
   {
    "path": "client.json",
-   "sha256": "b39d7346157cbac5ea70a0ad892fab079f4f9e9a916f730e27b9575b40e40678",
-   "bytes": 1158773
+   "sha256": "3eb3d9c8d2ed7fe6c6e55f9879e154b26031399fb49f1aa8610fdaa75aab0408",
+   "bytes": 1158866
   },
   {
    "path": "coach.json",
-   "sha256": "96a30bc3c068069bf15dda8b3262326567ee802b7ba1eb6bc5d2c00a9d451f78",
-   "bytes": 469593
+   "sha256": "be642c911e405f9e077ff25c845f2f4ee7ed00fb7cfcdb397f77271c5b01d92d",
+   "bytes": 469635
   },
   {
    "path": "dmath.json",
@@ -35,8 +35,8 @@
   },
   {
    "path": "haptics/crash-show-carry5.json",
-   "sha256": "12045418539ee3fcd9d7332192bc104164db8a914a8eabeeb22d21fec512df06",
-   "bytes": 139610
+   "sha256": "bbcf0b2cf3fab334271cfdb8a47df995ee51fe79418328b692042a158790adeb",
+   "bytes": 138892
   },
   {
    "path": "haptics/ref-lineup.json",
@@ -45,13 +45,13 @@
   },
   {
    "path": "haptics/ref-show.json",
-   "sha256": "f9504423b74c1c2a37ffaa99bfcce99059b004dbcbc8ef616cc16377331a1a13",
-   "bytes": 137177
+   "sha256": "9fecdf75b2e9dd7f41f575f09a9de4ab4fd738850c8418e177cf1f98d7d441f9",
+   "bytes": 143967
   },
   {
    "path": "haptics/ref-wall.json",
-   "sha256": "42c938eee4dc010cf65998d2c0b6fc9294d72ddd317cf6c3cd02b520e7dc5c36",
-   "bytes": 164358
+   "sha256": "0c65b06a3a347696c215061e959d276c1b625034a9ffc8b8dcc17361f7b165c1",
+   "bytes": 165758
   },
   {
    "path": "input/drill-show-carry-thumb.json",
@@ -60,8 +60,8 @@
   },
   {
    "path": "input/drill-show-land-classic.json",
-   "sha256": "64e4e2c180f56ff2ad03f88c522450f04f20174bfac29f69cb2dc2437bc0723c",
-   "bytes": 33234
+   "sha256": "f292b720b159f545d2e77838ef958c3f051791e5c03c7c043ad75dcaefa0825c",
+   "bytes": 33207
   },
   {
    "path": "input/drill-show-ledge-thumb.json",
@@ -170,8 +170,8 @@
   },
   {
    "path": "runs/crash-show-carry5.json",
-   "sha256": "4224c73489c44c5f415a44b78023eeb7d7c82985fb6184f996d897822c91894c",
-   "bytes": 62113
+   "sha256": "56998fdfe57ea7ad32ac682ca788c5e9e11975b3b7fae83434fd999cc1205758",
+   "bytes": 62632
   },
   {
    "path": "runs/crash-wall-early.json",
@@ -420,28 +420,28 @@
   },
   {
    "path": "runs/ref-show-advanced.json",
-   "sha256": "8aa4ab5303ccc43aead22b8a290ca7724f643c703096390f8f74a81e2ca70866",
-   "bytes": 81297
+   "sha256": "34ef572287da4c8514ee2629fc83b25f5681e0ad48cf79fe6cbfd33d5a854c44",
+   "bytes": 92178
   },
   {
    "path": "runs/ref-show-dry-wet.json",
-   "sha256": "5bb044ea8333e1dd7b9feeaab4e01ebdee35e6f7e29fd2e9c753247786a95390",
-   "bytes": 44258
+   "sha256": "4b1b01393202b64a2bf809bb6af50a360fdb2a0db12223c32acfbf4bfd6527af",
+   "bytes": 50414
   },
   {
    "path": "runs/ref-show.json",
-   "sha256": "3a4f6c94e87c919160d9c837f32a23aa40735f253905bfe23b228c6b459b1a59",
-   "bytes": 44002
+   "sha256": "d05149ff3a542b4f0823d069ef96f78c32efcbb650d9c852b23da1d8c5520384",
+   "bytes": 50158
   },
   {
    "path": "runs/ref-wall-advanced.json",
-   "sha256": "246465ce3e917d088daba20b74eee0a6c56e4822cbb3877a8c51a5d6a834f75f",
-   "bytes": 108853
+   "sha256": "578e9ca1904a44016fbf134a2beb604bfe49272d019b119e02368918d8ca98d5",
+   "bytes": 111686
   },
   {
    "path": "runs/ref-wall.json",
-   "sha256": "08c2bf7a67c7b5bf051433e2bf749122c83f1baa83396a6ba3248c9709744ac9",
-   "bytes": 70268
+   "sha256": "8dc5153eedb15c56e508e3a8751c40a7b95b819624b51ede1d223f0264b0cec2",
+   "bytes": 76974
   },
   {
    "path": "runs/splash-lineup-wide.json",
@@ -450,13 +450,13 @@
   },
   {
    "path": "runs/splash-show-wide.json",
-   "sha256": "6e6e44cdb3e42446b3811e85e632ea3f99bd48e493fbba3ea06f14fd45a0acc4",
-   "bytes": 44850
+   "sha256": "c209242c492bdbaa34fb160224a2e8f15e3bbf736515f391d12bad77305a8015",
+   "bytes": 41668
   },
   {
    "path": "wreck.json",
-   "sha256": "35677fbd437e2299d919ed0a673dc75a4832ca77bf0a26084594085f459b9014",
-   "bytes": 23224
+   "sha256": "f6b5dab15fae2b89e4490d2a26bfc30e780f76e1c02111a15cdd823e80f61ee6",
+   "bytes": 23316
   }
  ]
 }

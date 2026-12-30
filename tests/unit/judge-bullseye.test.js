@@ -46,12 +46,13 @@ describe('the 2 m bullseye pays (0360)', () => {
   }
 
   // 0482: the reference landed 1.5 m off and gave up a little of the mark. 0483: it steers onto its own mark, within the
-  // full-marks radius, and outscores every thumb's ceiling (careful 94.7 on #717's production build).
-  it('the Show reference lands within the full-marks radius, full Precision, and scores ≥ 97.3', () => {
+  // full-marks radius, and outscores every thumb's ceiling (careful 94.7 on #717's production build). 0506 (Critic
+  // decision 1): it stops over the mark instead of sliding onto it, within 1.5 m, ≥ 95.0: still above every thumb's ceiling.
+  it('the Show reference lands within 1.5 m of the mark and scores ≥ 95.0, above the careful thumb\'s 94.7', () => {
     const card = scoreRun(fly('show').t);
-    expect(card.facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
-    expect(card.categories.precision).toBe(10);
-    expect(card.total).toBeGreaterThanOrEqual(97.3);
+    expect(card.facts.padMiss).toBeLessThanOrEqual(1.5);
+    expect(card.total).toBeGreaterThanOrEqual(95.0);
+    expect(card.total).toBeGreaterThan(94.7);
   });
 
   it('the Show and the Wall are scored at a version past MARK_VERSION; a run from before is stale; the Lineup is untouched', () => {

@@ -1,7 +1,7 @@
 ---
 id: 0506
 title: The reference flight sets down on its mark without sliding sideways
-status: ready
+status: shipped
 priority: P1
 size: S
 lens: authenticity
@@ -204,3 +204,21 @@ Split the BRAKE air samples by height. Use the same height LAND's "level before 
 (`REVEAL_RESEARCH.md:165,174`). Attempt 2's best Show law is at 4.97 s. Its own note puts the fix at ≈ 0.05 s of tightening,
 for example a slightly larger `a` or a lower fade height. If no law meets 4.95 s with the rest, report the closest one and
 stop. Don't loosen a bar further. A third bounce on this ticket goes to the operator, not back to the critic.
+
+## Builder attempt 3 (2026-12-30, shipped)
+Status `ready` → `shipped`. `src/sim/autopilot.js`: the ledge pilots fly `stopOverPad`, a stop-at-the-mark velocity target
+`v* = min(√(2·a·d), d/T, vmax)` toward the pad, a small lead from the current tilt, and a fade from `level + fade` to `level`. The
+gains are per course (`LEDGE_LAW.show`, `LEDGE_LAW.wall`). The Lineup keeps `steerToPad`. No sim, scorer or `SIM_VERSION` change;
+vectors regenerated. Node, `td.mjs.txt`'s measure (body frame on the air → landed tick):
+
+| reference | sideways m/s | horizontal m/s | miss m | total | release → TD s | brake g | min g5 | gtrace (fan off → TD) s |
+|---|---|---|---|---|---|---|---|---|
+| Show, main | 2.55 | 4.87 | 0.7 | 97.7 | 4.150 | 3.07 | 1.03 | 4.537 |
+| **Show, this** | **0.46** | **1.49** | 1.1 | 95.0 | 4.938 | 3.05 | 0.82 | 5.325 |
+| Wall, main | 2.70 | 2.88 | 0.7 | 97.7 | 4.329 | 3.04 | 1.05 | 4.829 |
+| **Wall, this** | **0.38** | **1.13** | 0.8 | 96.7 | 4.471 | 3.18 | 0.80 | 4.971 |
+
+Gates this ticket didn't list, now in the sweep's pass check: `gtrace.test.js` (the Wall ≤ 5.0 s from the fan letting go),
+`engine.test.js` (the row asleep through the Show: one law's set-down came down beside the last parked car and woke it),
+`steady-band.test.js` (≤ 6 band changes on the Wall). The margins are thin (Show total exactly 95.0, air 12 ms under 4.95).
+The sim is deterministic, so they hold bit for bit; any later change to the ledge law has to be re-swept against all of them.

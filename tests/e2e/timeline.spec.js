@@ -196,8 +196,16 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     const st = brakeStats(out);
     console.log(`0065 show ${vp.width}x${vp.height}: ${brakeLine(st)}`);
     expect(st.frames, 'BRAKE is shown in the air').toBeGreaterThan(5);
-    const ok = st.air.filter((s) => s.g5 != null && s.g5 >= 1).length;
-    expect(ok / st.frames, `BRAKE samples at ≥ 1 g over 0.5 s: ${ok}/${st.frames}`).toBeGreaterThanOrEqual(0.95);
+    // 0506 (Critic decision 2, 2026-12-29 21:35): split by height at LAND's "level before the wheels touch" hold
+    // (src/sim/vehicle.js, h < 1.2 m; S.hudAlt is the same height over the pad). Above it the brake itself: ≥ 95 % at
+    // ≥ 1 g, the old rule. At or below it the set-down: every sample ≥ 0.7 g, the reveal's own 0.7 g at 1.1 ft
+    // (docs/REVEAL_RESEARCH.md:173). The real set-down read 3.3 · 1.0 · 0.3 · 1.4 · 0.7 · 1.1 g: 67 % on the old rule.
+    const hi = st.air.filter((s) => s.g5 != null && s.alt > 1.2), lo = st.air.filter((s) => s.g5 != null && s.alt <= 1.2);
+    const ok = hi.filter((s) => s.g5 >= 1).length, okLo = lo.filter((s) => s.g5 >= 0.7).length;
+    console.log(`0065 show ${vp.width}x${vp.height}: above 1.2 m ${ok}/${hi.length} ≥ 1 g; at or below ${okLo}/${lo.length} ≥ 0.7 g`);
+    expect(hi.length, 'BRAKE samples above 1.2 m').toBeGreaterThan(5);
+    expect(ok / hi.length, `BRAKE samples above 1.2 m at ≥ 1 g over 0.5 s: ${ok}/${hi.length}`).toBeGreaterThanOrEqual(0.95);
+    expect(okLo, `BRAKE samples at or below 1.2 m at ≥ 0.7 g over 0.5 s: ${okLo}/${lo.length}`).toBe(lo.length);
     expect(st.under03, 'BRAKE samples under 0.3 g over 0.25 s').toBe(0);
     expect(st.carry, 'CARRY over the row (s)').toBeGreaterThanOrEqual(1.0);
     const b = out.findIndex((s) => s.ph === 'brake'), t = out.findIndex((s) => s.ph === 'touchdown');
