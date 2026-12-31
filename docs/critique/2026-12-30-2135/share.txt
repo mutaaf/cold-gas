@@ -1,0 +1,36 @@
+title [{"text":"Jump About 20 seconds a run THE SHOW","box":[24,567,342,56]}]
+r1 idle {"simT":0,"nudge":false,"anim":"none","cue":"","pad":"HOLD CLIMB"}
+r1 idle {"simT":0.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD CLIMB"}
+r1 idle {"simT":0.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":4,"nudge":true,"anim":"thumbnudge","cue":"HOLD THE PADSKIP","pad":"HOLD TO ACCELERATE"}
+r1 let go at {"mode":"live","phase":"ramp","simT":15.7,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":16.8,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":17.9,"y":27.3,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":18,"y":27,"btns":"HOLD LAND"}
+r1 results s after live 62.0
+r1 sim at results {"tick":5726,"startTick":0,"simS":23.86}
+r1 sheet {"card":{"verdict":"Stuck it","total":85.7,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 85.7@734 152x48","Share@788 96x44","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · OVER THE ROW Stuck it 85.7/ 100 BRONZE 80 SILVER 90 GOLD 94.7 New Bronze · Silver at 90 · 4.3 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Show: skim the roofs under 6.6 ft, land within 6.6 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 85.7 Share Replay Home MORE What happened · the judges · post"}
+share ~8s on sheet {"t":96579.70000000001,"files":[{"type":"image/jpeg","size":103568,"name":"coldgas-85.7.jpg"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVcxbsMwDNTJtux4yNa5Hfq0PsReGqRB9z4jjyggPqH9TeHWAQTCJ8quM114PFGkoogMnt13cM65a3AQ9IKL4Kt3gjHiHUMEBoEfIi7Th4k4ztjP2M0YCDYz1sSuCm2GvtCvdZq_IQp5Zlu4Vp9Dv2Dn4mt9lfDVSr1X_GPCL2EaryJYF_Jbbc03_9Q1O8XVfr2-KcyjVXYg8Vn-bN_OWMf4luSh62nVPtp_w17F037Nl-oOimdxSlHXzfh2I3Yb_Zrv7oyHnWyGTLc139Lzt77PtffFum_W_WVorWe_R8Zbfisv6_2w3lfrnWQ6qy-wvmStt3ir72k-jeMX-nCKa_w5Xa7vl-py88EvuohR8DRGROww37B89pyfNIY7xPfJnMvmTeu8a3IfWB1L--xVd-l5pnVvjjsKrvj7p_IxXbAgeIvASfBwiji-RrycBZ8dBOeIHw","text":"Beat my 85.7 on The Show · over the row"} ms 13621
+share ~37s on sheet {"t":125267.6,"files":[{"type":"image/jpeg","size":103568,"name":"coldgas-85.7.jpg"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVcxbsMwDNTJtux4yNa5Hfq0PsReGqRB9z4jjyggPqH9TeHWAQTCJ8quM114PFGkoogMnt13cM65a3AQ9IKL4Kt3gjHiHUMEBoEfIi7Th4k4ztjP2M0YCDYz1sSuCm2GvtCvdZq_IQp5Zlu4Vp9Dv2Dn4mt9lfDVSr1X_GPCL2EaryJYF_Jbbc03_9Q1O8XVfr2-KcyjVXYg8Vn-bN_OWMf4luSh62nVPtp_w17F037Nl-oOimdxSlHXzfh2I3Yb_Zrv7oyHnWyGTLc139Lzt77PtffFum_W_WVorWe_R8Zbfisv6_2w3lfrnWQ6qy-wvmStt3ir72k-jeMX-nCKa_w5Xa7vl-py88EvuohR8DRGROww37B89pyfNIY7xPfJnMvmTeu8a3IfWB1L--xVd-l5pnVvjjsKrvj7p_IxXbAgeIvASfBwiji-RrycBZ8dBOeIHw","text":"Beat my 85.7 on The Show · over the row"} ms 11652
+all shared [{"t":96579.70000000001,"files":[{"type":"image/jpeg","size":103568,"name":"coldgas-85.7.jpg"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVcxbsMwDNTJtux4yNa5Hfq0PsReGqRB9z4jjyggPqH9TeHWAQTCJ8quM114PFGkoogMnt13cM65a3AQ9IKL4Kt3gjHiHUMEBoEfIi7Th4k4ztjP2M0YCDYz1sSuCm2GvtCvdZq_IQp5Zlu4Vp9Dv2Dn4mt9lfDVSr1X_GPCL2EaryJYF_Jbbc03_9Q1O8XVfr2-KcyjVXYg8Vn-bN_OWMf4luSh62nVPtp_w17F037Nl-oOimdxSlHXzfh2I3Yb_Zrv7oyHnWyGTLc139Lzt77PtffFum_W_WVorWe_R8Zbfisv6_2w3lfrnWQ6qy-wvmStt3ir72k-jeMX-nCKa_w5Xa7vl-py88EvuohR8DRGROww37B89pyfNIY7xPfJnMvmTeu8a3IfWB1L--xVd-l5pnVvjjsKrvj7p_IxXbAgeIvASfBwiji-RrycBZ8dBOeIHw","text":"Beat my 85.7 on The Show · over the row"},{"t":125267.6,"files":[{"type":"image/jpeg","size":103568,"name":"coldgas-85.7.jpg"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVcxbsMwDNTJtux4yNa5Hfq0PsReGqRB9z4jjyggPqH9TeHWAQTCJ8quM114PFGkoogMnt13cM65a3AQ9IKL4Kt3gjHiHUMEBoEfIi7Th4k4ztjP2M0YCDYz1sSuCm2GvtCvdZq_IQp5Zlu4Vp9Dv2Dn4mt9lfDVSr1X_GPCL2EaryJYF_Jbbc03_9Q1O8XVfr2-KcyjVXYg8Vn-bN_OWMf4luSh62nVPtp_w17F037Nl-oOimdxSlHXzfh2I3Yb_Zrv7oyHnWyGTLc139Lzt77PtffFum_W_WVorWe_R8Zbfisv6_2w3lfrnWQ6qy-wvmStt3ir72k-jeMX-nCKa_w5Xa7vl-py88EvuohR8DRGROww37B89pyfNIY7xPfJnMvmTeu8a3IfWB1L--xVd-l5pnVvjjsKrvj7p_IxXbAgeIvASfBwiji-RrycBZ8dBOeIHw","text":"Beat my 85.7 on The Show · over the row"}]
+errs []

@@ -1,0 +1,92 @@
+title [{"text":"Jump About 20 seconds a run THE SHOW","box":[24,567,342,56]}]
+r1 idle {"simT":0,"nudge":false,"anim":"none","cue":"","pad":"HOLD CLIMB"}
+r1 idle {"simT":0.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":4,"nudge":true,"anim":"thumbnudge","cue":"HOLD THE PADSKIP","pad":"HOLD TO ACCELERATE"}
+r1 let go at {"mode":"live","phase":"ramp","simT":15.7,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":16.8,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":17.9,"y":27.3,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":17.9,"y":27.3,"btns":"HOLD LAND"}
+r1 results s after live 55.9
+r1 sim at results {"tick":5733,"startTick":0,"simS":23.89}
+r1 sheet {"card":{"verdict":"Stuck it","total":87.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@788 96x44","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 New Bronze · Silver at 90 · 2.7 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Show: skim the roofs under 6.6 ft, land within 6.6 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+clip 0 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":234,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 2 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":282,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 4 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":330,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 6 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":378,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 8 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":426,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 10 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":474,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 12 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":516,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 14 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":547.2,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 16 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":566.5,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 18 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":588.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 20 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":607,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 22 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":628.6,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 24 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":652.9,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 26 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":682.6,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 28 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":712.3,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 30 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":747.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 32 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":777.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 34 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":801.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 36 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":823,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 38 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":844.6,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 40 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":868.9,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 42 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":890.5,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 44 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":914.8,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 46 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":939.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 48 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":963.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 50 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":990.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 52 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1017.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 54 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1041.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 56 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1068.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 58 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1093,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 60 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1122.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 62 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1149.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 64 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1171.3,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 66 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1190.2,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 68 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1209.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 70 {"state":"recording","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1228,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 72 {"state":"recording","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1249.6,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 74 {"state":"recording","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1268.5,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 76 {"state":"recording","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1287.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 78 {"state":"verifying","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1329,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 80 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1376.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 82 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1418.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 84 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1460.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 86 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":1508.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 88 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":24,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 90 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":72,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 92 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":114,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 94 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":162,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 96 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":216,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 98 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":264,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 100 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":312,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 102 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":360,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 104 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":408,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 106 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":456,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 108 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":504,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 110 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":541.3,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 112 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":563.8,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 114 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":585.4,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 116 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":607,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 118 {"state":"ready","why":"","type":"video/mp4;codecs=avc1","win":{"from":1216,"to":1432},"replayT":628.6,"mode":"results","fps":null,"rm":false,"sd":false}
+shared [{"t":212661.09999999998,"files":[{"type":"video/mp4","size":80871,"name":"coldgas-87.3.mp4"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVdBUsMwDPQ6iZPm0BtnOPAEHphc6JQOd57RX1hP4Auc-AITSGc8mqzlhPS01WotS65rqXh2X8E5567BQdALLoLP3gnGiHcMERgEfoi4TB8m4jhjP2M3YyDYzFgTuyq0GfpCv9Zp_oYo5Jlt4Vp9Dv2CnYuv9VXCVyv1XvGPCb-EabyKYF3Ib7U13_xT1-wUV_v1-qYwj1bZgcRn-bN9O2Md41uSh66nVfto_w17FU_7NV-qOyiexSlFXTfj243YbfRrvrszHnayGTLd1nxLz9_6PtfeF-u-WfeXobWe_R4Zb_mtvKz3w3pfrXeS6ay-wPqStd7irb6n-TSOX-jDKa7x53S5vl-qy80Hv-giRsHTGBGxw3zD8tlzftIY7hDfJ3Mumzet867JfWB1LO2zV92l55nWvTnuKLji75_Kx3TBguAtAifBwyni-BrxchZ8dxCcI34A","text":"Beat my 87.3 on The Show · over the row"}]
+errs []

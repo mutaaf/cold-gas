@@ -1,0 +1,57 @@
+title [{"text":"Jump About 20 seconds a run THE SHOW","box":[24,567,342,56]}]
+r1 idle {"simT":0,"nudge":false,"anim":"none","cue":"","pad":"HOLD CLIMB"}
+r1 idle {"simT":0.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD CLIMB"}
+r1 idle {"simT":0.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":0.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":1.9,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.5,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":2.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.1,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.2,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.4,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.6,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.7,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":3.8,"nudge":false,"anim":"guide-breathe","cue":"HOLD TO GOSKIP","pad":"HOLD TO ACCELERATE"}
+r1 idle {"simT":4,"nudge":true,"anim":"thumbnudge","cue":"HOLD THE PADSKIP","pad":"HOLD TO ACCELERATE"}
+r1 let go at {"mode":"live","phase":"ramp","simT":15.6,"y":26.7,"btns":"TAP LET GO"}
+r1 tap at {"mode":"live","phase":"ramp","simT":16.7,"y":27,"btns":"TAP LET GO"}
+r1 hold cue at {"mode":"live","phase":"air","simT":17.8,"y":27.3,"btns":"HOLD LAND"}
+r1 land press at {"mode":"live","phase":"air","simT":17.8,"y":27.3,"btns":"HOLD LAND"}
+r1 results s after live 62.8
+r1 sim at results {"tick":5704,"startTick":0,"simS":23.77}
+r1 sheet {"card":{"verdict":"Stuck it","total":87.3,"crashed":false},"buttons":["Next jump The Wall@734 188x48","Beat 87.3@734 152x48","Share@788 96x44","Replay@790 68x40","Home@790 62x40","MORE What happened · the judges · post@670 346x52"],"better":"","betterColor":"rgb(111, 240, 181)","text":"THE SHOW · OVER THE ROW Stuck it 87.3/ 100 BRONZE 80 SILVER 90 GOLD 94.7 New Bronze · Silver at 90 · 2.7 to go Daily ✓ land it on The Show · streak 1 Tomorrow · The Show: skim the roofs under 6.6 ft, land within 6.6 ft of the mark NEXT RUN Aim for the rings: holding the pad in the air, slide onto the amber dot Next jump The Wall Beat 87.3 Share Replay Home MORE What happened · the judges · post"}
+clip 0 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":240,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 2 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":288,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 4 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":330,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 6 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":372,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 8 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":420,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 10 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":468,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 12 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":516,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 14 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":544,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 16 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":563.2,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 18 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":582.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 20 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":603.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 22 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":625.3,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 24 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":649.6,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 26 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":679.3,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 28 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":711.7,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 30 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":744.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 32 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":776.5,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 34 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":800.8,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 36 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":825.1,"mode":"results","fps":null,"rm":false,"sd":false}
+clip 38 {"state":"armed","why":"","type":"video/mp4;codecs=avc1","win":{"from":1210,"to":1425},"replayT":846.7,"mode":"results","fps":null,"rm":false,"sd":false}
+shared [{"t":141114.60000000003,"files":[{"type":"image/jpeg","size":123143,"name":"coldgas-87.3.jpg"}],"url":"https://mutaafaziz.com/coldgas/?play=jump&course=show#vs=ztVdLTsMwEPVzEtdk0R1rhMRxeqhkQ1Uq9lyCC7BiZ9-gEjfgFiiqK1WjvMw4LavXefPmE9sau3hxv8E55z6DQ0afccz47l3GmPCOIQFDhh8SjtOPidgW7AvGgoFgV7AldmO0GXqjX-okf0EYeWZrWKtfQj9jL-WX-uaKbyr1XvDPBf1MvBfxrbAbomN8S1DGdcKv5dH8jO-U72P9svyyb1ZH0zE-EB2zQ2WdaMwbiV_2d8EN6UfqWTzzB2MeqdNQ9stsidIfFZ7lYbq1thUfjDyzNd4ap_Uj0boe2n5Jnu0_w7Xn0nr-1-KG8NqcYfOO9anNWZZPi2fznt0f2pyuzTfnt9yX99LJe17zL-naNe8FlzBmPI0JJ9z4vql953SGemvqy_WW_H_Vndune3xHTd5b16saz-fnC-c_KB-THTLeErDPeNwnbF8TdoeMn4iMQ8If","text":"Beat my 87.3 on The Show · over the row"}]
+errs []
