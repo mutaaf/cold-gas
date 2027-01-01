@@ -1,0 +1,14 @@
+// Critic 2026-12-30 21:35: unchanged re-run of 09:35's script on main a95d755.
+import { createRun, stepRun } from '/home/user/cold-gas/src/sim/run.js';
+import { createAutopilot } from '/home/user/cold-gas/src/sim/autopilot.js';
+import { scoreRun } from '/home/user/cold-gas/src/sim/judge.js';
+import { initPhysics } from '/home/user/cold-gas/src/sim/engine.js';
+import { createHash } from 'node:crypto';
+await initPhysics();
+for (const course of ['show','wall','lineup']) {
+  const run = createRun(course), ap = createAutopilot(course);
+  while (run.phase !== 'done') stepRun(run, ap(run));
+  const { wheelTouch, ...t } = run.t; const s = scoreRun(run.t, { course });
+  const h = createHash('sha256').update(JSON.stringify(t)).digest('hex').slice(0,8);
+  console.log(course, 'ticks', run.tick, 'score', (s.total ?? s.score)?.toFixed?.(1), 'sha', h, JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k,v])=>typeof v==='number').map(([k,v])=>[k,+v.toFixed(3)]))));
+}
