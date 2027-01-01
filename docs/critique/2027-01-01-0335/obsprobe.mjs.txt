@@ -1,0 +1,11 @@
+// Critic 2027-01-01: does production's obs beacon land? Load, wait, hide the page, log every /api/obs request + response.
+import { chromium } from '/home/user/cold-gas/node_modules/@playwright/test/index.mjs';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+p.on('request', (r) => { if (r.url().includes('/api/obs')) console.log('REQ', r.method(), r.url(), (r.postData() || '').slice(0, 300)); });
+p.on('response', async (r) => { if (r.url().includes('/api/obs')) console.log('RES', r.status(), r.url(), (await r.text().catch(() => '')).slice(0, 200)); });
+p.on('console', (m) => { if (/obs/i.test(m.text())) console.log('CON', m.text().slice(0, 200)); });
+await p.goto(process.argv[2], { waitUntil: 'load' }); await p.waitForTimeout(12000);
+console.log('payload', JSON.stringify(await p.evaluate(() => { const o = window.__coldgas?.obs; try { return o?.payload ? JSON.stringify(o.payload()).slice(0, 400) : Object.keys(window.__coldgas || {}); } catch (e) { return String(e); } })));
+await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('pagehide')); });
+await p.waitForTimeout(4000); await p.close(); await b.close();
