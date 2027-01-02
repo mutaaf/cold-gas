@@ -404,7 +404,7 @@ const onLedge = (run) => run.phase === 'ramp' && run.t.progress >= 0.92 && speed
 // then pressed again `relandAfter` ticks later). `flinch`: the thumb lifted that many ticks in the fall (0140: LAND
 // stays on). `aim`: slide onto the sight every `aim` ticks, a reaction (48 ticks) late. `lapse`: lifted for 240 ticks
 // mid-curl. `liftAt`: lifted at that curl progress and never put back. `tilts`: [tick, gamma °].
-function thumbScript({ wait = 120, landAt = 'tap', relandAfter = 160, flinch = 0, aim = 0, lapse = false, tilts = [], neverTap = false, liftAt = -1 }) {
+function thumbScript({ wait = 120, landAt = 'tap', relandAfter = 160, flinch = 0, aim = 0, lapse = false, tilts = [], neverTap = false, liftAt = -1, word = -1 }) {
   return (run, S, ctl, st) => {
     const t = run.tick;
     if (t === 0) ctl.down();
@@ -412,7 +412,12 @@ function thumbScript({ wait = 120, landAt = 'tap', relandAfter = 160, flinch = 0
     if (lapse && st.lapse === undefined && run.phase === 'ramp' && run.t.progress > 0.4) { st.lapse = t; ctl.up(); }
     if (lapse && t === st.lapse + 240) ctl.down();
     if (liftAt >= 0 && st.lifted === undefined && run.phase === 'ramp' && run.t.progress > liftAt) { st.lifted = t; ctl.up(); }
-    if (st.tapped === undefined && !neverTap && onLedge(run)) {
+    // 0190: `word` ≥ 0 lifts the tick the pad first says "Tap · Let go" (still creeping) and taps `word` ticks later.
+    if (word >= 0 && st.tapped === undefined && run.phase === 'ramp' && run.t.progress >= 0.92) {
+      if (st.ledge === undefined) { st.ledge = t; ctl.up(); }
+      if (t === st.ledge + word) { ctl.down(); st.tapped = t; }
+    }
+    if (word < 0 && st.tapped === undefined && !neverTap && onLedge(run)) {
       if (st.ledge === undefined) { st.ledge = t; ctl.up(); }
       if (t === st.ledge + wait) { ctl.down(); st.tapped = t; }
     }
@@ -532,6 +537,8 @@ export function inputList() {
     { name: 'thumb-wall-aim', course: 'wall', scheme: 'thumb', tier: 'assist', level: 'standard', script: thumbScript({ aim: 50, wait: 200 }) },
     // 0177: pressed again in the air 1.25 s after the tap, then the slide onto the sight (the quick read and the hold's floor).
     { name: 'thumb-wall-again-aim', course: 'wall', scheme: 'thumb', tier: 'assist', level: 'standard', script: thumbScript({ landAt: 'again', relandAfter: 300, aim: 50 }) },
+    // 0190: lifted at the word while the car still creeps, tapped 0.1 s later: the computer parks on the ledge, the tap waits.
+    { name: 'thumb-wall-lift-early', course: 'wall', scheme: 'thumb', tier: 'assist', level: 'standard', script: thumbScript({ word: 24 }) },
     { name: 'thumb-wall-stall', course: 'wall', scheme: 'thumb', tier: 'assist', level: 'standard', script: thumbScript({ neverTap: true, liftAt: 0.6 }) },
     // Classic touch, Pro: the stick and the pedals on the Show, the Wall and the Lineup.
     { name: 'touch-show-pro', course: 'show', scheme: 'classic', tier: 'pro', level: 'standard', script: touchScript({ trick: [60, 40, 20, -18], liftBrake: true }) },

@@ -3,7 +3,7 @@
 // the mark and scores more, and no slide, however wild, puts the car on the row. Plus the medals
 // (src/medals.js): bars, the next-target line, and storage that may not be there.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createRun, stepRun, simulate } from '../../src/sim/run.js';
+import { createRun, stepRun, simulate, wallProgress } from '../../src/sim/run.js';
 import { newInput } from '../../src/sim/vehicle.js';
 import { scoreRun, SHOW_MARK_RING } from '../../src/sim/judge.js';
 import { predict, newPrediction } from '../../src/sim/predict.js';
@@ -382,7 +382,8 @@ describe('on the Wall, the thumb that does what the pad says lands inside the pa
       const c = run.car, inp = newInput();
       if (wordT < 0 && thumbStage(run, released) === 'ledge') wordT = run.tick;
       if (wordT >= 0 && liftT < 0 && run.tick === wordT + Math.round(lag * 240)) { th.up(); liftT = run.tick; }
-      if (liftT >= 0 && tapT < 0 && run.tick === liftT + Math.round(gap * 240)) { th.down(); tapT = run.tick; }
+      if (liftT >= 0 && tapT < 0 && run.tick === liftT + Math.round(gap * 240)) { th.down(); tapT = run.tick; run.tapAt = { p: wallProgress(c.pos), v: Math.hypot(c.vel.x, c.vel.y, c.vel.z) }; }
+      if (liftT >= 0 && !run.stopAt && Math.hypot(c.vel.x, c.vel.y, c.vel.z) < 0.3) run.stopAt = wallProgress(c.pos);
       if (tapT > 0 && run.tick === tapT + 24) th.up();
       if (again && tapT > 0 && run.tick === tapT + 240) th.down();
       th.sample(run, released, inp);
@@ -412,10 +413,13 @@ describe('on the Wall, the thumb that does what the pad says lands inside the pa
 
   it('a tap before the car has parked waits for it: the same flight as a tap after, and the Show keeps its dead-man stop', () => {
     const early = flyLift('wall', 0, 0.1, false), late = flyLift('wall', 1.5, 0.5, false);
+    expect(early.tapAt.p < THUMB.ledgeAt || early.tapAt.v >= 0.3).toBe(true);   // the tap really came before the park
+    expect(early.stopAt).toBeGreaterThanOrEqual(THUMB.ledgeAt);   // lifted at the word, it still parked at the ledge
     expect(Math.abs(early.car.pos.z - late.car.pos.z)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(Math.abs(early.t.lateral) - Math.abs(late.t.lateral))).toBeLessThanOrEqual(0.5);
     // The Show's thumb still stops where it is let go (its lags are within a point already: the critique's table).
-    const a = scoreRun(flyLift('show', 0, 0.5, false).t).total, b = scoreRun(flyLift('show', 0.5, 0.5, false).t).total;
+    const s0 = flyLift('show', 0, 0.5, false), a = scoreRun(s0.t).total, b = scoreRun(flyLift('show', 0.5, 0.5, false).t).total;
+    expect(s0.stopAt).toBeLessThan(THUMB.ledgeAt);   // lifted at the word, the Show stops where it was let go
     expect(Math.abs(a - b)).toBeLessThanOrEqual(2);
   }, 120000);
 });
