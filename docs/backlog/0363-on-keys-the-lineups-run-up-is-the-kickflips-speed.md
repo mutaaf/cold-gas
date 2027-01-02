@@ -1,7 +1,7 @@
 ---
 id: 0363
 title: On keys and a pad, a held ↑ runs up to the Lineup at the kickflip's speed, not 32 m/s into the row
-status: proposed
+status: ready
 priority: P1
 size: S
 lens: authenticity

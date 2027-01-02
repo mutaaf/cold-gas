@@ -1,7 +1,7 @@
 ---
 id: 0176
 title: The Daily reach model acts on every read, and the mark and 90+ Show Dailies stay a stretch for a careful thumb
-status: proposed
+status: ready
 priority: P1
 size: M
 lens: engagement
