@@ -367,6 +367,57 @@ describe('on the Wall, the thumb that does what the pad says lands inside the pa
       expect(air, label).toBeLessThanOrEqual(4.95);
     }
   }, 60000);
+
+  // 0190 bounce 2 (critique 2027-01-02 15:35): the thumbs above hold until the car has stopped on the ledge. A player lifts a
+  // reaction after the pad says "Tap · Let go", while it still creeps, and the dead-man brake stopped it there: the drive-off
+  // then ran out from further back, ≈ 1 m further off the mark per 0.05 s less hold (lifted at the word 11.3 m Clean, 0.2 s
+  // later 9.4 m, 0.5 s 7.1 m). The Wall's computer now parks on the ledge by itself from the word (onethumb.js PARK_V) and a
+  // tap before it has parked waits for it. Flown as the critique's lift-delay.mjs: lifted `lag` s after the word, tapped
+  // 24 ticks `gap` s later, never pressed again or pressed again 1.0 s after the tap.
+  function flyLift(course, lag, gap, again) {
+    const run = createRun(course), th = createOneThumb();
+    let released = false, wordT = -1, liftT = -1, tapT = -1;
+    th.down();
+    while (run.phase !== 'done') {
+      const c = run.car, inp = newInput();
+      if (wordT < 0 && thumbStage(run, released) === 'ledge') wordT = run.tick;
+      if (wordT >= 0 && liftT < 0 && run.tick === wordT + Math.round(lag * 240)) { th.up(); liftT = run.tick; }
+      if (liftT >= 0 && tapT < 0 && run.tick === liftT + Math.round(gap * 240)) { th.down(); tapT = run.tick; }
+      if (tapT > 0 && run.tick === tapT + 24) th.up();
+      if (again && tapT > 0 && run.tick === tapT + 240) th.down();
+      th.sample(run, released, inp);
+      if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+      inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
+      stepRun(run, inp);
+    }
+    return run;
+  }
+  it('lifted 0–0.5 s after the pad says "Tap · Let go": every flight ≤ 7 m, Stuck it or better, within 2 m of each other', () => {
+    const at = [];
+    for (const again of [false, true]) for (const lag of [0, 0.2, 0.3, 0.5]) {
+      const run = flyLift('wall', lag, 0.5, again), card = scoreRun(run.t), t = run.t, label = `lift ${lag} s, ${again ? 'again 1.0 s' : 'never again'}`;
+      expect(card.facts.padMiss, label).toBeLessThanOrEqual(7);
+      expect(['Perfect 10', 'Stuck it'], label).toContain(card.verdict);
+      expect(card.facts.crashed, label).toBe(false);
+      expect(t.sink, label).toBeLessThanOrEqual(1.3);
+      const air = (t.touchTick - t.airStartTick) / 240;
+      expect(air, label).toBeGreaterThanOrEqual(4.1);
+      expect(air, label).toBeLessThanOrEqual(4.95);
+      at.push([card.facts.padMiss, Math.abs(t.lateral), run.car.pos.z]);
+    }
+    // The spread across the lags: the miss, how far sideways and where along the run. Which side the release roll kicks
+    // to is a coin from run to run (±6.3 m, the same before this fix: 0194), so the side is compared by its size.
+    for (let i = 0; i < 3; i++) expect(Math.max(...at.map((a) => a[i])) - Math.min(...at.map((a) => a[i])), `spread ${i}`).toBeLessThanOrEqual(2);
+  }, 120000);
+
+  it('a tap before the car has parked waits for it: the same flight as a tap after, and the Show keeps its dead-man stop', () => {
+    const early = flyLift('wall', 0, 0.1, false), late = flyLift('wall', 1.5, 0.5, false);
+    expect(Math.abs(early.car.pos.z - late.car.pos.z)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(Math.abs(early.t.lateral) - Math.abs(late.t.lateral))).toBeLessThanOrEqual(0.5);
+    // The Show's thumb still stops where it is let go (its lags are within a point already: the critique's table).
+    const a = scoreRun(flyLift('show', 0, 0.5, false).t).total, b = scoreRun(flyLift('show', 0.5, 0.5, false).t).total;
+    expect(Math.abs(a - b)).toBeLessThanOrEqual(2);
+  }, 120000);
 });
 
 // 0180: on the Wall, the tapped thumb that re-reads the dot every 0.3 s and moves onto it 0.2–0.3 s later. Its first read

@@ -2,7 +2,8 @@
 //
 //   run-up, curl   HOLD to climb. A crawl governor holds ≈5 m/s, eases to 2 m/s near the top and
 //                  brakes onto the ledge by itself. Let go and the car brakes (a dead-man pedal).
-//   on the ledge   TAP to let go: it drives out along the ledge at the carry speed and lets go
+//   on the ledge   (the Wall: it parks on the ledge by itself from here, held or not, 0190)
+//                  TAP to let go: it drives out along the ledge at the carry speed and lets go
 //                  near the lip (as the reference does), so it leaves already moving out over the row.
 //   flight         HOLD to land: Assist's LAND (the roll-out, the brake governor) plus the carry
 //                  over the row (the rear jets, until the row is behind you; Assist caps the carry
@@ -102,6 +103,8 @@ const QUICK_TAU = 1.6;
 // pressed again 1.0 / 2.5 s after the tap, −8 px set down 0.3 / 1.6 m the wrong way. Under 1.5 m LAND's hold flies it.
 const REF_LEAK = 0.2, HOLD_BANK = 0.2, QUICK_MIN = 1.5;
 // 0181: the Lineup's lift-off line (m before the marker, the reference's) and the least ground speed that commits to it.
+// 0190 (bounce 2): below this (m/s), past THUMB.ledgeAt, the Wall's car is parked on the ledge (the drive-off may start).
+const PARK_V = 0.3;
 const LIFT_EARLY = COURSES.lineup.lineupZ0 - 6.5 - COURSES.lineup.liftOffZ, LIFT_MIN_V = 3;
 // 0191: the thumb picks the Lineup's trick. Held and slid up on the run-up (TWICE_AT of a full slide), it calls a second
 // turn: the 720 the judges pay more for (judge.js scoreLineup). Slid down, it takes the call back; the call commits at the
@@ -247,7 +250,7 @@ export function thumbStage(run, released) {
 }
 
 export function createOneThumb() {
-  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, rf: { x: 0, y: 0, z: 1 } };
+  const st = { airPress: false, held: false, pressed: false, push: 0, drive: false, carried: false, landing: false, wasStage: 'idle', ax: 0, ay: 0, live: false, ref: NaN, steady: 0, ref0: NaN, win: 0, wait: false, slid: false, refA: NaN, slidA: false, pk: 0, braked: false, canA: false, onDot: 0, dotRun: 0, lifting: false, burnt: false, rolled: false, twice: false, offer: false, ox: 0, oy: 0, rf: { x: 0, y: 0, z: 1 }, parked: false };
   const pr = newPrediction();
   const aim = { x: 0, y: 0 };
   return {
@@ -256,7 +259,7 @@ export function createOneThumb() {
     up() { st.held = false; st.ax = 0; st.ay = 0; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; },
     // The held thumb's slide from where it pressed, CSS px (+x right, +y up the glass).
     move(dx, dy) { if (st.held) { st.ax = dx / THUMB.aimPx - st.ox; st.ay = dy / THUMB.aimPx - st.oy; } },
-    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
+    reset() { st.airPress = false; st.held = false; st.pressed = false; st.push = 0; st.drive = false; st.parked = false; st.carried = false; st.landing = false; st.wasStage = 'idle'; st.ax = 0; st.ay = 0; st.live = false; st.ref = NaN; st.steady = 0; st.ref0 = NaN; st.slid = false; st.refA = NaN; st.slidA = false; st.pk = 0; st.braked = false; st.canA = false; st.onDot = 0; st.dotRun = 0; st.lifting = false; st.burnt = false; st.rolled = false; st.twice = false; st.offer = false; st.ox = 0; st.oy = 0; },
     // 0164: where the sideways slide is measured from (m, the car's right +, along the car's own side axis), NaN
     // before this hold could aim.
     get ref() { return st.ref; },
@@ -353,12 +356,19 @@ export function createOneThumb() {
         // Hold the line up the middle of the deck (the run-up is straight), plus any tilt.
         out.steer = Math.max(-1, Math.min(1, c.pos.x * 0.25 + steer));
         if (stage === 'ledge' && press) st.drive = true;
-        if (st.drive && st.push === 0) {   // the drive-off: out along the ledge, let go near the lip
+        // 0190 (bounce 2): on the Wall the computer parks on the ledge by itself once the pad says "Tap · Let go", and
+        // the drive-off starts from there. Before, a thumb that lifted at the word stopped where it was (the dead-man
+        // brake) and the drive-off ran out from wherever that was: ≈ 1 m further off the mark per 0.05 s the thumb
+        // stayed down (lifted at the word 11.3 m, a reaction later 9.4, held to the stop 6.5). The reveal's car hung at
+        // one spot under the ledge (REVEAL_RESEARCH §2.1.2). The Show keeps its dead-man stop (within 1 point at every lag).
+        const park = run.course === 'wall' && run.phase === 'ramp';
+        if (park && !st.parked && wallProgress(c.pos) >= THUMB.ledgeAt && v < PARK_V) st.parked = true;
+        if (st.drive && st.push === 0 && !(park && !st.parked)) {   // the drive-off: out along the ledge, let go near the lip
           if (run.phase === 'ramp' && wallProgress(c.pos) >= THUMB.lip) st.push = THUMB.push;
           else { out.throttle = v < THUMB.carry ? 1 : 0; return out; }
         }
         if (st.push > 0) { out.lift = 1; st.push--; }   // RELEASE: main.js lets go of the Wall on lift
-        else if (!st.held) out.brake = 1;
+        else if (!st.held && !(park && stage === 'ledge')) out.brake = 1;
         else {
           const p = run.phase === 'ramp' ? wallProgress(c.pos) : 0;
           const want = run.phase === 'drive' ? THUMB.crawl : p >= THUMB.slowAt ? THUMB.top : THUMB.climb;

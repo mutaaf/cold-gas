@@ -45,6 +45,8 @@ let REF_STEADY = 2.0, REF_WIN = 24, REF_WINS = 2, AIM_UY_SLID = 0.8, AIM_LOW = 0
 let REF_LEAK = 0.2, HOLD_BANK = 0.2, QUICK_MIN = 1.5   // 0190: 0.5 → 1.5
 // 0190: the quick hold's `ref` leads the drift over QUICK_TAU (src/onethumb.js says why).
 let QUICK_TAU = 1.6
+// 0190 (bounce 2): below this (m/s), past THUMB.ledgeAt, the Wall's car is parked on the ledge (the drive-off may start).
+let PARK_V = 0.3
 /// A point's side in the car's frame: + = the car's right (the pad's sight's +x).
 @inline(__always) func sideOf(_ x: Double, _ z: Double, _ f: V3) -> Double { z * f.x - x * f.z }
 /// The tallest parked roof on the Show (the first of the tallest); an inward slide waits until it is behind (0164).
@@ -116,7 +118,7 @@ public func thumbStage(_ run: Run?, _ released: Bool) -> ThumbStage {
 
 let tUw = V3(), tFw = V3(), tBx = V3()
 public final class OneThumb {
-    var airPress = false, held_ = false, pressed = false, push = 0, drive = false, carried = false, landing_ = false
+    var airPress = false, held_ = false, pressed = false, push = 0, drive = false, parked = false, carried = false, landing_ = false
     var wasStage = ThumbStage.idle, ax = 0.0, ay = 0.0, live = false, ref_ = Double.nan, wait = false, slid = false
     var steady = 0, ref0 = Double.nan, win = 0
     var refA_ = Double.nan, slidA = false, pk = 0.0, braked = false, canA_ = false
@@ -128,7 +130,7 @@ public final class OneThumb {
     public func up() { held_ = false; ax = 0; ay = 0; ref_ = .nan; steady = 0; ref0 = .nan; slid = false; refA_ = .nan; slidA = false }
     /// The held thumb's slide from where it pressed, points (+x right, +y UP the glass).
     public func move(_ dx: Double, _ dy: Double) { if held_ { ax = dx / THUMB.aimPx; ay = dy / THUMB.aimPx } }
-    public func reset() { airPress = false; held_ = false; pressed = false; push = 0; drive = false; carried = false; landing_ = false; wasStage = .idle; ax = 0; ay = 0; live = false; ref_ = .nan; steady = 0; ref0 = .nan; slid = false; refA_ = .nan; slidA = false; pk = 0; braked = false; canA_ = false }
+    public func reset() { airPress = false; held_ = false; pressed = false; push = 0; drive = false; parked = false; carried = false; landing_ = false; wasStage = .idle; ax = 0; ay = 0; live = false; ref_ = .nan; steady = 0; ref0 = .nan; slid = false; refA_ = .nan; slidA = false; pk = 0; braked = false; canA_ = false }
     /// 0164: where the sideways slide is measured from (m, the car's right +), NaN before this hold could aim.
     public var ref: Double { ref_ }
     /// 0165: where the up/down slide is measured from (m along the car's nose), NaN before this hold could aim.
@@ -165,12 +167,16 @@ public final class OneThumb {
         if stage == .climb || stage == .ledge {
             out.steer = jsMax(-1, jsMin(1, c.pos.x * 0.25 + steer))
             if stage == .ledge && press { drive = true }
-            if drive && push == 0 {
+            // 0190 (bounce 2): on the Wall the computer parks on the ledge by itself once the pad says "Tap · Let go"
+            // (held or not), and a tap before it has parked waits for it. The Show keeps its dead-man stop.
+            let park = run.course == "wall" && run.phase == .ramp
+            if park && !parked && wallProgress(c.pos) >= THUMB.ledgeAt && v < PARK_V { parked = true }
+            if drive && push == 0 && !(park && !parked) {
                 if run.phase == .ramp && wallProgress(c.pos) >= THUMB.lip { push = THUMB.push }
                 else { out.throttle = v < THUMB.carry ? 1 : 0; return out }
             }
             if push > 0 { out.lift = 1; push -= 1 }
-            else if !held_ { out.brake = 1 }
+            else if !held_ && !(park && stage == .ledge) { out.brake = 1 }
             else {
                 let p = run.phase == .ramp ? wallProgress(c.pos) : 0
                 let want = run.phase == .drive ? THUMB.crawl : p >= THUMB.slowAt ? THUMB.top : THUMB.climb

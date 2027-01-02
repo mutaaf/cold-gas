@@ -1,12 +1,12 @@
 ---
 id: 0190
 title: On the Wall, the thumb that does what the pad says lands inside the painted rings, not 11 m past them
-status: ready
+status: shipped
 priority: P1
 size: M
 lens: authenticity
 created: 2026-11-10
-pr: 321
+pr: PRNUM
 by: critic
 ---
 
@@ -212,3 +212,32 @@ What still fails: the 11-12 box "tapped 0.25 s and 0.5 s after the word: ≤ 7 m
       hold (the reveal's car hung at a fixed spot under the ledge, REVEAL_RESEARCH §2.1.2), or the pad says Tap only
       once the car is at rest.
 
+
+## Shipped again (2027-01-02, builder): the Wall's computer parks on the ledge by itself
+The cause was the one the 01-02 re-review found: where the car stopped on the ledge. In `src/onethumb.js` the one-thumb's
+dead-man brake stopped the car wherever the thumb lifted, and the drive-off then ran out to the lip from there, so the time
+the thumb stayed down after the word set how fast the car left the lip. On the Wall, from the pad's "Tap · Let go"
+(`thumbStage` 'ledge', progress ≥ 0.92), the computer now crawls on to `THUMB.ledgeAt` and parks there, held or not. A
+tap before it has parked (speed < `PARK_V` 0.3 m/s past `ledgeAt`) waits for it, and then the drive-off starts from the
+same spot every time. That's the critic's first option: the ledge stop no longer depends on the hold, as the reveal's car
+hung at one spot under the ledge (REVEAL_RESEARCH §2.1.2). The Show keeps its dead-man stop, because it was already
+within a point at every lag. Mirrored in `OneThumb.swift`. No sim, scorer or `SIM_VERSION` change, and the native
+vectors are current (`npm run vectors -- --check`: the vector thumbs hold to the stop).
+
+Node, the critique's `lift-delay.mjs` flight (lifted `lag` s after the word, tapped `gap` s later, 24 ticks):
+
+| Wall, lift after the word | main | this PR (gap 0.2 / 0.5 / 1.0 s) |
+|---|---|---|
+| 0 s | 77.7 Clean, 11.3 m (landZ −18.8) | 85.3 / 85.3 / 85.7 Stuck it, 6.5 m (landZ −10.5 to −10.7) |
+| 0.2 s | 80.0 Clean, 9.4 m | 85.3 / 85.3 / 85.7 Stuck it, 6.5 m |
+| 0.3 s | 81.3 Clean, 8.6 m | 85.3 / 85.3 / 85.7 Stuck it, 6.5 m |
+| 0.5 s | 83.3 Clean, 7.1 m | 85.3 / 85.7 / 85.7 Stuck it, 6.5 m |
+| 1.5 s | (held to the stop) 85.7, 6.5 m | 85.7 Stuck it, 6.5 m |
+
+Across every lag and gap: miss 6.5 m, |lateral| 6.29–6.31 m, landZ −10.5 to −10.7, air 4.13–4.15 s, sink 0.82–0.83 m/s.
+The lateral's *side* is still a coin from run to run (±6.3 m, as before). That's the release roll's kick (0194), so the
+spread is measured by its size. The Show is unchanged (85.0–86.3 at every lag). `ref-hash` is unchanged (show d7fa06ad,
+wall 794aaae5, lineup 4fc4af6b), `naive-players` is 32/32, and `npm test` is 158 files / 1972 tests green (with the new
+ones). `tests/unit/thumb-mastery.test.js`'s 0190 describe adds the sharpened criterion: lifted 0 / 0.2 / 0.3 / 0.5 s
+after the word, tapped 0.5 s later, never pressed again or pressed again at 1.0 s, every flight ≤ 7 m, Stuck it, within
+2 m. It also adds the early-tap-waits check. The 0263 Wall aim hint is not turned on here (a separate sweep).
