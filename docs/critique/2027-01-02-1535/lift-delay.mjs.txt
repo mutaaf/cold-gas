@@ -1,0 +1,28 @@
+// 0190 re-review: the thumb lifts `lag` s after the pad first says "Tap · Let go" (thumbStage 'ledge'), then taps 0.5 s
+// after it lifted (24-tick tap), never pressed again. Wall and Show. No slide.
+import { initPhysics } from '../../../src/sim/engine.js';
+await initPhysics();
+import { createRun, stepRun } from '../../../src/sim/run.js';
+import { newInput } from '../../../src/sim/vehicle.js';
+import { scoreRun } from '../../../src/sim/judge.js';
+import { createOneThumb, thumbStage } from '../../../src/onethumb.js';
+function fly(course, lag, gap = 0.5) {
+  const run = createRun(course), th = createOneThumb();
+  let released = false, wordT = -1, stopT = -1, liftT = -1, tapT = -1;
+  th.down();
+  while (run.phase !== 'done') {
+    const c = run.car, inp = newInput(), sp = Math.hypot(c.vel.x, c.vel.y, c.vel.z);
+    if (wordT < 0 && thumbStage(run, released) === 'ledge') wordT = run.tick;
+    if (wordT >= 0 && stopT < 0 && sp < 0.3) stopT = run.tick;
+    if (wordT >= 0 && liftT < 0 && run.tick === wordT + Math.round(lag * 240)) { th.up(); liftT = run.tick; }
+    if (liftT >= 0 && tapT < 0 && run.tick === liftT + Math.round(gap * 240)) { th.down(); tapT = run.tick; }
+    if (tapT > 0 && run.tick === tapT + 24) th.up();
+    th.sample(run, released, inp);
+    if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
+    stepRun(run, inp);
+  }
+  const s = scoreRun(run.t), air = (run.t.touchTick - run.t.airStartTick) / 240;
+  return `${course} lift ${lag.toFixed(2)} s after the word (car stops ${((stopT - wordT) / 240).toFixed(2)} s after it): ${s.total} ${s.verdict}, ${s.facts.padMiss.toFixed(1)} m off, lateral ${run.t.lateral.toFixed(2)}, landZ ${run.car.pos.z.toFixed(1)}, sink ${run.t.sink.toFixed(2)}, air ${air.toFixed(2)} s`;
+}
+for (const course of ['wall', 'show']) for (const lag of [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5]) console.log(fly(course, lag));
