@@ -29,16 +29,22 @@ const NAMES = { precision: /mark/, landing: /touchdown|touch down|wheels down/, 
 describe('the clean line (0261)', () => {
   // 0482: the reference landed 1.5 m off and NEXT RUN named the centre. 0483: it lands on its own mark (0.7 m, full
   // Precision, 96.0 → 97.7), so the mark has nothing left and NEXT RUN names the row's clearance at 2 m, as before 0482.
-  it('the Show reference on Assist keys lands on the mark and names the roofs, never the mark or a softer touchdown', () => {
+  // 0506: it stops over the mark and hovers down (1.1 m off, Precision 9.9, 95.0): the hover spends gas (47 % → 37 % left),
+  // so NEXT RUN names the gas, the category with the most left, and still never the mark or a softer touchdown.
+  it('the Show reference on Assist keys lands by the mark and names the gas, never the mark or a softer touchdown', () => {
     const { card } = refs.show;
-    expect(card.total).toBe(97.7);
+    expect(card.total).toBe(95.0);
     expect(card.facts.sink).toBeLessThanOrEqual(LANDING.sink[1]);
-    expect(card.categories.precision).toBe(10);
-    expect(card.facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
+    expect(card.facts.padMiss).toBeLessThanOrEqual(1.5);
     expect(card.facts.padMiss).toBeLessThan(SHOW_MARK_RING);
     for (const ctx of [KEY, TOUCH, PAD]) {
       const line = pointerText('clean', ctx, null, card);
       expect(line).not.toMatch(/softer|ring|mark/);
+      expect(line).toBe(`Clean. Next: keep ${SHOW_GAS_FULL} % of the gas (this one ${card.facts.airPct} %)`);
+    }
+    // The 0483 reference's card (gas and touchdown at full marks, base() below) still names the row's clearance at 2 m.
+    for (const ctx of [KEY, TOUCH, PAD]) {
+      const line = pointerText('clean', ctx, null, base());
       expect(line).toBe(`Clean. Next: cross the roofs within 2 m (this one ${card.facts.clearance.toFixed(1)} m)`);
       expect(toUS(line)).toMatch(/cross the roofs within 6\.6 ft/);
     }
@@ -68,12 +74,18 @@ describe('the clean line (0261)', () => {
     const p = pickPointer(items, KEY, { card, flight });
     expect(p.id).toBe('clean');
     expect(p.text).toBe(pointerText('clean', KEY, flight, card));
-    expect(p.text).toMatch(/cross the roofs within 2 m/);   // 0483: the reference lands on the mark (0482 named the centre)
+    expect(p.text).toMatch(/keep \d+ % of the gas/);   // 0483: the reference lands on the mark (0482 named the centre); 0506: its hover spends gas
   });
 
   // A table of synthetic clean cards on the Show: one category short at a time.
-  // (The table pins the mark at full marks, within 1 m, as the reference itself lands since 0483.)
-  const base = () => { const c = JSON.parse(JSON.stringify(refs.show.card)); c.categories.precision = 10; c.facts.padMiss = 0.9; return c; };
+  // (The table pins the mark at full marks, within 1 m, as the reference itself landed from 0483; 0506: and the landing, the
+  // gas and the sink at the 0483 reference's own, 9.6, 10 at 47 % and 0.8 m/s, since today's reference hovers down.)
+  const base = () => {
+    const c = JSON.parse(JSON.stringify(refs.show.card));
+    Object.assign(c.categories, { precision: 10, landing: 9.6, efficiency: 10 });
+    Object.assign(c.facts, { padMiss: 0.9, airPct: 47, sink: 0.8 });
+    return c;
+  };
   const withCats = (cats, facts = {}) => { const c = base(); Object.assign(c.categories, cats); Object.assign(c.facts, facts); return c; };
   it('never names the mark at precision 10, nor a softer touchdown at a sink ≤ 0.9 m/s', () => {
     const cards = [

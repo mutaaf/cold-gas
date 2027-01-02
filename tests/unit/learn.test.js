@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { createRun, stepRun, simulate, INPUT_KEYS, LEGACY_INPUT_KEYS, quantise, SIM_VERSION } from '../../src/sim/run.js';
 import { createAutopilot } from '../../src/sim/autopilot.js';
 import { scoreRun, TIERS, SHOW_MARK_FULL } from '../../src/sim/judge.js';
-import { createVehicle, step, newInput, up, NOZZLES, VALVE_KEYS, ASSIST_CARRY, ASSIST_CRAWL, TRIM } from '../../src/sim/vehicle.js';
+import { createVehicle, step, newInput, up, CAR, NOZZLES, VALVE_KEYS, ASSIST_CARRY, ASSIST_CRAWL, TRIM } from '../../src/sim/vehicle.js';
 import { predict, newPrediction, SINK_SOFT, SINK_FIRM } from '../../src/sim/predict.js';
 import { coach, markCost, namesMark, MARK_POINTS, KEY_WORDS, AIM_THUMB, sinkCost, namesBraking, SINK_PERFECT, RANOUT_THUMB } from '../../src/sim/coach.js';
 import { coachWords, pointerText } from '../../src/pointer.js';
@@ -40,6 +40,10 @@ const flyThumb = (holdAt = 'tap') => {
   return run;
 };
 const IDX = Object.fromEntries(NOZZLE_SPEC.map((n, i) => [n.id, i]));
+// A strong Show run for the mark's costs (0124, 0360, 0482): the reference's flight with the 0483 reference's touchdown and gas
+// (sink 0.81 m/s, tilt 0.8°, heading 6°, wheels 42 ms, 47 % left). 0506's reference hovers down and spends gas for it, so
+// its own judges have less above the cap, and the same miss costs a little more (2 m: 2.7 → 3.0 points).
+const strong = (t) => ({ ...t, sink: 0.81, tiltDeg: 0.8, headingDeg: 6, wheelSpreadMs: 42, airEnd: 0.47 * CAR.airMass });
 const fly = (course, opts, mut) => {
   const run = createRun(course), ap = createAutopilot(course, opts);
   while (run.phase !== 'done') { const inp = ap(run); if (mut) mut(run, inp); stepRun(run, inp); }
@@ -76,9 +80,12 @@ describe('SIM_VERSION 21: the rigid-body engine, the reveal G trace, relaxed tyr
     // (+ the Integrity category, which a clean run scores ≈10: it lifts every reference a little)
     // 0482: the Show's reference lands 1.5 m off, inside the ring but not within 1 m, which is graded now: 97.3 → 96.0.
     // 0483: the reference steers onto its own mark (0.7 m off): 96.0 → 97.7.
-    expect(cards.show.total).toBeGreaterThanOrEqual(97.7 - 0.5); expect(cards.show.total).toBeLessThanOrEqual(97.7 + 0.5);   // 94.0 before the v27 Show judging (0121)
+    // 0506: it stops over the mark and hovers down, no slide (1.1 m off, the gas the hover spends): 97.7 → 95.0.
+    expect(cards.show.total).toBeGreaterThanOrEqual(95.0 - 0.5); expect(cards.show.total).toBeLessThanOrEqual(95.0 + 0.5);   // 94.0 before the v27 Show judging (0121)
     expect(cards.wall.total).toBeGreaterThanOrEqual(92.3 - 0.5); expect(cards.wall.total).toBeLessThanOrEqual(97.7 + 0.5);   // 96.0 before the v31 Wall judging (0182)
-    expect(cards.wall.categories.efficiency).toBeGreaterThan(8.5);   // the late burn's saving (v13: 6.0)
+    // The late burn's saving (v13: 6.0). 0506: the hover down onto the mark spends some of it (8.7 → 8.2), a cost Critic
+    // decision 1 accepted for a reference that doesn't slide.
+    expect(cards.wall.categories.efficiency).toBeGreaterThan(8.0);
     expect(cards.lineup.total).toBeGreaterThanOrEqual(86.3 - 1.05); expect(cards.lineup.total).toBeLessThanOrEqual(92.0 + 0.5);
     for (const c of ['show', 'wall', 'lineup']) expect(cards[c].facts.damagePct).toBeLessThanOrEqual(2);
     expect(cards.wall.facts.padMiss).toBeLessThan(8);
@@ -242,7 +249,7 @@ describe('the coach', () => {
   });
   it('the cost is the judges\' own: on the mark nothing, inside the full-marks ring nothing, past it what the judges take (0124, 0360)', () => {
     const ref = fly('show');
-    const t0 = { ...ref.t, lateral: 0, landZ: COURSES.show.pad.z };
+    const t0 = { ...strong(ref.t), lateral: 0, landZ: COURSES.show.pad.z };
     expect(markCost(t0)).toBe(0);
     expect(markCost({ ...t0, lateral: 1.0 })).toBe(0);
     // 0482: inside the 2 m ring the mark is graded (full marks within 1 m), so 2 m off costs what the judges take, under
@@ -255,15 +262,15 @@ describe('the coach', () => {
     expect(markCost({ ...t0, lateral: 3.0 })).toBeGreaterThan(MARK_POINTS);
     expect(markCost({ ...t0, lateral: 5 })).toBeGreaterThan(MARK_POINTS);
     expect(markCost({ ...t0, lateral: 6.8 })).toBeGreaterThan(14);
-    // The reference touches down on its mark (0483; 1.5 m off before): Clean, with Pro as the next step.
-    expect(scoreRun(ref.t).facts.padMiss).toBeLessThanOrEqual(SHOW_MARK_FULL);
+    // The reference touches down on its mark (0483; 1.5 m off before; 0506: 1.1 m, no slide): Clean.
+    expect(scoreRun(ref.t).facts.padMiss).toBeLessThanOrEqual(1.5);
     const { items } = coach(ref.inputLog, 'show', scoreRun(ref.t), 0, KEY_WORDS);
     expect(items.map((i) => i.id)).toEqual(['clean']);
     expect(AIM_THUMB).toMatch(/amber dot/);
   });
   it('past 7 m the mark is always named (a capped Pro/Advanced card, a drill, the Wall); a drill never quotes points (0124)', () => {
     // A strong Advanced run's judges sit at the 10 cap: 6 m off costs the total nothing, 7.5 m still names it.
-    const adv = { ...fly('show').t, tier: 'advanced', lateral: 6, landZ: COURSES.show.pad.z };
+    const adv = { ...strong(fly('show').t), tier: 'advanced', lateral: 6, landZ: COURSES.show.pad.z };
     expect(markCost(adv)).toBeLessThan(MARK_POINTS);
     expect(namesMark(7.5, markCost({ ...adv, lateral: 7.5 }), { show: true })).toBe(true);
     expect(namesMark(5, 4, { show: true })).toBe(true);
@@ -284,9 +291,13 @@ const flyFirm = (h, k) => fly('show', {}, (run, inp) => {
   if (run.phase === 'air' && run.car.vel.y < 0 && up(run.car, { x: 0, y: 0, z: 0 }).y > 0.9 && run.car.pos.y - SPEC.comHeight < h) { inp.level = 0; inp.lift = k; }
 });
 const THUMB_SHOW = { device: 'touch', scheme: 'thumb', tier: 'assist', course: 'show' };
+// 0506: the reference hovers down from LAND's 1.2 m hold now, so the brake eased off at 1 m (with half the lift) set down
+// 0.8 m off and the one shut at 1 m came down at 2.0 m/s. The same two touchdowns, firm a few metres off and hard, come
+// from easing it off higher: shut below 1.2 m, 1.77 m/s and 4.4 m off; shut below 1.7 m, 3.59 m/s.
+const FIRM_H = 1.2, HARD_H = 1.7;
 describe('the coach weighs the touchdown by what it cost (0125)', () => {
   it('a firm 1.6–1.9 m/s touchdown a few metres off, on Assist, is never Out of braking: it cost about a point', () => {
-    const run = flyFirm(1, 0.5);
+    const run = flyFirm(FIRM_H, 0);
     const card = scoreRun(run.t);
     expect(card.facts.crashed).toBe(false);
     expect(card.tier).toBe('assist');
@@ -294,8 +305,8 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     expect(run.t.sink).toBeLessThan(1.95);
     expect(card.facts.padMiss).toBeGreaterThan(3);
     // 0483: the reference carries more speed onto the mark in its last metres, so with the brake eased off it lands
-    // further off than it did (3–4.5 m before): still a few metres, and the mark still leads.
-    expect(card.facts.padMiss).toBeLessThan(6);   // 5.6
+    // further off than it did (3–4.5 m before): still a few metres, and the mark still leads. (0506: 4.4.)
+    expect(card.facts.padMiss).toBeLessThan(6);
     // The judges' own cost: the run re-scored at 0.9 m/s.
     const cost = sinkCost(run.t);
     expect(cost).toBeCloseTo(Math.max(0, scoreRun({ ...run.t, sink: SINK_PERFECT }).total - card.total), 1);
@@ -304,12 +315,13 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
       const { items } = coach(run.inputLog, 'show', card, 0, say);
       expect(items.some((i) => ['ran-out', 'late-brake', 'no-brake', 'late-land'].includes(i.id))).toBe(false);
       // 0360: 3–6 m off the mark now costs more than the touchdown did (≈ 3 points against ≈ 1), so the mark leads;
-      // before, inside 3.5 m was full marks and this read Clean.
-      expect(items[0].id).toBe('mark');
+      // before, inside 3.5 m was full marks and this read Clean. 0506: the reference comes into LAND's hold tilted, and with
+      // LAND's level law off this flight touches down tilted, so the tilt leads and the mark comes next.
+      expect(items.map((i) => i.id).slice(0, 2)).toEqual(['tilt', 'mark']);
     }
   });
   it('a hard touchdown still leads with a braking finding, its cost in the detail within ±1 of the re-score', () => {
-    const run = flyFirm(1, 0);
+    const run = flyFirm(HARD_H, 0);
     const card = scoreRun(run.t);
     expect(card.facts.crashed).toBe(false);
     expect(run.t.sink).toBeGreaterThan(3.5);
@@ -322,7 +334,7 @@ describe('the coach weighs the touchdown by what it cost (0125)', () => {
     expect(items[0].weight).toBeGreaterThanOrEqual(6);
   });
   it('a drill keeps the 1.5 m/s bar: the same firm touchdown coached from the hand-over names the braking', () => {
-    const run = flyFirm(1, 0.5);
+    const run = flyFirm(FIRM_H, 0);
     const { items } = coach(run.inputLog, 'show', scoreRun(run.t), run.t.airStartTick, coachWords(THUMB_SHOW));
     expect(items.some((i) => ['ran-out', 'late-brake', 'no-brake', 'late-land'].includes(i.id))).toBe(true);
   });

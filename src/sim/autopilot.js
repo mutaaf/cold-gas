@@ -26,7 +26,7 @@ export const REVEAL = {
   show: { spool: 0, approach: 6, carry: 7.5, driveSpeed: undefined, driveOff: true, driveFrom: 0.8, driveRelease: 0.95 },
 };
 
-const rates = v3(), upv = v3(), fwv = v3();
+const rates = v3(), upv = v3(), fwv = v3(), upl = v3();
 
 export function createAutopilot(courseId = 'show', opts = {}) {
   const pilot = basePilot(courseId, opts);
@@ -59,16 +59,8 @@ function byHand(pilot) {
 
 // Fly the lift vector toward the pad like a drone: a little roll moves you sideways, a little
 // pitch moves you along the nose. Gentle near the ground, off in the last metre.
-// `settle` (s) is the time-to-go's allowance for the hover-and-set-down at the end. The Lineup keeps 1.5 s. Off the
-// ledge (0483) it's SETTLE_LEDGE: with 1.5 s the pilot asked for too little speed toward the pad in the last metres,
-// and the reference touched down 1.5 m off the Show's mark and 3.5 m off the Wall's.
-const SETTLE_LEDGE = 0.8;
-// `fade` (m): the ledge pilots ease the steer out linearly over this many metres above `level` (0483). A step from full to
-// half to none left the Show's car tilted as it let go at 1 m, and its lift dipped under 1 g for 0.2 s in the set-down
-// (timeline.spec.js's BRAKE bar). Over 1 m the Wall's landing band flapped once more in the last half metre
-// (steady-band.test.js); over 2 m both hold. Without it, the Lineup's step (half for 2 m above `level`, then none) stands.
-const FADE_LEDGE = 2;
-function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5, fade = 0) {
+// `settle` (s) is the time-to-go's allowance for the hover-and-set-down at the end (the Lineup's kickflip).
+function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5) {
   forward(c, fwv);
   // Time to go: the governed descent (≈2.5 m/s) plus the hover-and-set-down at the end.
   const tGo = Math.max(settle, h / 2.5 + settle);
@@ -76,9 +68,39 @@ function steerToPad(c, pad, out, h, level = 2.5, settle = 1.5, fade = 0) {
   const along = dvz * fwv.z + dvx * fwv.x;                  // + = toward the nose
   const side = dvz * fwv.x - dvx * fwv.z;                   // + = toward the car's right (−x)
   // Stop steering for the last `level` metres so the car sets down level, four wheels together.
-  const k = fade > 0 ? Math.max(0, Math.min(1, (h - level) / fade)) : h < level ? 0 : h < level + 2 ? 0.5 : 1;
+  const k = h < level ? 0 : h < level + 2 ? 0.5 : 1;
   out.roll = k * Math.max(-0.45, Math.min(0.45, side * 0.24));
   out.pitch = k * Math.max(-0.55, Math.min(0.55, along * 0.2));
+}
+
+// 0506: the ledge pilots stop over the mark instead of aiming the time-to-go at it. The velocity target points at the pad
+// with the speed a constant deceleration `a` (m/s²) would stop at it, √(2·a·d), never more than d/T (arrive in T seconds)
+// or `vmax`: the horizontal speed reaches zero over the mark, not at the wheels. The steer fades out from `level + fade`
+// to `level` metres, as before, so the car sets down level. Main's time-to-go law reached the mark by sliding onto it
+// (Show 2.55 m/s sideways at touchdown, Wall 2.70). Overridable as createAutopilot(course, { law }) for sweeps.
+// Tuned per course by sweep (0506, ≈3,000 flights) against every gate on the two references: sideways ≤ 0.5 and
+// horizontal ≤ 1.5 m/s at the wheels, miss ≤ 1.5 m, total ≥ 95, 4.0–4.95 s release to touchdown, ≥ 3 g brake, tilt ≤ 2°,
+// set-down ≥ 0.7 g (reference-mark.test.js); the row asleep through the Show (engine.test.js); the Wall down ≤ 5.0 s after
+// the fan lets go (gtrace.test.js); the HUD's landing band changing ≤ 6 times (steady-band.test.js). The Wall's law steers harder and lets go higher: from the hang it has less to cover and
+// gtrace's clock starts 0.5 s before the release. The margins are thin, and the sim is deterministic: re-sweep for any change.
+export const LEDGE_LAW = {
+  show: { a: 0.758, T: 1.02, vmax: 6.688, kr: 0.311, kp: 0.469, capR: 0.562, capP: 0.552, level: 0.415, fade: 0.563, lead: 0.1 },
+  wall: { a: 0.573, T: 1.028, vmax: 5.589, kr: 0.576, kp: 0.368, capR: 0.972, capP: 0.79, level: 1.004, fade: 0.531, lead: 0.107 },
+};
+function stopOverPad(c, pad, out, h, L) {
+  forward(c, fwv);
+  const dx = pad.x - c.pos.x, dz = pad.z - c.pos.z, d = dhypot(dx, dz);
+  const vs = d > 1e-6 ? Math.min(Math.sqrt(2 * L.a * d), d / L.T, L.vmax) / d : 0;
+  // Lead: the velocity the car will have in `lead` s on the lift it has now (its tilt), so the steer doesn't overshoot
+  // while the attitude catches up with it.
+  up(c, upl);
+  const ahead = L.lead * G * (c.vel.y < -0.5 ? 1 : 0);
+  const dvz = dz * vs - (c.vel.z + upl.z * ahead), dvx = dx * vs - (c.vel.x + upl.x * ahead);
+  const along = dvz * fwv.z + dvx * fwv.x;                  // + = toward the nose
+  const side = dvz * fwv.x - dvx * fwv.z;                   // + = toward the car's right (−x)
+  const k = Math.max(0, Math.min(1, (h - L.level) / L.fade));
+  out.roll = k * Math.max(-L.capR, Math.min(L.capR, side * L.kr));
+  out.pitch = k * Math.max(-L.capP, Math.min(L.capP, along * L.kp));
 }
 
 // Hold the centreline (inputs are driver-relative: + steers right, toward −x).
@@ -87,7 +109,7 @@ function laneKeep(c, out) { out.steer = Math.max(-1, Math.min(1, c.pos.x * 0.35 
 function wallPilot(plan, courseId) {
   const out = newInput();
   const st = { released: false, rolledOut: false, carried: !plan.carry };
-  const pad = COURSES[courseId].pad;
+  const pad = COURSES[courseId].pad, law = { ...LEDGE_LAW[courseId], ...plan.law };
   return function autopilot(run) {
     const c = run.car;
     Object.assign(out, newInput());
@@ -149,7 +171,7 @@ function wallPilot(plan, courseId) {
     // Steer for the pad once the roll-out is done and the down-jets are braking: tilting in free
     // fall moves nothing, and it would start the brake with its thrust aimed off the vertical.
     if (upv.y > 0.94) st.rolledOut = true;
-    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) steerToPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), 1, SETTLE_LEDGE, FADE_LEDGE);
+    if (st.rolledOut && (c.vel.y < landProfile(c) + 0.5 || c.vel.y > -3)) stopOverPad(c, pad, out, Math.max(0, c.pos.y - SPEC.comHeight), law);
     return out;
   };
 }
