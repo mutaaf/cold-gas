@@ -6,7 +6,7 @@ priority: P1
 size: M
 lens: authenticity
 created: 2026-11-10
-pr: PRNUM
+pr: 885
 by: critic
 ---
 
