@@ -1,0 +1,28 @@
+// Which difference from thumb-mastery's 0190 pattern moves the Wall touchdown: when the thumb lifts, and how long the tap is.
+import { initPhysics } from '../../../src/sim/engine.js';
+await initPhysics();
+import { createRun, stepRun } from '../../../src/sim/run.js';
+import { newInput } from '../../../src/sim/vehicle.js';
+import { scoreRun } from '../../../src/sim/judge.js';
+import { createOneThumb, thumbStage } from '../../../src/onethumb.js';
+function fly(course, liftAtWord, tapTicks, wait = 120) {
+  const run = createRun(course), th = createOneThumb();
+  let released = false, wordT = -1, stopT = -1, tapT = -1;
+  th.down();
+  while (run.phase !== 'done') {
+    const c = run.car, inp = newInput(), sp = Math.hypot(c.vel.x, c.vel.y, c.vel.z);
+    const stage = thumbStage(run, released) === 'ledge';
+    if (wordT < 0 && stage) { wordT = run.tick; if (liftAtWord) th.up(); }
+    if (stopT < 0 && stage && sp < 0.3) { stopT = run.tick; th.up(); }
+    if (stopT >= 0 && tapT < 0 && run.tick === stopT + wait) { th.down(); tapT = run.tick; }
+    if (tapT > 0 && run.tick === tapT + tapTicks) th.up();
+    th.sample(run, released, inp);
+    if ((run.phase === 'ramp' && inp.lift > 0) || run.phase === 'air') released = true;
+    inp.fan = !released && (run.phase === 'ramp' || (run.phase === 'drive' && c.pos.z > -16)) ? 1 : 0;
+    stepRun(run, inp);
+  }
+  const s = scoreRun(run.t);
+  return `${course} liftAtWord=${liftAtWord} tap=${tapTicks}t wait=${wait}: ${s.total} ${s.verdict} miss ${s.facts.padMiss.toFixed(1)} m lat ${run.t.lateral.toFixed(2)}`;
+}
+for (const c of ["wall","show"]) for (const w of [false, true]) for (const tt of [24, 48]) console.log(fly(c, w, tt));
+for (const wait of [24, 60, 240]) console.log(fly('wall', false, 24, wait));

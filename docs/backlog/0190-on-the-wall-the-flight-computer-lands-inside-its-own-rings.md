@@ -1,7 +1,7 @@
 ---
 id: 0190
 title: On the Wall, the thumb that does what the pad says lands inside the painted rings, not 11 m past them
-status: shipped
+status: ready
 priority: P1
 size: M
 lens: authenticity
@@ -172,3 +172,43 @@ lands **no nearer** the mark (6.5–12.6 m against 6.5–10.5 m hands off) and s
 first-jump guide's "Hold, slide to the dot" ships on the Show only (`AIM_COURSES = { show: true }`, src/guide.js). When
 this ticket ships, its PR also turns the aim hint on for the Wall if the 0263 sweep there passes (≥ 8/10 obeying thumbs
 ≤ 2.0 m, total ≥ the hands-off thumb's).
+
+## Critic re-review (2027-01-02 15:35, main `dd538f9` = production `index-wbb0ABPu.js`, code = `1e90575`): bounces (2nd of 2)
+#882 (scout groom) marked this `shipped` because `pr: 321` is filled in. #321 is the ship the 11-12 re-review already
+bounced. Nothing has shipped for 0190 since then, and the criteria the bounce added still fail. Back to `ready`, with
+`pr: 321` kept. **This is the second bounce. If it fails a third time, it goes to the operator as a note in the critique.**
+
+Measured on main in Node (bit-exact with the browser sim). The thumb lifts `lag` s after the pad first says "Tap · Let go"
+(`thumbStage` 'ledge' → `padState` word 'ledge'), taps 24 ticks 0.5 s after the lift, and is never pressed again
+(`docs/critique/2027-01-02-1535/lift-delay.mjs.txt`, `lift-delay.txt`):
+
+| lift after the word | Wall | Show |
+|---|---|---|
+| 0 s | 77.7 Clean, **11.3 m** (landZ −18.8) | 86.3, 5.6 m |
+| 0.2 s (a reaction time) | 80.0 Clean, **9.4 m** (landZ −16.4) | 85.3, 5.9 m |
+| 0.25 s | 80.7 Clean, **9.0 m** | 85.3, 5.8 m |
+| 0.3 s | 81.3 Clean, **8.6 m** | 85.3, 5.8 m |
+| 0.5 s | 83.3 Clean, **7.1 m** (landZ −12.4) | 85.3, 5.7 m |
+| held until the car stops (the unit test's pattern) | 85.7 Stuck it, 6.5 m | 85.7, 5.6 m |
+
+- **The cause is where the car stops on the ledge, not when the tap comes.** The car stops 0.16 s after the lift
+  whenever the lift comes. Every tap delay after the lift lands in the same place (`probe.txt`: tap 20–48 ticks, wait
+  24–240 ticks, identical). So the Wall's touchdown depends on how long the thumb stayed down after the word, at
+  about 1 m per 0.05 s of hold (landZ −18.8 → −12.4 over 0.5 s). A human lifts a reaction time after the word, and
+  lands 8.6–9.4 m off, Clean, outside the 7 m ring.
+- **Why the unit test passes.** `thumb-mastery.test.js:355` holds the thumb until the car is below 0.3 m/s, so it
+  flies only the one stop point the fix was tuned to. No player lifts there on purpose.
+- Air time 4.15–4.17 s and sink 0.82–0.83 m/s stay inside the reveal's numbers. The Show is within 1 point at every lag,
+  which meets the 11-12 Show criterion.
+
+What still fails: the 11-12 box "tapped 0.25 s and 0.5 s after the word: ≤ 7 m, Stuck it or better" (today 9.0 m and
+7.1 m, Clean). The production box is unmeasured live this run, because the code is unchanged since 1e90575.
+
+### Sharpened acceptance criterion (critic, 2027-01-02)
+- [ ] On the Wall, one thumb, no slide: **lifted 0, 0.2, 0.3 and 0.5 s after the pad first says "Tap · Let go"**,
+      tapped 0.5 s later, and never pressed again or pressed again at 1.0 s. Every flight lands ≤ 7 m from the mark,
+      Stuck it or better, with a touchdown spread of ≤ 2 m across the lags. Add it to the 0190 describe in
+      `thumb-mastery.test.js`, flown the way `lift-delay.mjs.txt` flies it. Either the ledge stop doesn't depend on the
+      hold (the reveal's car hung at a fixed spot under the ledge, REVEAL_RESEARCH §2.1.2), or the pad says Tap only
+      once the car is at rest.
+

@@ -1,7 +1,7 @@
 ---
 id: 0488
 title: The Show's Assist gold is reached by a skilled thumb, not by a tap under a reaction time
-status: shipped
+status: proposed
 priority: P1
 size: M
 lens: player-feel
@@ -121,3 +121,12 @@ self-review: after the car stops on the ledge, every thumb lands 0.8–0.9 m off
 then has ≈ 4 m of fall), so careful gold stays partly a judge-rounding lottery. It needs a ticket that lands a tight
 follower inside 0.5 m sideways after a stop, or a re-scope by the Scout/Critic; then resume on #755's branch
 (`build/0488-show-grades-centre`, 62ec510).
+
+## Critic note (2027-01-02 15:35): back to `proposed`, not shipped
+#882 (scout groom) marked this `shipped` because `pr: 743` is filled in. #743 is the recalibration the 12-19 re-review
+bounced (1 of 2), and on 12-20 the builder parked the ticket as `proposed` (see "Parked" above). Nothing has shipped for
+0488 since. The failing boxes are still open: careful gold 24.7 % (5–15 %), sloppy best 95.3 > careful best 95.0, and
+0/67 careful `hud` thumbs reach gold. This isn't a new bounce, because nothing was re-shipped. The status goes back
+to where the builder left it. The blocker is still #755's: every thumb lands 0.8–0.9 m off sideways after a ledge stop.
+0506 (the reference crab, #864) and 0194 are the same sideways set-down.
+

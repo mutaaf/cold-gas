@@ -1,0 +1,11 @@
+wall liftAtWord=false tap=24t wait=120: 85.7 Stuck it miss 6.5 m lat 6.31
+wall liftAtWord=false tap=48t wait=120: 85.7 Stuck it miss 6.5 m lat 6.31
+wall liftAtWord=true tap=24t wait=120: 77.7 Clean miss 11.3 m lat 5.73
+wall liftAtWord=true tap=48t wait=120: 77.7 Clean miss 11.3 m lat 5.73
+show liftAtWord=false tap=24t wait=120: 85.7 Stuck it miss 5.6 m lat -5.17
+show liftAtWord=false tap=48t wait=120: 85.7 Stuck it miss 5.6 m lat -5.17
+show liftAtWord=true tap=24t wait=120: 86.3 Stuck it miss 5.6 m lat 4.89
+show liftAtWord=true tap=48t wait=120: 86.3 Stuck it miss 5.6 m lat 4.89
+wall liftAtWord=false tap=24t wait=24: 85.3 Stuck it miss 6.5 m lat -6.29
+wall liftAtWord=false tap=24t wait=60: 85.7 Stuck it miss 6.5 m lat -6.31
+wall liftAtWord=false tap=24t wait=240: 85.7 Stuck it miss 6.5 m lat 6.31

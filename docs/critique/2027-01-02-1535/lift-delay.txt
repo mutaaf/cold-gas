@@ -1,0 +1,16 @@
+wall lift 0.00 s after the word (car stops 0.16 s after it): 77.7 Clean, 11.3 m off, lateral -5.73, landZ -18.8, sink 0.83, air 4.15 s
+wall lift 0.05 s after the word (car stops 0.21 s after it): 78.3 Clean, 10.7 m off, lateral -5.82, landZ -18.0, sink 0.83, air 4.16 s
+wall lift 0.10 s after the word (car stops 0.26 s after it): 78.7 Clean, 10.5 m off, lateral 5.77, landZ -17.8, sink 0.82, air 4.16 s
+wall lift 0.15 s after the word (car stops 0.31 s after it): 79.7 Clean, 9.9 m off, lateral 5.86, landZ -17.0, sink 0.83, air 4.17 s
+wall lift 0.20 s after the word (car stops 0.36 s after it): 80 Clean, 9.4 m off, lateral -5.88, landZ -16.4, sink 0.83, air 4.17 s
+wall lift 0.25 s after the word (car stops 0.41 s after it): 80.7 Clean, 9.0 m off, lateral 5.89, landZ -15.9, sink 0.82, air 4.17 s
+wall lift 0.30 s after the word (car stops 0.46 s after it): 81.3 Clean, 8.6 m off, lateral -5.90, landZ -15.2, sink 0.83, air 4.17 s
+wall lift 0.50 s after the word (car stops 0.66 s after it): 83.3 Clean, 7.1 m off, lateral -6.17, landZ -12.4, sink 0.83, air 4.16 s
+show lift 0.00 s after the word (car stops 0.15 s after it): 86.3 Stuck it, 5.6 m off, lateral -4.89, landZ -34.1, sink 1.22, air 5.10 s
+show lift 0.05 s after the word (car stops 0.21 s after it): 85.3 Stuck it, 5.9 m off, lateral 4.96, landZ -34.4, sink 1.20, air 5.05 s
+show lift 0.10 s after the word (car stops 0.25 s after it): 85.3 Stuck it, 5.9 m off, lateral 4.98, landZ -34.5, sink 1.19, air 5.03 s
+show lift 0.15 s after the word (car stops 0.31 s after it): 85 Stuck it, 5.9 m off, lateral -5.01, landZ -34.4, sink 1.19, air 5.02 s
+show lift 0.20 s after the word (car stops 0.36 s after it): 85.3 Stuck it, 5.9 m off, lateral -5.02, landZ -34.3, sink 1.20, air 5.02 s
+show lift 0.25 s after the word (car stops 0.41 s after it): 85.3 Stuck it, 5.8 m off, lateral 4.97, landZ -34.3, sink 1.20, air 5.01 s
+show lift 0.30 s after the word (car stops 0.46 s after it): 85.3 Stuck it, 5.8 m off, lateral 4.98, landZ -34.2, sink 1.21, air 5.01 s
+show lift 0.50 s after the word (car stops 0.66 s after it): 85.3 Stuck it, 5.7 m off, lateral -5.08, landZ -33.8, sink 1.25, air 5.03 s
